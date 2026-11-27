@@ -6,7 +6,7 @@ UMA can be used for player characters, crowds, character creators, modular NPCs,
 
 ## Current release
 
-**UMA 3.1f6 (package version 3.1.6)** supports **Unity 6.3 and newer**. Its highlights are the new optional Clothes Designer plugin, hair that sways ([Hair Animation](HairAnimation.md)), UMA 2 clothing on UMA 3 characters ([Slot Rig Conversion](SlotRigConversion.md)), expression wrinkles on UMA 3 faces ([Expression Wrinkle Maps](ExpressionWrinkleMaps.md)), an opt-in subsurface scattering skin shader, muscle definition from the **Fitness** DNA, and body blend shapes transferred to clothing ([Blendshape Transfer](BlendshapeTransfer.md)). For the update from 3.1f5 / 3.1.5, use the [What's New overview](!WhatsNewInUMA3.md#uma-31f6--changes-since-31f5) and [complete release changelog](../CHANGELOG.md#31f6-package-version-316); the [3.1f5 overview](!WhatsNewInUMA3.md#uma-31f5--changes-since-31f3) covers the update from 3.1f3. Feature guides below describe the current workflows; the changelog owns the version-by-version history.
+**UMA 3.1f7 (package version 3.1.7)** supports **Unity 6.3 and newer**. It makes characters with many slots build faster and adds **UMA > View Treemap**, Texture Tools file-type filtering and PNG recompression, and [Using Overlays](UsingOverlays.md); see the [3.1f7 overview](!WhatsNewInUMA3.md#uma-31f7--changes-since-31f6) and [3.1.7 changelog](../CHANGELOG.md#31f7-package-version-317). The highlights of 3.1f6 are the new optional Clothes Designer plugin, hair that sways ([Hair Animation](HairAnimation.md)), UMA 2 clothing on UMA 3 characters ([Slot Rig Conversion](SlotRigConversion.md)), expression wrinkles on UMA 3 faces ([Expression Wrinkle Maps](ExpressionWrinkleMaps.md)), an opt-in subsurface scattering skin shader, muscle definition from the **Fitness** DNA, and body blend shapes transferred to clothing ([Blendshape Transfer](BlendshapeTransfer.md)). For the update from 3.1f5 / 3.1.5, use the [What's New overview](!WhatsNewInUMA3.md#uma-31f6--changes-since-31f5) and [complete release changelog](../CHANGELOG.md#31f6-package-version-316); the [3.1f5 overview](!WhatsNewInUMA3.md#uma-31f5--changes-since-31f3) covers the update from 3.1f3. Feature guides below describe the current workflows; the changelog owns the version-by-version history.
 
 ## Start Here
 
@@ -64,6 +64,8 @@ You can open these guides inside Unity from `UMA > View Documentation`.
 - [RaceData](RaceData.md)
 - [SlotDataAsset](SlotDataAsset.md)
 - [OverlayDataAsset](OverlayDataAsset.md)
+- [Using Overlays: An Artist's Guide](UsingOverlays.md) - when to stack overlays, how to order and position them in the recipe editor, placeholder slots, blend modes and colors.
+- [Placeholder Slots](PlaceholderSlots.md) - one overlay recipe that paints differently named meshes.
 - [Examine Overlays](ExamineOverlays.md)
 - [Examine Slots](ExamineSlots.md)
 - [Overlay Painter](../OverlayPainter/Documentation/OverlayPainter.md)

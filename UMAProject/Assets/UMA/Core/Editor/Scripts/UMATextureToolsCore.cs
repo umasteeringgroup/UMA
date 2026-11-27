@@ -158,6 +158,21 @@ namespace UMA.Editors
     /// <summary>Checks import settings against the overlay usages of a texture.</summary>
     public static class UMATextureSettingsChecker
     {
+        /// <summary>
+        /// True when the overlay's UMA Material channel is typed Normal Map (or Detail Normal Map) but feeds a
+        /// standard color or data property such as _MetallicGlossMap. Atlased materials only.
+        /// </summary>
+        public static bool IsMistypedNormalChannel(UMATextureUsage usage)
+        {
+            UMAMaterial material = usage?.Material;
+            if (material == null || material.channels == null || usage.ChannelIndex < 0 || usage.ChannelIndex >= material.channels.Length)
+                return false;
+            if (material.materialType == UMAMaterial.MaterialType.UseExistingTextures) return false;
+            UMAMaterial.MaterialChannel channel = material.channels[usage.ChannelIndex];
+            return (channel.channelType == UMAMaterial.ChannelType.NormalMap || channel.channelType == UMAMaterial.ChannelType.DetailNormalMap) &&
+                   UMAMaterial.IsKnownNonNormalProperty(channel.materialPropertyName);
+        }
+
         public static List<UMATextureSettingIssue> Check(TextureImporter importer, IList<UMATextureUsage> usages)
         {
             var issues = new List<UMATextureSettingIssue>();
@@ -190,6 +205,21 @@ namespace UMA.Editors
         {
             string Describe(IEnumerable<UMATextureUsage> list) =>
                 string.Join(", ", list.Select(u => u.Keyword).Distinct());
+
+            // A UMA Material channel typed Normal Map that feeds a color or data property: the atlas merges
+            // it with the normal-map shader, which moves alpha into red (metallic becomes smoothness).
+            foreach (UMATextureUsage usage in usages.Where(IsMistypedNormalChannel)
+                         .GroupBy(u => (u.Material, u.ChannelIndex)).Select(g => g.First()))
+            {
+                issues.Add(new UMATextureSettingIssue
+                {
+                    Level = UMATextureSettingIssue.Severity.Warning,
+                    Setting = "UMA Material",
+                    Message = $"{usage.MaterialName} channel {usage.ChannelIndex} feeds {usage.Keyword} but its Channel Type is " +
+                              $"{usage.Material.channels[usage.ChannelIndex].channelType}, so atlases merge it as a normal map " +
+                              "(red is replaced by alpha). Set that channel's type to Texture in the UMA Material. The import settings are not the problem."
+                });
+            }
 
             // Texture type: normal map or not.
             var wantNormal = usages.Where(u => u.Output.importerType == UMAMaterial.TextureChannelImporterType.NormalMap).ToList();

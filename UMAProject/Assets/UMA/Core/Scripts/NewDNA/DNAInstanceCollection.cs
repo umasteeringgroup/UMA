@@ -444,7 +444,8 @@ namespace UMA
                 }
 
                 // At the default value only effects that write a value outright still run.
-                flags |= dna.AfterRecipeGeneration(avatar, inst.Value, !ValueDiffers(inst.Value, dna.defaultValue), only);
+                float value = EffectiveValue(avatar, inst);
+                flags |= dna.AfterRecipeGeneration(avatar, value, !ValueDiffers(value, dna.defaultValue), only);
             }
             return flags;
         }
@@ -475,7 +476,7 @@ namespace UMA
                 if (inst == null || string.IsNullOrEmpty(inst.Name) || inst.enabled == false) continue;
                 if (!dict.TryGetValue(inst.Name, out var dna) || dna == null) continue;
 
-                flags |= dna.PostApply(umaData, inst.Value, only);
+                flags |= dna.PostApply(umaData, EffectiveValue(umaData, inst), only);
             }
             return flags;
         }
@@ -506,9 +507,10 @@ namespace UMA
                     continue;
                 }
 
-                if (ValueDiffers(inst.Value, dna.defaultValue))
+                float value = EffectiveValue(umaData, inst);
+                if (ValueDiffers(value, dna.defaultValue))
                 {
-                    flags |= dna.PreApply(umaData, inst.Value);
+                    flags |= dna.PreApply(umaData, value);
                 }
             }
             return flags;
@@ -540,9 +542,10 @@ namespace UMA
                     continue;
                 }
 
-                if (ValueDiffers(inst.Value, dna.defaultValue))
+                float value = EffectiveValue(umaData, inst);
+                if (ValueDiffers(value, dna.defaultValue))
                 {
-                    flags |= dna.ApplyBaseBonePoseEffects(umaData, inst.Value);
+                    flags |= dna.ApplyBaseBonePoseEffects(umaData, value);
                 }
             }
 
@@ -559,9 +562,10 @@ namespace UMA
                     continue;
                 }
 
-                if (ValueDiffers(inst.Value, dna.defaultValue))
+                float value = EffectiveValue(umaData, inst);
+                if (ValueDiffers(value, dna.defaultValue))
                 {
-                    flags |= dna.ApplyNonBaseEffects(umaData, inst.Value);
+                    flags |= dna.ApplyNonBaseEffects(umaData, value);
                 }
             }
             return flags;
@@ -593,9 +597,10 @@ namespace UMA
                     continue;
                 }
 
-                if (ValueDiffers(inst.Value, dna.defaultValue))
+                float value = EffectiveValue(umaData, inst);
+                if (ValueDiffers(value, dna.defaultValue))
                 {
-                    flags |= dna.PostApply(umaData, inst.Value);
+                    flags |= dna.PostApply(umaData, value);
                 }
             }
             return flags;
@@ -618,6 +623,13 @@ namespace UMA
                 return false;
             }
             return true;
+        }
+
+        // The value a build pass uses: the character's wardrobe Override DNA value when one is set, else the
+        // instance's own value. The instance itself is never changed.
+        private static float EffectiveValue(UMAData umaData, DNAInstance inst)
+        {
+            return umaData != null ? umaData.GetEffectiveDNAValue(inst) : inst.Value;
         }
 
         private static bool ValueDiffers(float a, float b)

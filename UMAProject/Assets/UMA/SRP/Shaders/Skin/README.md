@@ -170,9 +170,9 @@ Cost: two 2048 × 2048 uncompressed RGBA atlases with mipmaps on the head page, 
 
 ## Release notes
 
-For **3.1f6 / 3.1.6**, the changes since 3.1f5 are the new [Realistic Skin SSS](#realistic-skin-sss) shader and its lookup texture, the Natural and Matte examples moving to it, and corrected UMA 3 skin tint masks, so the face, scalp, neck, shoulders and hips no longer show a seam under a dark Skin Tint. See the [3.1f6 changelog](../../../CHANGELOG.md#shading-content-and-documentation).
+For **3.1f6 / 3.1.6**, the changes since 3.1f5 are the new [Realistic Skin SSS](#realistic-skin-sss) shader and its lookup texture, the Natural and Matte examples moving to it, and corrected UMA 3 skin tint masks, so the face, scalp, neck, shoulders and hips no longer show a seam under a dark Skin Tint. See the [3.1f6 changelog](../../../CHANGELOG.md#shading-content-and-documentation-1).
 
-For **3.1f5 / 3.1.5**, the changes since 3.1f3 were the material-wide Metallic control described below and the expanded 0–2 Tint Protection Strength range. The Realistic Skin lighting model itself predates both releases. See the [3.1f5 changelog](../../../CHANGELOG.md#shading-content-and-documentation-1).
+For **3.1f5 / 3.1.5**, the changes since 3.1f3 were the material-wide Metallic control described below and the expanded 0–2 Tint Protection Strength range. The Realistic Skin lighting model itself predates both releases. See the [3.1f5 changelog](../../../CHANGELOG.md#shading-content-and-documentation-2).
 
 ## What changed
 

@@ -39,6 +39,12 @@ For UMA **3.1f2**, Dismemberment downloads from release **V3.1f2** using the fil
 the filename uses the same version conversion as the package builder. This applies to
 all official plugins and their separate Examples and Tests packages.
 
+GitHub compares release tags by case, so `V3.1.6` and `v3.1.6` are two different tags. UMA
+asks for the tag with a capital `V` first. If GitHub answers that it is not found, UMA asks
+once more with a small `v` (`.../releases/download/v{UMAVersion}/{unitypackagename}`), so a
+release tagged either way works. For UMA **3.1.6** the tag is **V3.1.6** or **v3.1.6**, not
+`v3.1f6`: the version in the tag must be written exactly as it is in UMASettings.
+
 Install and Reinstall immediately open a progress dialog while UMA searches and
 validates local packages. It identifies the current operation, including unpacking
 and hashing, checking installed files for changes, and backing up existing content.

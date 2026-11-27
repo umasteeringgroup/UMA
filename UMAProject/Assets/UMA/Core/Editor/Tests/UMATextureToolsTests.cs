@@ -325,6 +325,99 @@ namespace UMA.Editors.Tests
             }
             finally { Object.DestroyImmediate(window); }
         }
+
+        [Test]
+        public void MetallicMapOnAChannelTypedNormalMapWarnsAboutTheMaterialNotTheImport()
+        {
+            metallic = CreateImage("metallic", configure: i => i.sRGBTexture = false);
+            UMAMaterial hair = CreateMaterial("HairMaterial", (UMAMaterial.ChannelType.NormalMap, "_MetallicGlossMap"));
+            CreateOverlay("HairOverlay", hair, null, Load(metallic));
+            List<UMATextureUsage> usages = UMATextureUsageScanner.Scan(new[] { metallic })[metallic];
+            var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(metallic));
+
+            List<UMATextureSettingIssue> issues = UMATextureSettingsChecker.Check(importer, usages);
+            Assert.That(issues.Where(i => i.Setting == "Texture Type"), Is.Empty, "A metallic map must not be asked to import as a normal map.");
+            UMATextureSettingIssue material = issues.Single(i => i.Setting == "UMA Material");
+            Assert.That(material.Level, Is.EqualTo(UMATextureSettingIssue.Severity.Warning));
+            Assert.That(material.Fix, Is.Null);
+            Assert.That(material.Message, Does.Contain("HairMaterial channel 0").And.Contain("_MetallicGlossMap"));
+        }
+
+        [Test]
+        public void DetailsPanelFollowsTheFilters()
+        {
+            string clothA = CreateImage("clothA"), skin = CreateImage("skin", ".png");
+            var window = ScriptableObject.CreateInstance<UMATextureToolsWindow>();
+            try
+            {
+                window.SetTextures(new[] { skin, clothA }, true);
+                window.RescanUsage(false);
+                Assert.That(window.FocusedGuid, Is.EqualTo(skin));
+
+                window.ShowOnlyExtensions(".tga");
+                Assert.That(window.FocusedGuid, Is.EqualTo(clothA), "A hidden texture is not kept in the details panel.");
+                window.SetSearch("nothing matches this");
+                Assert.That(window.FocusedGuid, Is.Null);
+                window.SetSearch(string.Empty);
+                window.ShowOnlyExtensions();
+                Assert.That(window.FocusedGuid, Is.EqualTo(clothA), "A visible focused texture stays focused.");
+            }
+            finally { Object.DestroyImmediate(window); }
+        }
+
+        [Test]
+        public void WindowFiltersByFileType()
+        {
+            string clothA = CreateImage("clothA"), clothB = CreateImage("clothB"), skin = CreateImage("skin", ".png");
+            var window = ScriptableObject.CreateInstance<UMATextureToolsWindow>();
+            try
+            {
+                window.SetTextures(new[] { clothA, clothB, skin }, true);
+                window.RescanUsage(false);
+                Assert.That(window.ExtensionCounts(), Is.EqualTo(new[]
+                {
+                    new KeyValuePair<string, int>(".png", 1), new KeyValuePair<string, int>(".tga", 2)
+                }));
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { clothA, clothB, skin }));
+
+                window.ShowOnlyExtensions("TGA");
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { clothA, clothB }));
+                Assert.That(window.IsExtensionShown(".png"), Is.False);
+                window.SetChecked(clothB, false);
+                Assert.That(window.TargetGuids, Is.EquivalentTo(new[] { clothA }));
+                window.SetChecked(clothB, true);
+
+                // Showing every type in the list is the same as no filter, as is hiding the last one shown.
+                window.SetExtensionShown(".png", true);
+                Assert.That(window.ShownExtensions, Is.Empty);
+                Assert.That(window.VisibleGuids.Count, Is.EqualTo(3));
+                window.SetExtensionShown(".tga", false);
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { skin }));
+                window.SetExtensionShown(".png", false);
+                Assert.That(window.ShownExtensions, Is.Empty);
+
+                // The file type filter works together with the search.
+                window.ShowOnlyExtensions(".tga");
+                window.SetSearch("clothB");
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { clothB }));
+                window.SetSearch(string.Empty);
+
+                // Converting the .tga files leaves none to show; the type stays listed with 0 until the filter is cleared.
+                List<UMATexturePngConverter.Result> results = UMATexturePngConverter.Convert(window.TargetGuids, UMATexturePngConverter.Mode.ReplaceInPlace, false);
+                Assert.That(results.Count(r => r.Converted), Is.EqualTo(2));
+                Assert.That(AssetDatabase.GUIDToAssetPath(skin), Does.EndWith("skin.png"), "The PNG the filter hid is not touched.");
+                window.SetTextures(Array.Empty<string>(), false);
+                Assert.That(window.VisibleGuids, Is.Empty);
+                Assert.That(window.ExtensionCounts(), Is.EqualTo(new[]
+                {
+                    new KeyValuePair<string, int>(".png", 3), new KeyValuePair<string, int>(".tga", 0)
+                }));
+                window.ShowOnlyExtensions();
+                Assert.That(window.VisibleGuids.Count, Is.EqualTo(3));
+                Assert.That(window.ExtensionCounts().Count, Is.EqualTo(1));
+            }
+            finally { Object.DestroyImmediate(window); }
+        }
     }
 }
 #endif

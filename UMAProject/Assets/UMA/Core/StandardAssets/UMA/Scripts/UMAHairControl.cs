@@ -527,7 +527,8 @@ namespace UMA
                     int x = Mathf.Clamp((int)(u * width), 0, width - 1);
                     int y = Mathf.Clamp((int)(v * height), 0, height - 1);
                     Color32 pixel = pixels[y * width + x];
-                    place[i] = tip ? pixel.g / 255f : 1f - pixel.r / 255f;
+                    // The same channels the hair shader's sway reads: blue for the tip (green is the occlusion).
+                    place[i] = tip ? pixel.b / 255f : 1f - pixel.r / 255f;
                 }
             }
 

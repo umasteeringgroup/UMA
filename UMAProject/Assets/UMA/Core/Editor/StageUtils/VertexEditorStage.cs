@@ -1480,7 +1480,7 @@ namespace UMA
                 return false;
             }
 
-            if (touchupWeightsMode)
+            if (touchupWeightsMode || UseCombinedSlotOffsets())
             {
                 var touchupSlots = thisDCA.umaData.umaRecipe.slotDataList;
                 for (int i = 0; i < touchupSlots.Length; i++)
@@ -1550,12 +1550,13 @@ namespace UMA
                     : -1;
             }
 
+            bool combinedOffsets = UseCombinedSlotOffsets();
             int runningOffset = 0;
             var slots = thisDCA.umaData.umaRecipe.slotDataList;
             for (int i = 0; i < slots.Length; i++)
             {
                 SlotData recipeSlot = slots[i];
-                if (!IsSelectableSlot(recipeSlot))
+                if (!IsSelectableSlot(recipeSlot) || (combinedOffsets && !IsSlotOnStageRenderer(recipeSlot)))
                 {
                     continue;
                 }
@@ -1567,12 +1568,88 @@ namespace UMA
                     {
                         return -1;
                     }
-                    return runningOffset + slotVertexIndex;
+                    // The recipe's own slot: a copy passed in may not carry the combiner's offset.
+                    return (combinedOffsets ? recipeSlot.vertexOffset : runningOffset) + slotVertexIndex;
                 }
                 runningOffset += slotVertexCount;
             }
 
             return -1;
+        }
+
+        // The baked mesh is the stage renderer's mesh as the combiner built it. The combiner groups slots by
+        // material, so their vertices are not in recipe order (shorts before a bra that comes first in the recipe,
+        // the inner mouth before the eyes); each slot's vertices start at the slotData.vertexOffset it was given.
+        // Summing vertex counts in recipe order swapped those slots for the brush, selection and painting.
+        // The offsets are used when, for the selectable slots on the stage renderer, they lie in the baked mesh,
+        // do not overlap and cover it; otherwise the recipe-order sum is kept.
+        private Mesh combinedOffsetsMesh;
+        private int combinedOffsetsKey;
+        private bool combinedOffsetsValid;
+
+        private bool UseCombinedSlotOffsets()
+        {
+            if (BakedMesh == null || thisDCA == null || thisDCA.umaData == null || thisDCA.umaData.umaRecipe == null ||
+                thisDCA.umaData.umaRecipe.slotDataList == null)
+            {
+                return false;
+            }
+
+            SlotData[] slots = thisDCA.umaData.umaRecipe.slotDataList;
+            int key = BakedMesh.vertexCount;
+            unchecked
+            {
+                key = key * 31 + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(slots);
+                key = key * 31 + (slotWeightEditorMode ? 1 : 0);
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    SlotData slot = slots[i];
+                    key = key * 31 + (IsSelectableSlot(slot) && IsSlotOnStageRenderer(slot) ? slot.vertexOffset + 1 : 0);
+                }
+            }
+            if (ReferenceEquals(combinedOffsetsMesh, BakedMesh) && combinedOffsetsKey == key)
+            {
+                return combinedOffsetsValid;
+            }
+
+            combinedOffsetsMesh = BakedMesh;
+            combinedOffsetsKey = key;
+            var ranges = new List<Vector2Int>();
+            for (int i = 0; i < slots.Length; i++)
+            {
+                SlotData slot = slots[i];
+                if (IsSelectableSlot(slot) && IsSlotOnStageRenderer(slot))
+                {
+                    ranges.Add(new Vector2Int(slot.vertexOffset, slot.vertexOffset + slot.asset.meshData.vertexCount));
+                }
+            }
+            combinedOffsetsValid = SlotRangesTileMesh(ranges, BakedMesh.vertexCount);
+            return combinedOffsetsValid;
+        }
+
+        /// <summary>
+        /// True when the slot vertex ranges ([x, y)) lie inside a mesh of <paramref name="meshVertexCount"/>
+        /// vertices, do not overlap and cover it, in any order.
+        /// </summary>
+        internal static bool SlotRangesTileMesh(List<Vector2Int> ranges, int meshVertexCount)
+        {
+            if (ranges == null || ranges.Count == 0)
+            {
+                return false;
+            }
+            var sorted = new List<Vector2Int>(ranges);
+            sorted.Sort((a, b) => a.x.CompareTo(b.x));
+            long total = 0;
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                Vector2Int range = sorted[i];
+                if (range.x < 0 || range.y < range.x || range.y > meshVertexCount || (i > 0 && range.x < sorted[i - 1].y))
+                {
+                    return false;
+                }
+                total += range.y - range.x;
+            }
+            return total == meshVertexCount;
         }
 
         public bool TryGetVisibleBakedVertexIndex(SlotData slot, int slotVertexIndex, out int bakedVertexIndex)
@@ -15538,17 +15615,27 @@ namespace UMA
 
         public void CloseStage()
         {
-
-            // This is only called from the MeshModifierEditor being closed
-            // so we need to null this out so we don't try to close it again
-            thisDCA.umaData.CharacterUpdated?.RemoveAllListeners();
-            thisDCA.umaData.ManualMeshModifiers.Clear();
-            modifierEditor.DoCharacterRebuild(false, false);
+            // Called when the MeshModifierEditor window closes, which also happens while the stage itself is
+            // closing (it closes the window). The character may be gone by then: leaving Play mode reloads the
+            // scene, which destroys the avatar the stage was opened on, and rebuilding it threw
+            // MissingReferenceException from the middle of the close.
+            if (thisDCA != null && thisDCA.umaData != null)
+            {
+                thisDCA.umaData.CharacterUpdated?.RemoveAllListeners();
+                thisDCA.umaData.ManualMeshModifiers.Clear();
+                if (modifierEditor != null)
+                {
+                    modifierEditor.DoCharacterRebuild(false, false);
+                }
+            }
+            // Null this out so the window is not closed again.
             this.modifierEditor = null;
 
-            StageUtility.GoBackToPreviousStage();
+            if (!closing)
+            {
+                StageUtility.GoBackToPreviousStage();
+            }
             SceneView.RepaintAll();
-
         }
 
 

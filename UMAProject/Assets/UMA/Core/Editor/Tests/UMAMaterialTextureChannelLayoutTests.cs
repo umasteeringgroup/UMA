@@ -71,6 +71,20 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void KnownDataPropertyWinsOverAMistypedNormalMapChannel()
+        {
+            UMAMaterial.MaterialChannel channel = Channel("_MetallicGlossMap");
+            channel.channelType = UMAMaterial.ChannelType.NormalMap;
+
+            UMAMaterial.TextureChannelLayout layout = UMAMaterial.InferTextureChannelLayout(channel, null);
+            Assert.That(layout.red, Is.EqualTo(UMAMaterial.TextureChannelUsage.Metallic));
+            Assert.That(layout.alpha, Is.EqualTo(UMAMaterial.TextureChannelUsage.Smoothness));
+            Assert.That(UMAMaterial.InferTextureChannelOutputSettings(channel, null, null).importerType,
+                Is.EqualTo(UMAMaterial.TextureChannelImporterType.Default));
+            Assert.That(UMAMaterial.IsKnownNonNormalProperty("_BumpMap"), Is.False);
+        }
+
+        [Test]
         public void BaseAlphaCanDescribeOpacityAndSmoothnessTogether()
         {
             Shader shader = Shader.Find("Standard");

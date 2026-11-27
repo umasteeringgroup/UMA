@@ -805,11 +805,15 @@ namespace UMA
 			{
 				if (overlay2)
 				{
+					// The asset first: it settles most comparisons, before the shared color names are read.
+					if (overlay1.asset != overlay2.asset)
+					{
+						return false;
+					}
 					bool overlay1HasSharedColor = overlay1.colorData != null && overlay1.colorData.IsASharedColor;
 					bool overlay2HasSharedColor = overlay2.colorData != null && overlay2.colorData.IsASharedColor;
 
-					if ((overlay1.asset != overlay2.asset) ||
-						(overlay1.rect != overlay2.rect) ||						
+					if ((overlay1.rect != overlay2.rect) ||
 						(overlay1.TransparentMultiplier != overlay2.TransparentMultiplier) ||
 						(overlay1.colorData != overlay2.colorData) ||
 						(overlay1HasSharedColor != overlay2HasSharedColor) ||  

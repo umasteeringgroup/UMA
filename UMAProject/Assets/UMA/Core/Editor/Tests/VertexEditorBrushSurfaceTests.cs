@@ -23,6 +23,48 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void ClosingWhenTheCharacterIsGoneDoesNotThrow()
+        {
+            // Leaving Play mode reloads the scene, destroying the avatar the Vertex Editor was opened on; the stage
+            // then closes, and its Mesh Modifier window calls CloseStage from inside that close.
+            var holder = new GameObject("Vertex Editor close test");
+            holder.SetActive(false);
+            var avatar = holder.AddComponent<UMA.CharacterSystem.DynamicCharacterAvatar>();
+            var stage = ScriptableObject.CreateInstance<VertexEditorStage>();
+            try
+            {
+                UnityEngine.Object.DestroyImmediate(holder);
+                stage.thisDCA = avatar;
+                stage.closing = true;
+                Assert.DoesNotThrow(stage.CloseStage);
+                Assert.That(UnityEditor.SceneManagement.StageUtility.GetCurrentStage(), Is.Not.SameAs(stage));
+            }
+            finally
+            {
+                if (holder != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(holder);
+                }
+                UnityEngine.Object.DestroyImmediate(stage);
+            }
+        }
+
+        [Test]
+        public void SlotVertexRangesAreTakenFromTheCombinerWhenTheyTileTheMesh()
+        {
+            // The combiner groups slots by material, so a slot later in the recipe can come first in the mesh
+            // (shorts before the bra). Ranges out of recipe order that tile the mesh are used as they are.
+            var outOfOrder = new List<Vector2Int> { new Vector2Int(0, 100), new Vector2Int(160, 200), new Vector2Int(100, 160) };
+            Assert.That(VertexEditorStage.SlotRangesTileMesh(outOfOrder, 200), Is.True);
+            Assert.That(VertexEditorStage.SlotRangesTileMesh(outOfOrder, 250), Is.False, "A gap: not every vertex has a slot.");
+            Assert.That(VertexEditorStage.SlotRangesTileMesh(outOfOrder, 180), Is.False, "A range past the end of the mesh.");
+            var overlapping = new List<Vector2Int> { new Vector2Int(0, 100), new Vector2Int(90, 200) };
+            Assert.That(VertexEditorStage.SlotRangesTileMesh(overlapping, 200), Is.False, "Stale offsets that overlap.");
+            Assert.That(VertexEditorStage.SlotRangesTileMesh(new List<Vector2Int> { new Vector2Int(-1, 199) }, 200), Is.False);
+            Assert.That(VertexEditorStage.SlotRangesTileMesh(new List<Vector2Int>(), 0), Is.False);
+        }
+
+        [Test]
         public void RayHitsOnlyTheFrontOfATriangle()
         {
             // Cross(b - a, c - a) points to -Z: the triangle faces a ray travelling +Z.

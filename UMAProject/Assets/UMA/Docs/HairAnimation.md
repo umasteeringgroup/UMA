@@ -104,7 +104,9 @@ If you build the hair yourself, you can paint the colors before you export:
 If the hair texture has an ID Map whose channels run from root to tip, the slot can use that instead of vertex colors. Set **Hair Control Source** on the slot:
 
 - **ID Map Root**: the red channel, which is white at the root. The UMA hair atlas is drawn this way.
-- **ID Map Tip**: the green channel, which is white at the tip.
+- **ID Map Tip**: the blue channel, which is white at the tip.
+
+The green channel of the ID Map is the occlusion of the hair and is not read for sway.
 
 The ID Map is read with the slot's own texture coordinates, so this works when the hair texture is not atlased together with other textures.
 

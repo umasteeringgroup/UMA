@@ -360,6 +360,8 @@ namespace UMA
 
         public static bool operator ==(OverlayColorData cd1, OverlayColorData cd2)
         {
+            // The same color (or both null): nothing to compare.
+            if (ReferenceEquals(cd1, cd2)) return true;
             if (cd1)
             {
                 if (cd2)
@@ -388,6 +390,7 @@ namespace UMA
 
         public static bool operator !=(OverlayColorData cd1, OverlayColorData cd2)
         {
+            if (ReferenceEquals(cd1, cd2)) return false;
             if (cd1)
             {
                 if (cd2)

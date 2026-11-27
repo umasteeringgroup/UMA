@@ -230,11 +230,14 @@ namespace UMA.CharacterSystem
 
         public UMAPredefinedDNA predefinedDNA;
         /// <summary>
-        /// When override DNA is used, the previous DNA is saved into savedDNA, so it can be restored later.
+        /// Legacy DNA only: while wardrobe override DNA is written into the character's DNA for a build, the
+        /// character's own values are kept here so they can be put back.
         /// </summary>
         private UMAPredefinedDNA savedDNA = new UMAPredefinedDNA();
         /// <summary>
-        /// Any override DNA is accumulated in overrideDNA in BuildCharacter. This is then applied during the build process (after saving).
+        /// The wardrobe override DNA of the equipped recipes, collected in BuildCharacter. New DNA hands it to the
+        /// build as values to read (UMAData.SetDNAValueOverrides in LoadCharacter) and never changes the character's
+        /// DNA. Legacy DNA writes it into the DNA when generation begins and restores it afterwards.
         /// </summary>
         private UMAPredefinedDNA overrideDNA = new UMAPredefinedDNA();
         private bool resetNewDNAOnNextBuild;
@@ -5496,6 +5499,12 @@ namespace UMA.CharacterSystem
         {
             // Never capture an unfinished generation's override as the original DNA.
             RestoreOverrideDna(udata);
+            // New DNA never writes overrides into the character's DNA: the build reads them instead
+            // (UMAData.GetEffectiveDNAValue). Only legacy DNA is swapped here and restored afterwards.
+            if (activeRace?.racedata != null && activeRace.racedata.useNewDNA)
+            {
+                return;
+            }
             if (overrideDNA.Count > 0)
             {
                 // save the override DNA.
@@ -6044,6 +6053,10 @@ namespace UMA.CharacterSystem
                 }
                 resetNewDNAOnNextBuild = false;
             }
+            // New DNA: every build step from here on (the recipe effects below, mesh modifiers, the generator's
+            // DNA passes and later DNA edits) reads the wardrobe overrides in place of the character's own values.
+            // Legacy DNA keeps writing them into the DNA when generation begins (SetAndSaveOverrideDNA).
+            SetDNAValueOverrides(currentRaceData != null && currentRaceData.useNewDNA ? overrideDNA : null);
             using (UMACharacterBuildProfiler.DNARecipeCallbacks.Auto())
             {
                 dnaInstanceCollection?.AfterRecipeGenerated(this);
@@ -6176,6 +6189,11 @@ namespace UMA.CharacterSystem
                             : TryGetLegacyDNAValue(legacyDNA, modifier.DNAName, out value);
                         if (found)
                         {
+                            // New DNA: a worn wardrobe item's Override DNA takes the place of the character's value.
+                            if (useNewDNA && TryGetDNAValueOverride(modifier.DNAName, out float overrideValue))
+                            {
+                                value = overrideValue;
+                            }
                             modifier.Scale = value;
                         }
                     }

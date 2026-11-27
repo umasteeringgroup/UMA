@@ -299,11 +299,11 @@ MonoBehaviour:
         propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
-    isBaseColor: 1
+    isBaseColor: 0
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
-    colorsExpanded: 0
+    colorsExpanded: 1
     propertiesExpanded: 1
     showSelected: 1
     isSelected: 0
@@ -606,7 +606,7 @@ MonoBehaviour:
           name: 
           Value: {r: 0, g: 0, b: 0, a: 0}
         p9:
-          stringRepresentation: Vector;0.0000,0.7599,0.0000,0.0000;_Smoothness_Remap
+          stringRepresentation: Vector;0.0000,0.75986,0.0000,0.0000;_Smoothness_Remap
           name: _Smoothness_Remap
           Value: {x: 0, y: 0.75986, z: 0, w: 0}
         p8:
@@ -727,7 +727,7 @@ MonoBehaviour:
         propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
-    isBaseColor: 1
+    isBaseColor: 0
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
@@ -833,7 +833,7 @@ MonoBehaviour:
           name: 
           Value: {r: 0, g: 0, b: 0, a: 0}
         p9:
-          stringRepresentation: Vector;0.0000,0.7599,0.0000,0.0000;_Smoothness_Remap
+          stringRepresentation: Vector;0.0000,0.75986,0.0000,0.0000;_Smoothness_Remap
           name: _Smoothness_Remap
           Value: {x: 0, y: 0.75986, z: 0, w: 0}
         p8:
@@ -1155,7 +1155,7 @@ MonoBehaviour:
         propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
-    isBaseColor: 1
+    isBaseColor: 0
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
@@ -1449,7 +1449,7 @@ MonoBehaviour:
         propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
-    isBaseColor: 1
+    isBaseColor: 0
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
@@ -1743,7 +1743,7 @@ MonoBehaviour:
         propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
-    isBaseColor: 1
+    isBaseColor: 0
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
@@ -2037,7 +2037,7 @@ MonoBehaviour:
         propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
-    isBaseColor: 1
+    isBaseColor: 0
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
@@ -2331,7 +2331,7 @@ MonoBehaviour:
         propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
-    isBaseColor: 1
+    isBaseColor: 0
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
@@ -2625,7 +2625,7 @@ MonoBehaviour:
         propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
-    isBaseColor: 1
+    isBaseColor: 0
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
@@ -2852,7 +2852,7 @@ MonoBehaviour:
         propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
-    isBaseColor: 1
+    isBaseColor: 0
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
@@ -3079,7 +3079,7 @@ MonoBehaviour:
         propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
-    isBaseColor: 1
+    isBaseColor: 0
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
@@ -3306,7 +3306,7 @@ MonoBehaviour:
         propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
-    isBaseColor: 1
+    isBaseColor: 0
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0

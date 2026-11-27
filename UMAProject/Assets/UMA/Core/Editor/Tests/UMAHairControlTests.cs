@@ -35,7 +35,8 @@ namespace UMA.Editors.Tests
             hairShader = Track(ShaderUtil.CreateShaderAsset(HairShaderSource, false));
             plainShader = Track(ShaderUtil.CreateShaderAsset(PlainShaderSource, false));
             hairMaterial = Track(new Material(hairShader));
-            // An ID Map as the hair shader expects it: red is white at the scalp (v = 0), green is white at the tip.
+            // An ID Map as the hair shader expects it: red is white at the scalp (v = 0), blue is white at the tip.
+            // Green is the occlusion and says nothing about the place along the strand, so it is the same everywhere.
             var idMap = Track(new Texture2D(4, 64, TextureFormat.RGBA32, false, true));
             idMap.wrapMode = TextureWrapMode.Clamp;
             idMap.filterMode = FilterMode.Point;
@@ -44,7 +45,7 @@ namespace UMA.Editors.Tests
                 float v = (y + 0.5f) / 64f;
                 for (int x = 0; x < 4; x++)
                 {
-                    idMap.SetPixel(x, y, new Color(1f - v, v, 0f, 1f));
+                    idMap.SetPixel(x, y, new Color(1f - v, 0.5f, v, 1f));
                 }
             }
             idMap.Apply();
@@ -440,7 +441,7 @@ namespace UMA.Editors.Tests
             Assert.That(SwayParamsOn(ready.renderer, 1).w, Is.EqualTo(1f), "w = 1: red channel of the ID Map, white at the scalp");
             readySlot.HairControlSource = SlotDataAsset.HairControlSourceType.IDMapTip;
             a.UpdateHair(0f);
-            Assert.That(SwayParamsOn(ready.renderer, 1).w, Is.EqualTo(2f), "w = 2: green channel of the ID Map, white at the tip");
+            Assert.That(SwayParamsOn(ready.renderer, 1).w, Is.EqualTo(2f), "w = 2: blue channel of the ID Map, white at the tip");
 
             a.sway = false;
             a.UpdateHair(0f);

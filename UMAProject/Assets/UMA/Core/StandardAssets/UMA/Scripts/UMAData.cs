@@ -177,6 +177,81 @@ namespace UMA
         // in the same place and the order of modifiers matches a full build.
         private readonly Dictionary<string, int> dnaMeshModifierInsertIndex = new Dictionary<string, int>();
 
+        // Wardrobe Override DNA for new DNA. Every build step reads these values in place of the character's own,
+        // so the character's DNA is never changed while the wardrobe item is worn and nothing has to be put back.
+        // Keyed by DNA instance name (ordinal, as the DNA lookup is). DynamicCharacterAvatar fills it on each load.
+        private readonly Dictionary<string, float> dnaValueOverrides = new Dictionary<string, float>(StringComparer.Ordinal);
+
+        /// <summary>True while wardrobe Override DNA values are in effect for this character's build (new DNA only).</summary>
+        public bool HasDNAValueOverrides => dnaValueOverrides.Count != 0;
+
+        /// <summary>
+        /// Sets the Override DNA values that the build reads in place of the character's own DNA values (new DNA
+        /// only). The character's DNA itself is not changed. When a name is listed more than once the first value
+        /// wins. Pass null to clear them.
+        /// </summary>
+        public void SetDNAValueOverrides(UMAPredefinedDNA overrides)
+        {
+            dnaValueOverrides.Clear();
+            List<DnaValue> values = overrides?.PreloadValues;
+            if (values == null)
+            {
+                return;
+            }
+            for (int i = 0; i < values.Count; i++)
+            {
+                DnaValue value = values[i];
+                if (value != null && !string.IsNullOrEmpty(value.Name))
+                {
+                    dnaValueOverrides.TryAdd(value.Name, value.Value);
+                }
+            }
+        }
+
+        /// <summary>Gets the Override DNA value set for a DNA name, if there is one.</summary>
+        public bool TryGetDNAValueOverride(string dnaName, out float value)
+        {
+            if (dnaValueOverrides.Count != 0 && dnaName != null)
+            {
+                return dnaValueOverrides.TryGetValue(dnaName, out value);
+            }
+            value = 0f;
+            return false;
+        }
+
+        /// <summary>
+        /// The value a build uses for a DNA instance: its Override DNA value while one is set, otherwise the
+        /// instance's own value. With no overrides this is the instance's value, at the cost of one count check.
+        /// </summary>
+        public float GetEffectiveDNAValue(DNAInstance instance)
+        {
+            if (dnaValueOverrides.Count != 0 && instance.Name != null &&
+                dnaValueOverrides.TryGetValue(instance.Name, out float value))
+            {
+                return value;
+            }
+            return instance.Value;
+        }
+
+        // A copy of the Override DNA values, kept by a character template (NPC snapshot) for the characters made from it.
+        internal Dictionary<string, float> CaptureDNAValueOverrides()
+        {
+            return dnaValueOverrides.Count == 0 ? null : new Dictionary<string, float>(dnaValueOverrides, StringComparer.Ordinal);
+        }
+
+        internal void RestoreDNAValueOverrides(Dictionary<string, float> captured)
+        {
+            dnaValueOverrides.Clear();
+            if (captured == null)
+            {
+                return;
+            }
+            foreach (KeyValuePair<string, float> pair in captured)
+            {
+                dnaValueOverrides[pair.Key] = pair.Value;
+            }
+        }
+
         public void ClearModifiers()
         {
             meshModifiers.Clear();
@@ -1417,7 +1492,7 @@ namespace UMA
 					    var dna = dnaInstanceCollection.GetDNA(dnainstance.Name);
 					    if (dna != null)
 					    {
-						    updateFlags |= dna.PreApply(this, dnainstance.Value);
+						    updateFlags |= dna.PreApply(this, GetEffectiveDNAValue(dnainstance));
 					    }
 				    }
 			    }
@@ -1442,7 +1517,7 @@ namespace UMA
 					    var dna = dnaInstanceCollection.GetDNA(dnainstance.Name);
 					    if (dna != null)
 					    {
-						    updateFlags |= dna.ApplyBaseBonePoseEffects(this, dnainstance.Value);
+						    updateFlags |= dna.ApplyBaseBonePoseEffects(this, GetEffectiveDNAValue(dnainstance));
 					    }
 				    }
                 }
@@ -1454,7 +1529,7 @@ namespace UMA
 					    var dna = dnaInstanceCollection.GetDNA(dnainstance.Name);
 					    if (dna != null)
 					    {
-						    updateFlags |= dna.ApplyNonBaseEffects(this, dnainstance.Value);
+						    updateFlags |= dna.ApplyNonBaseEffects(this, GetEffectiveDNAValue(dnainstance));
 					    }
 				    }
                 }
@@ -1502,7 +1577,7 @@ namespace UMA
 					    var dna = dnaInstanceCollection.GetDNA(dnainstance.Name);
 					    if (dna != null)
 					    {
-						    updateFlags |= dna.PostApply(this, dnainstance.Value);
+						    updateFlags |= dna.PostApply(this, GetEffectiveDNAValue(dnainstance));
 					    }
 				    }
                 }
@@ -2750,6 +2825,7 @@ namespace UMA
 					System.Array.Resize<SlotData>(ref slotDataList, index + 1);
 				}
 				slotDataList[index] = slot;
+				overlayListsMergedValid = false;
 			}
 
 			/// <summary>
@@ -2759,6 +2835,8 @@ namespace UMA
 			public void SetSlots(SlotData[] slots)
 			{
 				slotDataList = slots;
+				// The caller may have changed the array it passes back in.
+				overlayListsMergedValid = false;
 			}
 
 			public void RemoveSlot(SlotData sd)
@@ -2778,6 +2856,12 @@ namespace UMA
                     if (slotDataList[i].slotName == sd.slotName)
                     {
 						slotDataList[i] = null;
+						// A changed list is found through its slot's index, which may be this one; another slot
+						// may still hold the list, so leave it to a full pass.
+						if (changedSlotCount > 0)
+						{
+							overlayListsMergedValid = false;
+						}
                     }
 				}
 			}
@@ -2841,6 +2925,12 @@ namespace UMA
 
 				//Debug.Log($"Merging slot {slot.slotName} into recipe {recipeName}.");
 
+				// Whether every slot already shares the lists the last merge pass gave it (apart from slots whose lists
+				// changed since, which are listed). Whatever this call does next changes that, so it is recorded below.
+				bool wasMerged = !alwaysRunFullMergePass && OverlayListsStillMerged();
+				bool overlaysMerged = mergeMatchingOverlays && wasMerged;
+				overlayListsMergedValid = false;
+
 				int overlayCount = 0;
 #if TEST_INSERTFIX
 				int nullFound = -1;
@@ -2876,6 +2966,7 @@ namespace UMA
 								originalSlot.AddOverlay(overlayCopy);
 							}
 							originalSlot.dontSerialize = dontSerialize;
+							KeepMergedExceptSlot(i, wasMerged);
 							return originalSlot;
 						}
 						continue;
@@ -2914,6 +3005,7 @@ namespace UMA
 							}
 						}
 						originalSlot.dontSerialize = dontSerialize;
+						KeepMergedExceptSlot(i, wasMerged);
 						return originalSlot;
 					}
 				}
@@ -2958,7 +3050,22 @@ namespace UMA
 				slotDataList[insertIndex] = slotCopy;
 				if (mergeMatchingOverlays)
 				{
+#if TEST_INSERTFIX
 					MergeMatchingOverlays();
+#else
+					if (overlaysMerged)
+					{
+						// The rest of the recipe is as the last pass left it, apart from the slots whose lists changed
+						// since (listed): only those lists and the new slot can merge. A full pass would join each of
+						// them with the first matching list and change nothing else.
+						MergeChangedSlotOverlays(insertIndex);
+						MergeNewSlotOverlays(insertIndex);
+					}
+					else
+					{
+						MergeMatchingOverlays();
+					}
+#endif
 				}
                 return slotCopy;
 			}
@@ -3141,6 +3248,13 @@ namespace UMA
                     return false;
                 }
 
+                // A list always matches itself. Slots that already share a list are compared on every merge pass,
+                // so this skips the full overlay comparison for them (after the empty check: empty lists never match).
+                if (ReferenceEquals(list1, list2))
+                {
+                    return true;
+                }
+
                 for (int i = 0; i < list1.Count; i++)
 				{
 					OverlayData overlay1 = list1[i];
@@ -3151,7 +3265,17 @@ namespace UMA
 
                     // Overlay order matters. Compare this pair once, including on a mismatch.
                     OverlayData overlay2 = list2[i];
-                    if (!overlay2 || !OverlayData.Equivalent(overlay1, overlay2))
+                    if (!overlay2)
+                    {
+                        return false;
+                    }
+                    // Most lists that do not match differ in their assets; Equivalent checks the asset first among
+                    // everything else, so this gives the same answer without the rest of the comparison.
+                    if (!ReferenceEquals(overlay1.asset, overlay2.asset) && overlay1.asset != overlay2.asset)
+                    {
+                        return false;
+                    }
+                    if (!OverlayData.Equivalent(overlay1, overlay2))
                     {
                         return false;
                     }
@@ -3191,29 +3315,294 @@ namespace UMA
 				{
 					return;
 				}
-				for (int i = 0; i < slotDataList.Length; i++)
+
+				// MergeSlot runs this pass after every merged slot, so on a character with many slots most lists are
+				// already shared. Each distinct list is compared once: a slot whose list was already the outer list
+				// of this pass has had every later slot compared with it, and within one outer list, a later slot
+				// holding a list already accepted or rejected gets the same answer without comparing again.
+				HashSet<List<OverlayData>> visited = mergeVisitedLists ??= new HashSet<List<OverlayData>>();
+				HashSet<List<OverlayData>> matched = mergeMatchedLists ??= new HashSet<List<OverlayData>>();
+				HashSet<List<OverlayData>> rejected = mergeRejectedLists ??= new HashSet<List<OverlayData>>();
+				visited.Clear();
+				try
 				{
-					if (slotDataList[i] == null)
-                    {
-                        continue;
-                    }
-
-                    List<OverlayData> slotOverlays = slotDataList[i].GetOverlayList();
-					for (int j = i + 1; j < slotDataList.Length; j++)
+					for (int i = 0; i < slotDataList.Length; i++)
 					{
-						if (slotDataList[j] == null)
-                        {
-                            continue;
-                        }
-
-                        List<OverlayData> slot2Overlays = slotDataList[j].GetOverlayList();
-						if (OverlayListsMatch(slotOverlays, slot2Overlays))
+						if (slotDataList[i] == null)
 						{
-							slotDataList[j].SetOverlayList(slotOverlays);
+							continue;
+						}
+
+						List<OverlayData> slotOverlays = slotDataList[i].GetOverlayList();
+						if (!visited.Add(slotOverlays))
+						{
+							continue;
+						}
+
+						matched.Clear();
+						rejected.Clear();
+						for (int j = i + 1; j < slotDataList.Length; j++)
+						{
+							if (slotDataList[j] == null)
+							{
+								continue;
+							}
+
+							List<OverlayData> slot2Overlays = slotDataList[j].GetOverlayList();
+							if (ReferenceEquals(slotOverlays, slot2Overlays) || rejected.Contains(slot2Overlays))
+							{
+								continue;
+							}
+							if (matched.Contains(slot2Overlays) || OverlayListsMatch(slotOverlays, slot2Overlays))
+							{
+								matched.Add(slot2Overlays);
+								slotDataList[j].SetOverlayList(slotOverlays);
+							}
+							else
+							{
+								rejected.Add(slot2Overlays);
+							}
 						}
 					}
 				}
+				finally
+				{
+					// Hold no overlay lists between passes.
+					visited.Clear();
+					matched.Clear();
+					rejected.Clear();
+				}
+				RecordOverlayMergeFingerprint();
 			}
+
+			/// <summary>
+			/// Gives the slot at <paramref name="index"/> the first list of an earlier slot that matches its own, when
+			/// the rest of the recipe is already merged. This is what a full pass does in that case, comparing only
+			/// the new slot's list with each distinct earlier list instead of every pair of slots.
+			/// </summary>
+			private void MergeNewSlotOverlays(int index)
+			{
+				using var profile = UMACharacterBuildProfiler.MergeNewSlotOverlays.Auto();
+				List<OverlayData> newOverlays = slotDataList[index].GetOverlayList();
+				HashSet<List<OverlayData>> rejected = mergeRejectedLists ??= new HashSet<List<OverlayData>>();
+				rejected.Clear();
+				try
+				{
+					for (int i = 0; i < index; i++)
+					{
+						if (slotDataList[i] == null)
+						{
+							continue;
+						}
+						List<OverlayData> earlier = slotDataList[i].GetOverlayList();
+						if (ReferenceEquals(earlier, newOverlays))
+						{
+							break;
+						}
+						if (!rejected.Add(earlier))
+						{
+							continue;
+						}
+						if (OverlayListsMatch(earlier, newOverlays))
+						{
+							slotDataList[index].SetOverlayList(earlier);
+							break;
+						}
+					}
+				}
+				finally
+				{
+					rejected.Clear();
+				}
+				RecordOverlayMergeFingerprint();
+			}
+
+			// Which slot array the last merge pass left merged (its identity hash and length; no reference is kept, so
+			// replaced slots and runtime-baked assets are not held alive). While slotDataList is still that array, the
+			// recipe is as the pass left it, and the next MergeSlot needs to merge only the slot it adds. Everything
+			// in UMARecipe that changes slots or overlays in place clears overlayListsMergedValid, or lists the slot
+			// it changed (MergeSlot adding overlays to an existing slot, see changedSlotIndices); replacing the
+			// array (SetSlots, loading, Compress) is seen by the identity check. Changes made from outside directly
+			// to a slot's overlays (SlotData.AddOverlay, SetOverlayList, color edits) are not seen: two lists that
+			// such an edit makes match are joined by the next full pass (a Save, or the first MergeSlot after the
+			// array changes) instead of the next MergeSlot. The character looks the same; joined lists share atlas space.
+			[NonSerialized] private int overlayListsMergedArrayHash;
+			[NonSerialized] private int overlayListsMergedArrayLength;
+			[NonSerialized] private bool overlayListsMergedValid;
+
+			// Tests: run the full pass after every merged slot, as before, to compare results with.
+			internal static bool alwaysRunFullMergePass;
+
+			// Slots (by index, so nothing is kept alive) whose lists MergeSlot changed by adding overlays to an existing
+			// slot since the recipe was last merged. Until the next pass, everything else is still merged.
+			private const int MaxChangedSlots = 8;
+			[NonSerialized] private int[] changedSlotIndices;
+			[NonSerialized] private int changedSlotCount;
+
+			/// <summary>
+			/// After MergeSlot added overlays to the existing slot at <paramref name="index"/>: when the recipe was
+			/// merged before, it still is apart from that slot's list, which the next MergeSlot merges on its own.
+			/// </summary>
+			private void KeepMergedExceptSlot(int index, bool wasMerged)
+			{
+				if (!wasMerged || slotDataList == null)
+				{
+					overlayListsMergedValid = false;
+					changedSlotCount = 0;
+					return;
+				}
+				changedSlotIndices ??= new int[MaxChangedSlots];
+				for (int k = 0; k < changedSlotCount; k++)
+				{
+					if (changedSlotIndices[k] == index)
+					{
+						overlayListsMergedValid = true;
+						return;
+					}
+				}
+				if (changedSlotCount == MaxChangedSlots)
+				{
+					// Many changed lists: the next full pass is as quick.
+					overlayListsMergedValid = false;
+					changedSlotCount = 0;
+					return;
+				}
+				changedSlotIndices[changedSlotCount++] = index;
+				// The slot array is the one recorded, so the recorded identity still holds.
+				overlayListsMergedValid = true;
+			}
+
+			/// <summary>
+			/// Merges the lists of the slots listed as changed, leaving out the slot at <paramref name="excludeIndex"/>
+			/// (the one being added). Each changed list joins the first earlier list that matches it, as a full pass
+			/// would; if none does, later slots whose lists match it take it.
+			/// </summary>
+			private void MergeChangedSlotOverlays(int excludeIndex)
+			{
+				if (changedSlotCount == 0)
+				{
+					return;
+				}
+				using var profile = UMACharacterBuildProfiler.MergeChangedSlotOverlays.Auto();
+				HashSet<List<OverlayData>> done = mergeVisitedLists ??= new HashSet<List<OverlayData>>();
+				HashSet<List<OverlayData>> matched = mergeMatchedLists ??= new HashSet<List<OverlayData>>();
+				HashSet<List<OverlayData>> rejected = mergeRejectedLists ??= new HashSet<List<OverlayData>>();
+				done.Clear();
+				try
+				{
+					Array.Sort(changedSlotIndices, 0, changedSlotCount);
+					for (int c = 0; c < changedSlotCount; c++)
+					{
+						int index = changedSlotIndices[c];
+						if (index >= slotDataList.Length || index == excludeIndex || slotDataList[index] == null)
+						{
+							continue;
+						}
+						List<OverlayData> changed = slotDataList[index].GetOverlayList();
+						if (done.Add(changed))
+						{
+							MergeChangedList(changed, excludeIndex, matched, rejected);
+						}
+					}
+				}
+				finally
+				{
+					done.Clear();
+					matched.Clear();
+					rejected.Clear();
+					changedSlotCount = 0;
+				}
+			}
+
+			private void MergeChangedList(List<OverlayData> changed, int excludeIndex, HashSet<List<OverlayData>> matched, HashSet<List<OverlayData>> rejected)
+			{
+				int first = -1;
+				for (int i = 0; i < slotDataList.Length; i++)
+				{
+					if (i != excludeIndex && slotDataList[i] != null && ReferenceEquals(slotDataList[i].GetOverlayList(), changed))
+					{
+						first = i;
+						break;
+					}
+				}
+				if (first < 0)
+				{
+					return;
+				}
+
+				// An earlier list that matches takes every slot holding the changed list.
+				rejected.Clear();
+				for (int i = 0; i < first; i++)
+				{
+					if (i == excludeIndex || slotDataList[i] == null)
+					{
+						continue;
+					}
+					List<OverlayData> earlier = slotDataList[i].GetOverlayList();
+					if (!rejected.Add(earlier) || !OverlayListsMatch(earlier, changed))
+					{
+						continue;
+					}
+					for (int k = first; k < slotDataList.Length; k++)
+					{
+						if (k != excludeIndex && slotDataList[k] != null && ReferenceEquals(slotDataList[k].GetOverlayList(), changed))
+						{
+							slotDataList[k].SetOverlayList(earlier);
+						}
+					}
+					return;
+				}
+
+				// Otherwise later slots whose lists match take the changed list.
+				rejected.Clear();
+				matched.Clear();
+				for (int j = first + 1; j < slotDataList.Length; j++)
+				{
+					if (j == excludeIndex || slotDataList[j] == null)
+					{
+						continue;
+					}
+					List<OverlayData> later = slotDataList[j].GetOverlayList();
+					if (ReferenceEquals(later, changed) || rejected.Contains(later))
+					{
+						continue;
+					}
+					if (matched.Contains(later) || OverlayListsMatch(changed, later))
+					{
+						matched.Add(later);
+						slotDataList[j].SetOverlayList(changed);
+					}
+					else
+					{
+						rejected.Add(later);
+					}
+				}
+			}
+
+			private void RecordOverlayMergeFingerprint()
+			{
+				changedSlotCount = 0;
+				if (slotDataList == null)
+				{
+					overlayListsMergedValid = false;
+					return;
+				}
+				overlayListsMergedArrayHash = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(slotDataList);
+				overlayListsMergedArrayLength = slotDataList.Length;
+				overlayListsMergedValid = true;
+			}
+
+			private bool OverlayListsStillMerged()
+			{
+				return overlayListsMergedValid && slotDataList != null &&
+					slotDataList.Length == overlayListsMergedArrayLength &&
+					System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(slotDataList) == overlayListsMergedArrayHash;
+			}
+
+			// Scratch sets for MergeMatchingOverlays, kept per thread so the pass allocates nothing after the first call.
+			[ThreadStatic] private static HashSet<List<OverlayData>> mergeVisitedLists;
+			[ThreadStatic] private static HashSet<List<OverlayData>> mergeMatchedLists;
+			[ThreadStatic] private static HashSet<List<OverlayData>> mergeRejectedLists;
 
 #pragma warning disable 618
 			public void PreApplyDNA(UMAData umaData, bool fixUpUMADnaToDynamicUMADna = false)

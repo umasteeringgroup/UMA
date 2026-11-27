@@ -9,18 +9,21 @@ namespace UMA.Editors
 {
     /// <summary>
     /// Batch tool for a set of textures: lists them, shows how overlays use each one (as which
-    /// UMA Material keyword), filters by that keyword, and changes import settings, checks them
-    /// against the UMA Material, lowers sizes and converts to PNG.
+    /// UMA Material keyword), filters by that keyword and by file type, and changes import settings,
+    /// checks them against the UMA Material, lowers sizes, converts to PNG and recompresses PNGs with Oxipng.
     /// </summary>
     public sealed class UMATextureToolsWindow : EditorWindow
     {
         public const string Title = "UMA Texture Tools";
         public const string UnusedKeyword = "(not used by any overlay)";
+        /// <summary>File type of a texture whose file name has no extension.</summary>
+        public const string NoExtension = "(none)";
 
-        private enum Tab { ImportSettings, MaterialCheck, Resize, ConvertToPng, More }
+        private enum Tab { ImportSettings, MaterialCheck, Resize, ConvertToPng, RecompressPng, More }
         private enum SortOrder { Name, Path, SourceSize, FileSize, Issues }
 
-        private static readonly string[] TabNames = { "Import Settings", "UMA Material Check", "Resize", "Convert to PNG", "More" };
+        private static readonly string[] TabNames = { "Import Settings", "UMA Material Check", "Resize", "Convert to PNG", "Recompress PNG", "More" };
+        private static readonly string[] OxipngLevelNames = { "0 (fastest)", "1", "2 (Oxipng default)", "3", "4", "5", "6", "max (slowest)" };
         private static readonly int[] Sizes = { 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384 };
         private static readonly string[] SizeNames = Sizes.Select(s => s.ToString()).ToArray();
         private static readonly string[] PlatformNames = { "Default", "Standalone", "Android", "iPhone", "WebGL", "tvOS" };
@@ -30,6 +33,8 @@ namespace UMA.Editors
         [SerializeField] private List<string> textureGuids = new List<string>();
         [SerializeField] private List<string> uncheckedGuids = new List<string>();
         [SerializeField] private List<string> hiddenKeywords = new List<string>();
+        // File types the list is limited to (lower case, with the dot). Empty shows every type.
+        [SerializeField] private List<string> shownExtensions = new List<string>();
         [SerializeField] private string focusedGuid;
         [SerializeField] private string search = string.Empty;
         [SerializeField] private Tab tab;
@@ -38,13 +43,15 @@ namespace UMA.Editors
         [SerializeField] private int resizeMaximum = 1024;
         [SerializeField] private UMATexturePngConverter.Mode pngMode = UMATexturePngConverter.Mode.ReplaceInPlace;
         [SerializeField] private bool pngRelink = true;
+        [SerializeField] private bool pngRecompress;
+        [SerializeField] private UMAOxipng.Options oxipngOptions = new UMAOxipng.Options();
         [SerializeField] private bool fixSuggestions;
         [SerializeField] private bool showAlpha;
         [SerializeField] private bool filterExpanded = true;
 
         private sealed class Entry
         {
-            public string Guid, Path, Name, Summary;
+            public string Guid, Path, Name, Extension, Summary;
             public TextureImporter Importer;
             public int SourceWidth, SourceHeight;
             public long FileBytes;
@@ -90,7 +97,7 @@ namespace UMA.Editors
 
         public IReadOnlyList<string> TextureGuids => textureGuids;
 
-        /// <summary>Textures that pass the keyword and name filters, in display order.</summary>
+        /// <summary>Textures that pass the keyword, file type and name filters, in display order.</summary>
         public IReadOnlyList<string> VisibleGuids { get { UpdateVisible(); return visible; } }
 
         /// <summary>Textures every operation applies to: visible and ticked.</summary>
@@ -131,6 +138,57 @@ namespace UMA.Editors
             visibleDirty = true;
         }
 
+        /// <summary>A file extension as the file type filter writes it: lower case with the dot (".tga").</summary>
+        public static string NormalizeExtension(string extension)
+        {
+            string text = (extension ?? string.Empty).Trim().ToLowerInvariant();
+            if (text.Length == 0 || text == NoExtension) return NoExtension;
+            return text[0] == '.' ? text : "." + text;
+        }
+
+        /// <summary>
+        /// Every file type in the list, with how many textures have it. A type the filter is limited
+        /// to stays listed with 0 once no texture has it (after converting them all, for example).
+        /// </summary>
+        public List<KeyValuePair<string, int>> ExtensionCounts()
+        {
+            Dictionary<string, int> counts = entries.Values.GroupBy(e => e.Extension, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+            foreach (string extension in shownExtensions)
+                if (!counts.ContainsKey(extension)) counts[extension] = 0;
+            return counts.OrderBy(c => c.Key, StringComparer.Ordinal).ToList();
+        }
+
+        /// <summary>The file types the list is limited to; empty when every type is shown.</summary>
+        public IReadOnlyList<string> ShownExtensions => shownExtensions;
+
+        public bool IsExtensionShown(string extension) =>
+            shownExtensions.Count == 0 || shownExtensions.Contains(NormalizeExtension(extension));
+
+        /// <summary>Shows only textures of the given file types (".tga" or "tga"); none shows every type.</summary>
+        public void ShowOnlyExtensions(params string[] extensions)
+        {
+            shownExtensions = (extensions ?? Array.Empty<string>()).Select(NormalizeExtension).Distinct().ToList();
+            visibleDirty = true;
+        }
+
+        /// <summary>
+        /// Adds a file type to, or takes it out of, the types shown. Showing every type in the list,
+        /// or hiding the last one shown, clears the filter.
+        /// </summary>
+        public void SetExtensionShown(string extension, bool shown)
+        {
+            extension = NormalizeExtension(extension);
+            if (IsExtensionShown(extension) == shown) return;
+            List<string> present = entries.Values.Select(e => e.Extension).Distinct().ToList();
+            List<string> set = shownExtensions.Count == 0 ? present.ToList() : new List<string>(shownExtensions);
+            if (shown) set.Add(extension);
+            else set.Remove(extension);
+            if (present.All(set.Contains)) set.Clear();
+            shownExtensions = set;
+            visibleDirty = true;
+        }
+
         public void SetSearch(string text) { search = text ?? string.Empty; visibleDirty = true; }
 
         public bool IsChecked(string guid) => !uncheckedGuids.Contains(guid);
@@ -143,7 +201,7 @@ namespace UMA.Editors
 
         public void SetTextures(IEnumerable<string> guids, bool replace)
         {
-            if (replace) { textureGuids.Clear(); uncheckedGuids.Clear(); focusedGuid = null; }
+            if (replace) { textureGuids.Clear(); uncheckedGuids.Clear(); shownExtensions.Clear(); focusedGuid = null; }
             foreach (string guid in guids)
                 if (!string.IsNullOrEmpty(guid) && !textureGuids.Contains(guid)) textureGuids.Add(guid);
             if (focusedGuid == null && textureGuids.Count > 0) focusedGuid = textureGuids[0];
@@ -173,6 +231,8 @@ namespace UMA.Editors
         {
             titleContent = new GUIContent(Title, EditorGUIUtility.IconContent("Texture Icon").image);
             importEdit ??= new UMATextureImportEdit();
+            oxipngOptions ??= new UMAOxipng.Options();
+            shownExtensions ??= new List<string>();
             usageScanned = false;
             RebuildEntries();
         }
@@ -199,7 +259,7 @@ namespace UMA.Editors
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (string.IsNullOrEmpty(path)) continue;
-                var entry = new Entry { Guid = guid, Path = path, Name = Path.GetFileName(path) };
+                var entry = new Entry { Guid = guid, Path = path, Name = Path.GetFileName(path), Extension = NormalizeExtension(Path.GetExtension(path)) };
                 entry.Importer = AssetImporter.GetAtPath(path) as TextureImporter;
                 entry.FileBytes = File.Exists(path) ? new FileInfo(path).Length : 0;
                 if (entry.Importer != null) entry.Importer.GetSourceTextureWidthAndHeight(out entry.SourceWidth, out entry.SourceHeight);
@@ -248,6 +308,7 @@ namespace UMA.Editors
             string term = (search ?? string.Empty).Trim();
             IEnumerable<Entry> shown = entries.Values.Where(e =>
                 e.Keywords.Any(k => !hiddenKeywords.Contains(k)) &&
+                (shownExtensions.Count == 0 || shownExtensions.Contains(e.Extension)) &&
                 (term.Length == 0 || e.Path.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0));
             shown = sortOrder switch
             {
@@ -258,7 +319,13 @@ namespace UMA.Editors
                 _ => shown.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
             };
             visible.AddRange(shown.Select(e => e.Guid));
+            // The details panel follows the filters: a hidden texture is never the focused one.
+            if (focusedGuid == null || !visible.Contains(focusedGuid))
+                focusedGuid = visible.Count > 0 ? visible[0] : null;
         }
+
+        /// <summary>The texture shown in the details panel; always one of <see cref="VisibleGuids"/>, or null.</summary>
+        public string FocusedGuid { get { UpdateVisible(); return focusedGuid; } }
 
         private List<Texture2D> LoadTargets() =>
             TargetGuids.Select(g => AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(g)))
@@ -286,6 +353,7 @@ namespace UMA.Editors
                 using (new EditorGUILayout.VerticalScope(GUILayout.Width(listWidth)))
                 {
                     DrawFilter();
+                    DrawExtensionFilter(listWidth);
                     DrawList();
                 }
                 GUILayout.Space(4f);
@@ -312,7 +380,7 @@ namespace UMA.Editors
                     }
                     if (GUILayout.Button("Clear", EditorStyles.toolbarButton))
                     {
-                        textureGuids.Clear(); uncheckedGuids.Clear(); focusedGuid = null;
+                        textureGuids.Clear(); uncheckedGuids.Clear(); shownExtensions.Clear(); focusedGuid = null;
                         RebuildEntries();
                     }
                     if (GUILayout.Button(new GUIContent("Rescan Overlays", "Search every OverlayDataAsset again for these textures."), EditorStyles.toolbarButton))
@@ -392,6 +460,51 @@ namespace UMA.Editors
             }
         }
 
+        /// <summary>One row of buttons, a file type each, wrapping when the column is too narrow for them.</summary>
+        private void DrawExtensionFilter(float width)
+        {
+            const float LabelWidth = 62f;
+            List<KeyValuePair<string, int>> types = ExtensionCounts();
+            GUIStyle style = EditorStyles.miniButton;
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                float available = width - 14f, used = LabelWidth;
+                var all = new GUIContent("All", "Show every file type.");
+                Vector2 allSize = style.CalcSize(all);
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.Label(new GUIContent("File type", "Limit the list to textures of one file type, for example only .tga files to convert them to PNG."),
+                    FileTypeLabelStyle, GUILayout.Width(LabelWidth - 4f), GUILayout.Height(allSize.y));
+
+                float allWidth = allSize.x + 6f;
+                bool noFilter = shownExtensions.Count == 0;
+                if (GUILayout.Toggle(noFilter, all, style, GUILayout.Width(allWidth)) != noFilter) ShowOnlyExtensions();
+                used += allWidth + 4f;
+
+                foreach (KeyValuePair<string, int> type in types)
+                {
+                    var content = new GUIContent($"{type.Key}  {type.Value}",
+                        $"Click: show only {type.Key} files ({type.Value} in the list).\nCtrl+click or Shift+click: show or hide {type.Key} files along with the other types chosen.");
+                    float chipWidth = style.CalcSize(content).x + 6f;
+                    if (used + chipWidth > available)
+                    {
+                        EditorGUILayout.EndHorizontal();
+                        EditorGUILayout.BeginHorizontal();
+                        GUILayout.Space(LabelWidth);
+                        used = LabelWidth;
+                    }
+                    used += chipWidth + 4f;
+
+                    bool chosen = shownExtensions.Contains(type.Key);
+                    if (GUILayout.Toggle(chosen, content, style, GUILayout.Width(chipWidth)) == chosen) continue;
+                    Event current = Event.current;
+                    if (current.control || current.command || current.shift) SetExtensionShown(type.Key, !IsExtensionShown(type.Key));
+                    else if (chosen && shownExtensions.Count == 1) ShowOnlyExtensions();
+                    else ShowOnlyExtensions(type.Key);
+                }
+                EditorGUILayout.EndHorizontal();
+            }
+        }
+
         private void DrawList()
         {
             List<string> targets = TargetGuids;
@@ -463,6 +576,15 @@ namespace UMA.Editors
         private static GUIStyle KeywordStyle => keywordStyle ??= new GUIStyle(EditorStyles.miniLabel)
         {
             normal = { textColor = EditorGUIUtility.isProSkin ? new Color(0.55f, 0.75f, 1f) : new Color(0.1f, 0.3f, 0.65f) }
+        };
+
+        // Sits level with the row of mini buttons beside it.
+        private static GUIStyle fileTypeLabelStyle;
+        private static GUIStyle FileTypeLabelStyle => fileTypeLabelStyle ??= new GUIStyle(EditorStyles.miniBoldLabel)
+        {
+            alignment = TextAnchor.MiddleLeft,
+            margin = EditorStyles.miniButton.margin,
+            padding = new RectOffset(EditorStyles.miniBoldLabel.padding.left, 0, 0, 0)
         };
 
         private static GUIStyle greyStyle;
@@ -636,6 +758,7 @@ namespace UMA.Editors
                             case Tab.MaterialCheck: DrawMaterialCheckTool(); break;
                             case Tab.Resize: DrawResizeTool(); break;
                             case Tab.ConvertToPng: DrawPngTool(); break;
+                            case Tab.RecompressPng: DrawRecompressTool(); break;
                             default: DrawMoreTool(); break;
                         }
                         EditorGUILayout.EndScrollView();
@@ -935,6 +1058,9 @@ namespace UMA.Editors
                 pngRelink = EditorGUILayout.ToggleLeft("Point overlays that use the original at the copy", pngRelink);
             else
                 EditorGUILayout.LabelField("The original image is replaced by a PNG of the same name. Its .meta (GUID and import settings) goes with it, so nothing that references it changes.", EditorStyles.wordWrappedMiniLabel);
+            pngRecompress = EditorGUILayout.ToggleLeft(new GUIContent("Recompress the new PNGs with Oxipng",
+                "Run Oxipng on each new PNG, with the options on the Recompress PNG tab. Lossless, and usually much smaller files."), pngRecompress);
+            if (pngRecompress) DrawOxipngStatus(compact: true);
 
             List<string> targets = TargetGuids;
             var reasons = targets.Select(g => (guid: g, reason: UMATexturePngConverter.GetSkipReason(AssetDatabase.GUIDToAssetPath(g), pngMode))).ToList();
@@ -950,6 +1076,10 @@ namespace UMA.Editors
                         string what = pngMode == UMATexturePngConverter.Mode.ReplaceInPlace
                             ? "replace each original file with a PNG (the original image file is removed; GUID and import settings are kept)"
                             : "create a PNG copy of each" + (pngRelink ? " and point overlays at the copies" : string.Empty);
+                        if (pngRecompress)
+                            what += UMAOxipng.GetStatus(refresh: true).Available
+                                ? ", then recompress the PNGs with Oxipng"
+                                : ". Oxipng is not available, so the PNGs will NOT be recompressed";
                         if (Confirm("Convert to PNG", $"Convert {convertible} texture(s): {what}?", convertible))
                             RunPngConversion(reasons.Where(r => r.reason == null).Select(r => r.guid).ToList());
                         GUIUtility.ExitGUI();
@@ -981,7 +1111,117 @@ namespace UMA.Editors
                 }
                 if (pngRelink) usageScanned = false;
             }
+
+            if (pngRecompress)
+            {
+                List<string> converted = results.Where(r => r.Converted && !string.IsNullOrEmpty(r.OutputGuid)).Select(r => r.OutputGuid).ToList();
+                if (!UMAOxipng.GetStatus().Available)
+                    Log("Warning: the PNGs were not recompressed. " + UMAOxipng.GetStatus().Problem);
+                else if (converted.Count > 0)
+                    RunRecompress(converted);
+            }
             RebuildEntries();
+        }
+
+        /// <summary>Shows whether Oxipng can be run and, when it cannot, a warning with ways to fix that.</summary>
+        private void DrawOxipngStatus(bool compact)
+        {
+            UMAOxipng.Status status = UMAOxipng.GetStatus();
+            if (!status.Available)
+            {
+                EditorGUILayout.HelpBox(status.Problem + " Oxipng is a free tool that is not included with UMA. " +
+                    "Install it (for example \"winget install oxipng\", \"brew install oxipng\" or \"cargo install oxipng\") and press Check Again, " +
+                    "or download it and choose the executable with Locate.", MessageType.Warning);
+            }
+            else
+            {
+                if (compact) return;
+                EditorGUILayout.LabelField($"Using {status.Version}: {status.ExecutablePath}", EditorStyles.wordWrappedMiniLabel);
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (!status.Available && GUILayout.Button("Download Oxipng", EditorStyles.miniButtonLeft)) Application.OpenURL(UMAOxipng.DownloadUrl);
+                if (GUILayout.Button(new GUIContent("Locate…", "Choose the Oxipng executable. Kept in this computer's Editor preferences."),
+                    status.Available ? EditorStyles.miniButtonLeft : EditorStyles.miniButtonMid))
+                {
+                    bool windows = Application.platform == RuntimePlatform.WindowsEditor;
+                    string file = EditorUtility.OpenFilePanel("Locate Oxipng", string.Empty, windows ? "exe" : string.Empty);
+                    if (!string.IsNullOrEmpty(file))
+                    {
+                        UMAOxipng.ConfiguredPath = file;
+                        UMAOxipng.Status chosen = UMAOxipng.GetStatus(refresh: true);
+                        Log(chosen.Available ? $"Oxipng: using {chosen.Version} at {chosen.ExecutablePath}." : "Oxipng: " + chosen.Problem);
+                    }
+                    GUIUtility.ExitGUI();
+                }
+                using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(UMAOxipng.ConfiguredPath)))
+                {
+                    if (GUILayout.Button(new GUIContent("Search PATH", "Forget the chosen executable and search the PATH and the usual install folders."), EditorStyles.miniButtonMid))
+                    {
+                        UMAOxipng.ConfiguredPath = null;
+                        UMAOxipng.GetStatus(refresh: true);
+                    }
+                }
+                if (GUILayout.Button(new GUIContent("Check Again", "Look for Oxipng again, for example after installing it."), EditorStyles.miniButtonRight))
+                    UMAOxipng.GetStatus(refresh: true);
+                GUILayout.FlexibleSpace();
+            }
+        }
+
+        private void DrawRecompressTool()
+        {
+            EditorGUILayout.HelpBox("Recompresses PNG files losslessly with Oxipng. A file is replaced only when the result is smaller and decodes to exactly the same pixels; " +
+                "its GUID and import settings are kept. Smaller PNGs make the project, repository and package smaller. They do not change build size or memory, " +
+                "because Unity re-encodes textures when it imports them.", MessageType.None);
+            DrawOxipngStatus(compact: false);
+            oxipngOptions.Level = EditorGUILayout.Popup(new GUIContent("Level", "Higher levels try more ways to encode each file. 4 is a good balance; max is much slower."),
+                Mathf.Clamp(oxipngOptions.Level, 0, UMAOxipng.MaxLevel), OxipngLevelNames.Select(n => new GUIContent(n)).ToArray());
+            oxipngOptions.Zopfli = EditorGUILayout.ToggleLeft(new GUIContent("Zopfli (much slower, usually a few percent smaller)",
+                "Oxipng --zopfli. Can take minutes for a 4K texture."), oxipngOptions.Zopfli);
+            oxipngOptions.StripMetadata = EditorGUILayout.ToggleLeft(new GUIContent("Remove metadata that does not change the image",
+                "Oxipng --strip safe: removes text, time and similar chunks, and keeps color-space chunks."), oxipngOptions.StripMetadata);
+
+            List<string> targets = TargetGuids;
+            var reasons = targets.Select(g => (guid: g, reason: UMAOxipng.GetSkipReason(AssetDatabase.GUIDToAssetPath(g)))).ToList();
+            int count = reasons.Count(r => r.reason == null);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label($"{count} PNG(s) to recompress; {targets.Count - count} skipped.", EditorStyles.miniBoldLabel);
+                GUILayout.FlexibleSpace();
+                using (new EditorGUI.DisabledScope(count == 0))
+                {
+                    if (GUILayout.Button("Recompress", GUILayout.Width(180f), GUILayout.Height(22f)))
+                    {
+                        UMAOxipng.Status status = UMAOxipng.GetStatus(refresh: true);
+                        if (!status.Available)
+                        {
+                            if (EditorUtility.DisplayDialog("Oxipng is not available", status.Problem +
+                                "\n\nOxipng is a free tool that is not included with UMA. Install it, or download it and choose it with Locate.", "Open Download Page", "Close"))
+                                Application.OpenURL(UMAOxipng.DownloadUrl);
+                        }
+                        else if (Confirm("Recompress PNG", $"Recompress {count} PNG file(s) with Oxipng? Each file is replaced only when the result is smaller and has exactly the same pixels.", count))
+                        {
+                            RunRecompress(reasons.Where(r => r.reason == null).Select(r => r.guid).ToList());
+                            RebuildEntries();
+                        }
+                        GUIUtility.ExitGUI();
+                    }
+                }
+            }
+            foreach (var (guid, reason) in reasons.Where(r => r.reason != null))
+                GUILayout.Label($"{Path.GetFileName(AssetDatabase.GUIDToAssetPath(guid))}: skipped, {reason}", GreyStyle);
+        }
+
+        private void RunRecompress(List<string> guids)
+        {
+            List<UMAOxipng.Result> results;
+            try { results = UMAOxipng.Recompress(guids, oxipngOptions, ProgressBar("Recompressing with Oxipng")); }
+            finally { EditorUtility.ClearProgressBar(); }
+            long before = results.Where(r => r.Recompressed).Sum(r => r.BytesBefore), after = results.Where(r => r.Recompressed).Sum(r => r.BytesAfter);
+            Log($"— Recompress with Oxipng: {results.Count(r => r.Recompressed)} recompressed, {results.Count(r => !r.Recompressed && !r.Failed)} unchanged or skipped, " +
+                $"{results.Count(r => r.Failed)} failed; {FormatBytes(before)} → {FormatBytes(after)}.");
+            foreach (UMAOxipng.Result result in results)
+                Log($"{Path.GetFileName(result.Path)}: {result.Message}");
         }
 
         private void DrawMoreTool()
@@ -1025,7 +1265,9 @@ namespace UMA.Editors
             EditorGUILayout.LabelField("Tips", EditorStyles.miniBoldLabel);
             EditorGUILayout.LabelField("• Drag textures or folders onto this window to add them. Double-click a row to ping the texture.\n" +
                 "• Keywords come from each overlay's UMA Material: overlay texture slot N feeds the material property of channel N.\n" +
-                "• Every operation uses only ticked textures that the filter and search show.", EditorStyles.wordWrappedMiniLabel);
+                "• File type limits the list to one kind of image file: click .tga, then Convert to PNG converts only those.\n" +
+                "• Recompress PNG makes PNG files smaller without changing a pixel, using the free Oxipng tool (installed separately).\n" +
+                "• Every operation uses only ticked textures that the filters and search show.", EditorStyles.wordWrappedMiniLabel);
         }
 
         #endregion

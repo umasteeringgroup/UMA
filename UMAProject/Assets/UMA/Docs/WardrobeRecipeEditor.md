@@ -8,6 +8,7 @@ Related docs:
 - [DynamicCharacterAvatar.md](DynamicCharacterAvatar.md) for how recipes are applied at runtime.
 - [SlotDataAsset.md](SlotDataAsset.md) for slot asset structure.
 - [OverlayDataAsset.md](OverlayDataAsset.md) for overlay asset structure.
+- [Using Overlays: An Artist's Guide](UsingOverlays.md) for when to stack overlays and how to order, position and blend them.
 - [MeshHideAssets.md](MeshHideAssets.md) for triangle-level mesh hiding.
 - [UMAAssetIndexer.md](UMAAssetIndexer.md) for indexing and asset lookup.
 - [Examine Wearables](ExamineWearables.md) for filtering, assigning, validating, and batch-editing wardrobe recipes.
@@ -30,7 +31,7 @@ Related docs:
 
 ## Creating and Opening a Wardrobe Recipe
 
-1. In the Project window, choose `Assets > Create > UMA > DCS > Wardrobe Recipe`.
+1. In the Project window, choose `Assets > Create > UMA > Wardrobe > Recipe`.
 2. Name the asset clearly, for example `HumanFemale_CasualShirt_Red`.
 3. Select the asset to open the Wardrobe Recipe Editor in the Inspector.
 4. Make sure the UMA Asset Indexer knows about your RaceData, SlotDataAsset, OverlayDataAsset, and UMAMaterial assets. If the editor shows an indexing warning, use the provided `Add to Index` button or open the UMA Global Library and rebuild/index your assets.

@@ -1,5 +1,16 @@
 # What's New in UMA 3
 
+## UMA 3.1f7 — changes since 3.1f6
+
+Package version **3.1.7**, for **Unity 6.3 and newer**. This overview covers the update from the `v3.1.6` release (package version 3.1.6). The [3.1.7 changelog](../CHANGELOG.md#31f7-package-version-317) is the complete change list; the 3.1f6 overview and earlier additions remain below.
+
+- **Faster builds for characters with many slots.** Outfits split into one wardrobe recipe per piece no longer slow the build down: each merged slot is now compared only with the overlays already on the character, instead of every slot being compared with every other slot again. In our tests, a 134-slot character spent over half a second merging overlays in 3.1.6; it now takes about 1.5 ms, with the same result. See [generation changes](../CHANGELOG.md#generation-animation-and-physics).
+- **View Treemap.** **UMA > View Treemap** shows what takes up disk space under `Assets` as nested blocks colored by file kind. Double-click a folder to go into it; right-click a block to show it in the Project window, open it or copy its path.
+- **Texture Tools.** Filter the list by file type (only the `.tga` files, for example), and make PNG files smaller without loss on the new **Recompress PNG** tab (it uses Oxipng, a free tool installed separately). A metallic map on a UMA Material channel typed Normal Map is no longer reported as a normal map; the UMA Material Check warns about the channel instead. See [Texture Tools](TextureTools.md).
+- **Using Overlays guide.** [Using Overlays: An Artist's Guide](UsingOverlays.md) covers when to stack overlays, how to order and position them in the recipe editor, placeholder slots, blend modes and colors.
+- **Wearable overlays on more races.** The base recipes of Human Female 3.0 (and the elf and sylvan females that use it), HalfOrcFemale30, Anime Elf Female 3.0, SpriteFemale30 and SpriteMale30 tag their body slots `Head`, `Torso`, `Legs` and `Hands`, as Human Male 3.0 does, so placeholder-slot overlays matched by those tags now appear on them. `TeenFace_1` now goes on the face only.
+- **Smaller packages.** 18 large textures shipped as uncompressed TGA are now PNG, about 147 MB less, with the same GUIDs.
+
 ## UMA 3.1f6 — changes since 3.1f5
 
 Package version **3.1.6**, for **Unity 6.3 and newer**. This overview covers the update from the `V3.1.5` release (package version 3.1.5). The [3.1.6 changelog](../CHANGELOG.md#31f6-package-version-316) is the complete change list, fixes included; the 3.1f5 overview and earlier additions remain below.
@@ -118,10 +129,10 @@ Package version **3.1.5**, for **Unity 6.3 and newer**. This overview covers the
 
 ### Runtime, setup, and shipped content
 
-- **Generation and animation:** faster atlas fitting, less repeated preparation and bone-remapping work, corrected renderer/Animator handoffs, balanced wardrobe DNA overrides, and transient-resource cleanup. The random-character sample adds interactive timing/combiner controls alongside expanded Profiler markers. See [generation changes](../CHANGELOG.md#generation-animation-and-physics-1).
+- **Generation and animation:** faster atlas fitting, less repeated preparation and bone-remapping work, corrected renderer/Animator handoffs, balanced wardrobe DNA overrides, and transient-resource cleanup. The random-character sample adds interactive timing/combiner controls alongside expanded Profiler markers. See [generation changes](../CHANGELOG.md#generation-animation-and-physics-2).
 - **Ragdoll rest:** settled ragdolls can freeze their simulation and be explicitly woken before another impact. The [physics README](../Core/StandardAssets/Extensions/UMAPhysics/README.md) documents tolerances and custom-force handling.
-- **Setup and release tooling:** Configure UMA presets, Reinstall All Plugins, safer package discovery/recovery, pipeline-specific exports, reviewable scan repairs, and broader recipe validation. See [installation and validation changes](../CHANGELOG.md#installation-configuration-and-validation-1).
-- **Skin and character content:** material-wide metallic control for URP Realistic Skin, Detailed, Teen and Mature Face recipes, and consolidated eyebrow assets. See [shading and content changes](../CHANGELOG.md#shading-content-and-documentation-1).
+- **Setup and release tooling:** Configure UMA presets, Reinstall All Plugins, safer package discovery/recovery, pipeline-specific exports, reviewable scan repairs, and broader recipe validation. See [installation and validation changes](../CHANGELOG.md#installation-configuration-and-validation-2).
+- **Skin and character content:** material-wide metallic control for URP Realistic Skin, Detailed, Teen and Mature Face recipes, and consolidated eyebrow assets. See [shading and content changes](../CHANGELOG.md#shading-content-and-documentation-2).
 
 ### Optional Overlay Painter
 

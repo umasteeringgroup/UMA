@@ -630,8 +630,10 @@ namespace UMA
                 return layout;
             }
 
-            if (channel.channelType == ChannelType.NormalMap ||
-                channel.channelType == ChannelType.DetailNormalMap ||
+            // A shader property that by every Unity convention holds data or color decides the contents,
+            // even on a channel whose type says Normal Map (a mistyped channel; see IsKnownNonNormalProperty).
+            if (((channel.channelType == ChannelType.NormalMap ||
+                  channel.channelType == ChannelType.DetailNormalMap) && !IsKnownNonNormalProperty(property)) ||
                 name.Contains("normal") || name.Contains("bump"))
             {
                 SetRgb(ref layout, TextureChannelUsage.Normal);
@@ -750,6 +752,24 @@ namespace UMA
                     return true;
                 }
             }
+            return false;
+        }
+
+        private static readonly string[] KnownNonNormalProperties =
+        {
+            "_MainTex", "_BaseMap", "_BaseColorMap", "_MetallicGlossMap", "_MaskMap", "_SpecGlossMap",
+            "_SpecularMap", "_OcclusionMap", "_EmissionMap", "_EmissiveColorMap", "_ParallaxMap", "_DetailMask"
+        };
+
+        /// <summary>
+        /// True for a standard Unity shader texture property that never holds a normal map
+        /// (albedo, metallic/smoothness, mask, specular, occlusion, emission, height, detail mask).
+        /// </summary>
+        public static bool IsKnownNonNormalProperty(string property)
+        {
+            string trimmed = (property ?? string.Empty).Trim();
+            for (int i = 0; i < KnownNonNormalProperties.Length; i++)
+                if (EqualsProperty(trimmed, KnownNonNormalProperties[i])) return true;
             return false;
         }
 
