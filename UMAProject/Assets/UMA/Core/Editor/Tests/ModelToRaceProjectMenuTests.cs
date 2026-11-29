@@ -58,7 +58,7 @@ namespace UMA.Tests
             {
                 Selection.activeObject = model == first ? model : model.transform.GetChild(0).gameObject;
                 Assert.That(MenuEnabled(), Is.True);
-                Assert.That(EditorApplication.ExecuteMenuItem("Assets/UMA/Model To Race/Clothing..."), Is.True);
+                Assert.That(EditorApplication.ExecuteMenuItem("Assets/UMA/Model To Race && Clothing..."), Is.True);
                 yield return null;
                 Assert.That(EditorWindow.HasOpenInstances<ModelToRaceWindow>(), Is.True);
                 var window = EditorWindow.GetWindow<ModelToRaceWindow>();

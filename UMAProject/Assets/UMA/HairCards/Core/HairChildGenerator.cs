@@ -218,7 +218,7 @@ namespace UMA.HairCards
             child.clumpId = parent.curveId; child.clumpSeed = parent.seed;
             child.hairlineDistance = parent.hairlineDistance; child.maskValue = parent.maskValue;
             child.rootNormal = BlendRootNormal(guides, neighbors, parent.rootNormal);
-            child.rootEmbedDepth = group.rootEmbedDepth; child.profile = group.profile; child.atlas = group.atlas;
+            child.rootEmbedDepth = group.rootEmbedDepth; child.cardLayers = group.cardLayers; child.profile = group.profile; child.atlas = group.atlas;
             child.atlasRegionSelection = parent.atlasRegionSelection; child.atlasRegionIds = parent.atlasRegionIds;
             child.ribbonReduction = parent.ribbonReduction;
             child.gatherFrameContinuity = parent.gatherFrameContinuity;

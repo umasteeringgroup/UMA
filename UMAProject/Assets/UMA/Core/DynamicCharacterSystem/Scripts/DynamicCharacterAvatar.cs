@@ -285,6 +285,8 @@ namespace UMA.CharacterSystem
 
         [Tooltip("Use editor time generation")]
         public bool editorTimeGeneration = true;
+        [Tooltip("Editor only. When on, the skeleton and renderers built by edit time generation are not written to the scene or to a prefab. They are rebuilt when the scene or prefab is opened, and a prefab instance does not have to be unpacked to build.")]
+        public bool dontSaveGeneratedObjects = false;
         [Tooltip("Show placeholder model or not.")]
         public bool showPlaceholder = true;
         public enum PreviewModel { Male, Female, Custom }
@@ -1030,6 +1032,128 @@ namespace UMA.CharacterSystem
             pendingEditorGenerationIgnoresPause = false;
         }
 
+        protected override HideFlags GeneratedObjectHideFlags =>
+            dontSaveGeneratedObjects && !Application.isPlaying
+                ? HideFlags.DontSaveInEditor
+                : HideFlags.None;
+
+        /// <summary>
+        /// Re-applies the save flags of <see cref="dontSaveGeneratedObjects"/> to the
+        /// Root and renderer objects that exist now. Call it after changing the option.
+        /// </summary>
+        public void RefreshGeneratedObjectSaveFlags()
+        {
+            Transform root = transform.Find("Root");
+            if (root != null)
+            {
+                ApplyGeneratedObjectHideFlags(root.gameObject);
+            }
+            string ignoreTag = UMASettings.GetValidatedIgnoreTag(gameObject);
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                GameObject child = transform.GetChild(i).gameObject;
+                if (child.GetComponent<UMAGeneratedRenderer>() != null &&
+                    !IsRendererObjectProtected(child, ignoreTag))
+                {
+                    ApplyGeneratedObjectHideFlags(child);
+                }
+            }
+            // The Animator is saved with the avatar object, so a generated (non-asset)
+            // Avatar it points to would be embedded in the scene file without the flag.
+            Avatar generatedAvatar = GetGeneratedAnimatorAvatar();
+            if (generatedAvatar != null)
+            {
+                HideFlags next = (generatedAvatar.hideFlags & ~HideFlags.DontSaveInEditor) |
+                    (GeneratedObjectHideFlags & HideFlags.DontSaveInEditor);
+                if (generatedAvatar.hideFlags != next)
+                {
+                    generatedAvatar.hideFlags = next;
+                }
+            }
+        }
+
+        private Avatar GetGeneratedAnimatorAvatar()
+        {
+            Animator avatarAnimator = GetComponent<Animator>();
+            Avatar current = avatarAnimator != null ? avatarAnimator.avatar : null;
+            return current != null && !EditorUtility.IsPersistent(current) ? current : null;
+        }
+
+        /// <summary>
+        /// True when <see cref="dontSaveGeneratedObjects"/> is on and every generated
+        /// object that exists now carries the flag, so a save writes none of them.
+        /// </summary>
+        public bool GeneratedObjectsAreExcludedFromSave()
+        {
+            if (!dontSaveGeneratedObjects || Application.isPlaying)
+            {
+                return false;
+            }
+            Transform root = transform.Find("Root");
+            if (root != null && (root.gameObject.hideFlags & HideFlags.DontSaveInEditor) == 0)
+            {
+                return false;
+            }
+            string ignoreTag = UMASettings.GetValidatedIgnoreTag(gameObject);
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                GameObject child = transform.GetChild(i).gameObject;
+                if (child.GetComponent<UMAGeneratedRenderer>() != null &&
+                    !IsRendererObjectProtected(child, ignoreTag) &&
+                    (child.hideFlags & HideFlags.DontSaveInEditor) == 0)
+                {
+                    return false;
+                }
+            }
+            Avatar generatedAvatar = GetGeneratedAnimatorAvatar();
+            return generatedAvatar == null ||
+                (generatedAvatar.hideFlags & HideFlags.DontSaveInEditor) != 0;
+        }
+
+        /// <summary>
+        /// True when a build would have to destroy objects that belong to a prefab
+        /// asset, which Unity refuses on a prefab instance. Objects added to the
+        /// instance afterwards (the output of an earlier build) can be destroyed.
+        /// </summary>
+        private bool PrefabBlocksGeneration()
+        {
+            if (!PrefabUtility.IsPartOfPrefabInstance(gameObject))
+            {
+                return false;
+            }
+            Transform root = transform.Find("Root");
+            if (root != null && PrefabUtility.IsPartOfPrefabInstance(root.gameObject))
+            {
+                return true;
+            }
+            string ignoreTag = UMASettings.GetValidatedIgnoreTag(gameObject);
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                GameObject child = transform.GetChild(i).gameObject;
+                if (!PrefabUtility.IsPartOfPrefabInstance(child) ||
+                    IsRendererObjectProtected(child, ignoreTag))
+                {
+                    continue;
+                }
+                if (child.GetComponent<SkinnedMeshRenderer>() != null ||
+                    child.GetComponent<UMAGeneratedRenderer>() != null)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void UnpackPrefabIfItBlocksGeneration()
+        {
+            if (UnpackPrefabOnBuild && PrefabBlocksGeneration())
+            {
+                // The prefab asset holds generated objects, so it must be unpacked or the build fails.
+                GameObject go = PrefabUtility.GetOutermostPrefabInstanceRoot(this.gameObject);
+                PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            }
+        }
+
         public void RegenerateNow(bool updateRig=true, bool updateTextures=false, bool updateMesh=false)
         {
             RegenerateNow(updateRig, updateTextures, updateMesh, false);
@@ -1045,12 +1169,7 @@ namespace UMA.CharacterSystem
             UMAGenerator ugb = umaGenerator;
             if (ugb != null)
             {
-                if (UnpackPrefabOnBuild && UnityEditor.PrefabUtility.IsPartOfPrefabInstance(gameObject.transform))
-                {
-                    // Unfortunately we must unpack the prefab or it will blow up.
-                    GameObject go = PrefabUtility.GetOutermostPrefabInstanceRoot(this.gameObject);
-                    UnityEditor.PrefabUtility.UnpackPrefabInstance(go, UnityEditor.PrefabUnpackMode.OutermostRoot, UnityEditor.InteractionMode.AutomatedAction);
-                }
+                UnpackPrefabIfItBlocksGeneration();
                 SaveMountedItems();
                 if (activeRace.racedata != null)
                 {
@@ -1071,6 +1190,7 @@ namespace UMA.CharacterSystem
                     ugb.atlasResolution = oldAtlasResolution;
                     ugb.Clear();
                     RestoreSavedItems();
+                    RefreshGeneratedObjectSaveFlags();
                 }
             }
         }
@@ -1085,12 +1205,7 @@ namespace UMA.CharacterSystem
                      ugb.UpdateSlots(umaData);
                      return;
                  } */ // TODO: Fix this
-                if (UnpackPrefabOnBuild && UnityEditor.PrefabUtility.IsPartOfPrefabInstance(gameObject.transform))
-                {
-                    // Unfortunately we must unpack the prefab or it will blow up.
-                    GameObject go = PrefabUtility.GetOutermostPrefabInstanceRoot(this.gameObject);
-                    UnityEditor.PrefabUtility.UnpackPrefabInstance(go, UnityEditor.PrefabUnpackMode.OutermostRoot, UnityEditor.InteractionMode.AutomatedAction);
-                }
+                UnpackPrefabIfItBlocksGeneration();
                 SaveMountedItems();
                 CleanupGeneratedData();
                 activeRace.SetRaceData();
@@ -1118,6 +1233,7 @@ namespace UMA.CharacterSystem
                     ugb.atlasResolution = oldAtlasResolution;
                     ugb.Clear();
                     RestoreSavedItems();
+                    RefreshGeneratedObjectSaveFlags();
                 }
             }
         }

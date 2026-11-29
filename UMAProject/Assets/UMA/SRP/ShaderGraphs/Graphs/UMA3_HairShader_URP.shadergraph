@@ -97,6 +97,9 @@
             "m_Id": "180ef2cd8c7a4baba4e8bc6389233ea8"
         },
         {
+            "m_Id": "5c1e7a94d0b34f26a8e3b17f9c6d2a40"
+        },
+        {
             "m_Id": "6cdc9297dc754c639ebdbfa946905332"
         },
         {
@@ -4577,6 +4580,9 @@
             "m_Id": "180ef2cd8c7a4baba4e8bc6389233ea8"
         },
         {
+            "m_Id": "5c1e7a94d0b34f26a8e3b17f9c6d2a40"
+        },
+        {
             "m_Id": "6cdc9297dc754c639ebdbfa946905332"
         },
         {
@@ -8662,6 +8668,57 @@
     "m_DefaultValue": 0.0,
     "m_Labels": [],
     "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
+    "m_ObjectId": "5c1e7a94d0b34f26a8e3b17f9c6d2a40",
+    "m_Guid": {
+        "m_GuidSerialized": "3f8a6c12-9d47-4e5b-b0c3-71e2a94f6d58"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Hair Control Source",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Hair Control Source",
+    "m_DefaultReferenceName": "_Hair_Control_Source",
+    "m_OverrideReferenceName": "_HairControlSource",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "hideConnector": false,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": 0.0,
+    "m_FloatType": 3,
+    "m_LiteralFloatMode": false,
+    "m_RangeValues": {
+        "x": 0.0,
+        "y": 1.0
+    },
+    "m_SliderType": 0,
+    "m_SliderPower": 3.0,
+    "m_EnumType": 0,
+    "m_CSharpEnumString": "",
+    "m_EnumNames": [
+        "From Slot",
+        "Vertex Color",
+        "ID Map Root",
+        "ID Map Tip"
+    ],
+    "m_EnumValues": [
+        0,
+        1,
+        2,
+        3
+    ]
 }
 
 {

@@ -18,6 +18,7 @@ MonoBehaviour:
   DisplayValue: Low Poly Head
   compatibleRaces:
   - HumanMale
+  - Human Male 3.0
   wardrobeRecipeThumbs:
   - race: HumanMale
     filename: 
@@ -45,6 +46,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: M_High poly Head

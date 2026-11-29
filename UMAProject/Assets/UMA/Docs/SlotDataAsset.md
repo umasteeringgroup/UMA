@@ -166,7 +166,7 @@ See [MeshModifiers.md](MeshModifiers.md).
 The **Hair Control** section prepares a hair slot for the **UMA > Hair Control** component, which sways hair in the shader:
 
 - **Hair Control Ready** lets the slot sway. Off by default; the UMA 3 hair slots have it on.
-- **Hair Control Source** says where each vertex reads its place along the strand: the red vertex color (dark at the scalp, white at the tip), or the hair material's ID Map.
+- **Hair Control Source** says where each vertex reads its place along the strand: the red vertex color (dark at the scalp, white at the tip), or the hair material's ID Map. For testing, the hair material's own **Hair Control Source** can override it; left on **From Slot**, the slot's setting is used.
 - **Hair Control Start** is where along the strand the movement starts (0 is the scalp, 1 the tip).
 - **Hair Control Angle** is how far a strand turns at full sway, in degrees.
 - **Hair Control Length** is the strand length in meters; 0 measures it from the mesh.

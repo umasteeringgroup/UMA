@@ -9,6 +9,8 @@ TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
 TEXTURE2D(_OcclusionMap); SAMPLER(sampler_OcclusionMap);
 TEXTURE2D(_DepthMap); SAMPLER(sampler_DepthMap);
+TEXTURE2D(_StrandIdMap); SAMPLER(sampler_StrandIdMap);
+TEXTURE2D(_FlowMap); SAMPLER(sampler_FlowMap);
 CBUFFER_START(UnityPerMaterial)
     half _DitheredOpacity, _Coverage, _AlphaDensity;
     float4 _BaseMap_ST;
@@ -18,6 +20,7 @@ CBUFFER_START(UnityPerMaterial)
     half _Transmission, _DiffuseWrap, _AmbientStrength, _BumpScale, _Cutoff, _ShadowCutoff;
     half _AlphaToCoverage, _VertexColorInfluence, _VertexAlphaInfluence, _DebugView;
     half _OcclusionStrength, _UseDepthMap, _RootOpacityFade, _HybridCore;
+    half _RootDarkening, _StrandIdColor, _StrandIdShift, _FlowStrength;
 CBUFFER_END
 
 struct HairAttributes
@@ -118,13 +121,9 @@ half HairClip(half alpha, HairVaryings input)
     #endif
     return alpha;
 }
-half3 HairNormal(HairVaryings input, half faceSign)
+void HairUVBasis(HairVaryings input, inout half3 side, inout half3 t)
 {
-    half3 n = normalize(input.normalWS) * faceSign;
-    half3 t = SafeNormalize(input.strandWS - n * dot(n, input.strandWS));
-    half3 side = SafeNormalize(cross(n, t));
-    half3 map = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
-    // Build the normal-map basis from actual atlas UVs. This handles flipped strip regions
+    // Build the texture basis from actual atlas UVs. This handles flipped strip regions
     // without reversing the longitudinal tangent used by the anisotropic highlights.
     float3 dx = ddx(input.positionWS), dy = ddy(input.positionWS);
     float2 ux = ddx(input.uv), uy = ddy(input.uv);
@@ -135,7 +134,28 @@ half3 HairNormal(HairVaryings input, half faceSign)
         side = SafeNormalize((dx * uy.y - dy * ux.y) * signUV);
         t = SafeNormalize((dy * ux.x - dx * uy.x) * signUV);
     }
+}
+half3 HairNormal(HairVaryings input, half faceSign)
+{
+    half3 n = normalize(input.normalWS) * faceSign;
+    half3 t = SafeNormalize(input.strandWS - n * dot(n, input.strandWS));
+    half3 side = SafeNormalize(cross(n, t));
+    half3 map = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
+    HairUVBasis(input, side, t);
     return normalize(side * map.x + t * map.y + n * map.z);
+}
+half3 HairFlowTangent(HairVaryings input, half3 n, half3 t, half2 flow)
+{
+    // Flow RG is a direction in atlas UV space (G = along V). Derivatives are taken before
+    // the data-dependent exit so they stay valid across the quad.
+    half3 side = SafeNormalize(cross(n, t)), along = t;
+    HairUVBasis(input, side, along);
+    half3 flowWS = side * flow.x + along * (flow.y * (dot(along, t) < 0 ? -1.0h : 1.0h));
+    // Flipped regions run V tip-to-root; keep the card's root-to-tip sign the lobes expect.
+    flowWS = SafeNormalize(flowWS - n * dot(n, flowWS));
+    // Zero strength preserves existing materials exactly; a direction-less texel keeps the card axis.
+    if (_FlowStrength <= 0 || dot(flow, flow) < 0.01h) return t;
+    return SafeNormalize(lerp(t, flowWS, saturate(_FlowStrength)));
 }
 half HairLobe(half3 tangent, half3 normal, half3 halfVector, half shift, half smoothness)
 {
@@ -145,7 +165,7 @@ half HairLobe(half3 tangent, half3 normal, half3 halfVector, half shift, half sm
     float exponent = exp2(lerp(3.0, 10.0, smoothness));
     return (half)(pow(max(sinTH, 0.0001), exponent) * smoothstep(-1.0, 0.0, dotTH));
 }
-half3 HairLight(Light light, half3 n, half3 t, half3 v, half3 albedo, half depth)
+half3 HairLight(Light light, half3 n, half3 t, half3 v, half3 albedo, half depth, half strandShift)
 {
     half3 l = light.direction;
     half attenuation = light.distanceAttenuation * light.shadowAttenuation;
@@ -153,7 +173,7 @@ half3 HairLight(Light light, half3 n, half3 t, half3 v, half3 albedo, half depth
     half wrap = saturate((dot(n,l) + _DiffuseWrap) / (1.0h + _DiffuseWrap));
     half fiberDiffuse = sqrt(saturate(1.0h - dot(t,l) * dot(t,l)));
     half diffuse = lerp(wrap, fiberDiffuse * (0.35h + 0.65h * wrap), 0.6h);
-    half shiftNoise = (depth - 0.5h) * 0.08h;
+    half shiftNoise = (depth - 0.5h) * 0.08h + strandShift;
     half primary = HairLobe(t,n,h,_SpecularShift + shiftNoise,_Smoothness);
     half secondary = HairLobe(t,n,h,_SecondaryShift + shiftNoise,_SecondarySmoothness);
     half3 specular = (_SpecularColor.rgb * primary * _SpecularStrength +
@@ -173,15 +193,29 @@ half4 HairFragment(HairVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMAN
     half alpha = HairClip(HairAlpha(input, atlas.a), input);
     half3 n = HairNormal(input, IS_FRONT_VFACE(facing, 1.0h, -1.0h));
     half3 t = SafeNormalize(input.strandWS - n * dot(n,input.strandWS));
+    // Uniform branches, as for _UseDepthMap: unused maps cost no fetch. Mid-grey is "no root, no ID offset".
+    half4 strandMap = half4(0.5h, 0.5h, 0.5h, 1.0h);
+    if (_RootDarkening > 0 || _StrandIdColor > 0 || _StrandIdShift > 0 || _DebugView > 5.5h)
+        strandMap = SAMPLE_TEXTURE2D(_StrandIdMap, sampler_StrandIdMap, input.uv);
+    half2 flow = half2(0.0h, 1.0h);
+    if (_FlowStrength > 0 || _DebugView > 6.5h)
+        flow = SAMPLE_TEXTURE2D(_FlowMap, sampler_FlowMap, input.uv).rg * 2.0h - 1.0h;
+    t = HairFlowTangent(input, n, t, flow);
+    half strandId = strandMap.g * 2.0h - 1.0h;
+    // Only the upper half of R marks roots, so a mid-grey (or missing) map never darkens.
+    half rootMask = saturate(strandMap.r * 2.0h - 1.0h);
+    half strandShift = strandId * _StrandIdShift;
     half3 v = GetWorldSpaceNormalizeViewDir(input.positionWS);
     half along = HairRootTipBlend(input);
     half depth = atlas.r;
     if (_UseDepthMap > 0.5h) depth = SAMPLE_TEXTURE2D(_DepthMap, sampler_DepthMap, input.uv).r;
     half3 albedo = lerp(_RootColor.rgb, _TipColor.rgb, along) * _BaseColor.rgb;
+    albedo *= 1.0h - rootMask * saturate(_RootDarkening);
     albedo *= lerp(1.0h.xxx, atlas.rgb, _TextureColor);
     albedo *= lerp(1.0h, lerp(0.08h,1.0h,depth), _DepthInfluence);
     albedo *= lerp(1.0h, SAMPLE_TEXTURE2D(_OcclusionMap,sampler_OcclusionMap,input.uv).r, _OcclusionStrength);
     albedo *= max(0.05h, 1.0h + (input.data.y * 2.0h - 1.0h) * _StrandVariation + (input.data.z * 2.0h - 1.0h) * _ClumpVariation);
+    albedo *= max(0.05h, 1.0h + strandId * _StrandIdColor);
     albedo *= lerp(1.0h.xxx,input.color.rgb,_VertexColorInfluence);
     InputData inputData = (InputData)0;
     inputData.positionWS = input.positionWS;
@@ -191,20 +225,20 @@ half4 HairFragment(HairVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMAN
     inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
     half3 color = max(0.0h.xxx, SampleSH(n)) * albedo * _AmbientStrength;
     Light mainLight = GetMainLight(inputData.shadowCoord, input.positionWS, half4(1,1,1,1));
-    color += HairLight(mainLight,n,t,v,albedo,depth);
+    color += HairLight(mainLight,n,t,v,albedo,depth,strandShift);
     #if defined(_ADDITIONAL_LIGHTS)
         #if USE_CLUSTER_LIGHT_LOOP
             UNITY_LOOP for (uint lightIndex = 0u; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
             {
                 CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
                 Light light = GetAdditionalLight(lightIndex, input.positionWS, half4(1,1,1,1));
-                color += HairLight(light,n,t,v,albedo,depth);
+                color += HairLight(light,n,t,v,albedo,depth,strandShift);
             }
         #endif
         uint pixelLightCount = GetAdditionalLightsCount();
         LIGHT_LOOP_BEGIN(pixelLightCount)
             Light light = GetAdditionalLight(lightIndex, input.positionWS, half4(1,1,1,1));
-            color += HairLight(light,n,t,v,albedo,depth);
+            color += HairLight(light,n,t,v,albedo,depth,strandShift);
         LIGHT_LOOP_END
     #endif
     #if defined(_SCREEN_SPACE_OCCLUSION)
@@ -217,7 +251,9 @@ half4 HairFragment(HairVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMAN
         else if (_DebugView < 2.5h) color = HairIdColor(input.data.z);
         else if (_DebugView < 3.5h) color = HairIdColor(input.data.y);
         else if (_DebugView < 4.5h) color = input.data.www;
-        else color = n * 0.5h + 0.5h;
+        else if (_DebugView < 5.5h) color = n * 0.5h + 0.5h;
+        else if (_DebugView < 6.5h) color = half3(rootMask, strandMap.g, 0.0h);
+        else color = half3(flow * 0.5h + 0.5h, 0.0h);
     }
     return half4(MixFog(color,input.fog), alpha);
 }

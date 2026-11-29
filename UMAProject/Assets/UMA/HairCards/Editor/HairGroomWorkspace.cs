@@ -241,7 +241,7 @@ namespace UMA.HairCards.Editor
 
             // Mirror X for growth painting and slice cuts lives on the Scene view's tool toolbar.
             EditorGUILayout.Space(4f);
-            EditorGUILayout.LabelField("Mirror X for Paint Growth and Cut is on the Scene tool toolbar. Use a Mirror modifier to mirror guides.",
+            EditorGUILayout.LabelField("Mirror X for Paint Growth, Cut and the grooming brushes is on the Scene tool toolbar (M). Use a Mirror modifier to mirror guides.",
                 EditorStyles.wordWrappedMiniLabel);
             characterBindingEditor.Draw(stage);
 
@@ -253,7 +253,7 @@ namespace UMA.HairCards.Editor
             if (group == null) return;
             DrawStepTitle("2. Growth", "Paint one Growth / Density map: 0 = no growth, 0.5 = half density, 1 = full density.");
             DrawGrowthMapRow(stage, stage.ActiveMap);
-            DrawMapStorage(stage);
+            if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.GrowthStorage)) DrawMapStorage(stage);
             if (HasPaintedDensityMultiplier(group))
                 EditorGUILayout.HelpBox("The optional Density Multiplier also reduces growth. Select its node under Optional Maps to edit or reset it.", MessageType.Info);
             if (stage.ActiveMap?.kind == HairMapKind.Density)
@@ -292,7 +292,7 @@ namespace UMA.HairCards.Editor
             {
                 EditorGUILayout.Space(7f);
                 EditorGUILayout.LabelField(activeMap.DisplayName + " Operations", EditorStyles.boldLabel);
-                DrawMapClipboard(stage, group, activeMap);
+                if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.GrowthClipboard)) DrawMapClipboard(stage, group, activeMap);
                 using (new EditorGUI.DisabledScope(activeMap.locked))
                 using (new EditorGUILayout.HorizontalScope())
                 {
@@ -312,6 +312,8 @@ namespace UMA.HairCards.Editor
                     if (GUILayout.Button("Fill Entire Source 1"))
                         HairGroomCommands.FillMap(stage.Groom, activeMap, activeMap.valueRange.y);
                 }
+                HairSimpleMode.DrawHiddenHint();
+                if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.GrowthVertexSelection, stage.SelectedVertexCount > 0)) {
                 EditorGUILayout.Space(5f);
                 EditorGUILayout.LabelField($"Vertex Selection ({stage.SelectedVertexCount:N0})", EditorStyles.boldLabel);
                 EditorGUILayout.LabelField("Click a triangle to replace, Shift-drag to add, Ctrl/Cmd-drag to subtract.",
@@ -328,6 +330,7 @@ namespace UMA.HairCards.Editor
                     if (GUILayout.Button("Shrink")) stage.GrowVertexSelection(true);
                     if (GUILayout.Button("Invert")) stage.InvertVertexSelection();
                     if (GUILayout.Button("Clear")) stage.ClearVertexSelection();
+                }
                 }
             }
             if (stage.PaintableTriangleCount == 0)
@@ -421,6 +424,8 @@ namespace UMA.HairCards.Editor
                     MessageType.Info);
             }
 
+            if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.GuidesManualTools,
+                stage.SceneTool == HairSceneTool.PlaceGuide || stage.SceneTool == HairSceneTool.DrawGuide)) {
             EditorGUILayout.Space(7f);
             EditorGUILayout.LabelField("Manual Guide Tools", EditorStyles.boldLabel);
             using (new EditorGUILayout.HorizontalScope())
@@ -431,6 +436,7 @@ namespace UMA.HairCards.Editor
                     stage.SceneTool = HairSceneTool.DrawGuide;
                 if (GUILayout.Toggle(stage.SceneTool == HairSceneTool.Select, "Select / Edit", "Button", GUILayout.Height(30f)))
                     stage.SceneTool = HairSceneTool.Select;
+            }
             }
 
             EditorGUILayout.Space(7f);
@@ -444,6 +450,8 @@ namespace UMA.HairCards.Editor
                 "Budget if the current painted footprint were density 1. The surface-area-weighted average of Growth / Density × the optional multiplier reduces this count. Unpainted body triangles do not dilute it."), settings.guideCount, 1, 1000);
             settings.pointsPerGuide = EditorGUILayout.IntSlider("Points per Guide", settings.pointsPerGuide, 2, 24);
             settings.defaultLength = EditorGUILayout.Slider("Default Length", settings.defaultLength, 0.01f, 1f);
+            bool guideTuning = HairSimpleMode.ShowAdvancedSection(HairSimpleMode.GuidesGenerationTuning);
+            if (guideTuning) {
             settings.minimumRootSpacing = EditorGUILayout.Slider("Minimum Spacing", settings.minimumRootSpacing, 0f, 0.2f);
             settings.rootUniformity = EditorGUILayout.Slider(new GUIContent("Root Uniformity",
                 "0: original random placement. 1: compare more candidates to fill gaps and spread roots evenly. " +
@@ -451,10 +459,14 @@ namespace UMA.HairCards.Editor
             settings.surfaceFlow = EditorGUILayout.Slider("Follow Surface Flow", settings.surfaceFlow, 0f, 1f);
             settings.lift = EditorGUILayout.Slider("Lift", settings.lift, 0f, 1f);
             settings.seed = EditorGUILayout.IntField("Seed", settings.seed);
+            }
             if (EditorGUI.EndChangeCheck() && stage.GenerationPreview != null) stage.CancelGuidePreview();
+            if (guideTuning) {
             EditorGUILayout.LabelField("For even coverage, start with Root Uniformity 0.75–1 and low Minimum Spacing. " +
                 "Preview again after changing settings; accepted guides are not moved automatically.", EditorStyles.wordWrappedMiniLabel);
             EditorGUILayout.HelpBox("Example: a budget of 100 with uniform paint at 0.5 targets 50 guides; at 1 it targets 100. Soft edges lower the average too. The budget covers the current painted footprint, not a fixed number per square meter. Minimum Spacing can reduce the result further.", MessageType.None);
+            }
+            else HairSimpleMode.DrawHiddenHint();
             using (new EditorGUI.DisabledScope(growthVertices == 0 || group.locked))
             {
                 if (GUILayout.Button("1. Preview Density-Adjusted Guides", GUILayout.Height(32f)))
@@ -646,15 +658,19 @@ namespace UMA.HairCards.Editor
                     {
                         int index = row * 3 + column;
                         HairSceneTool tool = tools[index];
+                        if (!HairSimpleMode.IsToolVisible(tool, stage)) continue;
                         if (GUILayout.Toggle(stage.SceneTool == tool, ObjectNames.NicifyVariableName(tool.ToString()),
                                 "Button", GUILayout.Height(27f))) stage.SceneTool = tool;
                     }
                 }
             }
+            HairSimpleMode.DrawHiddenHint();
             using (new EditorGUI.DisabledScope(!stage.CanEraseGuides))
                 if (GUILayout.Toggle(stage.SceneTool == HairSceneTool.Erase, new GUIContent("Erase",
                     "Delete whole guides touched by the brush, including their children and sculpt data. Frozen guides are protected. Undo restores the stroke."),
                     "Button", GUILayout.Height(27f))) stage.SceneTool = HairSceneTool.Erase;
+            if (HairCardStage.ToolUsesSculptMirror(stage.SceneTool))
+                stage.MirrorSculpt = EditorGUILayout.ToggleLeft(new GUIContent("Mirror (M)", HairCardStage.MirrorTooltip(stage.SceneTool)), stage.MirrorSculpt);
             if (stage.SceneTool == HairSceneTool.Cut)
             {
                 stage.MirrorCutX = EditorGUILayout.ToggleLeft(new GUIContent("Mirror Slice Across X",
@@ -702,7 +718,7 @@ namespace UMA.HairCards.Editor
                     stage.BrushRootInfluence, 0f, 1f);
                 EditorGUILayout.LabelField("Root stays fixed. Lower values protect the base; 1 keeps the normal tool response. Tips are unaffected.", EditorStyles.wordWrappedMiniLabel);
             }
-            if (GUILayout.Button(new GUIContent("Repair Existing Stretch (New Layer)",
+            if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.GroomRepairStretch) && GUILayout.Button(new GUIContent("Repair Existing Stretch (New Layer)",
                     "Restores authored segment lengths while keeping current directions. Intentional Length-tool changes are also normalized. The correction is written to a new undoable layer."),
                 GUILayout.Height(26f)))
                 stage.RepairActiveGroupLengths();
@@ -712,6 +728,7 @@ namespace UMA.HairCards.Editor
             stage.GravityStrength = EditorGUILayout.Slider(new GUIContent("Strength",
                 "How quickly guide segments rotate toward gravity while the button is held."),
                 stage.GravityStrength, 0.1f, 8f);
+            if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.GroomGravityTuning)) {
             stage.GravitySeparation = EditorGUILayout.Slider(new GUIContent("Card Separation",
                 "Fans guides along their scalp normal with a small stable per-guide variation so cards do not collapse into one sheet."),
                 stage.GravitySeparation, 0f, 1f);
@@ -720,6 +737,7 @@ namespace UMA.HairCards.Editor
             {
                 stage.GravityClearance = EditorGUILayout.Slider("Surface clearance", stage.GravityClearance, 0f, 0.05f);
                 EditorGUILayout.LabelField("Uses the full source body in its authoring pose, including hidden slots. Requires outward-facing surface normals. Roots and frozen anchors take priority over clearance.", EditorStyles.wordWrappedMiniLabel);
+            }
             }
             Color oldBackground = GUI.backgroundColor;
             if (stage.GravitySimulationActive) GUI.backgroundColor = new Color(0.45f, 0.85f, 1f);
@@ -762,6 +780,7 @@ namespace UMA.HairCards.Editor
                 typeof(HairCardProfileAsset), false);
             HairAtlasProfileAsset atlas = (HairAtlasProfileAsset)EditorGUILayout.ObjectField("Atlas Profile", group.atlas,
                 typeof(HairAtlasProfileAsset), false);
+            if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.CardsMakeUnique))
             using (new EditorGUI.DisabledScope(group.locked))
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -822,6 +841,7 @@ namespace UMA.HairCards.Editor
                 }
                 using (new EditorGUI.DisabledScope(group.locked))
                 {
+                    if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.CardsSurfaceClearance, group.preventCardPenetration || group.rootEmbedDepth > 0f)) {
                     bool preventPenetration = EditorGUILayout.Toggle(new GUIContent("Prevent scalp penetration",
                         "Checks the finished card cross-sections, edges and face interiors against the authoring surface, after width, roll and LOD sampling. Moves card geometry only; guides and triangle counts are unchanged. Requires an outward-facing source surface."), group.preventCardPenetration);
                     float clearanceMm = group.cardSurfaceClearance * 1000f;
@@ -844,10 +864,15 @@ namespace UMA.HairCards.Editor
                         group.rootEmbedDepth = embedMm * 0.001f;
                         HairGroomCommands.Commit(stage.Groom);
                     }
+                    }
+                    HairGenerationEditor.DrawCardLayers(stage, group);
                 }
                 EditorGUILayout.LabelField("Width blends along the whole card. Equal root/tip widths make a ribbon; width sculpting and variation apply on top.",
                     EditorStyles.wordWrappedMiniLabel);
                 HairLodSettings activeLod = stage.Groom.Lods.Find(item => item.level == stage.LodLevel) ?? stage.Groom.Lods[0];
+                bool cardSampling = HairSimpleMode.ShowAdvancedSection(HairSimpleMode.CardsSampling, !activeLod.useProfileSamples);
+                int samples = profile.SamplesPerCard;
+                if (cardSampling) {
                 bool profileSampling = EditorGUILayout.Toggle(new GUIContent("Use profile sampling",
                     "For the current LOD, use each group's Card Profile sampling instead of a shared LOD override."), activeLod.useProfileSamples);
                 if (profileSampling != activeLod.useProfileSamples)
@@ -856,7 +881,6 @@ namespace UMA.HairCards.Editor
                     activeLod.useProfileSamples = profileSampling;
                     HairGroomCommands.Commit(stage.Groom);
                 }
-                int samples = profile.SamplesPerCard;
                 using (new EditorGUI.DisabledScope(!profileSampling))
                     samples = EditorGUILayout.IntSlider("Profile samples", profile.SamplesPerCard, 2, 256);
                 if (!profileSampling)
@@ -869,10 +893,12 @@ namespace UMA.HairCards.Editor
                         HairGroomCommands.Commit(stage.Groom);
                     }
                 }
+                }
                 EditorGUILayout.LabelField($"Effective sampling: {activeLod.ResolveSampleCount(profile)} points/card (LOD {activeLod.level}).",
                     EditorStyles.wordWrappedMiniLabel);
                 EditorGUILayout.LabelField("Card Profile edits are shared by all groups using this profile; Save includes these edits.",
                     EditorStyles.wordWrappedMiniLabel);
+                if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.CardsVertexColors, profile.UseVertexColorGradient)) {
                 EditorGUI.BeginChangeCheck();
                 bool vertexGradient = EditorGUILayout.Toggle(new GUIContent("Root-to-tip vertex colors",
                     "Writes RGB and alpha to the generated mesh's COLOR channel, including children and baked LODs. The material shader must read vertex colors."), profile.UseVertexColorGradient);
@@ -899,6 +925,8 @@ namespace UMA.HairCards.Editor
                     int effectiveHold = Mathf.Min(holdSegments, Mathf.Max(0, effectiveSamples - 2));
                     EditorGUILayout.LabelField($"Current preview: {effectiveHold} solid root segments, then {effectiveSamples - 1 - effectiveHold} fade segments. Alpha is mesh data; shader behavior controls animation/transparency.", EditorStyles.wordWrappedMiniLabel);
                 }
+                }
+                HairSimpleMode.DrawHiddenHint();
                 int sides = profile.TubeSides;
                 if (shape == HairCardShape.TaperedTube)
                     sides = EditorGUILayout.IntSlider("Tube Sides", profile.TubeSides, 3, 12);
@@ -992,11 +1020,14 @@ namespace UMA.HairCards.Editor
                 typeof(Texture2D), false);
             Material material = (Material)EditorGUILayout.ObjectField("First Pass Material", atlas.material,
                 typeof(Material), false);
-            Material secondPassMaterial = (Material)EditorGUILayout.ObjectField(new GUIContent("Second Pass Material",
+            Material secondPassMaterial = atlas.secondPassMaterial;
+            if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.AtlasSecondPass, atlas.secondPassMaterial != null)) {
+            secondPassMaterial = (Material)EditorGUILayout.ObjectField(new GUIContent("Second Pass Material",
                 "Optional: draw the same hair geometry again using this material."), atlas.secondPassMaterial, typeof(Material), false);
             EditorGUILayout.LabelField("Second pass is optional. Both passes share the atlas and vertex colors. Shader depth/blend settings and render queues control compositing; use a later queue for the second pass.", EditorStyles.wordWrappedMiniLabel);
             if (material != null && secondPassMaterial != null && secondPassMaterial.renderQueue <= material.renderQueue)
                 EditorGUILayout.HelpBox("The second pass's render queue is not later than the first pass. Adjust the material queues to guarantee first-then-second ordering, as with UMAMaterial.", MessageType.Warning);
+            }
             SharedColorTable table = (SharedColorTable)EditorGUILayout.ObjectField("Shared Color Table",
                 atlas.sharedColorTable as SharedColorTable, typeof(SharedColorTable), false);
             int colorIndex = table != atlas.sharedColorTable ? -1 : atlas.sharedColorIndex;
@@ -1016,20 +1047,27 @@ namespace UMA.HairCards.Editor
             else colorIndex = -1;
             Texture2D normal = atlas.normal;
             Texture2D mask = atlas.mask;
-            atlasMapsExpanded = EditorGUILayout.Foldout(atlasMapsExpanded, "Additional texture maps", true);
-            if (atlasMapsExpanded)
+            Texture2D strandIdMap = atlas.strandIdMap, flowMap = atlas.flowMap;
+            bool extraMaps = HairSimpleMode.ShowAdvancedSection(HairSimpleMode.AtlasExtraMaps, normal != null || mask != null || strandIdMap != null || flowMap != null);
+            if (extraMaps) atlasMapsExpanded = EditorGUILayout.Foldout(atlasMapsExpanded, "Additional texture maps", true);
+            else HairSimpleMode.DrawHiddenHint();
+            if (atlasMapsExpanded && extraMaps)
             {
                 normal = (Texture2D)EditorGUILayout.ObjectField("Normal Atlas", normal, typeof(Texture2D), false);
                 mask = (Texture2D)EditorGUILayout.ObjectField("Mask Atlas", mask, typeof(Texture2D), false);
+                strandIdMap = (Texture2D)EditorGUILayout.ObjectField(new GUIContent("Strand Root/ID Atlas", "R = root (1) to tip (0), G = per-strand random ID. Same layout as the albedo. Its strengths are in the material's strand map settings."), strandIdMap, typeof(Texture2D), false);
+                flowMap = (Texture2D)EditorGUILayout.ObjectField(new GUIContent("Strand Flow Atlas", "RG = strand direction in atlas UV space. Bends highlights along the drawn strands."), flowMap, typeof(Texture2D), false);
             }
             if (EditorGUI.EndChangeCheck() &&
                 (albedo != atlas.albedo || normal != atlas.normal || mask != atlas.mask || material != atlas.material ||
+                 strandIdMap != atlas.strandIdMap || flowMap != atlas.flowMap ||
                  secondPassMaterial != atlas.secondPassMaterial || table != atlas.sharedColorTable || colorIndex != atlas.sharedColorIndex))
             {
                 Undo.RecordObject(atlas, "Edit Hair Atlas Textures");
                 atlas.albedo = albedo;
                 atlas.normal = normal;
                 atlas.mask = mask;
+                atlas.strandIdMap = strandIdMap; atlas.flowMap = flowMap;
                 bool materialChanged = atlas.material != material || atlas.secondPassMaterial != secondPassMaterial;
                 bool sharedColorChanged = table != atlas.sharedColorTable || colorIndex != atlas.sharedColorIndex;
                 atlas.material = material;
@@ -1098,11 +1136,13 @@ namespace UMA.HairCards.Editor
                         GUILayout.Label($"{lod.cardFraction:P0} cards", EditorStyles.miniLabel);
                     }
                     float fraction = EditorGUILayout.Slider("Card Fraction", lod.cardFraction, 0f, 1f);
-                    bool profileSamples = EditorGUILayout.Toggle("Use profile sampling", lod.useProfileSamples);
-                    int samples = lod.samplesPerCard;
+                    bool profileSamples = lod.useProfileSamples;
+                    int samples = lod.samplesPerCard, tubeSides = lod.maximumTubeSides;
+                    if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.OptimizeLodDetails, !lod.useProfileSamples)) {
+                    profileSamples = EditorGUILayout.Toggle("Use profile sampling", lod.useProfileSamples);
                     using (new EditorGUI.DisabledScope(profileSamples))
                         samples = EditorGUILayout.IntSlider("LOD sample override", lod.samplesPerCard, 2, 64);
-                    int tubeSides = EditorGUILayout.IntSlider("Maximum Tube Sides", lod.maximumTubeSides, 3, 12);
+                    tubeSides = EditorGUILayout.IntSlider("Maximum Tube Sides", lod.maximumTubeSides, 3, 12);
                     using (new EditorGUI.DisabledScope(true))
                     {
                         EditorGUILayout.Slider("Screen Height (inactive)", lod.screenRelativeHeight, 0f, 1f);
@@ -1110,6 +1150,7 @@ namespace UMA.HairCards.Editor
                     }
                     EditorGUILayout.LabelField("Current reduction: deterministic importance thinning. Automatic screen-height switching, " +
                         "group merging, and impostors are not implemented; the reserved settings above have no effect.", EditorStyles.wordWrappedMiniLabel);
+                    }
                     if (!Mathf.Approximately(fraction, lod.cardFraction) || samples != lod.samplesPerCard ||
                         tubeSides != lod.maximumTubeSides || profileSamples != lod.useProfileSamples)
                     {
@@ -1123,6 +1164,7 @@ namespace UMA.HairCards.Editor
                 }
             }
             if (GUILayout.Button("+ LOD")) HairGroomCommands.AddLod(groom);
+            HairSimpleMode.DrawHiddenHint();
             EditorGUILayout.HelpBox(stage.Groom.CharacterBinding != null
                 ? "Bake blends weights on the saved body surface at each card root, then exports all LODs in character coordinates. Long tips retain their root's influences. Inspect deformation on the equipped avatar before shipping."
                 : "Bake transfers available scalp bone weights. For an imported/unweighted groom, select Source & Setup → Bind Character / Race first.", MessageType.Info);
@@ -1154,17 +1196,24 @@ namespace UMA.HairCards.Editor
             HairBakeSettings settings = groom.BakeSettings;
             string output = EditorGUILayout.TextField("Output Folder", settings.outputFolder);
             string assetName = EditorGUILayout.TextField("Asset Name", settings.assetName);
-            bool createMesh = EditorGUILayout.Toggle("Unity Mesh + LODs", settings.createMesh);
-            bool createSlot = EditorGUILayout.Toggle("UMA SlotDataAsset", settings.createSlot);
-            bool createOverlay = EditorGUILayout.Toggle("OverlayDataAsset", settings.createOverlay);
-            bool createRecipe = EditorGUILayout.Toggle("Wardrobe Recipe", settings.createWardrobeRecipe);
-            bool updateIndex = EditorGUILayout.Toggle("Update Global Library", settings.updateGlobalLibrary);
+            var bakeDefaults = new HairBakeSettings();
+            bool bakeOptions = HairSimpleMode.ShowAdvancedSection(HairSimpleMode.BakeOptions, settings.createMesh != bakeDefaults.createMesh || settings.createSlot != bakeDefaults.createSlot ||
+                settings.createOverlay != bakeDefaults.createOverlay || settings.createWardrobeRecipe != bakeDefaults.createWardrobeRecipe ||
+                settings.updateGlobalLibrary != bakeDefaults.updateGlobalLibrary || settings.requireAtlas != bakeDefaults.requireAtlas);
+            bool createMesh = bakeOptions ? EditorGUILayout.Toggle("Unity Mesh + LODs", settings.createMesh) : settings.createMesh;
+            bool createSlot = bakeOptions ? EditorGUILayout.Toggle("UMA SlotDataAsset", settings.createSlot) : settings.createSlot;
+            bool createOverlay = bakeOptions ? EditorGUILayout.Toggle("OverlayDataAsset", settings.createOverlay) : settings.createOverlay;
+            bool createRecipe = bakeOptions ? EditorGUILayout.Toggle("Wardrobe Recipe", settings.createWardrobeRecipe) : settings.createWardrobeRecipe;
+            bool updateIndex = bakeOptions ? EditorGUILayout.Toggle("Update Global Library", settings.updateGlobalLibrary) : settings.updateGlobalLibrary;
             bool overwrite = EditorGUILayout.Toggle("Update Existing Assets", settings.overwriteExisting);
-            bool requireAtlas = EditorGUILayout.Toggle("Require Atlas", settings.requireAtlas);
-            UnityEngine.Object umaMaterial = DrawBakeReference<UMAMaterial>("UMA Material", settings.umaMaterial);
-            UnityEngine.Object overlay = DrawBakeReference<OverlayDataAsset>("Existing Overlay", settings.overlayTemplate);
+            bool requireAtlas = bakeOptions ? EditorGUILayout.Toggle("Require Atlas", settings.requireAtlas) : settings.requireAtlas;
+            UnityEngine.Object umaMaterial = HairSimpleMode.ShowAdvancedSection(HairSimpleMode.BakeOptions, settings.umaMaterial != null)
+                ? DrawBakeReference<UMAMaterial>("UMA Material", settings.umaMaterial) : settings.umaMaterial;
+            UnityEngine.Object overlay = HairSimpleMode.ShowAdvancedSection(HairSimpleMode.BakeOptions, settings.overlayTemplate != null)
+                ? DrawBakeReference<OverlayDataAsset>("Existing Overlay", settings.overlayTemplate) : settings.overlayTemplate;
             UnityEngine.Object race = DrawBakeReference<RaceData>("Compatible Race", settings.raceData);
             string wardrobeSlot = EditorGUILayout.TextField("Wardrobe Slot", settings.wardrobeSlot);
+            if (!bakeOptions) HairSimpleMode.DrawHiddenHint();
             if (output != settings.outputFolder || assetName != settings.assetName || createMesh != settings.createMesh ||
                 createSlot != settings.createSlot || createOverlay != settings.createOverlay ||
                 createRecipe != settings.createWardrobeRecipe || updateIndex != settings.updateGlobalLibrary ||

@@ -171,7 +171,9 @@ namespace UMA.HairCards.Editor
         Helper,
         DrawFlow,
         EditFlow,
-        Erase
+        Erase,
+        // Appended last so the serialized values of the tools above never shift.
+        EditCards
     }
 
     public enum HairPreviewMode
@@ -222,6 +224,7 @@ namespace UMA.HairCards.Editor
                                            tool == HairSceneTool.DrawGuide,
                 HairWorkflowStep.Groom => tool == HairSceneTool.Select || IsGroomTool(tool) ||
                                           tool == HairSceneTool.Helper || tool == HairSceneTool.DrawFlow || tool == HairSceneTool.EditFlow,
+                HairWorkflowStep.Cards => tool == HairSceneTool.Select || tool == HairSceneTool.EditCards,
                 _ => tool == HairSceneTool.Select
             };
         }
@@ -232,6 +235,7 @@ namespace UMA.HairCards.Editor
             if (tool == HairSceneTool.PlaceGuide || tool == HairSceneTool.DrawGuide)
                 return HairWorkflowStep.Guides;
             if (IsGroomTool(tool) || tool == HairSceneTool.Helper || tool == HairSceneTool.DrawFlow || tool == HairSceneTool.EditFlow) return HairWorkflowStep.Groom;
+            if (tool == HairSceneTool.EditCards) return HairWorkflowStep.Cards;
             return current;
         }
 

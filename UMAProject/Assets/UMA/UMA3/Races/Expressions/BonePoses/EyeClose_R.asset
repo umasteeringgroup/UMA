@@ -23,7 +23,7 @@ MonoBehaviour:
   - bone: RightUpperLid
     hash: 683767470
     position: {x: 0, y: 0.002, z: 0}
-    rotation: {x: 0.28053662, y: -0.07544985, z: 0.038591184, w: -0.95609486}
+    rotation: {x: -0.2830611, y: 0.027615158, z: 0.008153685, w: 0.9586696}
     scale: {x: 1, y: 1, z: 1}
     category: 
     enabled: 1

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -107,6 +108,7 @@ namespace UMA.HairCards.Editor
             Field(property, "splitTips", "Split tips", "Relax clumping through the last 30% of the strand, keeping the incoming blended flow and original segment lengths.");
             Field(property, "rootInfluence", "Root bending", "0 protects bending at the base; 1 allows full response. Root position is always anchored.");
             var rootFoldout = property.FindPropertyRelative("minimumSpacing");
+            if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.PopulationRootPlacement, !string.IsNullOrEmpty(property.FindPropertyRelative("partMapId").stringValue))) {
             rootFoldout.isExpanded = EditorGUILayout.Foldout(rootFoldout.isExpanded, "Root placement & guide influence", true);
             if (rootFoldout.isExpanded)
             {
@@ -115,6 +117,7 @@ namespace UMA.HairCards.Editor
                 Field(property, "surfaceConform", "Follow scalp curvature", "Transport neighboring guide shapes into each new root's surface frame. Reduces strands sinking into curved areas between guides.");
                 Field(property, "minimumNormalDot", "Surface compatibility", "Minimum dot product of root normals. Higher values prevent front/back blending, but may need more authored guides.");
                 MapPopup(property.FindPropertyRelative("partMapId"), node.Group, "Part regions", "Optional map: paint different sides near 0 and 1 to prevent interpolation across the part.");
+            }
             }
             var variation = property.FindPropertyRelative("lengthVariation");
             variation.isExpanded = EditorGUILayout.Foldout(variation.isExpanded, "Natural variation & flyaways", true);
@@ -137,8 +140,10 @@ namespace UMA.HairCards.Editor
                 EditorGUILayout.LabelField("Uses the painted growth boundary, including on a closed head mesh.", EditorStyles.wordWrappedMiniLabel);
             }
             var advanced = property.FindPropertyRelative("shapeSamples");
+            if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.PopulationShapeResolution))
             advanced.isExpanded = EditorGUILayout.Foldout(advanced.isExpanded, "Advanced shape resolution", true);
-            if (advanced.isExpanded)
+            else HairSimpleMode.DrawHiddenHint();
+            if (advanced.isExpanded && HairSimpleMode.ShowAdvancedSection(HairSimpleMode.PopulationShapeResolution))
             {
                 Field(property, "shapeSamples", "Shape control points");
                 EditorGUILayout.LabelField("Independent of card tessellation and preview quality. Usually leave at 16; changing this can alter fine deformation.", EditorStyles.wordWrappedMiniLabel);
@@ -232,8 +237,9 @@ namespace UMA.HairCards.Editor
                     EditorGUILayout.LabelField("Counts reflect the last rebuilt preview, including other operations in this group. They update when the preview rebuilds.", EditorStyles.wordWrappedMiniLabel);
                 }
                 var shapeQuality = ringlets.FindPropertyRelative("pointsPerTurn");
+                if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.RingletCurveConstruction))
                 shapeQuality.isExpanded = EditorGUILayout.Foldout(shapeQuality.isExpanded, "Advanced curve construction", true);
-                if (shapeQuality.isExpanded)
+                if (shapeQuality.isExpanded && HairSimpleMode.ShowAdvancedSection(HairSimpleMode.RingletCurveConstruction))
                 {
                     Field(ringlets, "pointsPerTurn", "Shape points per turn", "Construction quality, not the output polygon budget. Normally leave at 12; changing it can alter the procedural shape. Original frozen points are retained. Maximum 256 shape points.");
                     EditorGUILayout.LabelField("Use Curl mesh detail to reduce polygons without reshaping the curl. Construction quality is independent of render LOD.", EditorStyles.wordWrappedMiniLabel);
@@ -294,6 +300,9 @@ namespace UMA.HairCards.Editor
             int spans = EditorGUILayout.IntSlider("Cross-width spans", profile.RibbonSpans, 1, 4);
             float camber;
             using (new EditorGUI.DisabledScope(spans == 1)) camber = EditorGUILayout.Slider("Ribbon roundness", profile.RibbonCamber, 0f, 0.5f);
+            float normalBlend = EditorGUILayout.Slider(new GUIContent("Volume normal blend", "0 lights every card as its own flat strip. Higher values bend the normals toward the head so the cards shade as one mass."), profile.VolumeNormalBlend, 0f, 1f);
+            HairCardNormalSource normalSource = profile.VolumeNormalSource;
+            using (new EditorGUI.DisabledScope(normalBlend <= 0f)) normalSource = (HairCardNormalSource)EditorGUILayout.EnumPopup("Bend normals toward", normalSource);
             bool adaptive = EditorGUILayout.Toggle("Adaptive card segments", profile.AdaptiveSampling);
             float length = profile.MaximumSegmentLength, angle = profile.MaximumSegmentAngle;
             if (adaptive)
@@ -304,8 +313,72 @@ namespace UMA.HairCards.Editor
             }
             if (EditorGUI.EndChangeCheck())
             {
-                Undo.RecordObject(profile, "Edit Hair Ribbon Shape"); profile.ConfigureRibbon(spans, camber, adaptive, length, angle);
+                Undo.RecordObject(profile, "Edit Hair Ribbon Shape"); profile.ConfigureRibbon(spans, camber, adaptive, length, angle); profile.ConfigureNormals(normalSource, normalBlend);
                 EditorUtility.SetDirty(profile); stage.TrackResourceEdit(profile); stage.QueuePreviewChange(HairPreviewChange.Geometry);
+            }
+        }
+
+        /// <summary>Active group only. Each card falls in one layer by its stable seed, so editing
+        /// shares re-deals cards between layers without moving any root.</summary>
+        internal static void DrawCardLayers(HairCardStage stage, HairGroup group)
+        {
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.LabelField(new GUIContent("Card layers", "Split this group's cards into shells: a wide dense base on the scalp, thinner break-up cards above it, narrow flyaways on top. No layers means one plain card set."), EditorStyles.boldLabel);
+            List<HairCardLayer> layers = group.cardLayers;
+            float total = 0f;
+            foreach (HairCardLayer layer in layers) total += Mathf.Max(0f, layer.share);
+            int remove = -1;
+            for (int i = 0; i < layers.Count; i++)
+            {
+                HairCardLayer layer = layers[i];
+                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                {
+                    EditorGUI.BeginChangeCheck();
+                    string name;
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        GUILayout.Label($"Layer {i + 1}:", EditorStyles.boldLabel, GUILayout.Width(58f));
+                        name = EditorGUILayout.DelayedTextField(layer.name);
+                        GUILayout.Label(total > 1e-6f ? $"{layer.share / total * 100f:0}% of cards" : "unused", EditorStyles.miniLabel, GUILayout.Width(86f));
+                        if (GUILayout.Button(new GUIContent("×", "Remove this layer"), EditorStyles.miniButton, GUILayout.Width(22f))) remove = i;
+                    }
+                    float share = EditorGUILayout.Slider(new GUIContent("Share", "Relative share of this group's cards."), layer.share, 0f, 1f);
+                    float width = EditorGUILayout.Slider(new GUIContent("Width ×", "Multiplies the card profile's width."), layer.widthScale, 0.05f, 4f);
+                    float liftMm = EditorGUILayout.Slider(new GUIContent("Lift (mm)", "Moves these cards outward from the head. Fades in over the first quarter of each card, so roots stay on the scalp."), layer.lift * 1000f, 0f, 30f);
+                    string tag = EditorGUILayout.DelayedTextField(new GUIContent("Strip tag", "Use only atlas UV sets with this tag (set tags in Materials & UVs). Empty, or no match, uses the group's normal UV sets."), layer.stripTag ?? string.Empty);
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        Undo.RecordObject(stage.Groom, "Edit Hair Card Layer");
+                        layer.name = name; layer.share = share; layer.widthScale = width; layer.lift = liftMm * 0.001f; layer.stripTag = tag.Trim();
+                        HairGroomCommands.Commit(stage.Groom);
+                    }
+                }
+            }
+            if (remove >= 0)
+            {
+                Undo.RecordObject(stage.Groom, "Remove Hair Card Layer");
+                layers.RemoveAt(remove); HairGroomCommands.Commit(stage.Groom); GUIUtility.ExitGUI();
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Add layer", EditorStyles.miniButtonLeft))
+                {
+                    Undo.RecordObject(stage.Groom, "Add Hair Card Layer");
+                    layers.Add(new HairCardLayer { name = "New layer" }); HairGroomCommands.Commit(stage.Groom);
+                }
+                if (GUILayout.Button(new GUIContent($"Use {ObjectNames.NicifyVariableName(group.role.ToString())} defaults", "Replace the layers with the starting set for this group's role."), EditorStyles.miniButtonRight))
+                {
+                    Undo.RecordObject(stage.Groom, "Reset Hair Card Layers");
+                    group.cardLayers = HairCardLayer.DefaultsFor(group.role); HairGroomCommands.Commit(stage.Groom);
+                }
+            }
+            if (layers.Count > 0 && group.atlas != null)
+            {
+                foreach (HairCardLayer layer in layers)
+                {
+                    if (string.IsNullOrEmpty(layer.stripTag) || group.atlas.regions.Exists(r => r?.tags != null && System.Array.IndexOf(r.tags, layer.stripTag) >= 0)) continue;
+                    EditorGUILayout.HelpBox($"No UV set in this group's atlas is tagged '{layer.stripTag}', so layer '{layer.name}' uses the group's normal UV sets.", MessageType.Info);
+                }
             }
         }
 

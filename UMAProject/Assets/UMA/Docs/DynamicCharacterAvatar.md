@@ -159,6 +159,28 @@ Leave it enabled for normal scene use. Turn it off temporarily when a setup scri
 
 This prevents redundant work and reduces frame spikes when spawning or configuring many avatars.
 
+## Editor Time Generation and Prefabs
+
+With **Editor Time Generation** on, the avatar is built in the Editor, so the scene shows the finished character without entering Play mode. The build adds a `Root` object (the skeleton) and one or more `UMARenderer` objects under the avatar.
+
+By default those objects are saved like any others. A prefab made from a built avatar then contains the whole skeleton and renderer, and because Unity does not allow objects that belong to a prefab to be destroyed on an instance, UMA unpacks such an instance the first time it rebuilds (**Unpack Prefab On Build**).
+
+**Don't Save Generated Objects** (Generation panel, under Editor Time Generation) changes that. It only affects the Editor; a build of the game is the same either way.
+
+- The `Root`, the generated renderers and the generated Animator avatar are marked so that Unity does not write them. They stay in the scene and work as before.
+- A prefab saved from the avatar holds the avatar and its settings only. In a test with Human Female 3.0 the prefab was 34 KB instead of 275 KB (2 transforms instead of 160).
+- An instance of that prefab builds and rebuilds without being unpacked. The generated objects are not listed as overrides, and **Apply Overrides** does not add them to the prefab.
+- A scene save writes none of the generated objects, and the character stays visible while it saves. **Clean and regenerate on save** (UMA Settings) leaves these avatars alone, because there is nothing to clean.
+- The generated objects are discarded when the scene closes and built again when it is opened.
+
+The option is off by default and can be changed at any time; the objects that exist are re-marked at once.
+
+A prefab instance is unpacked only when the prefab asset itself contains a `Root` or a renderer, with the option on or off. A prefab saved while the avatar was not built, or with this option on, is never unpacked.
+
+A prefab that already holds a skeleton keeps it: objects owned by the prefab asset are not marked, and its instances still unpack. To clean such a prefab, turn the option on for an unpacked instance in a scene and save it as the prefab again.
+
+Objects that you add under `Root` yourself, such as a weapon parented to a hand bone, are inside the unsaved skeleton and are not saved either. Keep those outside `Root` and attach them by script, or leave the option off for that avatar.
+
 ## Build and Update Lifecycle
 
 A DCA build is queued work, not an immediate mesh assignment. The broad flow is:

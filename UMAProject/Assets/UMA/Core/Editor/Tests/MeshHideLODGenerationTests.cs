@@ -39,6 +39,8 @@ namespace UMA.Editors.Tests
             mask = Track(ScriptableObject.CreateInstance<MeshHideAsset>());
             mask.asset = slot;
             mask.SaveSelectionForLOD(new[] { new BitArray(new[] { true, false }) }, 0);
+            // Most tests here were written against Strict; the default is checked by its own tests.
+            mask.LODGenerationStrategy = MeshHideAsset.TriangleHideStrategy.Strict;
         }
 
         [TearDown]
@@ -68,10 +70,37 @@ namespace UMA.Editors.Tests
         }) { lodRanges = new List<UMALodRange> { new UMALodRange(0, 6), new UMALodRange(6, 12), new UMALodRange(18, 3) } };
 
         [Test]
-        public void AutomaticGenerationDefaultsToStrict()
+        public void AutomaticGenerationDefaultsToWeighted()
         {
-            Assert.That(mask.LODGenerationStrategy, Is.EqualTo(MeshHideAsset.TriangleHideStrategy.Strict));
-            AssertMask(mask.GetTriangleFlagsForLOD(1)[0], true, false, false, false);
+            var fresh = Track(ScriptableObject.CreateInstance<MeshHideAsset>());
+            fresh.asset = slot;
+            fresh.SaveSelectionForLOD(new[] { new BitArray(new[] { true, false }) }, 0);
+            Assert.That(fresh.LODGenerationStrategy, Is.EqualTo(MeshHideAsset.TriangleHideStrategy.Weighted));
+            AssertMask(fresh.GetTriangleFlagsForLOD(1)[0], true, true, false, false);
+        }
+
+        [Test]
+        public void StrictSavedWhileItWasTheDefaultLoadsAsWeightedAndAChosenStrictStays()
+        {
+            // An asset saved by UMA 3.1.6 or older: Strict is stored, and nothing says anyone chose it.
+            string chosenJson = EditorJsonUtility.ToJson(mask);
+            Assert.That(chosenJson, Does.Contain("\"lodGenerationStrategyChosen\":true"));
+            string oldJson = chosenJson.Replace("\"lodGenerationStrategyChosen\":true", "\"lodGenerationStrategyChosen\":false");
+            var old = Track(ScriptableObject.CreateInstance<MeshHideAsset>());
+            EditorJsonUtility.FromJsonOverwrite(oldJson, old);
+            Assert.That(old.LODGenerationStrategy, Is.EqualTo(MeshHideAsset.TriangleHideStrategy.Weighted));
+            AssertMask(old.GetTriangleFlagsForLOD(1, slot)[0], true, true, false, false);
+
+            // Strict set from here on is a choice and is kept.
+            var chosen = Track(ScriptableObject.CreateInstance<MeshHideAsset>());
+            EditorJsonUtility.FromJsonOverwrite(chosenJson, chosen);
+            Assert.That(chosen.LODGenerationStrategy, Is.EqualTo(MeshHideAsset.TriangleHideStrategy.Strict));
+            AssertMask(chosen.GetTriangleFlagsForLOD(1, slot)[0], true, false, false, false);
+
+            // Saving the migrated asset again does not turn it back.
+            var resaved = Track(ScriptableObject.CreateInstance<MeshHideAsset>());
+            EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(old), resaved);
+            Assert.That(resaved.LODGenerationStrategy, Is.EqualTo(MeshHideAsset.TriangleHideStrategy.Weighted));
         }
 
         [TestCase(MeshHideAsset.TriangleHideStrategy.Strict, 1)]
@@ -502,6 +531,8 @@ namespace UMA.Editors.Tests
                 mask.SaveSelectionForLOD(new[] { new BitArray(new[] { true }) }, 2);
                 InvokeStage(stage, "RefreshSlotSelectionEntries");
                 InvokeStage(stage, "LoadSelections");
+                // As the stage does when it opens: start from the asset's mode, not the stage's own default.
+                InvokeStage(stage, "LoadLODGenerationStrategy");
                 InvokeStage(stage, "CaptureSavedSelectionSnapshot");
                 test(stage, slotData);
             }

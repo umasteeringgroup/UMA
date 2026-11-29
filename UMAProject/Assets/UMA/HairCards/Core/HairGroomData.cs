@@ -668,6 +668,85 @@ namespace UMA.HairCards
         }
     }
 
+    /// <summary>One shell of a layered card set. Every card of the group lands in exactly one
+    /// layer, chosen by its stable seed, so a dense base can sit under wider-spaced break-up
+    /// and flyaway cards without separate groups, guides or paint.</summary>
+    [Serializable]
+    public sealed class HairCardLayer
+    {
+        public string name = "Layer";
+        [Tooltip("Relative share of the group's cards that use this layer.")]
+        [Min(0f)] public float share = 1f;
+        [Tooltip("Multiplies the card profile's width for this layer.")]
+        [Range(0.05f, 4f)] public float widthScale = 1f;
+        [Tooltip("Moves this layer's cards outward from the head, in meters. Fades in over the first quarter of each card so roots stay on the scalp.")]
+        [Range(0f, 0.03f)] public float lift;
+        [Tooltip("Optional. Only atlas UV sets carrying this tag are used by this layer; empty uses the group's normal selection.")]
+        public string stripTag;
+
+        public void EnsureIntegrity()
+        {
+            share = float.IsFinite(share) ? Mathf.Max(0f, share) : 0f;
+            widthScale = float.IsFinite(widthScale) ? Mathf.Clamp(widthScale, 0.05f, 4f) : 1f;
+            lift = float.IsFinite(lift) ? Mathf.Clamp(lift, 0f, 0.03f) : 0f;
+        }
+
+        public const string DenseTag = "dense", MediumTag = "medium", WispyTag = "wispy";
+
+        /// <summary>Starting layer set for a group's role: a wide dense shell on the scalp, a
+        /// thinner break-up shell above it, and a few narrow flyaways on top. Roles that are
+        /// already a single kind of hair get one layer, or none.</summary>
+        public static List<HairCardLayer> DefaultsFor(HairGroupRole role)
+        {
+            var layers = new List<HairCardLayer>();
+            void Add(string name, float share, float width, float lift, string tag) =>
+                layers.Add(new HairCardLayer { name = name, share = share, widthScale = width, lift = lift, stripTag = tag });
+            switch (role)
+            {
+                case HairGroupRole.Coverage:
+                case HairGroupRole.Mid:
+                case HairGroupRole.Custom:
+                    Add("Base", 0.55f, 1.25f, 0f, DenseTag);
+                    Add("Break-up", 0.35f, 0.8f, 0.004f, MediumTag);
+                    Add("Flyaway", 0.1f, 0.35f, 0.008f, WispyTag);
+                    break;
+                case HairGroupRole.ShortHair:
+                    Add("Base", 0.7f, 1.1f, 0f, DenseTag);
+                    Add("Break-up", 0.3f, 0.7f, 0.002f, MediumTag);
+                    break;
+                case HairGroupRole.Detail:
+                    Add("Break-up", 0.7f, 0.8f, 0.004f, MediumTag);
+                    Add("Flyaway", 0.3f, 0.35f, 0.008f, WispyTag);
+                    break;
+                case HairGroupRole.Flyaway:
+                    Add("Flyaway", 1f, 0.35f, 0.008f, WispyTag);
+                    break;
+            }
+            return layers;
+        }
+
+        /// <summary>Stable weighted pick. Returns null for an empty list or zero total share,
+        /// which keeps the group's unlayered behavior.</summary>
+        public static HairCardLayer Pick(IReadOnlyList<HairCardLayer> layers, uint hash)
+        {
+            if (layers == null || layers.Count == 0) return null;
+            float total = 0f;
+            for (int i = 0; i < layers.Count; i++) if (layers[i] != null) total += Mathf.Max(0f, layers[i].share);
+            if (total <= 1e-6f) return null;
+            // Decorrelate from the atlas UV-set pick, which uses the same card hash.
+            float target = (hash * 2654435761u) / (float)uint.MaxValue * total;
+            HairCardLayer last = null;
+            for (int i = 0; i < layers.Count; i++)
+            {
+                HairCardLayer layer = layers[i];
+                if (layer == null || layer.share <= 0f) continue;
+                last = layer; target -= layer.share;
+                if (target <= 0f) return layer;
+            }
+            return last;
+        }
+    }
+
     [Serializable]
     public sealed class HairGroup
     {
@@ -686,6 +765,8 @@ namespace UMA.HairCards
         [Tooltip("Keep the finished card cross-sections and faces outside the authoring surface. Does not change guides or triangle counts.")]
         public bool preventCardPenetration;
         [Range(0f, 0.005f)] public float cardSurfaceClearance = 0.0005f;
+        // Empty means one unlayered card set, which is how every existing groom was authored.
+        public List<HairCardLayer> cardLayers = new List<HairCardLayer>();
         public List<HairGrowthMap> maps = new List<HairGrowthMap>();
         public List<HairGuide> guides = new List<HairGuide>();
         public List<HairSculptLayer> sculptLayers = new List<HairSculptLayer>();
@@ -695,12 +776,24 @@ namespace UMA.HairCards
         public HairAtlasProfileAsset atlas;
         public HairAtlasRegionSelectionMode atlasRegionSelection = HairAtlasRegionSelectionMode.All;
         public List<string> atlasRegionIds = new List<string>();
+        // Direct card editing (HairCardEdits). Empty for every groom authored before it, which
+        // leaves generation untouched. Presets that replace `generation` keep these lists.
+        [Tooltip("Changes to single generated cards: hide, width, twist, lift, UV set and shape.")]
+        public List<HairCardEdit> cardEdits = new List<HairCardEdit>();
+        [Tooltip("Cards added by hand (Duplicate, Fill Between), appended to this group's generated cards.")]
+        public List<HairExtraCard> extraCards = new List<HairExtraCard>();
 
         public string Id => id;
 
         public void EnsureIntegrity(int sourceVertexCount)
         {
             HairStableId.Ensure(ref id);
+            cardEdits ??= new List<HairCardEdit>();
+            cardEdits.RemoveAll(edit => edit == null);
+            for (int i = 0; i < cardEdits.Count; i++) cardEdits[i].EnsureIntegrity();
+            extraCards ??= new List<HairExtraCard>();
+            extraCards.RemoveAll(card => card == null);
+            for (int i = 0; i < extraCards.Count; i++) extraCards[i].EnsureIntegrity();
             children ??= new HairChildSettings();
             generation ??= new HairGenerationPipeline();
             generation.EnsureIntegrity();
@@ -710,6 +803,8 @@ namespace UMA.HairCards
             modifiers ??= new List<HairModifierSettings>();
             constraints ??= new List<HairConstraintSettings>();
             atlasRegionIds ??= new List<string>();
+            cardLayers ??= new List<HairCardLayer>();
+            for (int i = 0; i < cardLayers.Count; i++) (cardLayers[i] ??= new HairCardLayer()).EnsureIntegrity();
             HashSet<string> uniqueAtlasRegionIds = new HashSet<string>(StringComparer.Ordinal);
             atlasRegionIds.RemoveAll(regionId => string.IsNullOrWhiteSpace(regionId) ||
                                                   !uniqueAtlasRegionIds.Add(regionId));

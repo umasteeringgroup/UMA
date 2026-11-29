@@ -272,6 +272,7 @@ namespace UMA.HairCards.Editor
                 HairCardProfileAsset copy = ScriptableObject.CreateInstance<HairCardProfileAsset>();
                 copy.Configure(source.Shape, source.DefaultWidth, source.TipWidth, source.SamplesPerCard, source.TubeSides, source.DoubleSided);
                 copy.ConfigureRibbon(source.RibbonSpans, source.RibbonCamber, source.AdaptiveSampling, source.MaximumSegmentLength, source.MaximumSegmentAngle);
+                copy.ConfigureNormals(source.VolumeNormalSource, source.VolumeNormalBlend);
                 copy.ConfigureVertexColors(source.UseVertexColorGradient, source.RootVertexColor, source.TipVertexColor, source.RootColorSegments);
                 copy.WidthAlongCard.keys = source.WidthAlongCard.keys;
                 copy.WidthAlongCard.preWrapMode = source.WidthAlongCard.preWrapMode;

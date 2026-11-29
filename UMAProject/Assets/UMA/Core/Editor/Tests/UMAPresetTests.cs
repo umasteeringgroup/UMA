@@ -268,6 +268,10 @@ namespace UMA.Tests
             var cameraObject = new GameObject("Screenshot projection test");
             var camera = cameraObject.AddComponent<Camera>();
             camera.enabled = false;
+            // A camera without a target converts viewport points through the Editor window's pixel rect (an odd height
+            // shifts every point by half a pixel), so the result would depend on the window layout.
+            var target = new RenderTexture(1600, 900, 0);
+            camera.targetTexture = target;
             try
             {
                 camera.transform.SetPositionAndRotation(new Vector3(0, 1.6f, -3f), Quaternion.Euler(5, 12, 3));
@@ -308,7 +312,12 @@ namespace UMA.Tests
                     Assert.That((projected.y - retake.y) / retake.height, Is.EqualTo(.8f - .3f * i).Within(.002f));
                 }
             }
-            finally { Object.DestroyImmediate(cameraObject); }
+            finally
+            {
+                camera.targetTexture = null;
+                Object.DestroyImmediate(target);
+                Object.DestroyImmediate(cameraObject);
+            }
         }
 
         [Test]

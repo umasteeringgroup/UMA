@@ -225,7 +225,7 @@ namespace UMA.HairCards.Editor
             internal override void AddMenuItems(HairCardStage stage, HairGroomNode node, GenericMenu menu)
             {
                 HairGroomNodeCommands.AddLayerModifierItems(stage, node.Group, node.Layer, menu, "Add/Modifier/");
-                Item(menu, "Add/Gather Helper and Modifier", !node.Locked, () => HairGatherEditor.AddGather(stage, node));
+                if (HairSimpleMode.IsModifierOffered(HairModifierType.Gather)) Item(menu, "Add/Gather Helper and Modifier", !node.Locked, () => HairGatherEditor.AddGather(stage, node));
                 Item(menu, "Add/Sculpt Pass", !node.Group.locked, () => HairGroomNodeCommands.AddSculptPass(stage, node.Group));
                 HairGroomNodeCommands.AddFinishingItem(stage, node.Group, menu);
             }
@@ -321,6 +321,7 @@ namespace UMA.HairCards.Editor
         {
             internal override void DrawProperties(HairGroomWorkspace workspace, HairCardStage stage, HairGroomNode node)
             {
+                HairQuickStyle.Draw(stage, node);
                 HairGroomWorkspace.DrawGenerationPresets(stage, node);
                 using (new EditorGUI.DisabledScope(node.Locked))
                 {
@@ -359,7 +360,7 @@ namespace UMA.HairCards.Editor
             internal override void AddMenuItems(HairCardStage stage, HairGroomNode node, GenericMenu menu)
             {
                 HairGroomNodeCommands.AddPopulationModifierItems(stage, node.Group, node.Population, menu, "Add/Modifier/");
-                Item(menu, "Add/Gather Helper and Modifier", !node.Locked, () => HairGatherEditor.AddGather(stage, node));
+                if (HairSimpleMode.IsModifierOffered(HairModifierType.Gather)) Item(menu, "Add/Gather Helper and Modifier", !node.Locked, () => HairGatherEditor.AddGather(stage, node));
                 HairGroomNodeCommands.AddGenerationItems(stage, node, menu);
                 HairFormEditor.AddFormMenuItems(stage, node, menu);
             }

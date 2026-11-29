@@ -12,7 +12,8 @@ namespace UMA.Editors.Tests
     {
         private const string HairShaderSource =
             "Shader \"Hidden/UMA/Tests/HairControl\" { Properties { _HairCenterWS (\"Center\", Vector) = (0,0,0,0) " +
-            "_ID_Map (\"ID Map\", 2D) = \"white\" {} _Other (\"Other\", Float) = 0 } SubShader { Pass { } } }";
+            "_ID_Map (\"ID Map\", 2D) = \"white\" {} _HairControlSource (\"Hair Control Source\", Float) = 0 " +
+            "_Other (\"Other\", Float) = 0 } SubShader { Pass { } } }";
         private const string PlainShaderSource =
             "Shader \"Hidden/UMA/Tests/HairControlPlain\" { Properties { _Other (\"Other\", Float) = 0 } SubShader { Pass { } } }";
 
@@ -467,6 +468,127 @@ namespace UMA.Editors.Tests
             Assert.AreEqual(first, SwayParamsOn(rig.renderer, 0), "both passes must move alike, or they come apart");
             Assert.AreEqual(SwayOn(rig.renderer, 1), SwayOn(rig.renderer, 0));
             Assert.That(((Vector3)SwayOn(rig.renderer, 0)).magnitude, Is.GreaterThan(0.1f));
+        }
+
+        [Test]
+        public void TheMaterialsHairControlSourceReplacesTheSlotsUnlessItSaysFromSlot()
+        {
+            Rig rig = CreateRig(Vector3.zero);
+            SlotDataAsset slot = CreateSlot("Hair", true);
+            AddUmaData(rig, slot);
+            var control = AddSteadyControl(rig);
+
+            // From Slot (0), which is what every material made before the setting existed holds.
+            Assert.AreEqual(0f, hairMaterial.GetFloat(UMAHairControl.HairControlSourceProperty));
+            slot.HairControlSource = SlotDataAsset.HairControlSourceType.IDMapRoot;
+            control.UpdateHair(0f);
+            Assert.That(SwayParamsOn(rig.renderer, 1).w, Is.EqualTo(1f), "From Slot: the slot's ID Map Root");
+
+            // The material's choice is one more than the number the shader gets.
+            hairMaterial.SetFloat(UMAHairControl.HairControlSourceProperty, 3f);
+            control.UpdateHair(0f);
+            Assert.That(SwayParamsOn(rig.renderer, 1).w, Is.EqualTo(2f), "material ID Map Tip over the slot's ID Map Root");
+            Assert.AreEqual(SlotDataAsset.HairControlSourceType.IDMapTip, UMAHairControl.GetSource(slot, hairMaterial));
+            hairMaterial.SetFloat(UMAHairControl.HairControlSourceProperty, 2f);
+            slot.HairControlSource = SlotDataAsset.HairControlSourceType.VertexColor;
+            control.UpdateHair(0f);
+            Assert.That(SwayParamsOn(rig.renderer, 1).w, Is.EqualTo(1f), "material ID Map Root over the slot's Vertex Color");
+            hairMaterial.SetFloat(UMAHairControl.HairControlSourceProperty, 1f);
+            slot.HairControlSource = SlotDataAsset.HairControlSourceType.IDMapTip;
+            control.UpdateHair(0f);
+            Assert.That(SwayParamsOn(rig.renderer, 1).w, Is.EqualTo(0f), "material Vertex Color over the slot's ID Map Tip");
+
+            // Back to From Slot, and a number that is none of the choices: the slot's own again.
+            foreach (float choice in new[] { 0f, 7f, -1f })
+            {
+                hairMaterial.SetFloat(UMAHairControl.HairControlSourceProperty, choice);
+                control.UpdateHair(0f);
+                Assert.That(SwayParamsOn(rig.renderer, 1).w, Is.EqualTo(2f), "choice " + choice + ": the slot's ID Map Tip");
+            }
+
+            // A material without the setting leaves it to the slot.
+            Assert.AreEqual(SlotDataAsset.HairControlSourceType.IDMapTip, UMAHairControl.GetSource(slot, plainMaterial));
+            Assert.AreEqual(SlotDataAsset.HairControlSourceType.IDMapTip, UMAHairControl.GetSource(slot, null));
+        }
+
+        [Test]
+        public void TheStrandsAreMeasuredFromTheSourceTheMaterialChose()
+        {
+            // Vertex colors that say nothing: by the slot's own source (Vertex Color) this hair cannot sway.
+            Rig rig = CreateRig(Vector3.zero);
+            SlotDataAsset slot = CreateSlot("FlatColorHair", true, 0.3f, 15f);
+            for (int i = 0; i < slot.meshData.colors32.Length; i++)
+            {
+                slot.meshData.colors32[i] = new Color32(255, 255, 255, 255);
+            }
+            AddUmaData(rig, slot);
+            Assert.IsFalse(UMAHairControl.TryMeasureStrands(slot, hairMaterial.GetTexture("_ID_Map"), out _));
+
+            // The material says ID Map Tip: the strand is measured from the ID Map, and the hair sways.
+            hairMaterial.SetFloat(UMAHairControl.HairControlSourceProperty, 3f);
+            var control = AddSteadyControl(rig);
+            control.wind = new Vector3(1f, 0f, 0f);
+            Simulate(control, 0.5f);
+            Assert.That(SwayParamsOn(rig.renderer, 1).w, Is.EqualTo(2f));
+            Assert.That(SwayParamsOn(rig.renderer, 1).y, Is.EqualTo(15f * Mathf.Deg2Rad).Within(1e-6f));
+            Assert.That(SwayShapeOn(rig.renderer, 1).x, Is.EqualTo(CardLength).Within(CardLength * 0.05f), "the length the ID Map gives");
+            Assert.That(control.CurrentSway.magnitude, Is.GreaterThan(0.1f));
+            Assert.IsTrue(UMAHairControl.TryMeasureStrands(slot, SlotDataAsset.HairControlSourceType.IDMapTip, hairMaterial.GetTexture("_ID_Map"), out _));
+            Assert.AreEqual(SlotDataAsset.HairControlSourceType.VertexColor, slot.HairControlSource, "the slot itself is not changed");
+        }
+
+        [Test]
+        public void BothPassesOfTwoPassHairUseOneHairControlSource()
+        {
+            var secondPass = Track(new Material(hairShader));
+            secondPass.SetTexture("_ID_Map", hairMaterial.GetTexture("_ID_Map"));
+            Rig rig = CreateRig(Vector3.zero);
+            rig.renderer.sharedMaterials = new[] { secondPass, hairMaterial };
+            SlotDataAsset slot = CreateSlot("Hair", true, 0.3f, 15f);
+            UMAData umaData = AddUmaData(rig, slot);
+            umaData.generatedMaterials.materials[0].secondPassMaterial = secondPass;
+            var control = AddSteadyControl(rig);
+
+            // Set on the second pass only: both passes follow it, or they would come apart.
+            secondPass.SetFloat(UMAHairControl.HairControlSourceProperty, 2f);
+            control.UpdateHair(0f);
+            Assert.That(SwayParamsOn(rig.renderer, 1).w, Is.EqualTo(1f), "first pass");
+            Assert.That(SwayParamsOn(rig.renderer, 0).w, Is.EqualTo(1f), "second pass");
+            Assert.AreEqual(SwayShapeOn(rig.renderer, 1), SwayShapeOn(rig.renderer, 0));
+
+            // Set on both, differently: the first pass material's choice counts for both.
+            hairMaterial.SetFloat(UMAHairControl.HairControlSourceProperty, 3f);
+            control.UpdateHair(0f);
+            Assert.That(SwayParamsOn(rig.renderer, 1).w, Is.EqualTo(2f), "first pass");
+            Assert.That(SwayParamsOn(rig.renderer, 0).w, Is.EqualTo(2f), "second pass");
+            Assert.AreEqual(SwayShapeOn(rig.renderer, 1), SwayShapeOn(rig.renderer, 0));
+        }
+
+        [Test]
+        public void TheHairShadersHaveAHairControlSourceThatStartsAsFromSlot()
+        {
+            int found = 0;
+            foreach (string shaderName in new[] { "Shader Graphs/UMA3_HairShader_URP", "Shader Graphs/UMA3_HairShader_HDRP" })
+            {
+                Shader shader = Shader.Find(shaderName);
+                if (shader == null)
+                {
+                    continue;
+                }
+                found++;
+                int index = shader.FindPropertyIndex("_HairControlSource");
+                Assert.That(index, Is.GreaterThanOrEqualTo(0), shaderName + " has no _HairControlSource");
+                Assert.AreEqual("Hair Control Source", shader.GetPropertyDescription(index), shaderName);
+                Assert.AreEqual(0f, shader.GetPropertyDefaultFloatValue(index), shaderName + ": From Slot, so materials made before keep working");
+                Assert.AreEqual(UnityEngine.Rendering.ShaderPropertyFlags.None, shader.GetPropertyFlags(index) & UnityEngine.Rendering.ShaderPropertyFlags.HideInInspector, shaderName + ": shown in the Inspector");
+                // The choices, in the order the component reads them: one more than SlotDataAsset.HairControlSourceType.
+                string attributes = string.Join(";", shader.GetPropertyAttributes(index));
+                Assert.That(attributes.Replace(" ", ""), Does.Contain("Enum(FromSlot,0,VertexColor,1,IDMapRoot,2,IDMapTip,3)"), shaderName);
+            }
+            if (found == 0)
+            {
+                Assert.Ignore("The UMA hair shader graphs are not in this project.");
+            }
         }
 
         [Test]

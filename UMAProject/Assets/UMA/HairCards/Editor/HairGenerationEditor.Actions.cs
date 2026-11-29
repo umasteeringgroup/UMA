@@ -6,7 +6,7 @@ namespace UMA.HairCards.Editor
 {
     internal static partial class HairGenerationEditor
     {
-        internal enum Preset { ShortHairPart, CurlyVolume, SweptClumps }
+        internal enum Preset { ShortHairPart, CurlyVolume, SweptClumps, LayeredCards }
 
         /// <summary>Confirm, then replace this group's generation settings with a preset.</summary>
         internal static bool ConfirmPreset(HairCardStage stage, HairGroomNode node, Preset preset)
@@ -20,12 +20,27 @@ namespace UMA.HairCards.Editor
                 case Preset.CurlyVolume:
                     if (!EditorUtility.DisplayDialog("Apply Curly Volume Preset?", "Replace generation settings with editable ringlets and create a dedicated curl ribbon profile? Guides, sculpt passes and assigned textures/materials are preserved. Existing material shine is not changed; choose Matte in Materials & UVs if desired. Undo restores settings.", "Apply Preset", "Cancel")) return false;
                     ApplyCurlyPreset(stage.Groom, node.Group); break;
+                case Preset.LayeredCards:
+                    return ConfirmLayeredPreset(stage, node, HairStrandStyle.Straight);
                 default:
                     if (!EditorUtility.DisplayDialog("Apply Swept Clumps Preset?", "Replace generation settings with the swept-clump preset and create a dedicated ribbon profile? Your guides, sculpt passes, textures and assigned materials are preserved. Undo restores the settings.", "Apply Preset", "Cancel")) return false;
                     ApplySweptPreset(stage.Groom, node.Group); break;
             }
             stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Children, node.Group.Id));
             GUIUtility.ExitGUI();
+            return true;
+        }
+
+        /// <summary>Confirm, then apply Layered Cards in a hair style. Safe to call from a menu callback.</summary>
+        internal static bool ConfirmLayeredPreset(HairCardStage stage, HairGroomNode node, HairStrandStyle style)
+        {
+            if (stage?.Groom == null || node?.Group == null || node.Locked) return false;
+            string shape = style == HairStrandStyle.Straight ? "" : style == HairStrandStyle.Wavy
+                ? "\n\nWavy adds a Waves modifier to the clumps and a smaller one to the cards; change their Amount and cycles under Generate Hair."
+                : "\n\nCurly adds a Curls modifier to the clumps and a smaller wave to the cards; change their Amount and cycles under Generate Hair. It replaces ringlet tubes with curling cards.";
+            if (!EditorUtility.DisplayDialog("Apply Layered Cards (" + style + ")?", "Replace generation settings with a few hundred wide cards in layers (a dense base, a break-up layer and flyaways, set by the group's role) and create a dedicated ribbon profile with volume normals? Existing generation modifiers, including ringlets, are replaced. Guides, sculpt passes, textures and assigned materials are preserved. A group with no atlas gets the " + style + " strand library; an existing atlas is kept and its UMA long strips gain dense / medium / wispy tags. Undo restores the settings." + shape, "Apply Preset", "Cancel")) return false;
+            ApplyLayeredPreset(stage.Groom, node.Group, null, style);
+            stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Children, node.Group.Id));
             return true;
         }
 
@@ -165,6 +180,113 @@ namespace UMA.HairCards.Editor
             group.rootEmbedDepth = .001f;
             if (groom.Lods.Count > 0) groom.Lods[0].useProfileSamples = true;
             HairGroomCommands.Commit(groom);
+        }
+
+        /// <summary>Few, wide, layered cards with volume normals: the usual game-hair construction.
+        /// The swept preset's thousands of strand-thin strips shade as separate planes and show scalp.</summary>
+        internal static void ApplyLayeredPreset(HairGroomAsset groom, HairGroup group, string resourceFolder = null, HairStrandStyle style = HairStrandStyle.Straight)
+        {
+            if (groom == null || group == null || group.locked || !groom.Groups.Contains(group)) return;
+            Undo.RecordObject(groom, "Apply Layered Cards Preset");
+            // A length envelope sets the silhouette (an afro's volume, a trimmed bob), so it survives the preset.
+            var keptLength = new System.Collections.Generic.List<HairModifierSettings>();
+            if (group.generation?.cards?.modifiers != null)
+                foreach (HairModifierSettings old in group.generation.cards.modifiers)
+                    if (old != null && old.enabled && old.type == HairModifierType.Length) keptLength.Add(old.Duplicate());
+            group.generation = new HairGenerationPipeline { enabled = true };
+            var clumps = new HairGenerationStage { name = "Primary Clumps", count = 120, minimumSpacing = 0.008f, clump = 0.3f, neighbors = 6, seed = 31, shapeSamples = 9 };
+            group.generation.clumps.Add(clumps);
+            var cards = group.generation.cards;
+            cards.name = "Layered Hair Cards"; cards.count = 520; cards.minimumSpacing = 0.004f; cards.clump = 0.55f;
+            cards.widthVariation = 0.2f; cards.tiltVariation = 6f; cards.parentCoherence = 0.7f;
+            // The flyaway layer supplies stray hair; random flyaway cards this wide would look like flaps.
+            cards.flyawayFraction = 0f; cards.splitTips = 0f; cards.clumpSpread = 0.2f;
+            cards.hairline.enabled = true; cards.seed = 3; cards.shapeSamples = 9;
+            cards.modifiers.AddRange(keptLength);
+            int profileSamples = 11; float rootWidth = 0.03f, tipWidth = 0.012f;
+            if (style != HairStrandStyle.Straight)
+            {
+                // A wave drawn in the strip is only millimetres wide on a card, so the cards wave too.
+                // The clumps carry the main wave and their cards follow it; a smaller second wave on
+                // the cards keeps neighbours from lining up exactly.
+                bool curly = style == HairStrandStyle.Curly;
+                clumps.shapeSamples = cards.shapeSamples = curly ? 20 : 14;
+                profileSamples = curly ? 23 : 17;
+                if (curly) { rootWidth = 0.022f; tipWidth = 0.012f; cards.parentCoherence = 0.85f; }
+                clumps.modifiers.Add(new HairModifierSettings { name = curly ? "Curls" : "Waves", type = curly ? HairModifierType.Curl : HairModifierType.Wave,
+                    domain = HairModifierDomain.Children, amount = curly ? 0.016f : 0.018f, vector = new Vector3(curly ? 4.5f : 2.5f, 0f, 0f), rootInfluence = 0.15f, seed = 7 });
+                cards.modifiers.Add(new HairModifierSettings { name = curly ? "Curl variation" : "Wave variation", type = HairModifierType.Wave,
+                    domain = HairModifierDomain.Children, amount = curly ? 0.005f : 0.004f, vector = new Vector3(curly ? 6.5f : 3.4f, 1.3f, 0f), rootInfluence = 0.15f, seed = 11 });
+            }
+            group.generation.scalp.enabled = true;
+            group.generation.EnsureIntegrity();
+            group.cardLayers = HairCardLayer.DefaultsFor(group.role);
+            var profile = ScriptableObject.CreateInstance<HairCardProfileAsset>();
+            profile.name = groom.name + " Layered Ribbon";
+            profile.Configure(HairCardShape.Ribbon, rootWidth, tipWidth, profileSamples, generateBackfaces: false);
+            profile.ConfigureRibbon(2, 0.15f, true, 0.03f, 22f);
+            profile.ConfigureNormals(HairCardNormalSource.HeadVolume, 0.85f);
+            SaveResourceNear(groom, profile, resourceFolder); group.profile = profile;
+            bool fromLibrary = false;
+            if (group.atlas == null)
+            {
+                group.atlas = ScriptableObject.CreateInstance<HairAtlasProfileAsset>();
+                group.atlas.name = groom.name + " Layered Atlas"; group.atlas.EnsureIntegrity();
+                // Baked strand strips when the library is installed; the hand-made UMA atlas otherwise.
+                fromLibrary = HairSweptAtlasSetup.ConfigureFromLibrary(group.atlas, style);
+                if (fromLibrary)
+                {
+                    group.atlasRegionSelection = HairAtlasRegionSelectionMode.Selected;
+                    group.atlasRegionIds = HairSweptAtlasSetup.LongRegionIds(group.atlas);
+                }
+                else HairSweptAtlasSetup.ConfigureNew(group.atlas, true);
+                SaveResourceNear(groom, group.atlas, resourceFolder);
+            }
+            else
+            {
+                Undo.RecordObject(group.atlas, "Tag Hair Strips");
+                // A swept atlas has the two thinner long strips only; the base shell needs the dense third one.
+                if (group.atlas.regions.Exists(r => r != null && Array.IndexOf(HairSweptAtlasSetup.Strips, r.uvRect) >= 0))
+                {
+                    HairSweptAtlasSetup.AddCurlyStrips(group.atlas);
+                    HairAtlasRegion dense = group.atlas.regions.Find(r => r != null && r.uvRect == HairSweptAtlasSetup.CurlyStrips[2]);
+                    if (dense != null && group.atlasRegionSelection == HairAtlasRegionSelectionMode.Selected && !group.atlasRegionIds.Contains(dense.Id))
+                        group.atlasRegionIds.Add(dense.Id);
+                }
+            }
+            TagLongStrips(group.atlas);
+            if (group.atlas.material == null)
+            {
+                Material material = HairSweptShaderGUI.CreateMaterial(groom, group.atlas, resourceFolder);
+                // Per-card tint steps that hide on thin strips read as patchwork on wide cards.
+                if (material != null) { material.SetFloat("_StrandVariation", 0.08f); material.SetFloat("_ClumpVariation", 0.05f); }
+                if (material != null && fromLibrary) HairStrandAtlasWriter.ApplyStrandDefaults(material, false);
+            }
+            group.rootEmbedDepth = 0.001f;
+            // Wide cards cut into a curved scalp far more readily than strand-thin ones.
+            group.preventCardPenetration = true; group.cardSurfaceClearance = 0.0005f;
+            if (groom.Lods.Count > 0) groom.Lods[0].useProfileSamples = true;
+            EditorUtility.SetDirty(group.atlas);
+            HairGroomCommands.Commit(groom);
+        }
+
+        /// <summary>Tag the three UMA long strips by strand density so card layers can pick them.
+        /// Strips the artist already tagged, and strips of another layout, are left alone.</summary>
+        internal static void TagLongStrips(HairAtlasProfileAsset atlas)
+        {
+            if (atlas?.regions == null) return;
+            string[][] tags =
+            {
+                new[] { HairCardLayer.WispyTag, HairCardLayer.MediumTag },
+                new[] { HairCardLayer.MediumTag },
+                new[] { HairCardLayer.DenseTag }
+            };
+            foreach (HairAtlasRegion region in atlas.regions)
+            {
+                if (region == null || (region.tags != null && region.tags.Length > 0)) continue;
+                int strip = Array.IndexOf(HairSweptAtlasSetup.CurlyStrips, region.uvRect);
+                if (strip >= 0) region.tags = (string[])tags[strip].Clone();
+            }
         }
 
         internal static void SaveResourceNear(HairGroomAsset groom, UnityEngine.Object resource, string resourceFolder = null)

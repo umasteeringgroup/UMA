@@ -22,6 +22,9 @@ namespace UMA.HairCards
         internal readonly HairRibbonReductionWorkspace reduction = new HairRibbonReductionWorkspace();
         internal readonly HairGroomEvaluator.SourceMeshReadCache cardSurface = new HairGroomEvaluator.SourceMeshReadCache();
         internal readonly HairCardSurfaceClearance clearance = new HairCardSurfaceClearance();
+        internal readonly List<string> regionScratch = new List<string>();
+        // Width multiplier of the card being appended; 1 for unlayered groups.
+        internal float layerWidthScale = 1f;
         internal float[] cumulative = Array.Empty<float>();
         internal Vector3[] curveTangents = Array.Empty<Vector3>(), sides = Array.Empty<Vector3>(), frameNormals = Array.Empty<Vector3>();
         private readonly Dictionary<(HairCardProfileAsset, int), float[]> profileWidths = new Dictionary<(HairCardProfileAsset, int), float[]>();
@@ -180,6 +183,16 @@ namespace UMA.HairCards
             List<Color> colors = workspace.colors;
             List<MaterialBucket> buckets = workspace.buckets;
             workspace.cardSurface.Begin(evaluation.cardCollisionMesh);
+            // Roots lie on the scalp, so their centroid is inside the head: a stable centre for
+            // volume normals that needs no extra authoring data and is the same in preview and bake.
+            Vector3 volumeCenter = Vector3.zero; int rootCount = 0;
+            for (int i = 0; i < evaluation.curves.Count; i++)
+            {
+                HairEvaluatedCurve rooted = evaluation.curves[i];
+                if (rooted == null || rooted.points.Count < 2) continue;
+                volumeCenter += rooted.points[0].position; rootCount++;
+            }
+            if (rootCount > 0) volumeCenter /= rootCount;
 
             for (int curveIndex = 0; curveIndex < evaluation.curves.Count; curveIndex++)
             {
@@ -204,8 +217,9 @@ namespace UMA.HairCards
                     EmbedCardRoot(curve, sampled);
                     workspace.EnsureFrames(sampled.Count);
                 }
-                HairAtlasRegion region = curve.atlas?.GetWeightedRegion(HashCurve(curve),
-                    curve.atlasRegionSelection, curve.atlasRegionIds);
+                HairCardLayer layer = PickLayer(curve);
+                workspace.layerWidthScale = layer != null ? layer.widthScale : 1f;
+                HairAtlasRegion region = SelectRegion(curve, layer, workspace.regionScratch);
                 int bucketIndex = GetMaterialBucket(curve.atlas, workspace);
                 int firstVertex = vertices.Count;
                 int firstIndex = buckets[bucketIndex].triangles.Count;
@@ -232,6 +246,10 @@ namespace UMA.HairCards
                     AppendRibbon(curve, sampled, profile, region, vertices, normals, tangents, uvs,
                         colors, buckets[bucketIndex].triangles, workspace, out flips, ref result.degenerateTriangleCount);
                 }
+                // Before clearance, so a lifted card is still checked against the scalp.
+                // A card edit's lift adds to the layer's (zero for unedited cards).
+                float lift = (layer != null ? layer.lift : 0f) + curve.editLift;
+                if (lift != 0f) LiftCard(curve, lift, volumeCenter, vertices, uvs, firstVertex);
                 if (curve.preventCardPenetration)
                     workspace.clearance.Apply(curve, workspace.cardSurface.Surface(), workspace,
                         firstVertex, buckets[bucketIndex].triangles, firstIndex);
@@ -242,6 +260,8 @@ namespace UMA.HairCards
                     span.vertexCount = vertices.Count - span.vertexStart;
                     span.triangleCount = buckets[bucketIndex].triangles.Count / 3 - span.triangleStart;
                 }
+                // After clearance, which recomputes normals for the vertices it moves.
+                BendNormals(curve, profile, volumeCenter, vertices, normals, firstVertex);
                 var strandRandom = new HairDeterministicRandom(curve.seed);
                 var clumpRandom = new HairDeterministicRandom(curve.clumpSeed);
                 float strandId = strandRandom.Next01(), clumpId = clumpRandom.Next01();
@@ -312,6 +332,80 @@ namespace UMA.HairCards
             return result;
         }
 
+        /// <summary>A layer's tag narrows the group's UV-set choice to matching strips (dense strips
+        /// for a base shell, wispy ones for flyaways). With no match the group's own selection is
+        /// used, so a missing tag never leaves a card without a strip.</summary>
+        internal static HairAtlasRegion SelectRegion(HairEvaluatedCurve curve, HairCardLayer layer, List<string> scratch)
+        {
+            HairAtlasProfileAsset atlas = curve.atlas;
+            if (atlas == null) return null;
+            // A card edit can pin one UV set; a pin the atlas no longer has falls back to the normal pick.
+            if (curve.pinnedRegionId != null && atlas.regions != null)
+                for (int i = 0; i < atlas.regions.Count; i++)
+                    if (atlas.regions[i] != null && atlas.regions[i].Id == curve.pinnedRegionId) return atlas.regions[i];
+            uint hash = HashCurve(curve);
+            if (layer != null && !string.IsNullOrEmpty(layer.stripTag) && atlas.regions != null)
+            {
+                scratch.Clear();
+                bool restricted = curve.atlasRegionSelection == HairAtlasRegionSelectionMode.Selected;
+                for (int i = 0; i < atlas.regions.Count; i++)
+                {
+                    HairAtlasRegion candidate = atlas.regions[i];
+                    if (candidate?.tags == null || Array.IndexOf(candidate.tags, layer.stripTag) < 0) continue;
+                    if (restricted && (curve.atlasRegionIds == null || Array.IndexOf(curve.atlasRegionIds, candidate.Id) < 0)) continue;
+                    scratch.Add(candidate.Id);
+                }
+                if (scratch.Count > 0) return atlas.GetWeightedRegion(hash, HairAtlasRegionSelectionMode.Selected, scratch);
+            }
+            return atlas.GetWeightedRegion(hash, curve.atlasRegionSelection, curve.atlasRegionIds);
+        }
+
+        /// <summary>Move a finished card outward from the head so layers form separate shells.
+        /// UV.y still holds the unmapped root-to-tip parameter here; the lift fades in over the
+        /// first quarter so the root stays on the scalp.</summary>
+        private static void LiftCard(HairEvaluatedCurve curve, float lift, Vector3 volumeCenter,
+            List<Vector3> vertices, List<Vector2> uvs, int firstVertex)
+        {
+            Vector3 rootNormal = curve.rootNormal;
+            bool validRoot = float.IsFinite(rootNormal.sqrMagnitude) && rootNormal.sqrMagnitude > 1e-12f;
+            if (validRoot) rootNormal.Normalize();
+            for (int vertex = firstVertex; vertex < vertices.Count; vertex++)
+            {
+                float ramp = Mathf.SmoothStep(0f, 1f, uvs[vertex].y / 0.25f);
+                if (ramp <= 0f) continue;
+                Vector3 outward = vertices[vertex] - volumeCenter;
+                float square = outward.sqrMagnitude;
+                if (!float.IsFinite(square) || square < 1e-12f) { if (!validRoot) continue; outward = rootNormal; }
+                else outward /= Mathf.Sqrt(square);
+                vertices[vertex] += outward * (lift * ramp);
+            }
+        }
+
+        /// <summary>Blend each card's flat normal toward the scalp or head volume. Flat card normals
+        /// light every card as its own plane; a shared smooth normal field makes them read as one mass.
+        /// Positions, tangents and winding are untouched.</summary>
+        private static void BendNormals(HairEvaluatedCurve curve, HairCardProfileAsset profile, Vector3 volumeCenter,
+            List<Vector3> vertices, List<Vector3> normals, int firstVertex)
+        {
+            float blend = profile != null ? profile.VolumeNormalBlend : 0f;
+            if (blend <= 0f) return;
+            bool fromRoot = profile.VolumeNormalSource == HairCardNormalSource.ScalpAtRoot;
+            Vector3 rootNormal = curve.rootNormal;
+            bool validRoot = float.IsFinite(rootNormal.sqrMagnitude) && rootNormal.sqrMagnitude > 1e-12f;
+            if (validRoot) rootNormal.Normalize();
+            for (int vertex = firstVertex; vertex < vertices.Count; vertex++)
+            {
+                Vector3 target = vertices[vertex] - volumeCenter;
+                float square = target.sqrMagnitude;
+                // A vertex at the centre has no outward direction; the scalp normal is the best guess.
+                if (fromRoot || !float.IsFinite(square) || square < 1e-12f) { if (!validRoot) continue; target = rootNormal; }
+                else target /= Mathf.Sqrt(square);
+                Vector3 bent = Vector3.Lerp(normals[vertex], target, blend);
+                // Opposed normals can cancel at a half blend; keep the card normal rather than write zero.
+                if (bent.sqrMagnitude > 1e-12f) normals[vertex] = bent.normalized;
+            }
+        }
+
         internal static void EmbedCardRoot(HairEvaluatedCurve curve, List<HairCurvePoint> sampled, IReadOnlyList<float> parameters = null)
         {
             if (!float.IsFinite(curve.rootEmbedDepth) || curve.rootEmbedDepth <= 0f || sampled.Count < 2) return;
@@ -364,7 +458,7 @@ namespace UMA.HairCards
             for (int i = 0; i < points.Count; i++)
             {
                 float t = reduced ? workspace.reduction.parameters[i] : i / (points.Count - 1f);
-                float width = reduced ? workspace.reduction.selectedWidths[i] : ResolveCardWidth(points[i], hasProfile, defaultWidth, widths[i]);
+                float width = (reduced ? workspace.reduction.selectedWidths[i] : ResolveCardWidth(points[i], hasProfile, defaultWidth, widths[i])) * workspace.layerWidthScale;
                 Vector4 tangent = new Vector4(curveTangents[i].x, curveTangents[i].y, curveTangents[i].z, 1f);
                 Color vertexColor = hasProfile ? profile.EvaluateVertexColor(i, points.Count, curve.groupColor) : curve.groupColor;
                 if (reduced && hasProfile && profile.UseVertexColorGradient)
@@ -441,7 +535,7 @@ namespace UMA.HairCards
             for (int ring = 0; ring < points.Count; ring++)
             {
                 float t = ring / (points.Count - 1f);
-                float radius = ResolveCardWidth(points[ring], hasProfile, defaultWidth, widths[ring]) * 0.5f;
+                float radius = ResolveCardWidth(points[ring], hasProfile, defaultWidth, widths[ring]) * 0.5f * workspace.layerWidthScale;
                 Color vertexColor = hasProfile ? profile.EvaluateVertexColor(ring, points.Count, curve.groupColor) : curve.groupColor;
                 for (int sideIndex = 0; sideIndex < sidesCount; sideIndex++)
                 {
@@ -520,6 +614,7 @@ namespace UMA.HairCards
             List<Vector2> uvs = new List<Vector2>(build.localUvs);
             Dictionary<string, HairGroup> groups = new Dictionary<string, HairGroup>();
             Dictionary<string, string[]> regionIds = new Dictionary<string, string[]>();
+            List<string> scratch = new List<string>();
             foreach (HairGroup group in groom.Groups)
                 if (group != null) { groups[group.Id] = group; regionIds[group.Id] = group.atlasRegionIds.ToArray(); }
             foreach (HairCardSpan span in build.cards)
@@ -528,8 +623,8 @@ namespace UMA.HairCards
                 span.curve.atlas = group.atlas;
                 span.curve.atlasRegionSelection = group.atlasRegionSelection;
                 span.curve.atlasRegionIds = regionIds[group.Id];
-                HairAtlasRegion region = group.atlas?.GetWeightedRegion(HashCurve(span.curve),
-                    group.atlasRegionSelection, group.atlasRegionIds);
+                span.curve.cardLayers = group.cardLayers;
+                HairAtlasRegion region = SelectRegion(span.curve, PickLayer(span.curve), scratch);
                 span.uvSetId = region?.Id;
                 for (int i = span.vertexStart; i < span.vertexStart + span.vertexCount; i++)
                     uvs[i] = MapUv(region, build.localUvs[i].x, build.localUvs[i].y);
@@ -564,6 +659,15 @@ namespace UMA.HairCards
             triangles.Add(a);
             triangles.Add(b);
             triangles.Add(c);
+        }
+
+        /// <summary>The card's layer: fixed for an added card that names one, otherwise the stable weighted pick.</summary>
+        internal static HairCardLayer PickLayer(HairEvaluatedCurve curve)
+        {
+            List<HairCardLayer> layers = curve.cardLayers;
+            if (curve.layerOverride >= 0 && layers != null && curve.layerOverride < layers.Count && layers[curve.layerOverride] != null)
+                return layers[curve.layerOverride];
+            return HairCardLayer.Pick(layers, HashCurve(curve));
         }
 
         private static uint HashCurve(HairEvaluatedCurve curve)

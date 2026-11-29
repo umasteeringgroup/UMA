@@ -93,9 +93,11 @@ namespace UMA.HairCards
                         foreach (var guide in guides) { result.curves.Add(guide); result.guideCurveCount++; }
                     continue;
                 }
+                int firstCard = result.curves.Count;
                 if (group.generation.enabled)
                     HairPopulationGenerator.Generate(groom, group, guides, lod, options, result, workspace);
                 else HairChildGenerator.Generate(groom, group, guides, lod, options, result, workspace);
+                HairCardEdits.Apply(group, result, firstCard, lod, options, workspace); // edited/added cards (HairCardEdits.cs)
             }
             result.cardCollisionMesh = groom.SourceMesh;
             // Assign after generation so pooled, inherited and generated curves all receive
@@ -143,7 +145,7 @@ namespace UMA.HairCards
                 curve.rootAnchor = guide.root; curve.generationStageId = null; curve.clumpId = guide.Id;
                 curve.clumpSeed = guide.seed; curve.maskValue = 1f;
                 curve.hairlineDistance = workspace.populations.Fields(group).Distance(guide.root);
-                curve.rootNormal = guide.root.CachedLocalNormal; curve.rootEmbedDepth = group.rootEmbedDepth;
+                curve.rootNormal = guide.root.CachedLocalNormal; curve.rootEmbedDepth = group.rootEmbedDepth; curve.cardLayers = group.cardLayers;
                 curve.profile = group.profile; curve.atlas = group.atlas;
                 curve.atlasRegionSelection = group.atlasRegionSelection; curve.atlasRegionIds = atlasRegionIds;
                 curve.samplesPerCardOverride = curve.tubeSidesOverride = 0;

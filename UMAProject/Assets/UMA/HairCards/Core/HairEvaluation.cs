@@ -49,6 +49,8 @@ namespace UMA.HairCards
         public Color groupColor;
         public Vector3 rootNormal = Vector3.up;
         public float rootEmbedDepth;
+        // The owning group's layer list, shared by reference; the mesh build picks one per card.
+        public List<HairCardLayer> cardLayers;
         public bool preventCardPenetration;
         public float cardSurfaceClearance;
         internal float gatherClearance = -1;
@@ -60,6 +62,15 @@ namespace UMA.HairCards
         public int samplesPerCardOverride;
         public int tubeSidesOverride;
         public HairRibbonReductionSettings ribbonReduction;
+        // Card edits (HairCardEdits): a pinned atlas UV set, a fixed card layer for an added card,
+        // the key of the edit applied to this card, and the hide flag. Defaults change nothing.
+        internal string pinnedRegionId;
+        internal int layerOverride = -1;
+        internal string appliedEditKey;
+        internal bool cardHidden;
+        internal float editLift; // meters, added to the card layer's lift by the mesh builder
+        /// <summary>Key of the card edit applied to this card in this evaluation, or null.</summary>
+        public string AppliedCardEditKey => appliedEditKey;
         public readonly List<HairCurvePoint> points;
         public HairEvaluatedCurve() : this(0) { }
         public HairEvaluatedCurve(int pointCapacity) => points = new List<HairCurvePoint>(Mathf.Max(0, pointCapacity));
@@ -84,7 +95,7 @@ namespace UMA.HairCards
             target.clumpId = clumpId; target.clumpSeed = clumpSeed;
             target.hairlineDistance = hairlineDistance; target.maskValue = maskValue;
             target.childOrdinal = childOrdinal;
-            target.rootNormal = rootNormal; target.rootEmbedDepth = rootEmbedDepth;
+            target.rootNormal = rootNormal; target.rootEmbedDepth = rootEmbedDepth; target.cardLayers = cardLayers;
             target.preventCardPenetration = preventCardPenetration; target.cardSurfaceClearance = cardSurfaceClearance;
             target.gatherClearance = gatherClearance;
             target.gatherFrameContinuity = gatherFrameContinuity;
@@ -96,6 +107,8 @@ namespace UMA.HairCards
             if (regionCount > 0) Array.Copy(atlasRegionIds, target.atlasRegionIds, regionCount);
             target.samplesPerCardOverride = samplesPerCardOverride; target.tubeSidesOverride = tubeSidesOverride;
             target.ribbonReduction = ribbonReduction;
+            target.pinnedRegionId = pinnedRegionId; target.layerOverride = layerOverride;
+            target.appliedEditKey = appliedEditKey; target.cardHidden = cardHidden; target.editLift = editLift;
             target.points.Clear(); target.points.AddRange(points);
         }
     }
@@ -132,6 +145,8 @@ namespace UMA.HairCards
         internal readonly List<Vector3> modifierTarget = new List<Vector3>();
         internal readonly List<HairGuidePoint> modifierControls = new List<HairGuidePoint>();
         internal readonly List<HairCurvePoint> helperCurve = new List<HairCurvePoint>();
+        internal readonly Dictionary<string, int> cardEditLookup = new Dictionary<string, int>(StringComparer.Ordinal);
+        internal readonly List<HairCardEdit> unmatchedCardEdits = new List<HairCardEdit>();
         internal bool inUse;
 
         /// <summary>The painted-surface field this workspace keeps for a group. Callers that shade
@@ -163,6 +178,7 @@ namespace UMA.HairCards
             resampled.Clear(); resampled.Capacity = 0; cumulative = Array.Empty<float>(); smoothing = Array.Empty<HairCurvePoint>();
             modifierOriginal.Clear(); modifierOriginal.Capacity = 0; modifierTarget.Clear(); modifierTarget.Capacity = 0;
             modifierControls.Clear(); modifierControls.Capacity = 0; helperCurve.Clear(); helperCurve.Capacity = 0;
+            cardEditLookup.Clear(); cardEditLookup.TrimExcess(); unmatchedCardEdits.Clear(); unmatchedCardEdits.Capacity = 0;
         }
     }
 
@@ -216,6 +232,8 @@ namespace UMA.HairCards
             nextCurve = 0;
             curves.Clear(); evaluatedGuides.Clear(); generatedGuides.Clear(); populations.Clear(); warnings.Clear();
             guideCurveCount = childCurveCount = rejectedCurveCount = revision = 0;
+            hiddenCards.Clear(); orphanedCardEdits.Clear();
+            appliedCardEditCount = rematchedCardEditCount = extraCardCount = 0;
             cardCollisionMesh = null;
         }
 
@@ -227,6 +245,8 @@ namespace UMA.HairCards
             curve.points.Clear();
             curve.gatherClearance = -1;
             curve.gatherFrameContinuity = false;
+            curve.cardLayers = null;
+            curve.pinnedRegionId = null; curve.layerOverride = -1; curve.appliedEditKey = null; curve.cardHidden = false; curve.editLift = 0f;
             return curve;
         }
 
@@ -245,6 +265,13 @@ namespace UMA.HairCards
         public int childCurveCount;
         public int rejectedCurveCount;
         public int revision;
+        // Card edits (HairCardEdits): cards removed by "Hide card" (not meshed, kept for the editor),
+        // edits whose card was not found this evaluation, and counters.
+        public readonly List<HairEvaluatedCurve> hiddenCards = new List<HairEvaluatedCurve>();
+        public readonly List<HairCardEdit> orphanedCardEdits = new List<HairCardEdit>();
+        public int appliedCardEditCount;
+        public int rematchedCardEditCount;
+        public int extraCardCount;
         // Source-local geometry, in the same coordinate system as the evaluated curves.
         public Mesh cardCollisionMesh;
 

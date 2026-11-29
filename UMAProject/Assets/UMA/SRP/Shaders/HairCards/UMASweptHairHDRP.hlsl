@@ -28,6 +28,8 @@ TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
 TEXTURE2D(_OcclusionMap); SAMPLER(sampler_OcclusionMap);
 TEXTURE2D(_DepthMap); SAMPLER(sampler_DepthMap);
+TEXTURE2D(_StrandIdMap); SAMPLER(sampler_StrandIdMap);
+TEXTURE2D(_FlowMap); SAMPLER(sampler_FlowMap);
 CBUFFER_START(UnityPerMaterial)
     float _DitheredOpacity, _Coverage, _AlphaDensity;
     float4 _BaseMap_ST;
@@ -37,6 +39,7 @@ CBUFFER_START(UnityPerMaterial)
     float _Transmission, _DiffuseWrap, _AmbientStrength, _BumpScale, _Cutoff, _ShadowCutoff;
     float _AlphaToCoverage, _VertexColorInfluence, _VertexAlphaInfluence, _DebugView;
     float _OcclusionStrength, _UseDepthMap, _RootOpacityFade, _HybridCore;
+    float _RootDarkening, _StrandIdColor, _StrandIdShift, _FlowStrength;
 CBUFFER_END
 
 struct HairAttributes
@@ -144,13 +147,9 @@ float HairClip(float alpha, HairVaryings input)
     #endif
     return alpha;
 }
-float3 HairNormal(HairVaryings input, float faceSign)
+void HairUVBasis(HairVaryings input, inout float3 side, inout float3 t)
 {
-    float3 n = normalize(input.normalWS) * faceSign;
-    float3 t = SafeNormalize(input.strandWS - n * dot(n, input.strandWS));
-    float3 side = SafeNormalize(cross(n, t));
-    float3 map = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
-    // Build the normal-map basis from actual atlas UVs. This handles flipped strip regions
+    // Build the texture basis from actual atlas UVs. This handles flipped strip regions
     // without reversing the longitudinal tangent used by the anisotropic highlights.
     float3 dx = ddx(input.positionWS), dy = ddy(input.positionWS);
     float2 ux = ddx(input.uv), uy = ddy(input.uv);
@@ -161,7 +160,28 @@ float3 HairNormal(HairVaryings input, float faceSign)
         side = SafeNormalize((dx * uy.y - dy * ux.y) * signUV);
         t = SafeNormalize((dy * ux.x - dx * uy.x) * signUV);
     }
+}
+float3 HairNormal(HairVaryings input, float faceSign)
+{
+    float3 n = normalize(input.normalWS) * faceSign;
+    float3 t = SafeNormalize(input.strandWS - n * dot(n, input.strandWS));
+    float3 side = SafeNormalize(cross(n, t));
+    float3 map = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
+    HairUVBasis(input, side, t);
     return normalize(side * map.x + t * map.y + n * map.z);
+}
+float3 HairFlowTangent(HairVaryings input, float3 n, float3 t, float2 flow)
+{
+    // Flow RG is a direction in atlas UV space (G = along V). Derivatives are taken before
+    // the data-dependent exit so they stay valid across the quad.
+    float3 side = SafeNormalize(cross(n, t)), along = t;
+    HairUVBasis(input, side, along);
+    float3 flowWS = side * flow.x + along * (flow.y * (dot(along, t) < 0 ? -1.0 : 1.0));
+    // Flipped regions run V tip-to-root; keep the card's root-to-tip sign the lobes expect.
+    flowWS = SafeNormalize(flowWS - n * dot(n, flowWS));
+    // Zero strength preserves existing materials exactly; a direction-less texel keeps the card axis.
+    if (_FlowStrength <= 0 || dot(flow, flow) < 0.01) return t;
+    return SafeNormalize(lerp(t, flowWS, saturate(_FlowStrength)));
 }
 float HairLobe(float3 tangent, float3 normal, float3 halfVector, float shift, float smoothness)
 {
@@ -194,13 +214,13 @@ float UmaHairPunctualShadow(float3 positionWS, float2 positionSS, float3 normalW
 }
 
 float3 HairLightHDRP(float3 lightDir, float3 lightColor, float diffuseDimmer, float specularDimmer, float attenuation, float shadow,
-    float3 n, float3 t, float3 v, float3 albedo, float depth)
+    float3 n, float3 t, float3 v, float3 albedo, float depth, float strandShift)
 {
     float3 h = SafeNormalize(lightDir + v);
     float wrap = saturate((dot(n, lightDir) + _DiffuseWrap) / (1.0 + _DiffuseWrap));
     float fiberDiffuse = sqrt(saturate(1.0 - dot(t, lightDir) * dot(t, lightDir)));
     float diffuse = lerp(wrap, fiberDiffuse * (0.35 + 0.65 * wrap), 0.6);
-    float shiftNoise = (depth - 0.5) * 0.08;
+    float shiftNoise = (depth - 0.5) * 0.08 + strandShift;
     float primary = HairLobe(t,n,h,_SpecularShift + shiftNoise,_Smoothness);
     float secondary = HairLobe(t,n,h,_SecondaryShift + shiftNoise,_SecondarySmoothness);
     float3 specular = (_SpecularColor.rgb * primary * _SpecularStrength +
@@ -221,15 +241,29 @@ float4 HairFragment(HairVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMA
     float alpha = HairClip(HairAlpha(input, atlas.a), input);
     float3 n = HairNormal(input, faceSign);
     float3 t = SafeNormalize(input.strandWS - n * dot(n,input.strandWS));
+    // Uniform branches, as for _UseDepthMap: unused maps cost no fetch. Mid-grey is "no root, no ID offset".
+    float4 strandMap = float4(0.5, 0.5, 0.5, 1.0);
+    if (_RootDarkening > 0 || _StrandIdColor > 0 || _StrandIdShift > 0 || _DebugView > 5.5)
+        strandMap = SAMPLE_TEXTURE2D(_StrandIdMap, sampler_StrandIdMap, input.uv);
+    float2 flow = float2(0.0, 1.0);
+    if (_FlowStrength > 0 || _DebugView > 6.5)
+        flow = SAMPLE_TEXTURE2D(_FlowMap, sampler_FlowMap, input.uv).rg * 2.0 - 1.0;
+    t = HairFlowTangent(input, n, t, flow);
+    float strandId = strandMap.g * 2.0 - 1.0;
+    // Only the upper half of R marks roots, so a mid-grey (or missing) map never darkens.
+    float rootMask = saturate(strandMap.r * 2.0 - 1.0);
+    float strandShift = strandId * _StrandIdShift;
     float3 v = GetWorldSpaceNormalizeViewDir(input.positionWS);
     float along = HairRootTipBlend(input);
     float depth = atlas.r;
     if (_UseDepthMap > 0.5) depth = SAMPLE_TEXTURE2D(_DepthMap, sampler_DepthMap, input.uv).r;
     float3 albedo = lerp(_RootColor.rgb, _TipColor.rgb, along) * _BaseColor.rgb;
+    albedo *= 1.0 - rootMask * saturate(_RootDarkening);
     albedo *= lerp(1.0.xxx, atlas.rgb, _TextureColor);
     albedo *= lerp(1.0, lerp(0.08,1.0,depth), _DepthInfluence);
     albedo *= lerp(1.0, SAMPLE_TEXTURE2D(_OcclusionMap,sampler_OcclusionMap,input.uv).r, _OcclusionStrength);
     albedo *= max(0.05, 1.0 + (input.data.y * 2.0 - 1.0) * _StrandVariation + (input.data.z * 2.0 - 1.0) * _ClumpVariation);
+    albedo *= max(0.05, 1.0 + strandId * _StrandIdColor);
     albedo *= lerp(1.0.xxx,input.color.rgb,_VertexColorInfluence);
     uint2 positionSS = uint2(input.positionCS.xy);
     float2 screenUV = input.positionCS.xy * _ScreenSize.zw;
@@ -244,7 +278,7 @@ float4 HairFragment(HairVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMA
             continue;
         float3 L = -light.forward;
         float shadow = UmaHairDirectionalShadow(input.positionWS, screenUV * _ScreenSize.xy, n, light);
-        color += HairLightHDRP(L, light.color * exposure, light.diffuseDimmer, light.specularDimmer, 1.0, shadow, n, t, v, albedo, depth);
+        color += HairLightHDRP(L, light.color * exposure, light.diffuseDimmer, light.specularDimmer, 1.0, shadow, n, t, v, albedo, depth, strandShift);
     }
     [loop] for (uint j = 0; j < _PunctualLightCount; j++)
     {
@@ -258,7 +292,7 @@ float4 HairFragment(HairVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMA
         if (attenuation <= 0)
             continue;
         float shadow = UmaHairPunctualShadow(input.positionWS, screenUV * _ScreenSize.xy, n, light, L, distances.x);
-        color += HairLightHDRP(L, light.color * exposure, light.diffuseDimmer, light.specularDimmer, attenuation, shadow, n, t, v, albedo, depth);
+        color += HairLightHDRP(L, light.color * exposure, light.diffuseDimmer, light.specularDimmer, attenuation, shadow, n, t, v, albedo, depth, strandShift);
     }
     if (_DebugView > 0.5)
     {
@@ -266,7 +300,9 @@ float4 HairFragment(HairVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMA
         else if (_DebugView < 2.5) color = HairIdColor(input.data.z);
         else if (_DebugView < 3.5) color = HairIdColor(input.data.y);
         else if (_DebugView < 4.5) color = input.data.www;
-        else color = n * 0.5 + 0.5;
+        else if (_DebugView < 5.5) color = n * 0.5 + 0.5;
+        else if (_DebugView < 6.5) color = float3(rootMask, strandMap.g, 0.0);
+        else color = float3(flow * 0.5 + 0.5, 0.0);
     }
 #if defined(UMA_HAIR_ALPHA_BLEND)
     PositionInputs posInput = GetPositionInput(input.positionCS.xy, _ScreenSize.zw,

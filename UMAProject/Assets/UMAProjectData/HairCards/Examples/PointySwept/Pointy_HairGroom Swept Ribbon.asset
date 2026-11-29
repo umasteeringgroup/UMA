@@ -21,6 +21,8 @@ MonoBehaviour:
   doubleSided: 0
   ribbonSpans: 2
   ribbonCamber: 0.2
+  volumeNormalSource: 1
+  volumeNormalBlend: 1
   adaptiveSampling: 1
   maximumSegmentLength: 0.025
   maximumSegmentAngle: 25

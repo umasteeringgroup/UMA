@@ -39,6 +39,8 @@ namespace UMA.HairCards.Editor
             menu.AddItem(new GUIContent("Open Hair Preview && Settings"), false, HairGroomPreviewWindow.Open);
             menu.AddItem(new GUIContent("Quick Start Help"), false, HairGroomWorkspace.OpenQuickStart);
             menu.AddSeparator(string.Empty);
+            HairSimpleMode.AddModeMenuItems(menu);
+            menu.AddSeparator(string.Empty);
             Item(menu, "Save", has, () => stage.SaveNow());
             Item(menu, "Exit Stage", has, () => stage.ExitGrooming());
             var bounds = rootVisualElement.worldBound;

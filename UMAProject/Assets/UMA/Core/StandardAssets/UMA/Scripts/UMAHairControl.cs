@@ -17,7 +17,8 @@ namespace UMA
     ///
     /// Sway. In a slot marked <see cref="SlotDataAsset.HairControlReady"/> every vertex can tell where it is along
     /// its strand, from the scalp to the tip: by its vertex color (dark at the scalp, white at the tip) or by the
-    /// hair material's ID Map, as <see cref="SlotDataAsset.HairControlSource"/> says. For those slots the component
+    /// hair material's ID Map, as <see cref="SlotDataAsset.HairControlSource"/> says, or as the hair material's own
+    /// Hair Control Source says when that is not From Slot. For those slots the component
     /// keeps two small springs per character, one pushed by the movement of the head and by wind, one by the head
     /// turning (a character turning on the spot, or the head turning or nodding), and hands the results
     /// to the shader, which turns each strand about the point where it starts to move
@@ -66,6 +67,14 @@ namespace UMA
         /// strand is pushed by it sideways around the head, so hair on opposite sides swings opposite ways.
         /// </summary>
         public static readonly int HairSpinProperty = Shader.PropertyToID("_HairSpinWS");
+
+        /// <summary>
+        /// Shader property this component reads: the Hair Control Source of the hair material, set in the material's
+        /// Inspector. 0 = From Slot (the slot's own <see cref="SlotDataAsset.HairControlSource"/> is used), 1 =
+        /// Vertex Color, 2 = ID Map Root, 3 = ID Map Tip. The shader does not read it: the result goes to the shader
+        /// in the w of <see cref="HairSwayParamsProperty"/>. See <see cref="GetSource(SlotDataAsset, Material, Material)"/>.
+        /// </summary>
+        public static readonly int HairControlSourceProperty = Shader.PropertyToID("_HairControlSource");
 
         /// <summary>Wind added to every Hair Control, in world space. A length of 1 is a clear breeze.</summary>
         public static Vector3 GlobalWind;
@@ -290,8 +299,8 @@ namespace UMA
                     for (int h = 0; h < state.hairIndices.Count && !anySway; h++)
                     {
                         Material material = state.materials[state.hairIndices[h]];
-                        SlotDataAsset slot = FindSwaySlot(state.renderer, material);
-                        anySway = slot != null && TryGetStrands(slot, material, out _);
+                        SlotDataAsset slot = FindSwaySlot(state.renderer, material, out SlotDataAsset.HairControlSourceType source);
+                        anySway = slot != null && TryGetStrands(slot, material, source, out _);
                     }
                 }
             }
@@ -317,11 +326,12 @@ namespace UMA
                     int index = state.hairIndices[h];
                     Vector4 swayParams = Vector4.zero;
                     Vector4 swayShape = Vector4.zero;
-                    SlotDataAsset slot = anySway ? FindSwaySlot(state.renderer, state.materials[index]) : null;
-                    if (slot != null && TryGetStrands(slot, state.materials[index], out StrandInfo strands))
+                    SlotDataAsset.HairControlSourceType source = default;
+                    SlotDataAsset slot = anySway ? FindSwaySlot(state.renderer, state.materials[index], out source) : null;
+                    if (slot != null && TryGetStrands(slot, state.materials[index], source, out StrandInfo strands))
                     {
-                        // The slot is read every update, so tuning it while the game runs shows at once.
-                        swayParams = new Vector4(Mathf.Clamp01(slot.HairControlStart), slot.HairControlAngle * Mathf.Deg2Rad, ripple, (int)slot.HairControlSource);
+                        // The slot and the material are read every update, so tuning them while the game runs shows at once.
+                        swayParams = new Vector4(Mathf.Clamp01(slot.HairControlStart), slot.HairControlAngle * Mathf.Deg2Rad, ripple, (int)source);
                         float length = slot.HairControlLength > 0f ? slot.HairControlLength : strands.length;
                         swayShape = new Vector4(length * scale, strands.frameDirection.x, strands.frameDirection.y, 0f);
                     }
@@ -342,9 +352,11 @@ namespace UMA
         // it does not sway. The shader gets one set of values per material slot, so every slot in the submesh has
         // to be Hair Control Ready: an unprepared one would move by whatever its vertex colors or ID Map happen to
         // be, and a slot without vertex colors is filled with white, which moves all of it. Slots that share a
-        // submesh use the values of the first of them.
-        private SlotDataAsset FindSwaySlot(Renderer renderer, Material material)
+        // submesh use the values of the first of them. source is where the place along the strand is read for it:
+        // the Hair Control Source of the material, or the slot's own when the material says From Slot.
+        private SlotDataAsset FindSwaySlot(Renderer renderer, Material material, out SlotDataAsset.HairControlSourceType source)
         {
+            source = default;
             if (material == null || umaData.generatedMaterials == null)
             {
                 return null;
@@ -353,6 +365,7 @@ namespace UMA
             List<UMAData.GeneratedMaterial> generated = umaData.generatedMaterials.materials;
             SlotDataAsset found = null;
             SlotDataAsset unprepared = null;
+            Material firstPass = null, secondPass = null;
             for (int g = 0; g < generated.Count; g++)
             {
                 UMAData.GeneratedMaterial generatedMaterial = generated[g];
@@ -384,6 +397,8 @@ namespace UMA
                     else if (found == null)
                     {
                         found = asset;
+                        firstPass = generatedMaterial.material;
+                        secondPass = generatedMaterial.secondPassMaterial;
                     }
                 }
             }
@@ -400,7 +415,46 @@ namespace UMA
                 }
                 return null;
             }
-            return found != null && found.HairControlAngle > 0f ? found : null;
+            if (found == null || found.HairControlAngle <= 0f)
+            {
+                return null;
+            }
+            source = GetSource(found, firstPass, secondPass);
+            return found;
+        }
+
+        /// <summary>
+        /// Where the place along the strand is read for a slot drawn with a hair material: the material's Hair
+        /// Control Source (<see cref="HairControlSourceProperty"/>), or the slot's own
+        /// <see cref="SlotDataAsset.HairControlSource"/> when the material says From Slot or has no such setting.
+        /// Two-pass hair has to move alike in both passes, so one answer is given for both: the first pass
+        /// material's choice counts, and the second pass material's only when the first says From Slot.
+        /// </summary>
+        public static SlotDataAsset.HairControlSourceType GetSource(SlotDataAsset slot, Material material, Material secondPassMaterial = null)
+        {
+            if (TryGetMaterialSource(material, out SlotDataAsset.HairControlSourceType source) ||
+                TryGetMaterialSource(secondPassMaterial, out source))
+            {
+                return source;
+            }
+            return slot != null ? slot.HairControlSource : SlotDataAsset.HairControlSourceType.VertexColor;
+        }
+
+        // The material's choice is one more than the HairControlSourceType it stands for; 0 is From Slot.
+        private static bool TryGetMaterialSource(Material material, out SlotDataAsset.HairControlSourceType source)
+        {
+            source = default;
+            if (material == null || !material.HasProperty(HairControlSourceProperty))
+            {
+                return false;
+            }
+            int choice = Mathf.RoundToInt(material.GetFloat(HairControlSourceProperty));
+            if (choice < 1 || choice > 3)
+            {
+                return false;
+            }
+            source = (SlotDataAsset.HairControlSourceType)(choice - 1);
+            return true;
         }
 
         /// <summary>What the shader has to know about the strands of one slot. See <see cref="TryMeasureStrands"/>.</summary>
@@ -447,30 +501,30 @@ namespace UMA
             strandCache.Clear();
         }
 
-        // The measurement of a slot's strands, kept per slot. It is done again when the slot's source or the ID Map
-        // it is read from changes.
-        private static bool TryGetStrands(SlotDataAsset asset, Material material, out StrandInfo info)
+        // The measurement of a slot's strands, kept per slot. It is done again when the source (the slot's, or the
+        // one chosen on the material) or the ID Map it is read from changes.
+        private static bool TryGetStrands(SlotDataAsset asset, Material material, SlotDataAsset.HairControlSourceType source, out StrandInfo info)
         {
             Texture idMap = null;
-            if (asset.HairControlSource != SlotDataAsset.HairControlSourceType.VertexColor && material != null && material.HasProperty(IDMapProperty))
+            if (source != SlotDataAsset.HairControlSourceType.VertexColor && material != null && material.HasProperty(IDMapProperty))
             {
                 idMap = material.GetTexture(IDMapProperty);
             }
-            if (strandCache.TryGetValue(asset, out CachedStrands cached) && cached.source == asset.HairControlSource && cached.idMap == idMap)
+            if (strandCache.TryGetValue(asset, out CachedStrands cached) && cached.source == source && cached.idMap == idMap)
             {
                 info = cached.info;
                 return cached.valid;
             }
 
-            cached.source = asset.HairControlSource;
+            cached.source = source;
             cached.idMap = idMap;
-            cached.valid = TryMeasureStrands(asset, idMap, out cached.info);
+            cached.valid = TryMeasureStrands(asset, source, idMap, out cached.info);
             strandCache[asset] = cached;
             if (!cached.valid)
             {
                 Debug.LogWarning("UMAHairControl: the hair of slot '" + asset.slotName + "' does not sway, because its strands could not " +
                     "be measured. The slot needs normals, tangents and " +
-                    (asset.HairControlSource == SlotDataAsset.HairControlSourceType.VertexColor
+                    (source == SlotDataAsset.HairControlSourceType.VertexColor
                         ? "vertex colors that run from dark at the scalp to white at the tip."
                         : "UVs, and its material an ID Map that runs from the scalp to the tip."), asset);
             }
@@ -492,6 +546,17 @@ namespace UMA
         public static bool TryMeasureStrands(SlotDataAsset asset, Texture idMap, out StrandInfo info)
         {
             info = default;
+            return asset != null && TryMeasureStrands(asset, asset.HairControlSource, idMap, out info);
+        }
+
+        /// <summary>
+        /// As <see cref="TryMeasureStrands(SlotDataAsset, Texture, out StrandInfo)"/>, with the place along the
+        /// strand read as <paramref name="source"/> says in place of the slot's own setting: what a hair material
+        /// whose Hair Control Source is not From Slot asks for.
+        /// </summary>
+        public static bool TryMeasureStrands(SlotDataAsset asset, SlotDataAsset.HairControlSourceType source, Texture idMap, out StrandInfo info)
+        {
+            info = default;
             UMAMeshData meshData = asset != null ? asset.meshData : null;
             if (meshData == null || meshData.vertices == null || meshData.submeshes == null)
             {
@@ -499,7 +564,7 @@ namespace UMA
             }
             int count = meshData.vertices.Length;
             float[] place = new float[count];
-            if (asset.HairControlSource == SlotDataAsset.HairControlSourceType.VertexColor)
+            if (source == SlotDataAsset.HairControlSourceType.VertexColor)
             {
                 if (meshData.colors32 == null || meshData.colors32.Length != count)
                 {
@@ -516,7 +581,7 @@ namespace UMA
                 {
                     return false;
                 }
-                bool tip = asset.HairControlSource == SlotDataAsset.HairControlSourceType.IDMapTip;
+                bool tip = source == SlotDataAsset.HairControlSourceType.IDMapTip;
                 Color32[] pixels = ReadTexture(idMap, out int width, out int height);
                 for (int i = 0; i < count; i++)
                 {

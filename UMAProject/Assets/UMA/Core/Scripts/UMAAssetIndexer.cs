@@ -1305,7 +1305,8 @@ namespace UMA
                         for (int i1 = 0; i1 < dcas.Length; i1++)
                         {
                             DynamicCharacterAvatar dca = dcas[i1];
-                            if (dca.editorTimeGeneration && IsSavedWithScene(dca.gameObject))
+                            if (dca.editorTimeGeneration && IsSavedWithScene(dca.gameObject) &&
+                                !(ignoreEditorGenerationPause && dca.GeneratedObjectsAreExcludedFromSave()))
                             {
                                 dca.GenerateSingleUMA(
                                     false,
@@ -1349,6 +1350,12 @@ namespace UMA
                         // A character that is never written to the scene file (an editor tool's
                         // temporary preview) cannot junk it up, and nothing would build it again.
                         if (!IsSavedWithScene(dca.gameObject))
+                        {
+                            continue;
+                        }
+                        // Its generated objects are already left out of the file, so there
+                        // is nothing to clean and no rebuild is needed after the save.
+                        if (dca.GeneratedObjectsAreExcludedFromSave())
                         {
                             continue;
                         }

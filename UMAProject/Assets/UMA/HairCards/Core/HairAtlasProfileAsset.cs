@@ -11,6 +11,10 @@ namespace UMA.HairCards
         public Texture2D albedo;
         public Texture2D normal;
         public Texture2D mask;
+        [Tooltip("Optional strand map in the same layout as the albedo: R = root (1) to tip (0), G = per-strand random ID.")]
+        public Texture2D strandIdMap;
+        [Tooltip("Optional strand flow map in the same layout as the albedo: RG = strand direction in atlas UV space (0.5,1 = straight along V).")]
+        public Texture2D flowMap;
         public Material material;
         [Tooltip("Optional second draw of the same cards. Use a later render queue than the first pass when ordering is required.")]
         public Material secondPassMaterial;
@@ -29,6 +33,9 @@ namespace UMA.HairCards
             BindTexture(target, normal, "_BumpMap"); BindTexture(target, normal, "_NormalMap"); BindTexture(target, normal, "_Normal");
             BindTexture(target, mask, "_MaskMap"); BindTexture(target, mask, "_Mask");
             BindTexture(target, mask, "_OcclusionMap");
+            // Strengths stay with the material (default 0), so binding alone never changes the look.
+            BindTexture(target, strandIdMap, "_StrandIdMap");
+            BindTexture(target, flowMap, "_FlowMap");
         }
 
         private static void BindTexture(Material target, Texture texture, string property)

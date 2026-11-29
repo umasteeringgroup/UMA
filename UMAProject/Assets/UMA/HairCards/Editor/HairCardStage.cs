@@ -473,9 +473,10 @@ namespace UMA.HairCards.Editor
               "Shift + right-drag: radius / hardness • Alt: camera navigation"
             : sceneTool == HairSceneTool.Erase
                 ? "Erase Guides · Left-drag: delete whole guides • Frozen guides are protected\n" +
-                  "[ / ]: radius • Shift + right-drag: radius • Ctrl/Cmd + Z: undo stroke • Alt: camera navigation"
+                  "M: mirror • [ / ]: radius • Shift + right-drag: radius • Ctrl/Cmd + Z: undo stroke • Alt: camera navigation"
             : ToolInstruction(sceneTool) + (SupportsBrushAdjustment()
-                ? "\n[ / ]: radius • Shift + [ / ]: hardness\nShift + right-drag: radius / hardness • Alt: camera navigation"
+                ? "\n" + (ToolUsesSculptMirror(sceneTool) ? "M: mirror • " : string.Empty) +
+                  "[ / ]: radius • Shift + [ / ]: hardness\nShift + right-drag: radius / hardness • Alt: camera navigation"
                 : "\nAlt: camera navigation" + (sceneTool == HairSceneTool.Cut ? " • M: mirror slice" : string.Empty));
         public bool MirrorPaintX
         {
@@ -744,6 +745,7 @@ namespace UMA.HairCards.Editor
                 HairSceneTool.Erase => "Drag to delete whole guides under the brush. Frozen guides are protected. Undo restores the stroke.",
                 HairSceneTool.DrawFlow => "Drag on the scalp from start to end to draw flow. Release to apply; Esc cancels. Alt orbits.",
                 HairSceneTool.EditFlow => "Drag a flow point on the scalp to move it. Shift-click the path to insert a point; Delete removes the selected point. Esc cancels.",
+                HairSceneTool.EditCards => "Click a card to select it; Shift-click adds a second card. Drag the three handles to reshape it; Delete hides it. Edit it in Hair Properties. Esc clears.",
                 _ => $"Drag across guide curves with {ObjectNames.NicifyVariableName(tool.ToString())}."
             };
         }
@@ -2151,6 +2153,7 @@ namespace UMA.HairCards.Editor
             }
             DrawGuideOverlays();
             DrawFlowSplineOverlays();
+            DrawCardEditOverlays(); // Cards tool (HairCardStage.CardEditing.cs)
             if (pointHandleStrokeActive && (Event.current.rawType == EventType.MouseUp || GUIUtility.hotControl == 0))
                 EndStroke();
             if (!pointHandleStrokeActive) HandleSceneInput(sceneView, sceneInputControlId, brushModifierControlId);
@@ -2308,6 +2311,7 @@ namespace UMA.HairCards.Editor
                 HairSceneTool.Width, HairSceneTool.Clump, HairSceneTool.Part, HairSceneTool.Freeze
             },
             new[] { HairSceneTool.Helper, HairSceneTool.DrawFlow, HairSceneTool.EditFlow },
+            new[] { HairSceneTool.EditCards },
         };
 
         private StageFloatingToolbar toolToolbar;
@@ -2320,6 +2324,7 @@ namespace UMA.HairCards.Editor
             HairSceneTool.PaintGrowth => "Paint Growth",
             HairSceneTool.DrawFlow => "Draw Flow",
             HairSceneTool.EditFlow => "Edit Flow",
+            HairSceneTool.EditCards => "Cards",
             _ => ObjectNames.NicifyVariableName(tool.ToString())
         };
 
@@ -2328,8 +2333,8 @@ namespace UMA.HairCards.Editor
             get
             {
                 int buttons = 1; // Mirror X
-                foreach (HairSceneTool[] group in ToolGroups) buttons += group.Length;
-                return StageFloatingToolbar.HeightFor(buttons, ToolGroups.Length);
+                foreach (HairSceneTool[] group in ToolGroups) buttons += HairSimpleMode.VisibleToolCount(group, ActiveStage?.SceneTool);
+                return StageFloatingToolbar.HeightFor(buttons + HairSimpleMode.ToolbarHintButtons, HairSimpleMode.VisibleGroupCount(ToolGroups, ActiveStage?.SceneTool));
             }
         }
 
@@ -2352,31 +2357,26 @@ namespace UMA.HairCards.Editor
             float y = toolbar.BeginFrame();
             for (int groupIndex = 0; groupIndex < ToolGroups.Length; groupIndex++)
             {
+                if (HairSimpleMode.VisibleToolCount(ToolGroups[groupIndex], sceneTool) == 0) continue;
                 if (groupIndex > 0) toolbar.Separator(ref y);
                 foreach (HairSceneTool tool in ToolGroups[groupIndex])
                 {
+                    if (!HairSimpleMode.IsToolVisible(tool, sceneTool)) continue;
                     bool on = sceneTool == tool;
                     if (toolbar.Toggle(ref y, tool.ToString(), ToolLabel(tool), ToolInstruction(tool), on) && !on)
                         SceneTool = tool;
                 }
             }
+            HairSimpleMode.DrawToolbarHint(toolbar, ref y);
 
-            // Mirror X applies to growth painting and slice cuts; each keeps its own setting.
+            // Mirror applies to growth painting, slice cuts and the sculpt brushes; growth painting,
+            // Cut and the sculpt brushes each keep their own setting (HairCardStage.Mirror.cs).
             toolbar.Separator(ref y);
-            bool paint = sceneTool == HairSceneTool.PaintGrowth;
-            bool cut = sceneTool == HairSceneTool.Cut;
-            bool mirrorOn = paint ? mirrorPaintX : cut && mirrorCutX;
-            using (new EditorGUI.DisabledScope(!paint && !cut))
+            using (new EditorGUI.DisabledScope(!ToolSupportsMirror(sceneTool)))
             {
                 if (toolbar.Toggle(ref y, StageFloatingToolbar.GetIcon("UMAFace_", "MirrorX"), "Mirror X",
-                        paint || cut
-                            ? "Mirror " + (paint ? "growth painting" : "slice cuts") + " across the source mesh's local X = 0 plane (M)."
-                            : "Mirror X is available for Paint Growth and Cut.",
-                        mirrorOn))
-                {
-                    if (paint) MirrorPaintX = !mirrorPaintX;
-                    else if (cut) MirrorCutX = !mirrorCutX;
-                }
+                        MirrorTooltip(sceneTool), IsMirrorOn(sceneTool)))
+                    ToggleMirror(sceneTool);
             }
             toolbar.EndFrame();
         }
@@ -2410,6 +2410,7 @@ namespace UMA.HairCards.Editor
                     EditorGUIUtility.SetIconSize(oldIconSize);
                 }
                 GUILayout.FlexibleSpace();
+                if (toolbarWidth >= 560f) HairSimpleMode.DrawToolbarSwitch();
                 bool hints = SceneHintsVisible;
                 bool nextHints = GUILayout.Toggle(hints, new GUIContent("Hints", "Show the tool help box in the Scene view"),
                     EditorStyles.toolbarButton, GUILayout.Width(44f));
@@ -2729,6 +2730,7 @@ namespace UMA.HairCards.Editor
             if (current.type == EventType.KeyDown && current.keyCode == KeyCode.Escape)
             {
                 ReleaseSceneInputCapture(true);
+                if (sceneTool == HairSceneTool.EditCards) ClearCardSelection();
                 current.Use();
                 return;
             }
@@ -2746,6 +2748,7 @@ namespace UMA.HairCards.Editor
                 current.type == EventType.MouseDown && CanCaptureSceneInput(controlId) &&
                 PickCard(HandleUtility.GUIPointToWorldRay(current.mousePosition)))
             { current.Use(); return; }
+            if (HandleCardEditInput(current)) return; // Cards tool (HairCardStage.CardEditing.cs)
 
             if (sceneTool == HairSceneTool.Select && workflowStep == HairWorkflowStep.Growth &&
                 HandleVertexSelectionEvent(current, controlId))
@@ -3158,6 +3161,7 @@ namespace UMA.HairCards.Editor
                 new Color(0.2f, 0.9f, 1f, 0.9f);
             DrawBrushCursor(curveWorldCenter, worldViewNormal,
                 WorldBrushRadius * poseRadiusScale, brushColor);
+            DrawMirroredCurveBrushCursor(curveCenter, worldViewNormal, WorldBrushRadius * poseRadiusScale, brushColor);
             if (current.type == EventType.MouseDown)
             {
                 if (!CanCaptureSceneInput(controlId)) return;
@@ -3177,9 +3181,10 @@ namespace UMA.HairCards.Editor
             if (curveStrokePlaneValid && curveStrokePlane.Raycast(posedRay, out float enter))
             {
                 Vector3 center = posedRay.GetPoint(enter);
+                Color strokeColor = sceneTool == HairSceneTool.Erase || paintErase ? new Color(1f, 0.2f, 0.2f, 0.9f) : new Color(0.2f, 0.9f, 1f, 0.9f);
                 DrawBrushCursor(SourceToStagePoint(center), worldViewNormal,
-                    WorldBrushRadius * curveStrokePoseRadiusScale,
-                    sceneTool == HairSceneTool.Erase || paintErase ? new Color(1f, 0.2f, 0.2f, 0.9f) : new Color(0.2f, 0.9f, 1f, 0.9f));
+                    WorldBrushRadius * curveStrokePoseRadiusScale, strokeColor);
+                DrawMirroredCurveBrushCursor(center, worldViewNormal, WorldBrushRadius * curveStrokePoseRadiusScale, strokeColor);
                 if (current.type == EventType.MouseDrag)
                 {
                     DragCurveBrushStroke(center, posedViewNormal);
@@ -3209,7 +3214,7 @@ namespace UMA.HairCards.Editor
         private void DragCurveBrushStroke(Vector3 center, Vector3 normal)
         {
             if (sceneTool == HairSceneTool.Erase)
-                EraseGuidesAt(previousCurvePlanePoint, center, normal);
+                EraseGuidesMirroredAt(previousCurvePlanePoint, center, normal); // HairCardStage.Mirror.cs
             else
                 SculptAt(center, normal, HairBrushInteractionUtility.ClampStrokeDelta(
                     center - previousCurvePlanePoint, brushRadius * curveStrokePoseRadiusScale));
@@ -3256,11 +3261,9 @@ namespace UMA.HairCards.Editor
             if (current == null || current.type != EventType.KeyDown || EditorGUIUtility.editingTextField ||
                 current.control || current.command || current.alt || Tools.viewToolActive)
                 return false;
-            if (!current.shift && current.keyCode == KeyCode.M &&
-                (sceneTool == HairSceneTool.PaintGrowth || sceneTool == HairSceneTool.Cut))
+            if (!current.shift && current.keyCode == KeyCode.M && ToolSupportsMirror(sceneTool))
             {
-                if (sceneTool == HairSceneTool.Cut) MirrorCutX = !mirrorCutX;
-                else MirrorPaintX = !mirrorPaintX;
+                ToggleMirror(sceneTool); // paint, Cut and the sculpt brushes each keep their own setting
                 current.Use();
                 sceneView.Repaint();
                 HairGroomWorkspace.RepaintOpenWindows();
@@ -4001,6 +4004,7 @@ namespace UMA.HairCards.Editor
 
         private void SculptAt(Vector3 center, Vector3 surfaceNormal, Vector3 strokeDelta)
         {
+            if (TrySculptMirrored(center, surfaceNormal, strokeDelta)) return; // HairCardStage.Mirror.cs
             if (sceneTool == HairSceneTool.Erase)
             { EraseGuidesAt(center, center, surfaceNormal); return; }
             HairGroup group = ActiveGroup;
@@ -4024,6 +4028,7 @@ namespace UMA.HairCards.Editor
                 int pointCount = BrushPointCount(entry, sceneTool);
                 EnsurePointBuffers(entry, pointCount);
                 if (!FillBrushInfluences(entry, center, surfaceNormal)) continue;
+                if (!AcceptMirrorDabGuide(guide)) continue;
 
                 if (sceneTool != HairSceneTool.Freeze)
                     layer ??= ResolveSculptLayer(group);
@@ -4143,6 +4148,7 @@ namespace UMA.HairCards.Editor
         private bool IsPosedPointVisible(Vector3 point)
         {
             if (brushCamera == null) return true;
+            point = MirrorVisibilityPoint(point); // a mirrored dab tests the brushed side
             Vector3 worldPoint = SourceToStagePoint(point);
             Vector3 viewport = brushCamera.WorldToViewportPoint(worldPoint);
             if (viewport.z <= 0f) return false;

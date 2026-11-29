@@ -84,7 +84,7 @@ namespace UMA
         private int selectedLOD;
         private int originalLOD;
         [SerializeField]
-        private MeshHideAsset.TriangleHideStrategy lodGenerationStrategy = MeshHideAsset.TriangleHideStrategy.Strict;
+        private MeshHideAsset.TriangleHideStrategy lodGenerationStrategy = MeshHideAsset.TriangleHideStrategy.Weighted;
         private MeshHideAsset.TriangleHideStrategy savedLODGenerationStrategy;
 
         private Vector3[] bakedVertices;

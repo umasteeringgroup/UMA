@@ -430,7 +430,7 @@ namespace UMA.CharacterSystem.Editors
             if (standard)
             {
                 using (inspectorView.Section("Generation & avatar definition",
-                    "Save AvatarDef exports this avatar's current appearance definition. Regenerate Avatar rebuilds it from the current race, wardrobe, colors, and DNA. Editor Time Generation keeps the scene preview synchronized while editing; disable it when you want to make several changes before rebuilding manually."))
+                    "Save AvatarDef exports this avatar's current appearance definition. Regenerate Avatar rebuilds it from the current race, wardrobe, colors, and DNA. Editor Time Generation keeps the scene preview synchronized while editing; disable it when you want to make several changes before rebuilding manually. Don't Save Generated Objects (Editor only) leaves the built skeleton and renderers out of the saved scene or prefab; they are rebuilt when it is opened, and a prefab instance does not have to be unpacked to build."))
                 {
                     wasChanged |= DrawGenerationControls(true);
                 }
@@ -686,6 +686,23 @@ namespace UMA.CharacterSystem.Editors
                     wasChanged = true;
                     serializedObject.ApplyModifiedProperties();
                     UpdateCharacter();
+                }
+                EditorGUI.BeginChangeCheck();
+                EditorGUILayout.PropertyField(
+                    serializedObject.FindProperty("dontSaveGeneratedObjects"),
+                    new GUIContent("Don't Save Generated Objects",
+                        "Editor only. The skeleton and renderers built by edit time generation are left out of the saved scene or prefab and rebuilt when it is opened. A prefab instance then does not have to be unpacked to build."));
+                if (EditorGUI.EndChangeCheck())
+                {
+                    wasChanged = true;
+                    serializedObject.ApplyModifiedProperties();
+                    foreach (UnityEngine.Object changedTarget in targets)
+                    {
+                        if (changedTarget is DynamicCharacterAvatar changedAvatar)
+                        {
+                            changedAvatar.RefreshGeneratedObjectSaveFlags();
+                        }
+                    }
                 }
             return wasChanged;
         }

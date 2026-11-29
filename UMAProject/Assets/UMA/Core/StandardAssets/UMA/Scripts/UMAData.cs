@@ -812,6 +812,41 @@ namespace UMA
 				marker = renderer.gameObject.AddComponent<UMAGeneratedRenderer>();
 			}
 			marker.hideFlags = HideFlags.HideInInspector;
+			ApplyGeneratedObjectHideFlags(renderer.gameObject);
+		}
+
+		/// <summary>
+		/// Save flags for the objects this avatar generates (the Root with its bones,
+		/// and the renderer objects). Only HideFlags.DontSaveInEditor is honoured: an
+		/// avatar returns it to keep edit-time output out of scenes and prefabs.
+		/// </summary>
+		protected virtual HideFlags GeneratedObjectHideFlags => HideFlags.None;
+
+		/// <summary>
+		/// Applies <see cref="GeneratedObjectHideFlags"/> to one generated object.
+		/// The flag on the top object of a generated hierarchy covers its children.
+		/// </summary>
+		internal void ApplyGeneratedObjectHideFlags(GameObject generated)
+		{
+#if UNITY_EDITOR
+			if (generated == null || generated == gameObject)
+			{
+				return;
+			}
+			const HideFlags managed = HideFlags.DontSaveInEditor;
+			HideFlags wanted = GeneratedObjectHideFlags & managed;
+			// An object that came from a prefab asset stays owned by that asset.
+			if (wanted != HideFlags.None &&
+				UnityEditor.PrefabUtility.IsPartOfPrefabInstance(generated))
+			{
+				wanted = HideFlags.None;
+			}
+			HideFlags next = (generated.hideFlags & ~managed) | wanted;
+			if (generated.hideFlags != next)
+			{
+				generated.hideFlags = next;
+			}
+#endif
 		}
 
 		/// <summary>
@@ -1612,6 +1647,7 @@ namespace UMA
 				newRoot.transform.localScale = Vector3.one;
 				umaRoot = newRoot;
 			}
+			ApplyGeneratedObjectHideFlags(umaRoot);
 
 			Transform globalTransform = umaRoot.transform.Find("Global");
 			if (!globalTransform)

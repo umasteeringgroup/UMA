@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace UMA.HairCards
 {
+    /// <summary>Where a card's shading normal is bent toward, so neighbouring cards light as one volume.</summary>
+    public enum HairCardNormalSource { ScalpAtRoot, HeadVolume }
+
     [CreateAssetMenu(menuName = "UMA/Hair Cards/Card Profile", fileName = "HairCardProfile")]
     public sealed class HairCardProfileAsset : ScriptableObject
     {
@@ -16,6 +19,9 @@ namespace UMA.HairCards
         [SerializeField] private bool doubleSided = true;
         [SerializeField, Range(1, 4)] private int ribbonSpans = 1;
         [SerializeField, Range(0f, 0.5f)] private float ribbonCamber;
+        [SerializeField] private HairCardNormalSource volumeNormalSource = HairCardNormalSource.HeadVolume;
+        // Zero keeps each card's own flat normal, which is what existing profiles were baked with.
+        [SerializeField, Range(0f, 1f)] private float volumeNormalBlend;
         [SerializeField] private bool adaptiveSampling;
         [SerializeField, Min(0.001f)] private float maximumSegmentLength = 0.012f;
         [SerializeField, Range(2f, 60f)] private float maximumSegmentAngle = 12f;
@@ -35,6 +41,12 @@ namespace UMA.HairCards
         public bool DoubleSided => doubleSided;
         public int RibbonSpans => Mathf.Clamp(ribbonSpans, 1, 4);
         public float RibbonCamber => Mathf.Clamp(ribbonCamber, 0f, 0.5f);
+        public HairCardNormalSource VolumeNormalSource => volumeNormalSource;
+        public float VolumeNormalBlend => Mathf.Clamp01(volumeNormalBlend);
+        public void ConfigureNormals(HairCardNormalSource source, float blend)
+        {
+            volumeNormalSource = source; volumeNormalBlend = float.IsFinite(blend) ? Mathf.Clamp01(blend) : 0f;
+        }
         public bool AdaptiveSampling => adaptiveSampling;
         public float MaximumSegmentLength => Mathf.Max(0.001f, maximumSegmentLength);
         public float MaximumSegmentAngle => Mathf.Clamp(maximumSegmentAngle, 2f, 60f);

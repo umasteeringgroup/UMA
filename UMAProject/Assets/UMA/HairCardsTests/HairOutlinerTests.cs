@@ -20,7 +20,7 @@ namespace UMA.HairCards.Editor.Tests
         [TestCase("BraidedBun/BraidedBun_HairGroom", 121, 6031617313213036232UL)]
         [TestCase("BraidedBun/BraidedBun_Loose_HairGroom", 133, 16725271850628548742UL)]
         [TestCase("CurlyVolume/Curly_HairGroom", 22, 11676097205791300213UL)]
-        [TestCase("PointySwept/Pointy_HairGroom", 22, 7829614558635569929UL)]
+        [TestCase("PointySwept/Pointy_HairGroom", 24, 6775538237216290389UL)]
         [TestCase("ShortHairPart/ShortHairPart_CloseCut_HairGroom", 44, 16360915937679685245UL)]
         [TestCase("ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom", 50, 9234313481342135867UL)]
         [TestCase("ShortHairPart/ShortHairPart_HairGroom", 42, 13350817328813530028UL)]

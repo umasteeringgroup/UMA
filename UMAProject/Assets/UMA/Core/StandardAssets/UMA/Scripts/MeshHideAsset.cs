@@ -475,14 +475,23 @@ namespace UMA
         private BitArray[] _triangleFlags;
 
         [SerializeField, HideInInspector]
-        private TriangleHideStrategy lodGenerationStrategy = TriangleHideStrategy.Strict;
+        private TriangleHideStrategy lodGenerationStrategy = TriangleHideStrategy.Weighted;
 
-        /// <summary>The rule used to generate missing LOD masks directly from LOD 0.</summary>
+        // False on every asset saved while Strict was the default (UMA 3.1.6 and older), where a stored
+        // Strict cannot be told from one nobody chose. Those load as Weighted; a mode set from here on stays.
+        [SerializeField, HideInInspector]
+        private bool lodGenerationStrategyChosen;
+
+        /// <summary>
+        /// The rule used to generate missing LOD masks directly from LOD 0. Weighted by default: Strict leaves
+        /// the large low-LOD triangles at the edge of the hidden area visible.
+        /// </summary>
         public TriangleHideStrategy LODGenerationStrategy
         {
             get => lodGenerationStrategy;
             set
             {
+                lodGenerationStrategyChosen = true;
                 if (lodGenerationStrategy == value) return;
                 lodGenerationStrategy = value;
                 InvalidateGeneratedLODMasks();
@@ -820,6 +829,10 @@ namespace UMA
         public void OnAfterDeserialize()
         {
             InvalidateGeneratedLODMasks();
+            if (!lodGenerationStrategyChosen && lodGenerationStrategy == TriangleHideStrategy.Strict)
+            {
+                lodGenerationStrategy = TriangleHideStrategy.Weighted;
+            }
             /*  Moved these to OnEnable because we need to access the asset name and you cant during deserialization.  
             //We're not logging an error here because we'll get spammed by it for empty/not-set assets.
             if (_asset == null && string.IsNullOrEmpty(_assetSlotName))

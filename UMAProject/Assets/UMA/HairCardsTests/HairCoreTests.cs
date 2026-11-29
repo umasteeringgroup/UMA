@@ -79,12 +79,15 @@ namespace UMA.HairCards.Editor.Tests
         private HairGroomAsset groom;
         private HairCardProfileAsset profile;
         private bool preferencesWereSuspended;
+        private bool? simpleModeOverrideBefore;
 
         [SetUp]
         public void SetUp()
         {
             preferencesWereSuspended = HairEditorPreferences.Suspended;
             HairEditorPreferences.Suspended = true;
+            // These tests assert on the full (Advanced) UI; the override never touches the saved preference.
+            simpleModeOverrideBefore = HairEditorPreferences.SimpleModeOverride; HairEditorPreferences.SimpleModeOverride = false;
             sourceMesh = new Mesh { name = "Test Scalp" };
             sourceMesh.vertices = new[]
             {
@@ -115,6 +118,7 @@ namespace UMA.HairCards.Editor.Tests
             Object.DestroyImmediate(profile);
             Object.DestroyImmediate(sourceMesh);
             HairEditorPreferences.Suspended = preferencesWereSuspended;
+            HairEditorPreferences.SimpleModeOverride = simpleModeOverrideBefore;
         }
 
         [Test]

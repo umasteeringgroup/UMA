@@ -1040,6 +1040,20 @@ namespace UMA.Editors.Tests
                             failures.Add(path + " -> " + reference +
                                 " must be isolated by a com.unity.2d.sprite version define");
                     }
+                    if (reference.IndexOf("HighDefinition", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        bool constrained = Array.IndexOf(constraints, "UMA_HDRP") >= 0;
+                        bool packageDetected = definition.versionDefines != null &&
+                            Array.Exists(definition.versionDefines, item =>
+                                item != null &&
+                                string.Equals(item.name, "com.unity.render-pipelines.high-definition",
+                                    StringComparison.OrdinalIgnoreCase) &&
+                                string.Equals(item.define, "UMA_HDRP",
+                                    StringComparison.Ordinal));
+                        if (!constrained || !packageDetected)
+                            failures.Add(path + " -> " + reference +
+                                " must be isolated by a com.unity.render-pipelines.high-definition version define");
+                    }
                     if (reference.IndexOf("TestRunner", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         bool constrained = Array.IndexOf(constraints, "UMA_TEST_FRAMEWORK") >= 0;

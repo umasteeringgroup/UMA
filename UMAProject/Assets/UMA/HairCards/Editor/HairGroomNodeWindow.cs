@@ -302,6 +302,7 @@ namespace UMA.HairCards.Editor
             shownStage = stage; shownGroom = stage.Groom; shownStructure = structure; shownSearch = nodeSearch;
             bool searching = !string.IsNullOrWhiteSpace(nodeSearch);
             IReadOnlyList<HairGroomNode> visible = searching ? Filter(nodes, nodeSearch, Array.Empty<string>(), Array.Empty<string>()) : nodes;
+            visible = HairSimpleMode.FilterOutlinerNodes(visible, stage.SelectedNode?.Key);
             var present = shownKeys;
             present.Clear();
             foreach (var node in visible) present.Add(node.Key);

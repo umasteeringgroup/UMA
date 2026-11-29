@@ -95,6 +95,7 @@ namespace UMA.Tests
         [TestCase("Assets/UMA/SRP/ShaderGraphs/Graphs/TempMat/UMA_URP_Diffuse.mat", true, true)]
         [TestCase("Assets/UMA/SRP/ShaderGraphs/Graphs/UMA3_SkinShader_HDRP.shadergraph", false, true)]
         [TestCase("Assets/UMA/SRP/HDRPSetup/UMAHDRPSetup.cs", false, true)]
+        [TestCase("Assets/UMA/SRP/HDRPSetup/UMA.HDRPSetup.asmdef", false, true)]
         [TestCase("Assets/UMA/SRP/DiffusionProfiles/UMAEye.asset", false, true)]
         [TestCase("Assets/UMA/SRP/Settings/UMA_URP_Asset.asset", true, false)]
         [TestCase("Assets/UMA/SRP/Textures/SkinDetail_HDRPStyle.tga", true, true)]

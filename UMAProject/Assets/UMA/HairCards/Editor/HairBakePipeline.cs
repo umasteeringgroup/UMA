@@ -266,6 +266,7 @@ namespace UMA.HairCards.Editor
                     outcome.warnings.Add("Bake stopped because validation contains blocking errors.");
                     return outcome;
                 }
+                SortBlendedCards(build);
 
                 Mesh sourceSkinMesh = ResolveSkinMesh(groom, avatar);
                 if (groom.CharacterBinding == null && !HairSkinningUtility.TransferClosestVertexWeights(build.mesh, sourceSkinMesh,
@@ -360,6 +361,7 @@ namespace UMA.HairCards.Editor
                 using (HairCardMeshBuildResult build = HairCardMeshGenerator.Build(evaluation,
                            settings.assetName + "_LOD" + lod.level,includeEditingMetadata:groom.CharacterBinding!=null))
                 {
+                    SortBlendedCards(build);
                     if(groom.CharacterBinding!=null) HairCharacterBindingUtility.Skin(groom,build);
                     else HairSkinningUtility.TransferClosestVertexWeights(build.mesh, ResolveSkinMesh(groom, null), out _);
                     Mesh asset = WriteMesh(build.mesh, folder,
@@ -368,6 +370,22 @@ namespace UMA.HairCards.Editor
                     outcome.assets.Add(asset);
                 }
             }
+        }
+
+        // Blended cards draw in index order without reliable depth, so inner cards go first. Cutout cards
+        // depth-test correctly and keep their order. Card triangle spans in the build go stale; the bake never reads them.
+        internal static int SortBlendedCards(HairCardMeshBuildResult build)
+        {
+            if (build?.mesh == null) return 0;
+            List<int> submeshes = new List<int>();
+            int count = Mathf.Min(build.materials.Count, build.mesh.subMeshCount);
+            for (int i = 0; i < count; i++)
+            {
+                Material material = build.materials[i];
+                if (material != null && material.renderQueue > (int)UnityEngine.Rendering.RenderQueue.GeometryLast)
+                    submeshes.Add(i);
+            }
+            return submeshes.Count == 0 ? 0 : HairTriangleOrder.SortInnerToOuter(build.mesh, submeshes);
         }
 
         private static Mesh WriteMesh(Mesh source, string folder, string fileName, bool overwrite,

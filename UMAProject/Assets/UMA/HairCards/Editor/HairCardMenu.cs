@@ -216,11 +216,13 @@ namespace UMA.HairCards.Editor
         private static void ToggleGrowthXMirror()
         {
             HairCardStage stage = HairCardStage.ActiveStage;
-            if (stage != null) stage.MirrorPaintX = !stage.MirrorPaintX;
+            // Toggles the active tool's mirror (growth paint, Cut or the sculpt brushes).
+            if (stage != null) stage.ToggleMirrorForActiveTool();
         }
 
         private static void SetTool(HairSceneTool tool)
         {
+            if (!HairSimpleMode.IsShortcutAllowed(tool)) return; // Hidden tools' shortcuts do nothing in Simple mode.
             if (HairCardStage.ActiveStage != null) HairCardStage.ActiveStage.SceneTool = tool;
         }
     }

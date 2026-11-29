@@ -123,6 +123,7 @@ namespace UMA.HairCards.Editor
             {
                 if (GUILayout.Button("Outliner", EditorStyles.toolbarButton)) HairGroomNodeWindow.Open();
                 if (GUILayout.Button("Properties", EditorStyles.toolbarButton)) HairGroomWorkspace.OpenProperties();
+                if (GUILayout.Button(new GUIContent("Look", "Open the Hair Look Preview: the generated hair under lighting presets, with a turntable."), EditorStyles.toolbarButton)) HairLookPreviewWindow.Open();
                 GUILayout.FlexibleSpace();
                 using (new EditorGUI.DisabledScope(stage?.Groom == null))
                     if (GUILayout.Button("Save", EditorStyles.toolbarButton, GUILayout.Width(44f))) stage.SaveNow();
@@ -160,6 +161,7 @@ namespace UMA.HairCards.Editor
             EditorGUILayout.Space(6f);
             EditorGUILayout.LabelField("Settings saved automatically", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox("Each groom keeps its own settings. New grooms inherit the last-used setup. These resets are separate; they do not delete painted maps or authored guides.", MessageType.Info);
+            HairSimpleMode.DrawPreferencesRow();
             EditorGUILayout.LabelField("Editor options", EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Reset remembered visibility, brushes, generation, and window/UV display options. Card setup and authored hair are kept.", EditorStyles.wordWrappedLabel);
             if (GUILayout.Button("Reset editor options", GUILayout.Height(26f)))
