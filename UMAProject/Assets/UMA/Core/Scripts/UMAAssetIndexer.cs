@@ -340,6 +340,35 @@ namespace UMA
             }
         }
 
+        /// <summary>
+        /// The generator a build would use now, or null when one would have to be created. Unlike
+        /// <see cref="Generator"/> this never creates a generator and never changes which one is used,
+        /// so editor windows can show the build's generator instead of searching the scene themselves.
+        /// </summary>
+        public static UMAGenerator PeekGenerator()
+        {
+            UMAGenerator current = theIndexer != null ? theIndexer.bareGenerator : null;
+            return current != null ? current : FindUsableSceneGenerator();
+        }
+
+        /// <summary>
+        /// Every generator in a loaded scene, inactive objects included: the candidates
+        /// <see cref="Generator"/> chooses from. More than one means the choice is not obvious to the user.
+        /// </summary>
+        public static List<UMAGenerator> LoadedSceneGenerators()
+        {
+            var loaded = new List<UMAGenerator>();
+            UMAGenerator[] candidates = Resources.FindObjectsOfTypeAll<UMAGenerator>();
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                if (IsUsableSceneGenerator(candidates[i]))
+                {
+                    loaded.Add(candidates[i]);
+                }
+            }
+            return loaded;
+        }
+
         private static UMAGenerator FindUsableSceneGenerator()
         {
             UMAGenerator internalGenerator = null;

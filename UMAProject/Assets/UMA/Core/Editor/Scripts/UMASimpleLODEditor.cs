@@ -554,7 +554,14 @@ namespace UMA.Editors
                 "Override LOD in Editor enables a forced scene-view preview. Preview LOD Level rebuilds or swaps the character to that exact level so you can inspect silhouettes, slots, and triangle counts without entering Play Mode. Disable the override to return control to normal distance-based behavior."))
             {
                 var overrideProperty = inspectorView.Property(serializedObject, "editorOverrideLOD");
+                EditorGUI.BeginChangeCheck();
                 EditorGUILayout.PropertyField(overrideProperty, UMAInspectorView.Label("Override LOD in Editor"));
+                if (EditorGUI.EndChangeCheck() && !Application.isPlaying)
+                {
+                    serializedObject.ApplyModifiedProperties();
+                    ApplyEditTimeLOD(lod, overrideProperty.boolValue ? lod.editorForcedLOD : 0);
+                    serializedObject.Update();
+                }
                 using (new EditorGUI.DisabledScope(!overrideProperty.boolValue))
                 {
                     int max = Mathf.Max(1, inspectorView.Property(serializedObject, "maxLOD").intValue);
@@ -576,6 +583,15 @@ namespace UMA.Editors
                     if (triangleCount >= 0) EditorGUILayout.LabelField("Current Triangles", triangleCount.ToString("N0"));
                 }
             }
+        }
+
+        // Ticking the override shows its level at once; clearing it puts the character back on LOD 0.
+        // Before, clearing it left the character on the last previewed level with no control to change it.
+        private static void ApplyEditTimeLOD(UMASimpleLOD lod, int level)
+        {
+            lod.DoManualLODCheck(Mathf.Max(0, level));
+            if (lod.useInternalMeshLOD) lod.UpdateInternalLOD();
+            else ForceEditTimeRebuild(lod.gameObject);
         }
 
         private void DrawStandardRuntimeStatus(UMASimpleLOD lod)
@@ -602,10 +618,17 @@ namespace UMA.Editors
                 {
                     EditorGUILayout.LabelField("Edit-time LOD", EditorStyles.boldLabel);
 
-                    lod.editorOverrideLOD = EditorGUILayout.Toggle(new GUIContent(
+                    bool overrideLOD = EditorGUILayout.Toggle(new GUIContent(
                         "Editor Override LOD",
                         "When enabled, you can force a specific LOD level at edit time."),
                         lod.editorOverrideLOD);
+                    if (overrideLOD != lod.editorOverrideLOD)
+                    {
+                        Undo.RecordObject(lod, "Editor Override LOD");
+                        lod.editorOverrideLOD = overrideLOD;
+                        EditorUtility.SetDirty(lod);
+                        ApplyEditTimeLOD(lod, overrideLOD ? lod.editorForcedLOD : 0);
+                    }
 
                             using (new EditorGUI.DisabledScope(!lod.editorOverrideLOD))
                             {

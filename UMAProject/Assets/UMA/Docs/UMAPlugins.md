@@ -7,8 +7,9 @@ page lists compact, single-line rows with those companions indented immediately 
 parent. Install the parent first. **Remove All** on the parent removes its installed companions first, then the parent; normal
 plugin use does not require examples or Unity Test Framework.
 
-The top of the Plugins page has three batch buttons:
+The top of the Plugins page has four batch buttons:
 
+- **Validate all** checks every installed plugin and its Examples and Tests packages against what their packages installed. See *Validating an install* below.
 - **Install all plugins** installs every missing or unverified plugin, with its Examples and Tests packages. It is disabled when everything is installed.
 - **Reinstall all plugins** processes every plugin and its Examples and Tests again, including packages already installed, and installs any that are missing. Use it after updating UMA, or to repair a damaged install.
 - **Remove all plugins** removes every installed plugin and its companions. When removal is not possible, the button is disabled and its tooltip says why (for example, unmanaged files that must be adopted first).
@@ -22,6 +23,28 @@ already installed, failed/cancelled, or not attempted. A failed or cancelled ins
 the queue and keeps successful earlier installations. The report is also saved to
 `Library/UMA/ContentInstaller/LastPluginInstallReport.txt`.
 
+## Validating an install
+
+**Validate** on a plugin row, and **Validate all** at the top of the page, compare the installed files with
+the list the package installed: every file's contents and every `.meta` file. Nothing in the project is
+changed, and nothing is downloaded. The buttons are available for packages that are installed.
+
+The row then shows **matches** or the number of items that differ, and a message above the table gives
+the totals. Each difference is one of:
+
+- **missing**: a packaged file or folder is not in the project.
+- **modified**: the file's contents are not what the package installed.
+- **import settings (.meta) modified** or **missing**: the asset's `.meta` file changed or is gone. Unity
+  itself rewrites a `.meta` when a newer Unity version upgrades the import settings, so this alone does not
+  mean something is wrong.
+- **GUID changed**: the `.meta` file has another GUID, so references to that asset no longer resolve.
+
+Files in the plugin's folders that the package did not install are listed as **extra** and are not
+counted as differences. The start of the list is written to the Console, and **Open Report** opens all of
+it (`Library/UMA/ContentInstaller/LastValidationReport.txt`). Use **Reinstall** to put the package files
+back. A row marked *Present - needs verification* with no readable package manifest cannot be validated;
+reinstall it first.
+
 You can switch to another application while a batch runs: UMA keeps the Editor updating
 in the background until the installs, downloads or removals finish. Keep at least part of
 the Unity window visible, because a minimized or fully covered Editor may still pause until
@@ -29,7 +52,7 @@ you return to it.
 
 ## Overlay Painter installation and use
 
-Open **UMA > Welcome to UMA**, then select **Plugins**, the second navigation button. The table lists one row for every plugin in UMA's package catalog, its installation status and version, and **Install** or **Reinstall** and **Remove** actions. Click **?** for a description and dependencies. Installation searches `Build/Plugins`, the current release's download cache, the last used package location, the project `Plugins` folder, and the UMA install root's `Plugins` folder. It chooses the highest compatible validated local version; if none is found, it downloads the package from the matching UMA GitHub release. Status refreshes automatically after package operations. If removal is unavailable, hover over its status or Remove button to see why; dependent packages must be removed first, and unmanaged source files require adoption before managed removal.
+Open **UMA > Welcome to UMA**, then select **Plugins**, the second navigation button. The table lists one row for every plugin in UMA's package catalog, its installation status and version, and **Validate**, **Install** or **Reinstall** and **Remove** actions. Click **?** for a description and dependencies. Installation searches `Build/Plugins`, the current release's download cache, the last used package location, the project `Plugins` folder, and the UMA install root's `Plugins` folder. It chooses the highest compatible validated local version; if none is found, it downloads the package from the matching UMA GitHub release. Status refreshes automatically after package operations. If removal is unavailable, hover over its status or Remove button to see why; dependent packages must be removed first, and unmanaged source files require adoption before managed removal.
 
 Installing again after removal requires no local package build or saved package-location preference. Missing folders and empty or invalid saved paths are skipped; UMA uses the installed UMASettings version to select the published download when no compatible local archive is available. This applies on macOS and Windows.
 
@@ -157,6 +180,14 @@ The parent requires Core, UMA 3 Content and the selected render-pipeline support
 legacy race on an avatar and use wardrobe recipes compatible with that race. Some historical
 materials also require the **UMA 2.X Shader Packages** offered by Welcome's shader page.
 Installing compatibility content does not automatically convert older clothing to UMA 3.
+
+When a UMA 2 race or recipe is imported into a project that does not have UMA2Compatibility, UMA asks
+whether to install it and **Open Plugins Page** opens the Plugins page. An asset counts as UMA 2 content
+when it is a race named like a UMA 2 race (HumanMale, HumanFemale, their HighPoly, Boy, Girl and Elf
+variants, the Human 2 athletic races, and the old `DCS` names) or cross-compatible with one, or a recipe
+that is compatible with such a race or was saved for one. The question is asked once per import, after
+the import has finished. **Not Now** stops it for the rest of the Editor session and leaves a line in
+the Console.
 
 **UMA2Compatibility Examples** installs legacy clothing, hair, tattoos, utility-slot samples, male and female sample base recipes and a setup guide
 to `Assets/UMA2CompatibilityExamples`. **UMA2Compatibility Tests** installs optional archive,

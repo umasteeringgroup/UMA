@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UMA.Editors.PackageSupport;
 using UnityEditor;
 using UnityEngine;
@@ -24,6 +25,11 @@ namespace UMA
         private bool pluginActionQueued;
         private bool canRemoveAllPlugins;
         private string removeAllPluginsReason;
+        // Results of the last Validate, kept until a package is installed or removed.
+        private readonly Dictionary<UMAContentKind, UMAPluginValidationResult> pluginValidation = new();
+        private string pluginValidationSummary;
+        private bool pluginValidationDiffers;
+        private string pluginValidationReport;
 
         private sealed class PluginCard
         {
@@ -39,6 +45,7 @@ namespace UMA
             ClearLog();
             currentButton = PluginsPage;
             pluginsScroll = Vector2.zero;
+            ClearPluginValidation();
             InvalidatePluginStatus();
         }
 
@@ -121,6 +128,9 @@ namespace UMA
             {
                 GUILayout.Label("Plugins", EditorStyles.largeLabel, GUILayout.ExpandWidth(false));
                 GUILayout.FlexibleSpace();
+                using (new EditorGUI.DisabledScope(busy || !pluginCards.Exists(CanValidate)))
+                    if (GUILayout.Button(new GUIContent("Validate all", "Check that the files of every installed plugin and its Examples and Tests packages match their packages. Nothing is changed."), GUILayout.ExpandWidth(false)))
+                        QueuePluginValidation(null);
                 using (new EditorGUI.DisabledScope(busy || !pluginCards.Exists(card => card.state != UMAContentInstallationState.Installed)))
                     if (GUILayout.Button(new GUIContent("Install all plugins", "Install all missing or unverified plugins, including their Examples and Tests packages."), GUILayout.ExpandWidth(false)))
                         QueueAllPluginActions(false);
@@ -157,27 +167,42 @@ namespace UMA
                 }
             }
 
+            if (!string.IsNullOrEmpty(pluginValidationSummary))
+            {
+                EditorGUILayout.HelpBox(pluginValidationSummary, pluginValidationDiffers ? MessageType.Warning : MessageType.Info);
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(pluginValidationReport) || !File.Exists(pluginValidationReport)))
+                        if (GUILayout.Button(new GUIContent("Open Report", "Open the full list of differences."), GUILayout.ExpandWidth(false)))
+                            EditorUtility.OpenWithDefaultApp(pluginValidationReport);
+                    if (GUILayout.Button("Dismiss", GUILayout.ExpandWidth(false))) pluginValidationSummary = null;
+                    GUILayout.FlexibleSpace();
+                }
+            }
+
             pluginsScroll = EditorGUILayout.BeginScrollView(pluginsScroll);
             float availableWidth = Mathf.Max(520, ContentRect.width - 48);
-            float textWidth = (availableWidth - 212) * .5f;
+            // The status also carries the version and the validation result, so it gets the larger share.
+            float nameWidth = (availableWidth - 280) * .45f;
+            float statusWidth = (availableWidth - 280) * .55f;
             EditorGUILayout.BeginHorizontal();
-            GUILayout.Label("Plugin", EditorStyles.boldLabel, GUILayout.Width(textWidth));
-            GUILayout.Label("Install status", EditorStyles.boldLabel, GUILayout.Width(textWidth));
+            GUILayout.Label("Plugin", EditorStyles.boldLabel, GUILayout.Width(nameWidth));
+            GUILayout.Label("Install status", EditorStyles.boldLabel, GUILayout.Width(statusWidth));
             GUILayout.Label("Actions", EditorStyles.boldLabel);
             EditorGUILayout.EndHorizontal();
             foreach (PluginCard card in pluginCards)
-                DrawPluginRow(card, textWidth, busy);
+                DrawPluginRow(card, nameWidth, statusWidth, busy);
             EditorGUILayout.EndScrollView();
         }
 
-        private void DrawPluginRow(PluginCard card, float textWidth, bool busy)
+        private void DrawPluginRow(PluginCard card, float nameWidth, float statusWidth, bool busy)
         {
             float height = EditorGUIUtility.singleLineHeight + 6;
             Rect row = GUILayoutUtility.GetRect(0, height, GUILayout.ExpandWidth(true));
             GUI.Box(row, GUIContent.none, EditorStyles.helpBox);
             bool companion = UMAContentCatalog.ParentPlugin(card.kind).HasValue;
             float indent = companion ? 20 : 0;
-            Rect nameRect = new Rect(row.x + 5 + indent, row.y + 3, textWidth - indent, height - 6);
+            Rect nameRect = new Rect(row.x + 5 + indent, row.y + 3, nameWidth - indent, height - 6);
             string name = companion ? (UMAContentCatalog.IsTests(card.kind) ? "Tests" : "Examples") : UMAContentCatalog.DisplayName(card.kind);
             GUI.Label(nameRect, new GUIContent(name, UMAContentCatalog.DisplayName(card.kind)), companion ? pluginRowStyle : pluginTitleStyle);
             string status = card.state switch
@@ -192,16 +217,27 @@ namespace UMA
             string detail = card.state == UMAContentInstallationState.Unmanaged
                 ? "Files are present, but the manifest, version, or dependencies could not be verified. Reinstall to repair or adopt them."
                 : status;
+            if (pluginValidation.TryGetValue(card.kind, out UMAPluginValidationResult validation))
+            {
+                status += !validation.Checked ? " · not validated" : validation.Matches ? " · matches" : " · " + validation.DifferingCount + " differ";
+                detail += "\nValidation: " + validation.Summary;
+            }
             if (!card.canRemove) detail += "\n" + card.removalReason;
-            Rect cell = new Rect(row.x + textWidth + 9, row.y + 3, textWidth, height - 6);
+            Rect cell = new Rect(row.x + nameWidth + 9, row.y + 3, statusWidth, height - 6);
             GUI.Label(cell, new GUIContent(status, detail), pluginRowStyle);
-            cell.x += textWidth + 4; cell.width = 24;
+            cell.x += statusWidth + 4; cell.width = 24;
             if (GUI.Button(cell, new GUIContent("?", "About this package")))
             {
                 EditorUtility.DisplayDialog(UMAContentCatalog.DisplayName(card.kind),
                     UMAContentCatalog.Description(card.kind) + "\n\nRequires: " +
                     string.Join(", ", UMAContentCatalog.Dependencies(card.kind)) +
                     "\n\nInstall location: " + UMAContentCatalog.Root(card.kind), "OK");
+            }
+            using (new EditorGUI.DisabledScope(busy || !CanValidate(card)))
+            {
+                cell.x += cell.width + 4; cell.width = 64;
+                if (GUI.Button(cell, new GUIContent("Validate", "Check that the installed files match the package. Nothing is changed.")))
+                    QueuePluginValidation(card.kind);
             }
             using (new EditorGUI.DisabledScope(busy))
             {
@@ -244,8 +280,84 @@ namespace UMA
             });
         }
 
-        private void QueuePluginAction(Action action)
+        private static bool CanValidate(PluginCard card) =>
+            card.state == UMAContentInstallationState.Installed || card.state == UMAContentInstallationState.Unmanaged;
+
+        private void ClearPluginValidation()
         {
+            pluginValidation.Clear();
+            pluginValidationSummary = null;
+            pluginValidationReport = null;
+        }
+
+        private void QueuePluginValidation(UMAContentKind? only) => QueuePluginAction(() => ValidatePlugins(only), true);
+
+        /// <summary>Compares the installed files of one plugin package, or of all of them, with their packages. Read-only.</summary>
+        private void ValidatePlugins(UMAContentKind? only)
+        {
+            var kinds = pluginCards.Where(card => CanValidate(card) && (only == null || card.kind == only)).Select(card => card.kind).ToList();
+            var results = new List<UMAPluginValidationResult>();
+            bool cancelled = false;
+            try
+            {
+                for (int i = 0; i < kinds.Count && !cancelled; i++)
+                {
+                    int index = i;
+                    var result = UMAPluginPackageValidation.Validate(kinds[i], (path, fraction) =>
+                        EditorUtility.DisplayCancelableProgressBar("Validate " + UMAContentCatalog.DisplayName(kinds[index]),
+                            path, (index + fraction) / kinds.Count));
+                    cancelled = result.Cancelled;
+                    if (cancelled) break;
+                    pluginValidation[result.Kind] = result;
+                    results.Add(result);
+                }
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+            ReportPluginValidation(results, cancelled);
+        }
+
+        private void ReportPluginValidation(List<UMAPluginValidationResult> results, bool cancelled)
+        {
+            var different = results.Where(result => !result.Matches).ToList();
+            pluginValidationDiffers = different.Count > 0 || cancelled;
+            pluginValidationReport = null;
+            if (results.Count == 0)
+            {
+                pluginValidationSummary = cancelled ? "Validation cancelled." : null;
+                return;
+            }
+            var summary = new System.Text.StringBuilder();
+            if (cancelled) summary.Append("Validation cancelled; the packages checked before that are listed. ");
+            if (different.Count == 0)
+                summary.Append(results.Count == 1
+                    ? UMAContentCatalog.DisplayName(results[0].Kind) + ": " + results[0].Summary + "."
+                    : "All " + results.Count + " installed plugin packages match.");
+            else
+            {
+                summary.Append(results.Count == 1 ? "This plugin package differs from what was installed:"
+                    : different.Count + " of " + results.Count + " installed plugin packages differ from what was installed:");
+                foreach (var result in different.Take(8))
+                    summary.Append("\n" + UMAContentCatalog.DisplayName(result.Kind) + ": " + result.Summary + ".");
+                if (different.Count > 8) summary.Append("\n...and " + (different.Count - 8) + " more.");
+                summary.Append("\nReinstall a plugin to restore its package files. A modified .meta can be Unity's own upgrade of the import settings.");
+            }
+            pluginValidationSummary = summary.ToString();
+            try { pluginValidationReport = UMAPluginPackageValidation.WriteReport(results); }
+            catch (IOException exception) { Debug.LogWarning("[UMA Plugins] Could not write the validation report: " + exception.Message); }
+            catch (UnauthorizedAccessException exception) { Debug.LogWarning("[UMA Plugins] Could not write the validation report: " + exception.Message); }
+
+            // The Console cuts long messages, so it gets the start of the list and the report file gets all of it.
+            string[] lines = UMAPluginPackageValidation.BuildReport(results).TrimEnd('\n').Split('\n');
+            string log = "[UMA Plugins] Validation: " + string.Join("\n", lines.Take(60)) +
+                (lines.Length > 60 ? "\n...and " + (lines.Length - 60) + " more lines." : "") +
+                (pluginValidationReport == null ? "" : "\nFull report: " + pluginValidationReport);
+            if (different.Count > 0) Debug.LogWarning(log); else Debug.Log(log);
+        }
+
+        private void QueuePluginAction(Action action, bool keepValidation = false)
+        {
+            // An install or removal changes the files the results describe.
+            if (!keepValidation) ClearPluginValidation();
             // Imports and removals can reload assemblies. Run outside the active GUI layout.
             pluginActionQueued = true;
             EditorApplication.delayCall += () =>

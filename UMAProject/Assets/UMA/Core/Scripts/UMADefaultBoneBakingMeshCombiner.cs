@@ -121,6 +121,9 @@ namespace UMA
             // the live Animator hierarchy.
         }
 
+        // The retargeting combine below copies LOD 0 triangles whichever combiner the settings select.
+        protected override bool CombinesCurrentLOD => false;
+
         protected override void CombineMeshesForRenderer(
             bool updatedAtlas,
             List<UMAData.GeneratedMaterial> materialsForRenderer,

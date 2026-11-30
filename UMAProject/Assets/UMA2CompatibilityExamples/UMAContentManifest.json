@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "uma2-compatibility-examples",
-    "contentVersion": "3.1.6",
-    "umaVersion": "3.1.6",
-    "requiredCoreVersion": "3.1.6",
-    "minimumCoreVersion": "3.1.6",
+    "contentVersion": "3.1.7",
+    "umaVersion": "3.1.7",
+    "requiredCoreVersion": "3.1.7",
+    "minimumCoreVersion": "3.1.7",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA2CompatibilityExamples",
     "dependencies": [
@@ -1462,8 +1462,8 @@
         {
             "path": "Assets/UMA2CompatibilityExamples/Wearables/Example/HumanFemale/Recipes/WardrobeRecipes/HumanFemale/FemalePants1.asset",
             "guid": "20c9259364a58404eb9049b15587fbcd",
-            "bytes": 2282,
-            "sha256": "7e7d2b9a5fd45f22e9ba9b432160362ddeb69932f84d7770b1addc9c84ccfd31",
+            "bytes": 2273,
+            "sha256": "4e0f8e67eda12e88f8d9ad5d3dddba9e70c0678010c3bf0a2111bbc4e305e2cc",
             "metaBytes": 241,
             "metaSha256": "f92bc0ffd2c39af866b5282e328dc4e343a416529d557b73fa9a828e1a375fc0"
         },
@@ -4574,16 +4574,16 @@
         {
             "path": "Assets/UMA2CompatibilityExamples/Wearables/MaleSweatPants/MaleSweatPants_Recipe.asset",
             "guid": "66f30bb28d2e3ef4a8729c7443c4118a",
-            "bytes": 2518,
-            "sha256": "7ecef9761612f9ade3b6a7e729f82c9a473c5f89d30f37e63c61704188a8e36d",
+            "bytes": 2506,
+            "sha256": "3ebc6ffd851a7c2fb9a3b8fc797936961afdbdb2c6c18da23b0a9bb75dcb2264",
             "metaBytes": 241,
             "metaSha256": "c905447c557dfc4993884c915b1aef78c267619b3aea8d9013d7bd396c4889e6"
         },
         {
             "path": "Assets/UMA2CompatibilityExamples/Wearables/MaleSweatPants/MaleSweatPants_Slot.asset",
             "guid": "ab554585d77a88848be775c26e6147bf",
-            "bytes": 274596,
-            "sha256": "0681719fbd306a85ebb7f2412c0d9b204968d2d1250a85aaae80053f7585e7ba",
+            "bytes": 282148,
+            "sha256": "d3cb415867e72b46df5371c03c841e234f11c17ce0c069d4fc7eb270dd159494",
             "metaBytes": 211,
             "metaSha256": "825b0efc8e9047c3d2207a909918ce14e75c01c5c59e607be8351589ed6493c1"
         },

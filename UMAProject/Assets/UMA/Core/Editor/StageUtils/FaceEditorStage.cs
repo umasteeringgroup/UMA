@@ -935,6 +935,7 @@ namespace UMA
             if (thisDCA != null && thisDCA.umaData != null)
             {
                 thisDCA.umaData.currentLODLevel = originalLOD;
+                thisDCA.umaData.lodLevelHeld = false;
                 if (selectedLOD != originalLOD) RebuildMesh(false);
             }
 
@@ -3465,12 +3466,27 @@ namespace UMA
             if ((CurrentHideAsset != null || CurrentHideCollection != null) &&
                 GUILayout.Button(new GUIContent("Save Mesh Hide Assets (All Edited LODs)", "Write the hidden faces into the MeshHideAssets this editor was opened with.")))
             {
-                SaveSelections();
+                SaveSelectionsAfterGUI(false);
             }
             if (GUILayout.Button(new GUIContent("Create MeshHideAssets (Split by Slot)", "Create a new MeshHideAsset for each slot that has hidden faces.")))
             {
-                SaveSelections(true);
+                SaveSelectionsAfterGUI(true);
             }
+        }
+
+        // Saving can open a file panel or a dialog. A modal window opened while the panel's layout
+        // area is open resets the layout stack, and the panel's GUILayout.EndArea then throws
+        // "Stack empty", so the save runs once this GUI pass is over.
+        private void SaveSelectionsAfterGUI(bool saveAs)
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (closing || thisDCA == null)
+                {
+                    return;
+                }
+                SaveSelections(saveAs);
+            };
         }
 
         private void DrawPaintBrushOptions()
@@ -5796,6 +5812,8 @@ namespace UMA
 
             UMAGeneratorBuiltin gb = thisDCA.umaData.umaGenerator as UMAGeneratorBuiltin;
             thisDCA.umaData.currentLODLevel = closing ? originalLOD : selectedLOD;
+            // The stage shows the LOD picked in it; UMASimpleLOD must not move the character off it.
+            thisDCA.umaData.lodLevelHeld = !closing;
             if (gb != null)
             {
                 gb.Clear();

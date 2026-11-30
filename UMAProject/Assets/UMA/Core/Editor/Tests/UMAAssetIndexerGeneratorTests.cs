@@ -175,6 +175,48 @@ namespace UMA.Editors.Tests
             }
         }
 
+        // The toolbar and the Combiner window must show the generator builds use. They used to search the
+        // scene for any active generator, which could be a different one when several were loaded.
+        [Test]
+        [Category("UMA")]
+        [Category("Toolbar")]
+        public void ToolbarShowsTheGeneratorBuildsUseAndListsTheOthers()
+        {
+            UMAAssetIndexer indexer = UMAAssetIndexer.Instance;
+            UMAGenerator previous = indexer.generator;
+            GameObject first = CreateGeneratorFixture("Toolbar Generator Test A");
+            GameObject second = CreateGeneratorFixture("Toolbar Generator Test B");
+            try
+            {
+                UMAGenerator a = first.GetComponent<UMAGenerator>();
+                UMAGenerator b = second.GetComponent<UMAGenerator>();
+
+                foreach (UMAGenerator used in new[] { a, b })
+                {
+                    indexer.generator = used;
+                    Assert.That(UMAAssetIndexer.PeekGenerator(), Is.SameAs(used));
+                    Assert.That(UMAToolbarActions.GetGenerator(), Is.SameAs(used));
+                    List<UMAGenerator> others = UMAToolbarActions.GetUnusedGenerators(used);
+                    Assert.That(others, Has.Member(used == a ? b : a));
+                    Assert.That(others, Has.No.Member(used));
+                }
+
+                // Nothing chosen yet: report what a build would pick, without choosing or creating one.
+                indexer.generator = null;
+                int loaded = UMAAssetIndexer.LoadedSceneGenerators().Count;
+                UMAGenerator peeked = UMAToolbarActions.GetGenerator();
+                Assert.That(peeked == a || peeked == b, Is.True, "A generator the user placed wins over the internal one.");
+                Assert.That(indexer.generator == null, Is.True, "Looking must not settle the choice.");
+                Assert.That(UMAAssetIndexer.LoadedSceneGenerators().Count, Is.EqualTo(loaded), "Looking must not create a generator.");
+            }
+            finally
+            {
+                indexer.generator = previous;
+                Object.DestroyImmediate(first);
+                Object.DestroyImmediate(second);
+            }
+        }
+
         private static GameObject CreateGeneratorFixture(string objectName)
         {
             var result = new GameObject(objectName);

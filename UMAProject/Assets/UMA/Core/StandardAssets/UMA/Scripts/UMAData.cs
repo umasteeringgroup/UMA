@@ -1132,7 +1132,29 @@ namespace UMA
 
 		public bool hideRenderers;
 
+		/// <summary>
+		/// The internal LOD the character is on now. It is working state, set by UMASimpleLOD or by your own
+		/// code, and is not saved: saved with a scene or prefab, a level left by an editor preview kept the
+		/// character on it after the preview (or the LOD component) was gone, with nothing to reset it.
+		/// </summary>
+		[System.NonSerialized]
 		public int currentLODLevel = 0;
+
+		/// <summary>
+		/// Set by a tool that chooses currentLODLevel itself for a while (the Face Editor, when editing a
+		/// mesh hide per LOD). While it is set UMASimpleLOD neither picks the level for a build nor puts
+		/// its own level back after one.
+		/// </summary>
+		[System.NonSerialized]
+		public bool lodLevelHeld;
+
+		/// <summary>
+		/// The internal LOD whose triangles the generated renderer meshes hold now, or -1 when nothing has
+		/// recorded it. A mesh combiner sets it when it builds, UMASimpleLOD when it swaps index buffers.
+		/// It can differ from currentLODLevel: the managed and bone baking combiners always build LOD 0.
+		/// </summary>
+		[System.NonSerialized]
+		public int builtMeshLOD = -1;
         public UMAGenerator umaGenerator
         {
             get

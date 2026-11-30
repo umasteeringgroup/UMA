@@ -848,6 +848,7 @@ namespace UMA
             RenderTexture.active = rbackup;
 
             umaData.dirty = false;
+            UMA.Examples.UMASimpleLOD.ReapplyAfterBuild(umaData);
             if (fireEvents)
             {
                 UMAReady();
@@ -1070,6 +1071,8 @@ namespace UMA
             RenderTexture.active = rbackup;
 
 			umaData.dirty = false;
+			// Index buffers only: this never marks the character dirty or asks for another build.
+			UMA.Examples.UMASimpleLOD.ReapplyAfterBuild(umaData);
 			if (fireEvents)
             {
                 UMAReady();
@@ -2233,6 +2236,7 @@ namespace UMA
                 RestoreMultiStepRenderTexture(state);
 
                 data.dirty = false;
+                UMA.Examples.UMASimpleLOD.ReapplyAfterBuild(data);
                 if (state.FireEvents)
                 {
                     UMAReady();

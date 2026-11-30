@@ -73,10 +73,12 @@ namespace UMA
             setupTick = System.Diagnostics.Stopwatch.GetTimestamp();
 #endif
 
+            UMA.Examples.UMASimpleLOD.PrepareBuildLOD(umaData);
             if (umaData.umaRecipe != null)
             {
                 umaData.umaRecipe.UpdateMeshHideMasks(umaData.currentLODLevel);
             }
+            umaData.builtMeshLOD = Mathf.Max(0, umaData.currentLODLevel);
 
 #if UMA_COMBINER_TIMINGS
             Ticks_MeshHidePreparation += System.Diagnostics.Stopwatch.GetTimestamp() - setupTick;

@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "hair-cards-examples",
-    "contentVersion": "3.1.6",
-    "umaVersion": "3.1.6",
-    "requiredCoreVersion": "3.1.6",
-    "minimumCoreVersion": "3.1.6",
+    "contentVersion": "3.1.7",
+    "umaVersion": "3.1.7",
+    "requiredCoreVersion": "3.1.7",
+    "minimumCoreVersion": "3.1.7",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMAProjectData/HairCards/Examples",
     "dependencies": [
@@ -127,6 +127,8 @@
         "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom Swept Hair.mat",
         "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom Swept Ribbon.asset",
         "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom.asset",
+        "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom_Dupe Layered Ribbon.asset",
+        "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom_Dupe.asset",
         "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_ScalpVertexColors.asset",
         "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_URP_Review.unity",
         "Assets/UMAProjectData/HairCards/Examples/PointySwept/README.md",
@@ -1060,8 +1062,8 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom Swept Atlas.asset",
             "guid": "4483faf9ca6876a43a56cff7da547b45",
-            "bytes": 1435,
-            "sha256": "3a951d4e0a3fb15a6ae8e36e5cfcecfa87218e00d8f656adb014a8ce69f76e9b",
+            "bytes": 1714,
+            "sha256": "295ea818136e62e3f04e8b5a8b7e2c7306e49d3638318b621aa6386eef65e73e",
             "metaBytes": 197,
             "metaSha256": "a66159df0de1fce3705beb9a7d7256d21524b469152282ea7a35e8217e2c3b87"
         },
@@ -1076,18 +1078,34 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom Swept Ribbon.asset",
             "guid": "32bd861f1aa0fb440b89be0f083e77c0",
-            "bytes": 1397,
-            "sha256": "fa7516279252edf7eddf6e40a47e6a63c8f06dc374e89e0ed533f6ae9464e24b",
+            "bytes": 1390,
+            "sha256": "871e533d5514e01c9f71148f6e5f4e5ac5c340c3012d386c4b164a4d333ceefc",
             "metaBytes": 197,
             "metaSha256": "ff38dccbcfe2b1c8a1618e3866ed7f6cf5649fadeca57e8904ba3876fdb9ce33"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom.asset",
             "guid": "9402b82397e57a2418a343b826725781",
-            "bytes": 558685,
-            "sha256": "416fb9426457b72b0d8bbc920a6a4596b6ac8327f77f389d4f766511e67175e8",
+            "bytes": 529598,
+            "sha256": "1802e7ddc0a76c272ec668734bfb15e887da5d8b55389c15d9376a8addcebc88",
             "metaBytes": 197,
             "metaSha256": "3f427cd5a1a1037238ba2bc262d9facc9c5c6dd78ba128f40a39d53a9446656f"
+        },
+        {
+            "path": "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom_Dupe Layered Ribbon.asset",
+            "guid": "f7295f2ec2dcae749b44ce387e82d215",
+            "bytes": 1397,
+            "sha256": "58b379f4b0a809bfc104084bef4de90d8c90e79e40fa374c0ce535edc97df0fa",
+            "metaBytes": 189,
+            "metaSha256": "f7e12d3c6a7a4bb42195a271b2657901d9db398965acdc0093f4b30dfaa71b82"
+        },
+        {
+            "path": "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom_Dupe.asset",
+            "guid": "2ab5008befbb0a5438fab014bce47a60",
+            "bytes": 502334,
+            "sha256": "9ba0d5257c6e90a893e0973e12c155a41aab85c8edf0fef3f91e07fedce48812",
+            "metaBytes": 189,
+            "metaSha256": "fb183eec38db9b19b829fab0782c371e547f791ec132ec65a04ed9616b03e915"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_ScalpVertexColors.asset",

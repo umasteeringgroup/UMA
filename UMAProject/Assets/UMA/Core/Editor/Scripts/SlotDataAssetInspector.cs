@@ -404,7 +404,7 @@ namespace UMA.Editors
 
             // Animated Bones Selection — appears below the animatedBones array field
             GUIHelper.BeginVerticalPadded(10, new Color(0.85f, 0.90f, 1f));
-            animatedBonesFoldout = EditorGUILayout.Foldout(animatedBonesFoldout, "Animated Bones Selection");
+            animatedBonesFoldout = SectionFoldout(animatedBonesFoldout, "Animated Bones Selection");
             if (animatedBonesFoldout)
             {
                 if (slot != null && !UMAMeshData.IsNullOrEmptyMeshData(slot.meshData) && slot.meshData.umaBones != null)
@@ -602,7 +602,7 @@ namespace UMA.Editors
 
             // LOD Info
             GUILayout.BeginHorizontal(EditorStyles.toolbarButton);
-            lodFoldout = EditorGUILayout.Foldout(lodFoldout, "LOD");
+            lodFoldout = SectionFoldout(lodFoldout, "LOD");
             GUILayout.EndHorizontal();
             if (lodFoldout)
             {
@@ -666,7 +666,7 @@ namespace UMA.Editors
             // Smooshing
             EditorGUI.BeginChangeCheck();
             GUILayout.BeginHorizontal(EditorStyles.toolbarButton);
-            slot.smooshFoldout = EditorGUILayout.Foldout(slot.smooshFoldout, "Smooshing");
+            slot.smooshFoldout = SectionFoldout(slot.smooshFoldout, "Smooshing");
             GUILayout.EndHorizontal();
             if (slot.smooshFoldout)
             {
@@ -697,7 +697,7 @@ namespace UMA.Editors
 
             // Tags
             GUILayout.BeginHorizontal(EditorStyles.toolbarButton);
-            slot.tagsFoldout = EditorGUILayout.Foldout(slot.tagsFoldout, "Tags");
+            slot.tagsFoldout = SectionFoldout(slot.tagsFoldout, "Tags");
             GUILayout.EndHorizontal();
 
             if (slot.tagsFoldout)
@@ -717,7 +717,7 @@ namespace UMA.Editors
 
             // Events
             GUILayout.BeginHorizontal(EditorStyles.toolbarButton);
-            (target as SlotDataAsset).eventsFoldout = EditorGUILayout.Foldout((target as SlotDataAsset).eventsFoldout, "Slot Events");
+            (target as SlotDataAsset).eventsFoldout = SectionFoldout((target as SlotDataAsset).eventsFoldout, "Slot Events");
             GUILayout.EndHorizontal();
             if ((target as SlotDataAsset).eventsFoldout)
             {
@@ -735,7 +735,7 @@ namespace UMA.Editors
 
             // Utilities
             GUILayout.BeginHorizontal(EditorStyles.toolbarButton);
-            slot.utilitiesFoldout = EditorGUILayout.Foldout(slot.utilitiesFoldout, "Slot Utilities");
+            slot.utilitiesFoldout = SectionFoldout(slot.utilitiesFoldout, "Slot Utilities");
             GUILayout.EndHorizontal();
 
             if (slot.utilitiesFoldout)
@@ -1157,6 +1157,17 @@ namespace UMA.Editors
                 AssetDatabase.ImportAsset(path);
                 UMAUpdateProcessor.UpdateSlot(target as SlotDataAsset, false);
             }
+        }
+
+        // Opening or closing a section is not an edit to the slot. Left as a GUI change it reached the
+        // change check around the inspector, which saves and reimports the slot and rebuilds every
+        // scene avatar that uses it.
+        private static bool SectionFoldout(bool open, string label)
+        {
+            bool changed = GUI.changed;
+            open = EditorGUILayout.Foldout(open, label);
+            GUI.changed = changed;
+            return open;
         }
 
         private void DrawUdimInfo(SlotDataAsset slotDataAsset)
