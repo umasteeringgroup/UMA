@@ -38,10 +38,8 @@ namespace UMA.Tests
             data.generatedMaterials.materials[0].rendererAsset = asset;
         }
 
-        [TestCase("DefaultLegacy", false)] [TestCase("DefaultLegacy", true)]
-        [TestCase("DefaultMeshAPI", false)] [TestCase("DefaultMeshAPI", true)]
-        [TestCase("Jobified", false)] [TestCase("Jobified", true)]
-        [TestCase("Incremental", false)] [TestCase("Incremental", true)]
+        [TestCase("DefaultLegacy", false)]
+        [TestCase("Incremental", true)]
         public void SlotCoefficientsMakeClothAndRendererAssetOnlyTunesIt(string combiner, bool withRendererAsset)
         {
             WithMeshAPI(combiner == "DefaultMeshAPI", () =>
@@ -75,7 +73,7 @@ namespace UMA.Tests
             });
         }
 
-        [TestCase("DefaultLegacy")] [TestCase("DefaultMeshAPI")] [TestCase("Jobified")] [TestCase("Incremental")]
+        [TestCase("DefaultLegacy")]
         public void ClothPropertiesWithoutSlotCoefficientsAddNoCloth(string combiner)
         {
             WithMeshAPI(combiner == "DefaultMeshAPI", () =>

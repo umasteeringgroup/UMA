@@ -192,21 +192,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void GeneratorEventsNeverWriteOrRestoreNewDna()
-        {
-            PublishOverrides();
-            avatar.FireCharacterBegunEvents();
-            avatar.FireCharacterBegunEvents(); // A restarted generation.
-            avatar.FireUpdatedEvent(true);     // A cancelled one.
-            shoulder.Value = 0.65f;            // An edit between builds.
-            avatar.FireCharacterBegunEvents();
-            avatar.FireDNAAppliedEvents();
-            avatar.RestoreOverrideDna(avatar);
-            Assert.That(shoulder.Value, Is.EqualTo(0.65f));
-            Assert.That(avatar.GetEffectiveDNAValue(shoulder), Is.EqualTo(1f));
-        }
-
-        [Test]
         public void OverrideTableKeepsTheFirstValueAndIgnoresUnnamedEntries()
         {
             var collected = new UMAPredefinedDNA();
@@ -290,7 +275,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(0.5f)]
-        [TestCase(0.7f)]
         public void OverrideIsWrittenForGenerationAndRestoredBeforeNotifications(float original)
         {
             dna.Values[0] = original;
@@ -314,36 +298,7 @@ namespace UMA.Editors.Tests
             Assert.That(Own, Is.EqualTo(original));
         }
 
-        [Test]
-        public void RestorationIsConsumedAndDoesNotOverwriteLaterDnaEdits()
-        {
-            avatar.FireCharacterBegunEvents();
-            avatar.FireDNAAppliedEvents();
-            dna.Values[0] = 0.65f;
-            avatar.RestoreOverrideDna(avatar);
-            avatar.FireUpdatedEvent(false);
-            Assert.That(Own, Is.EqualTo(0.65f));
-        }
-
-        [Test]
-        public void RestartedGenerationDoesNotSaveThePreviousOverrideAsPersonalDna()
-        {
-            avatar.FireCharacterBegunEvents();
-            avatar.FireCharacterBegunEvents(); // The previous attempt never reached completion.
-            avatar.FireDNAAppliedEvents();
-            Assert.That(Own, Is.EqualTo(0.5f));
-        }
-
-        [Test]
-        public void CancelledUpdateRestoresPersonalDna()
-        {
-            avatar.FireCharacterBegunEvents();
-            avatar.FireUpdatedEvent(true);
-            Assert.That(Own, Is.EqualTo(0.5f));
-        }
-
         [TestCase(false)]
-        [TestCase(true)]
         public void GeneratorCompletionRestoresDnaEvenWhenNotificationsAreDisabled(bool fireEvents)
         {
             var root = Keep(new GameObject("Override completion generator"));

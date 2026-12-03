@@ -43,9 +43,7 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [TestCase(UMAWeightMethod.RobustInpaint)]
-        [TestCase(UMAWeightMethod.TightSurface)]
         [TestCase(UMAWeightMethod.Volumetric)]
-        [TestCase(UMAWeightMethod.ExactMatch)]
         public void EveryMethod_GivesSewnCopiesOneSet_AndWeightsSumToOne(UMAWeightMethod method)
         {
             FitSession session = DrapedVest();

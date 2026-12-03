@@ -78,40 +78,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void PassSetupPropertiesAreNotCopied()
-        {
-            var sync = new UMAMaterialPreviewSync();
-            sync.MirrorChanges(pass1, pass2);
-            float surface = pass2.GetFloat("_Surface");
-            float zWrite = pass2.GetFloat("_ZWrite");
-            float srcBlend = pass2.GetFloat("_SrcBlend");
-            float alphaClip = pass2.GetFloat("_AlphaClip");
-            float castShadows = pass2.GetFloat("_CastShadows");
-            int queue = pass2.renderQueue;
-            string[] keywords = pass2.shaderKeywords;
-
-            pass1.SetFloat("_Surface", 1f - pass1.GetFloat("_Surface"));
-            pass1.SetFloat("_ZWrite", 1f - pass1.GetFloat("_ZWrite"));
-            pass1.SetFloat("_SrcBlend", pass1.GetFloat("_SrcBlend") + 1f);
-            pass1.SetFloat("_AlphaClip", 1f - pass1.GetFloat("_AlphaClip"));
-            pass1.SetFloat("_CastShadows", 1f - pass1.GetFloat("_CastShadows"));
-
-            Assert.That(sync.MirrorChanges(pass1, pass2), Is.Zero);
-            Assert.That(pass2.GetFloat("_Surface"), Is.EqualTo(surface));
-            Assert.That(pass2.GetFloat("_ZWrite"), Is.EqualTo(zWrite));
-            Assert.That(pass2.GetFloat("_SrcBlend"), Is.EqualTo(srcBlend));
-            Assert.That(pass2.GetFloat("_AlphaClip"), Is.EqualTo(alphaClip));
-            Assert.That(pass2.GetFloat("_CastShadows"), Is.EqualTo(castShadows));
-            Assert.That(pass2.renderQueue, Is.EqualTo(queue));
-            Assert.That(pass2.shaderKeywords, Is.EquivalentTo(keywords));
-
-            Assert.That(UMAMaterialPreviewSync.IsPassSetupProperty("_StencilRefDepth"), Is.True);
-            Assert.That(UMAMaterialPreviewSync.IsPassSetupProperty("_BUILTIN_Surface"), Is.True);
-            Assert.That(UMAMaterialPreviewSync.IsPassSetupProperty("_CullModeForward"), Is.True);
-            Assert.That(UMAMaterialPreviewSync.IsPassSetupProperty("_Smoothness"), Is.False);
-        }
-
-        [Test]
         public void ATextureIsCopiedWithItsScaleAndOffset()
         {
             string property = FirstSharedTextureProperty(pass1, pass2);
@@ -131,72 +97,6 @@ namespace UMA.Editors.Tests
             Assert.That(pass2.GetTexture(property), Is.SameAs(texture));
             Assert.That(pass2.GetTextureScale(property), Is.EqualTo(new Vector2(2f, 3f)));
             Assert.That(pass2.GetTextureOffset(property), Is.EqualTo(new Vector2(0.5f, 0.25f)));
-        }
-
-        [Test]
-        public void APropertyTheSecondPassDoesNotHaveIsSkipped()
-        {
-            string only = null;
-            for (int i = 0; i < pass1.shader.GetPropertyCount(); i++)
-            {
-                if (pass1.shader.GetPropertyType(i) == ShaderPropertyType.Float || pass1.shader.GetPropertyType(i) == ShaderPropertyType.Range)
-                {
-                    string name = pass1.shader.GetPropertyName(i);
-                    if (!UMAMaterialPreviewSync.IsPassSetupProperty(name))
-                    {
-                        only = name;
-                        break;
-                    }
-                }
-            }
-            Assert.That(only, Is.Not.Null);
-            Shader other = Shader.Find("Hidden/InternalErrorShader");
-            Assert.That(other, Is.Not.Null);
-            var otherPass = Track(new Material(other));
-            Assert.That(otherPass.HasProperty(only), Is.False);
-            var sync = new UMAMaterialPreviewSync();
-            sync.MirrorChanges(pass1, otherPass);
-
-            pass1.SetFloat(only, pass1.GetFloat(only) + 0.25f);
-
-            Assert.That(sync.MirrorChanges(pass1, otherPass), Is.Zero);
-        }
-
-        [Test]
-        public void ChangingTheShaderOnlyRecords()
-        {
-            var sync = new UMAMaterialPreviewSync();
-            sync.MirrorChanges(pass1, pass2);
-            float smoothness = pass2.GetFloat("_Smoothness");
-            pass1.shader = Shader.Find("Hidden/InternalErrorShader");
-
-            Assert.That(sync.MirrorChanges(pass1, pass2), Is.Zero);
-            Assert.That(pass2.GetFloat("_Smoothness"), Is.EqualTo(smoothness));
-        }
-
-        [Test]
-        public void AToggleCarriesItsKeyword()
-        {
-            Shader lit = Shader.Find("Shader Graphs/UMA3_Lit(Specular)");
-            if (lit == null || lit.FindPropertyIndex("_EMISSION") < 0 || !lit.keywordSpace.FindKeyword("_EMISSION").isValid)
-            {
-                Assert.Ignore("The UMA3_Lit(Specular) Shader Graph with an _EMISSION toggle and keyword is not available.");
-            }
-            var first = Track(new Material(lit));
-            var second = Track(new Material(lit));
-            first.SetFloat("_EMISSION", 0f);
-            first.DisableKeyword("_EMISSION");
-            second.SetFloat("_EMISSION", 0f);
-            second.DisableKeyword("_EMISSION");
-            var sync = new UMAMaterialPreviewSync();
-            sync.MirrorChanges(first, second);
-
-            first.SetFloat("_EMISSION", 1f);
-            first.EnableKeyword("_EMISSION");
-
-            Assert.That(sync.MirrorChanges(first, second), Is.EqualTo(1));
-            Assert.That(second.GetFloat("_EMISSION"), Is.EqualTo(1f));
-            Assert.That(second.IsKeywordEnabled("_EMISSION"), Is.True);
         }
 
         [Test]

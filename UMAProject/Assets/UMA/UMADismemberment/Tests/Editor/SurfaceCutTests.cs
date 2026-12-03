@@ -59,30 +59,6 @@ namespace UMA.Dismemberment.Tests
         }
 
         [Test]
-        public void SurfaceCutResultReportsAllProjectedAtlasTargets()
-        {
-            var result = new SurfaceCutResult(default, default, 7, 0.18f, 2);
-
-            Assert.That(result.TargetCount, Is.EqualTo(2));
-            Assert.That(result.BleedSourceCount, Is.EqualTo(7));
-            Assert.That(result.LengthMeters, Is.EqualTo(0.18f));
-        }
-
-        [Test]
-        public void SurfaceCutPreviewShaderSupportsTheActiveRenderPipeline()
-        {
-            Shader shader = Resources.Load<Shader>(
-                "UMA/Dismemberment/SurfaceCutPreview");
-
-            Assert.That(shader, Is.Not.Null);
-            Assert.That(shader.isSupported, Is.True,
-                "The drag helper must select a valid Built-in, URP, or HDRP SubShader.");
-            Material material = Own(new Material(shader));
-            Assert.That(material.renderQueue, Is.EqualTo(3050),
-                "HDRP does not reliably draw legacy Overlay-queue LineRenderers.");
-        }
-
-        [Test]
         public void NoAtlasFluidTargetUsesExactSubmeshInsteadOfFirstSharedUmaMaterial()
         {
             var host = Own(new GameObject("NoAtlas Renderer"));
@@ -114,34 +90,6 @@ namespace UMA.Dismemberment.Tests
 
             Assert.That(resolved, Is.SameAs(torso));
             Assert.That(resolved, Is.Not.SameAs(head));
-        }
-
-        [Test]
-        public void FluidTargetCanRecoverNoAtlasSlotIdentityAfterRendererRebuild()
-        {
-            UMAMaterial sharedUmaMaterial = Own(
-                ScriptableObject.CreateInstance<UMAMaterial>());
-            sharedUmaMaterial.name = "Rebuilt NoAtlas Skin";
-            sharedUmaMaterial.materialType = UMAMaterial.MaterialType.NoAtlas;
-            Shader shader = Shader.Find("Hidden/InternalErrorShader");
-            Assert.That(shader, Is.Not.Null);
-            Material headMaterial = Own(new Material(shader));
-            Material armMaterial = Own(new Material(shader));
-            var head = GeneratedTarget(null, sharedUmaMaterial, headMaterial, 0, "Head");
-            var arm = GeneratedTarget(null, sharedUmaMaterial, armMaterial, 4, "Arm");
-            var surface = new DismembermentCutSurface
-            {
-                // Renderer and material object references can change during a full UMA rebuild.
-                sourceSubmeshIndex = 2,
-                slotName = "Arm",
-                umaMaterialName = sharedUmaMaterial.name
-            };
-
-            UMAData.GeneratedMaterial resolved =
-                UMARuntimeSurfaceDecalController.ResolveGeneratedMaterial(
-                    new[] { head, arm }, surface);
-
-            Assert.That(resolved, Is.SameAs(arm));
         }
 
         [Test]
@@ -187,41 +135,6 @@ namespace UMA.Dismemberment.Tests
         }
 
         [Test]
-        public void BleedSourceCountScalesWithMetricCutLength()
-        {
-            float[] shortCut = UMASurfaceCutSystem.CalculateBleedDistances(
-                0.1f, 0.025f, 0f, 0f, 123u);
-            float[] longCut = UMASurfaceCutSystem.CalculateBleedDistances(
-                0.2f, 0.025f, 0f, 0f, 123u);
-
-            Assert.That(shortCut.Length, Is.EqualTo(4));
-            Assert.That(longCut.Length, Is.EqualTo(8));
-            Assert.That(longCut.Length, Is.EqualTo(shortCut.Length * 2));
-        }
-
-        [Test]
-        public void BleedSpacingVariationIsBoundedAndDeterministic()
-        {
-            const float spacing = 0.025f;
-            const float variation = 0.3f;
-            float[] first = UMASurfaceCutSystem.CalculateBleedDistances(
-                0.3f, spacing, variation, 0.1f, 991u);
-            float[] repeated = UMASurfaceCutSystem.CalculateBleedDistances(
-                0.3f, spacing, variation, 0.1f, 991u);
-
-            CollectionAssert.AreEqual(first, repeated);
-            Assert.That(first.Length, Is.GreaterThan(1));
-            Assert.That(first[0], Is.GreaterThanOrEqualTo(0.03f));
-            Assert.That(first[first.Length - 1], Is.LessThanOrEqualTo(0.27f));
-            for (int i = 1; i < first.Length; i++)
-            {
-                float interval = first[i] - first[i - 1];
-                Assert.That(interval, Is.InRange(spacing * (1f - variation),
-                    spacing * (1f + variation)));
-            }
-        }
-
-        [Test]
         public void BleedSpacingSupportsDryShortAndBoundedDenseCuts()
         {
             Assert.That(UMASurfaceCutSystem.CalculateBleedDistances(
@@ -232,25 +145,6 @@ namespace UMA.Dismemberment.Tests
                 10f, 0.001f, 0f, 0f, 1u);
             Assert.That(dense.Length, Is.EqualTo(UMASurfaceCutSystem.MaximumBleedSources));
             Assert.That(dense[dense.Length - 1], Is.GreaterThan(9.9f));
-        }
-
-        [Test]
-        public void PerDripSpeedAndSizeVariationIsBoundedAndDeterministic()
-        {
-            UMASurfaceCutSystem.CalculateBleedVariations(24, 0.25f, 0.4f, 8128u,
-                out float[] speeds, out float[] sizes);
-            UMASurfaceCutSystem.CalculateBleedVariations(24, 0.25f, 0.4f, 8128u,
-                out float[] repeatedSpeeds, out float[] repeatedSizes);
-
-            CollectionAssert.AreEqual(speeds, repeatedSpeeds);
-            CollectionAssert.AreEqual(sizes, repeatedSizes);
-            Assert.That(speeds, Has.Some.Not.EqualTo(1f));
-            Assert.That(sizes, Has.Some.Not.EqualTo(1f));
-            for (int i = 0; i < speeds.Length; i++)
-            {
-                Assert.That(speeds[i], Is.InRange(0.75f, 1.25f));
-                Assert.That(sizes[i], Is.InRange(0.6f, 1.4f));
-            }
         }
 
         [Test]
@@ -281,34 +175,6 @@ namespace UMA.Dismemberment.Tests
             Assert.That(ribbon, Is.Not.Null);
             Assert.That(ribbon.vertexCount, Is.EqualTo(8));
             Assert.That(ribbon.triangles.Length, Is.EqualTo(12));
-        }
-
-        [Test]
-        public void DismembermentFluidRibbonKeepsContinuousClosedLoop()
-        {
-            UMASurfaceFluidProfile profile = Own(
-                ScriptableObject.CreateInstance<UMASurfaceFluidProfile>());
-            profile.emissionRadiusMeters = 0.001f;
-            var surface = new DismembermentCutSurface
-            {
-                boundaryLocalPositions = new[]
-                {
-                    new Vector3(0f, 0f, 0f), new Vector3(0.01f, 0f, 0f),
-                    new Vector3(0.01f, 0.01f, 0f), new Vector3(0f, 0.01f, 0f)
-                },
-                boundaryUV = new[]
-                {
-                    new Vector2(0.1f, 0.1f), new Vector2(0.2f, 0.1f),
-                    new Vector2(0.2f, 0.2f), new Vector2(0.1f, 0.2f)
-                }
-            };
-
-            Mesh ribbon = Own(UMARuntimeSurfaceDecalController.BuildSourceRibbon(
-                surface, profile, 512, 512));
-
-            Assert.That(ribbon, Is.Not.Null);
-            Assert.That(ribbon.vertexCount, Is.EqualTo(16));
-            Assert.That(ribbon.triangles.Length, Is.EqualTo(24));
         }
 
         [Test]

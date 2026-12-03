@@ -1112,6 +1112,7 @@ namespace UMA
             public bool LoadAllBlendShapeFrames;
             public ClothSkinningCoefficient[] PreparedCloth;
             public Bounds PreparedBounds;
+            public Bounds MeshSpaceBounds;
             public JobHandle Jobs;
             public bool JobsScheduled;
             public Allocator NativeAllocator;
@@ -1261,7 +1262,12 @@ namespace UMA
                 Vector3 center = (BoundsResult[0].Min + BoundsResult[0].Max) * 0.5f;
                 if (!IsFinite(size) || !IsFinite(center))
                     throw new InvalidOperationException("The combined mesh bounds overflowed while applying bounds inflation.");
-                PreparedBounds = RotateBoundsAABB(new Bounds(center, size), BoundsRotation);
+                // Mesh.bounds stays in mesh space. The renderer's localBounds (root bone space)
+                // is a provisional guess here: the race T-pose has not been applied to Root/Global
+                // yet. The generator re-fits it from the mesh bounds once the skeleton is final
+                // (UMAGeneratorBuiltin.FitRendererBoundsToSkeleton).
+                MeshSpaceBounds = new Bounds(center, size);
+                PreparedBounds = RotateBoundsAABB(MeshSpaceBounds, BoundsRotation);
                 if (!IsFinite(PreparedBounds.center) || !IsFinite(PreparedBounds.size))
                     throw new InvalidOperationException("The combined mesh bounds became non-finite after rotation.");
 
@@ -1558,7 +1564,7 @@ namespace UMA
                 Ticks_SetBindposesAndWeights += stopwatch.ElapsedTicks;
                 if (string.IsNullOrEmpty(mesh.name))
                     mesh.name = "UMAMesh (MeshAPI)";
-                mesh.bounds = PreparedBounds;
+                mesh.bounds = MeshSpaceBounds;
                 baseMeshFinalized = true;
             }
 
@@ -5420,6 +5426,16 @@ namespace UMA
             while (pos2 >= 0 && dest >= 0) mergedTransforms[dest--] = umaTransforms[pos2--];
         }
         public static Bounds RotateBoundsAABBFixUp(Bounds b) => RotateBoundsAABB(b, FixupRotation);
+        /// <summary>Axis-aligned bounds of <paramref name="b"/> after transforming it by <paramref name="m"/>.</summary>
+        public static Bounds TransformBoundsAABB(Bounds b, Matrix4x4 m)
+        {
+            Vector3 c = m.MultiplyPoint3x4(b.center); Vector3 e = b.extents;
+            Vector3 newExtents = new Vector3(
+                Mathf.Abs(m.m00) * e.x + Mathf.Abs(m.m01) * e.y + Mathf.Abs(m.m02) * e.z,
+                Mathf.Abs(m.m10) * e.x + Mathf.Abs(m.m11) * e.y + Mathf.Abs(m.m12) * e.z,
+                Mathf.Abs(m.m20) * e.x + Mathf.Abs(m.m21) * e.y + Mathf.Abs(m.m22) * e.z);
+            return new Bounds(c, newExtents * 2f);
+        }
         private static Bounds RotateBoundsAABB(Bounds b, Quaternion rot)
         {
             if (rot == Quaternion.identity) return b; Vector3 rc = rot * b.center; Vector3 e = b.extents; Matrix4x4 m = Matrix4x4.Rotate(rot); Vector3 newExtents = new Vector3(Mathf.Abs(m.m00) * e.x + Mathf.Abs(m.m01) * e.y + Mathf.Abs(m.m02) * e.z, Mathf.Abs(m.m10) * e.x + Mathf.Abs(m.m11) * e.y + Mathf.Abs(m.m12) * e.z, Mathf.Abs(m.m20) * e.x + Mathf.Abs(m.m21) * e.y + Mathf.Abs(m.m22) * e.z); return new Bounds(rc, newExtents * 2f);

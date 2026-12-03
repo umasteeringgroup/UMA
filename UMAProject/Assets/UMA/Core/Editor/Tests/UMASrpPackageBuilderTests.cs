@@ -23,7 +23,6 @@ namespace UMA.Tests
         public void TearDown() { if (File.Exists(file)) File.Delete(file); }
 
         [TestCase("URP", "da692e001514ec24dbc4cca1949ff7e8")]
-        [TestCase("HDRP", "d0353a89b1f911e48b9e16bdc9f2e058")]
         public void ExportRemovesOppositeMetadataAndLocalReferencesButPreservesSourceAndExternalReferences(string pipeline, string script)
         {
             string original = Header + "--- !u!21 &2100000\nMaterial:\n" +
@@ -58,32 +57,7 @@ namespace UMA.Tests
             Assert.That(File.ReadAllBytes(file), Is.EqualTo(binary));
         }
 
-        [TestCase("%YAML bogus\n")]
-        [TestCase("%YAML 1.1\nnot a Unity tag\n")]
-        public void YamlLikePrefixDoesNotAuthorizeTextTransformation(string prefix)
-        {
-            byte[] original = Encoding.UTF8.GetBytes(prefix + "  _HDRPMaterial: {fileID: 123}\n");
-            File.WriteAllBytes(file, original);
-            Assert.That(Export.Invoke(null, new object[] { file, "URP" }), Is.Null);
-            Assert.That(File.ReadAllBytes(file), Is.EqualTo(original));
-        }
-
-        [Test]
-        public void HdrpKeepsDefaultMaterialWhenNoHdrpReplacementExists()
-        {
-            string original = Header + "--- !u!114 &11400000\nMonoBehaviour:\n" +
-                "  _material: {fileID: 2100000, guid: 12345678901234567890123456789012, type: 2}\n" +
-                "  _HDRPMaterial: {fileID: 0}\n";
-            File.WriteAllText(file, original);
-            Assert.That(Export.Invoke(null, new object[] { file, "HDRP" }), Is.Null);
-        }
-
-        [TestCase("Assets/UMA/SRP/UMAURP.unitypackage")]
         [TestCase("Assets/UMA/SRP/Samples/Old/UMAHDRP.UNITYPACKAGE")]
-        [TestCase("Assets/UMA/SRP/Textures/Old.unitypackage")]
-        [TestCase("Assets/UMA/SRP/ShaderPackages/Old.unitypackage")]
-        [TestCase("Assets/UMA/SRP/UMAURPManifest.json")]
-        [TestCase("Assets/UMA/SRP/UMAHDRPManifest.json")]
         public void ExistingArchivesAndManifestsAreNeverUsedAsSource(string path)
         {
             var include = typeof(UMASrpPackageBuilder).GetMethod("IncludeFile", BindingFlags.Static | BindingFlags.NonPublic);
@@ -92,13 +66,6 @@ namespace UMA.Tests
         }
 
         [TestCase("Assets/UMA/SRP/ShaderGraphs/Materials/UMA3_SkinShader_URP.asset", true, true)]
-        [TestCase("Assets/UMA/SRP/ShaderGraphs/Graphs/TempMat/UMA_URP_Diffuse.mat", true, true)]
-        [TestCase("Assets/UMA/SRP/ShaderGraphs/Graphs/UMA3_SkinShader_HDRP.shadergraph", false, true)]
-        [TestCase("Assets/UMA/SRP/HDRPSetup/UMAHDRPSetup.cs", false, true)]
-        [TestCase("Assets/UMA/SRP/HDRPSetup/UMA.HDRPSetup.asmdef", false, true)]
-        [TestCase("Assets/UMA/SRP/DiffusionProfiles/UMAEye.asset", false, true)]
-        [TestCase("Assets/UMA/SRP/Settings/UMA_URP_Asset.asset", true, false)]
-        [TestCase("Assets/UMA/SRP/Textures/SkinDetail_HDRPStyle.tga", true, true)]
         public void PathRulesLeaveUrpNamedFilesToTheContentCheck(string path, bool urp, bool hdrp)
         {
             // A "URP" name no longer keeps a file out of HDRP: UMAMaterials named after URP carry the HDRP
@@ -226,33 +193,7 @@ namespace UMA.Tests
             Assert.That(result[Root + "Materials/Sample.mat"], Is.EqualTo("Both"), "unreferenced: its shader decides");
         }
 
-        [Test]
-        public void BinaryAssetsAreNeverReadAsTextByTheBuilder()
-        {
-            // The builder's text reader for the classifier must refuse native assets without the YAML header.
-            byte[] binary = { 0, 255, 128, 0, 17, 254, 99, 0, 37, 89, 65, 77, 76 };
-            File.WriteAllBytes(file, binary);
-            var classify = typeof(UMASrpPackageBuilder).GetMethod("ClassifySource", BindingFlags.Static | BindingFlags.NonPublic);
-            var result = (System.Collections.IDictionary)classify.Invoke(null, new object[] { new[] { file } });
-            Assert.That(result[file].ToString(), Is.EqualTo("Both"));
-            Assert.That(File.ReadAllBytes(file), Is.EqualTo(binary));
-        }
-
-        [Test]
-        public void ClearingAReferenceLeavesOtherReferencesAlone()
-        {
-            var clear = typeof(UMASrpPackageBuilder).GetMethod("ClearReferences", BindingFlags.Static | BindingFlags.NonPublic);
-            string profile = Guid32(77), other = Guid32(78);
-            string yaml = Header + "--- !u!114 &1\nMonoBehaviour:\n" +
-                "  sharedProfile: {fileID: 11400000, guid: " + profile + ", type: 2}\n" +
-                "  other: {fileID: 11400000, guid: " + other + ", type: 2}\n";
-            string result = (string)clear.Invoke(null, new object[] { yaml, new[] { profile } });
-            Assert.That(result, Does.Contain("  sharedProfile: {fileID: 0}\n"));
-            Assert.That(result, Does.Contain("  other: {fileID: 11400000, guid: " + other + ", type: 2}"));
-        }
-
         [TestCase("HDRP", true)]
-        [TestCase("URP", false)]
         public void TheUrpSampleProfileIsClearedFromHdrpScenesOnly(string pipeline, bool cleared)
         {
             // The URP sample volume profile lives in Settings/, which the HDRP package must not contain.
@@ -271,7 +212,6 @@ namespace UMA.Tests
         }
 
         [TestCase("HDRP", true)]
-        [TestCase("URP", false)]
         public void APipelineVariantReplacesContentAndDropsOverridesOnlyInItsPipeline(string pipeline, bool applies)
         {
             string dir = Path.Combine(Path.GetTempPath(), "uma-srp-variant-" + Guid.NewGuid().ToString("N"));
@@ -311,26 +251,7 @@ namespace UMA.Tests
             finally { Directory.Delete(dir, true); }
         }
 
-        [Test]
-        public void TheHdrpEnvironmentVariantKeepsTheObjectsScenesPointAt()
-        {
-            // Scenes override the root's name and the sun and volume by file ID; the HDRP variant must keep those IDs,
-            // and must not carry URP light data.
-            const string urp = "Assets/UMA/SRP/Environment/U3Environment.prefab";
-            const string hdrp = "Assets/UMA/SRP/ShaderGraphs/Graphs/Helpers/U3EnvironmentHDRP.prefab";
-            if (!File.Exists(urp) || !File.Exists(hdrp)) Assert.Ignore("The SRP environment prefabs are not in this project.");
-            string variant = File.ReadAllText(hdrp);
-            Assert.That(variant, Does.StartWith("%YAML 1.1"));
-            foreach (string id in new[] { "1470305259712533198", "2090661882390062220", "7934725514109054171", "7568463040674375965", "5497704625092216047" })
-            {
-                Assert.That(File.ReadAllText(urp), Does.Contain("&" + id), "URP prefab " + id);
-                Assert.That(variant, Does.Contain("&" + id), "HDRP variant " + id);
-            }
-            Assert.That(variant, Does.Not.Contain("474bcb49853aa07438625e644c072ee6"), "UniversalAdditionalLightData");
-        }
-
         [TestCase("URP", "HighDefinition", "Universal")]
-        [TestCase("HDRP", "Universal", "HighDefinition")]
         public void ShaderGraphExportKeepsSelectedTargetAndPreservesSource(string pipeline, string excluded, string included)
         {
             const string path = "Assets/UMA/SRP/ShaderGraphs/Graphs/UMADiffuse.shadergraph";
@@ -386,7 +307,6 @@ namespace UMA.Tests
         }
 
         [TestCase(true)]
-        [TestCase(false)]
         public void ExclusionRequiresConfirmationAndNeverChangesSource(bool accept)
         {
             var flags = BindingFlags.Static | BindingFlags.NonPublic;

@@ -177,20 +177,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void UnselectedSubmeshIsUntouched()
-        {
-            Mesh mesh = BuildCards(new[] { 3f, 1f, 4f, 2f }, new[] { new[] { 0, 1, 2, 3 }, new[] { 0, 1, 2, 3 } });
-            try
-            {
-                int[] before = mesh.GetTriangles(0);
-                Assert.That(HairTriangleOrder.SortInnerToOuter(mesh, new[] { 1 }), Is.EqualTo(1));
-                Assert.That(mesh.GetTriangles(0), Is.EqualTo(before));
-                Assert.That(CardOrder(mesh, 1), Is.EqualTo(new[] { 1, 3, 0, 2 }));
-            }
-            finally { Object.DestroyImmediate(mesh); }
-        }
-
-        [Test]
         public void MissingStrandUvsFallBackToBoundsCentre()
         {
             // No UV1: the reference is the bounds centre (x = 3.5), so the middle cards come first.

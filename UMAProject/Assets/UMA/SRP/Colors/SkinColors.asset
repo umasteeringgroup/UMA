@@ -40,9 +40,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#262626FF;_Base_Color
+          stringRepresentation: Color;#222020FF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.1509434, g: 0.14995578, b: 0.1495194, a: 1}
+          Value: {r: 0.13207549, g: 0.124184184, b: 0.124184184, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -237,9 +237,9 @@ MonoBehaviour:
           Rotate: 0
           Scale: {x: 1, y: 1}
         p11:
-          stringRepresentation: Float;1.0000;_Skinmask_Amount
+          stringRepresentation: Float;0.6000;_Skinmask_Amount
           name: _Skinmask_Amount
-          Value: 1
+          Value: 0.6
         p10:
           stringRepresentation: 
           name: 
@@ -308,7 +308,7 @@ MonoBehaviour:
     showSelected: 1
     isSelected: 0
     showDisplayColor: 1
-    showSelectFromFoldout: 1
+    showSelectFromFoldout: 0
     displayColor: {r: 0.09433961, g: 0.09433961, b: 0.09433961, a: 1}
   - name: Dark Brown
     channelMask:
@@ -334,9 +334,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#2D2422FF;_Base_Color
+          stringRepresentation: Color;#331E1EFF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.17610055, g: 0.1409571, b: 0.1345674, a: 1}
+          Value: {r: 0.2, g: 0.11764706, b: 0.11764706, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -658,73 +658,6 @@ MonoBehaviour:
           offset: 0
           size: 0
         propertType: UMAVectorProperty
-      - p12:
-          stringRepresentation: 
-          name: 
-          Translate: {x: 0, y: 0}
-          Rotate: 0
-          Scale: {x: 1, y: 1}
-        p11:
-          stringRepresentation: Float;0.7060;_BumpScale
-          name: _BumpScale
-          Value: 0.706
-        p10:
-          stringRepresentation: 
-          name: 
-          Value: {r: 0, g: 0, b: 0, a: 0}
-        p9:
-          stringRepresentation: 
-          name: 
-          Value: {x: 0, y: 0, z: 0, w: 0}
-        p8:
-          stringRepresentation: 
-          name: 
-          Value: []
-        p7:
-          stringRepresentation: 
-          name: 
-          Value: {fileID: 0}
-        p6:
-          stringRepresentation: 
-          name: 
-          Value: []
-        p5:
-          stringRepresentation: 
-          name: 
-          Value: 0
-        p4:
-          stringRepresentation: 
-          name: 
-          Value:
-            e00: 0
-            e01: 0
-            e02: 0
-            e03: 0
-            e10: 0
-            e11: 0
-            e12: 0
-            e13: 0
-            e20: 0
-            e21: 0
-            e22: 0
-            e23: 0
-            e30: 0
-            e31: 0
-            e32: 0
-            e33: 0
-        p3:
-          stringRepresentation: 
-          name: 
-          Value: []
-        p2:
-          stringRepresentation: 
-          name: 
-        p1:
-          stringRepresentation: 
-          name: 
-          offset: 0
-          size: 0
-        propertType: UMAFloatProperty
     foldout: 0
     showAdvanced: 0
     isBaseColor: 0
@@ -762,9 +695,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#534337FF;_Base_Color
+          stringRepresentation: Color;#5A3B31FF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.32549015, g: 0.26274508, b: 0.2156862, a: 1}
+          Value: {r: 0.3529412, g: 0.23137255, b: 0.19215687, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -885,73 +818,6 @@ MonoBehaviour:
           offset: 0
           size: 0
         propertType: UMAVectorProperty
-      - p12:
-          stringRepresentation: 
-          name: 
-          Translate: {x: 0, y: 0}
-          Rotate: 0
-          Scale: {x: 1, y: 1}
-        p11:
-          stringRepresentation: Float;0.7060;_BumpScale
-          name: _BumpScale
-          Value: 0.706
-        p10:
-          stringRepresentation: 
-          name: 
-          Value: {r: 0, g: 0, b: 0, a: 0}
-        p9:
-          stringRepresentation: 
-          name: 
-          Value: {x: 0, y: 0, z: 0, w: 0}
-        p8:
-          stringRepresentation: 
-          name: 
-          Value: []
-        p7:
-          stringRepresentation: 
-          name: 
-          Value: {fileID: 0}
-        p6:
-          stringRepresentation: 
-          name: 
-          Value: []
-        p5:
-          stringRepresentation: 
-          name: 
-          Value: 0
-        p4:
-          stringRepresentation: 
-          name: 
-          Value:
-            e00: 0
-            e01: 0
-            e02: 0
-            e03: 0
-            e10: 0
-            e11: 0
-            e12: 0
-            e13: 0
-            e20: 0
-            e21: 0
-            e22: 0
-            e23: 0
-            e30: 0
-            e31: 0
-            e32: 0
-            e33: 0
-        p3:
-          stringRepresentation: 
-          name: 
-          Value: []
-        p2:
-          stringRepresentation: 
-          name: 
-        p1:
-          stringRepresentation: 
-          name: 
-          offset: 0
-          size: 0
-        propertType: UMAFloatProperty
       - p12:
           stringRepresentation: 
           name: 
@@ -1190,9 +1056,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#705148FF;_Base_Color
+          stringRepresentation: Color;#7B5148FF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.44025147, g: 0.31956798, b: 0.28380987, a: 1}
+          Value: {r: 0.48235294, g: 0.31956798, b: 0.28380987, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -1484,9 +1350,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#AC8E80FF;_Base_Color
+          stringRepresentation: Color;#97786DFF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.67295593, g: 0.5573516, b: 0.50154257, a: 1}
+          Value: {r: 0.59119487, g: 0.4687543, b: 0.4257346, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -1778,9 +1644,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#D7CDC6FF;_Base_Color
+          stringRepresentation: Color;#CAAB98FF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.84313726, g: 0.80234057, b: 0.7780546, a: 1}
+          Value: {r: 0.7924528, g: 0.6698961, b: 0.5955856, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -2072,9 +1938,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#F2E8E8FF;_Base_Color
+          stringRepresentation: Color;#E1C2C2FF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.9490196, g: 0.9106839, b: 0.9106839, a: 1}
+          Value: {r: 0.8805031, g: 0.76144135, b: 0.76144135, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -2341,7 +2207,7 @@ MonoBehaviour:
     isSelected: 0
     showDisplayColor: 1
     showSelectFromFoldout: 1
-    displayColor: {r: 0.8742138, g: 0.7081223, b: 0.6680312, a: 1}
+    displayColor: {r: 0.7484276, g: 0.61712974, b: 0.58603287, a: 1}
   - name: Fair
     channelMask:
     - {r: 1, g: 1, b: 1, a: 1}
@@ -2793,6 +2659,73 @@ MonoBehaviour:
           stringRepresentation: Float;0.4020;_SSSBlend
           name: _SSSBlend
           Value: 0.402
+        p10:
+          stringRepresentation: 
+          name: 
+          Value: {r: 0, g: 0, b: 0, a: 0}
+        p9:
+          stringRepresentation: 
+          name: 
+          Value: {x: 0, y: 0, z: 0, w: 0}
+        p8:
+          stringRepresentation: 
+          name: 
+          Value: []
+        p7:
+          stringRepresentation: 
+          name: 
+          Value: {fileID: 0}
+        p6:
+          stringRepresentation: 
+          name: 
+          Value: []
+        p5:
+          stringRepresentation: 
+          name: 
+          Value: 0
+        p4:
+          stringRepresentation: 
+          name: 
+          Value:
+            e00: 0
+            e01: 0
+            e02: 0
+            e03: 0
+            e10: 0
+            e11: 0
+            e12: 0
+            e13: 0
+            e20: 0
+            e21: 0
+            e22: 0
+            e23: 0
+            e30: 0
+            e31: 0
+            e32: 0
+            e33: 0
+        p3:
+          stringRepresentation: 
+          name: 
+          Value: []
+        p2:
+          stringRepresentation: 
+          name: 
+        p1:
+          stringRepresentation: 
+          name: 
+          offset: 0
+          size: 0
+        propertType: UMAFloatProperty
+      - p12:
+          stringRepresentation: 
+          name: 
+          Translate: {x: 0, y: 0}
+          Rotate: 0
+          Scale: {x: 1, y: 1}
+        p11:
+          stringRepresentation: Float;0.0000;_Skinmask_Amount
+          name: _Skinmask_Amount
+          Value: 0
         p10:
           stringRepresentation: 
           name: 

@@ -2142,9 +2142,36 @@ namespace UMA.Editors
 				folder = "Assets";
 			}
 
-			string fileName = string.IsNullOrEmpty(dnaName) ? "DNA" : dnaName;
+			string fileName = SanitizeAssetFileName(dnaName);
+			if (string.IsNullOrEmpty(fileName))
+			{
+				fileName = "DNA";
+			}
 			string assetPath = Path.Combine(folder, fileName + ".asset").Replace('\\', '/');
 			return AssetDatabase.GenerateUniqueAssetPath(assetPath);
+		}
+
+		// Characters that are not allowed in a file name on any platform the Editor runs on.
+		// Path.GetInvalidFileNameChars() only lists the current OS's set (just '/' and '\0' on
+		// macOS/Linux), so the Windows set is added so projects stay portable.
+		private static readonly char[] ExtraInvalidFileNameChars = { '<', '>', ':', '"', '/', '\\', '|', '?', '*' };
+
+		private static string SanitizeAssetFileName(string name)
+		{
+			if (string.IsNullOrEmpty(name))
+			{
+				return name;
+			}
+
+			char[] invalid = Path.GetInvalidFileNameChars();
+			var sb = new System.Text.StringBuilder(name.Length);
+			foreach (char c in name)
+			{
+				bool bad = c < 32 || Array.IndexOf(invalid, c) >= 0 || Array.IndexOf(ExtraInvalidFileNameChars, c) >= 0;
+				sb.Append(bad ? '_' : c);
+			}
+			// Windows also rejects trailing dots and spaces.
+			return sb.ToString().TrimEnd('.', ' ');
 		}
 
 		private static UMAMaterial.MaterialChannel[] BuildChannelsForMaterial(Material material)
@@ -3334,8 +3361,9 @@ namespace UMA.Editors
 		{
 			if (isNormal)
 			{
-				texture = sconvertNormalMap(texture);
-                SaveTexture(texture, diffuseName, false, true);
+				Texture2D converted = sconvertNormalMap(texture);
+                SaveTexture(converted, diffuseName, false, true);
+				DestroyImmediate(converted);
 				return;
 			}
 
@@ -3358,74 +3386,43 @@ namespace UMA.Editors
 			EditorUtility.DisplayDialog("Error", "Texture is not RenderTexture or Texture2D", "OK");
 		}
 
-		/// <param name="normalMap"></param>
-		/// <returns></returns>
-		private static Texture2D SConvertNormalMap(Texture2D normalMap)
+		public static Texture2D SConvertNormalMap(RenderTexture normalMap) => sconvertNormalMap(normalMap);
+
+		/// <summary>
+		/// Unpacks a packed normal map (Texture2D or RenderTexture) into a linear RGBA32 texture.
+		/// </summary>
+		private static Texture2D sconvertNormalMap(Texture normalMap)
 		{
 			ComputeShader normalMapConverter =
-                UMAPathUtility.LoadInstallAsset<ComputeShader>(
-                    "InternalDataStore/InGame/Resources/Shader/NormalShader.compute");
-            if (normalMapConverter == null)
-                normalMapConverter =
-                    Resources.Load<ComputeShader>("Shader/NormalShader");
+				UMAPathUtility.LoadInstallAsset<ComputeShader>(
+					"InternalDataStore/InGame/Resources/Shader/NormalShader.compute");
+			if (normalMapConverter == null)
+				normalMapConverter = Resources.Load<ComputeShader>("Shader/NormalShader");
 			int kernel = normalMapConverter.FindKernel("NormalCvt");
-			// RenderTexture normalMapRenderTex = new RenderTexture(normalMap.width, normalMap.height, 24);
-			var normalMapRenderTex = RenderTexture.GetTemporary(normalMap.width, normalMap.height, 24);
-			normalMapRenderTex.enableRandomWrite = true;
-            //normalMapRenderTex.Create();
-
-            normalMapConverter.SetTexture(kernel, "Input", normalMap);
-			normalMapConverter.SetTexture(kernel, "Result", normalMapRenderTex);
-			normalMapConverter.Dispatch(kernel, normalMap.width / 8, normalMap.height / 8, 1);
-            Texture2D convertedNormalMap = new Texture2D(normalMap.width, normalMap.height, TextureFormat.RGBA32, false, true);
-            RenderTexture.active = normalMapRenderTex;
-            convertedNormalMap.ReadPixels(new Rect(0, 0, normalMap.width, normalMap.height), 0, 0);
-			convertedNormalMap.Apply();
-
-			RenderTexture.ReleaseTemporary(normalMapRenderTex);
-			return convertedNormalMap;
-		}
-
-		public static Texture2D SConvertNormalMap(RenderTexture normalMap)
-		{
-			ComputeShader normalMapConverter =
-                UMAPathUtility.LoadInstallAsset<ComputeShader>(
-                    "InternalDataStore/InGame/Resources/Shader/NormalShader.compute");
-            if (normalMapConverter == null)
-                normalMapConverter =
-                    Resources.Load<ComputeShader>("Shader/NormalShader");
-			int kernel = normalMapConverter.FindKernel("NormalCvt");
-			RenderTexture normalMapRenderTex = new RenderTexture(normalMap.width, normalMap.height, 24);
-			normalMapRenderTex.enableRandomWrite = true;
-			normalMapRenderTex.Create();
-			normalMapConverter.SetTexture(kernel, "Input", normalMap);
-			normalMapConverter.SetTexture(kernel, "Result", normalMapRenderTex);
-			normalMapConverter.Dispatch(kernel, normalMap.width/8, normalMap.height/8, 1);
-			RenderTexture.active = normalMapRenderTex;
-
-			Texture2D convertedNormalMap = new Texture2D(normalMap.width, normalMap.height, TextureFormat.RGBA32, false, true);
-			convertedNormalMap.ReadPixels(new Rect(0, 0, normalMap.width, normalMap.height), 0, 0);
-			convertedNormalMap.Apply();
-
-			DestroyImmediate(normalMapRenderTex);
-			return convertedNormalMap;
-		}
-
-		private static Texture2D sconvertNormalMap2(RenderTexture rt)
-		{
-			Texture2D tex = GetRTPixels(rt);
-			Texture2D result = SConvertNormalMap(tex);
-			DestroyImmediate(tex);
-			return result;
-		}
-
-		private static Texture2D sconvertNormalMap(Texture tex)
-		{
-			if (tex is RenderTexture)
-            {
-                return SConvertNormalMap(tex as RenderTexture);
-            }
-            return SConvertNormalMap(tex as Texture2D);
+			var descriptor = new RenderTextureDescriptor(normalMap.width, normalMap.height, RenderTextureFormat.ARGB32, 0)
+			{
+				enableRandomWrite = true,
+				sRGB = false
+			};
+			RenderTexture previous = RenderTexture.active;
+			RenderTexture output = RenderTexture.GetTemporary(descriptor);
+			try
+			{
+				normalMapConverter.SetTexture(kernel, "Input", normalMap);
+				normalMapConverter.SetTexture(kernel, "Result", output);
+				// Round up so the last partial 8x8 group is converted too; the kernel bounds-checks.
+				normalMapConverter.Dispatch(kernel, (normalMap.width + 7) / 8, (normalMap.height + 7) / 8, 1);
+				RenderTexture.active = output;
+				var convertedNormalMap = new Texture2D(normalMap.width, normalMap.height, TextureFormat.RGBA32, false, true);
+				convertedNormalMap.ReadPixels(new Rect(0, 0, normalMap.width, normalMap.height), 0, 0);
+				convertedNormalMap.Apply();
+				return convertedNormalMap;
+			}
+			finally
+			{
+				RenderTexture.active = previous;
+				RenderTexture.ReleaseTemporary(output);
+			}
 		}
 
 		static public Texture2D GetRTPixels(RenderTexture rt)
@@ -3506,6 +3503,25 @@ namespace UMA.Editors
 			byte[] data = convertedTexture.EncodeToPNG();
 			DestroyImmediate(convertedTexture);
             System.IO.File.WriteAllBytes(textureName, data);
+            KeepNonPowerOfTwoSize(textureName, texture.width, texture.height);
+        }
+
+        /// <summary>
+        /// A No Atlas texture may be any size. Unity's importer would otherwise round each
+        /// axis of a saved non-power-of-two PNG to a power of two on its own.
+        /// </summary>
+        private static void KeepNonPowerOfTwoSize(string textureName, int width, int height)
+        {
+            if (Mathf.IsPowerOfTwo(width) && Mathf.IsPowerOfTwo(height)) return;
+            string assetPath = FileUtil.GetProjectRelativePath(Path.GetFullPath(textureName).Replace('\\', '/'));
+            if (string.IsNullOrEmpty(assetPath) || !assetPath.StartsWith("Assets/", StringComparison.Ordinal)) return;
+
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer && importer.npotScale != TextureImporterNPOTScale.None)
+            {
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.SaveAndReimport();
+            }
         }
 
         [UnityEditor.MenuItem("CONTEXT/DynamicCharacterAvatar/Save as UMA Preset")]

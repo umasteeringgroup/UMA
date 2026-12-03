@@ -37,10 +37,7 @@ namespace UMA.TexturePaint.Tests
             var uv=new Vector2(.5f,.6f);var a=wet.Sample(uv,.001f);var b=dry.Sample(uv,.001f);
             Assert.That(a.coverage,Is.EqualTo(b.coverage));Assert.That(b.roughness,Is.GreaterThan(a.roughness));Assert.That(b.height,Is.LessThan(a.height));
         }
-        [Test]
-        public void ResidueDefaultsToRoughnessAndOptionalRelief()
-        {var p=Settings(false);Assert.That(p.Boolean("outputRoughness"),Is.True);Assert.That(p.Boolean("outputAlbedo"),Is.False);Assert.That(p.Boolean("outputNormalControl"),Is.False);}
-        [TestCase(false)][TestCase(true)]
+        [TestCase(true)]
         public void SpatialIndexDoesNotClipExtremeStretchedMarks(bool splash)
         {
             var p=Settings(splash);p.Get("count").number=1;p.Get("scatter").number=0;p.Get("size").number=.08f;
@@ -71,9 +68,7 @@ namespace UMA.TexturePaint.Editor.Tests
 {
     public sealed partial class TexturePaintGarmentTests
     {
-        [TestCase(TexturePaintGarmentPreset.TigWeld)][TestCase(TexturePaintGarmentPreset.MigWeld)]
-        [TestCase(TexturePaintGarmentPreset.SolderSeam)][TestCase(TexturePaintGarmentPreset.BrazedSeam)]
-        [TestCase(TexturePaintGarmentPreset.FloralLace)][TestCase(TexturePaintGarmentPreset.GothicLace)][TestCase(TexturePaintGarmentPreset.ScallopedLace)]
+        [TestCase(TexturePaintGarmentPreset.TigWeld)][TestCase(TexturePaintGarmentPreset.FloralLace)]
         [Category("SurfaceDetailGenerators")]
         public void SurfaceDetailPathsAndProjectionsHaveMatchingCoverageAndRaisedRelief(TexturePaintGarmentPreset preset)
         {

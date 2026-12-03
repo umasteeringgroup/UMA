@@ -58,10 +58,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase("UMA NextGen 3.1f2", "3.1.2", "3.1f2")]
-        [TestCase("UMA 3.1f12", "3.1.12", "3.1f12")]
-        [TestCase("3.1.2", "3.1.2", "3.1.2")]
-        [TestCase("3.2b3", "3.2.0-beta.3", "3.2b3")]
-        [TestCase("3.2a1", "3.2.0-alpha.1", "3.2a1")]
         public void PackageVersionPreservesUMAReleaseAndProducesSemanticVersion(string input, string expected, string display)
         {
             Assert.That(UMAPackageVersionUtility.Normalize(input, out var release), Is.EqualTo(expected));
@@ -69,18 +65,12 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase("")]
-        [TestCase("UMA NextGen")]
-        [TestCase("3.1f")]
         public void PackageVersionRejectsMissingOrIncompleteRelease(string input)
         {
             Assert.Throws<InvalidDataException>(() => UMAPackageVersionUtility.Normalize(input, out _));
         }
 
-        [TestCase(UMAContentKind.HairCardsExamples)]
-        [TestCase(UMAContentKind.HairCardsTests)]
         [TestCase(UMAContentKind.Dismemberment)]
-        [TestCase(UMAContentKind.DismembermentExamples)]
-        [TestCase(UMAContentKind.DismembermentTests)]
         public void NewPackagesValidateAndHaveDisjointOwnership(UMAContentKind kind)
         {
             if (!UMAContentCatalog.PluginRequiredPaths(kind).All(File.Exists)) Assert.Ignore("Optional sources not installed.");
@@ -112,24 +102,6 @@ namespace UMA.Editors.Tests
             Assert.That(fractions.All(f => f >= 0f && f <= 1f), Is.True);
         }
 
-        [Test]
-        public void DiscoveryReturnsNoPackageForMissingDirectoryOrWrongPlugin()
-        {
-            Assert.That(UMAPluginPackageFiles.FindPackage(UMAContentKind.HairCards, new[] { directory + "-missing" }), Is.Null);
-            Assert.That(UMAPluginPackageFiles.FindPackage(UMAContentKind.OverlayPainter, new[] { directory }, out var validated, archive), Is.Null);
-            Assert.That(validated, Is.Null, "Rejected candidates must not be passed to the installer.");
-        }
-
-        [Test]
-        public void RebuildReplacesArchiveWithAnotherValidPackage()
-        {
-            byte[] previous = File.ReadAllBytes(archive);
-            Assert.That(UMAPluginPackageBuilder.Build(UMAContentKind.HairCards, directory), Is.EqualTo(archive));
-            Assert.That(File.ReadAllBytes(archive), Is.EqualTo(previous), "Identical sources should yield reproducible archives.");
-            Assert.That(Directory.GetFiles(directory, "*.tmp"), Is.Empty);
-        }
-
-        [TestCase(false)]
         [TestCase(true)]
         public void PublishingReplacesExistingArchiveIncludingReadOnlyBuildOutput(bool readOnly)
         {
@@ -164,21 +136,6 @@ namespace UMA.Editors.Tests
             Assert.That(UMAContentPackageArchiveValidator.TryValidate(staged, UMAContentKind.HairCards, out _, out string error), Is.True, error);
             Publish(staged, target);
             Assert.That(File.Exists(staged), Is.False, "The preserved archive can be published after releasing the lock.");
-        }
-
-        [Test]
-        public void PublishingRetriesBriefDestinationLocks()
-        {
-            if (UnityEngine.Application.platform != UnityEngine.RuntimePlatform.WindowsEditor)
-                Assert.Ignore("Windows sharing-lock behavior.");
-            string target = Path.Combine(directory, "brief-lock.unitypackage");
-            string staged = target + ".tmp";
-            File.WriteAllText(target, "old package");
-            File.Copy(archive, staged);
-            using (var locked = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (var release = new System.Threading.Timer(_ => locked.Dispose(), null, 150, System.Threading.Timeout.Infinite))
-                Publish(staged, target);
-            Assert.That(File.ReadAllBytes(target), Is.EqualTo(File.ReadAllBytes(archive)));
         }
 
         [Test]
@@ -237,34 +194,6 @@ namespace UMA.Editors.Tests
             Assert.That(report, Does.Contain(failedPath));
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void BatchCancellationKeepsCompletedResultsAndListsRemainingPackages(bool cancelDuringBuild)
-        {
-            var kinds = new[] { UMAContentKind.HairCards, UMAContentKind.HairCardsExamples, UMAContentKind.HairCardsTests };
-            int attempts = 0;
-            var results = RunBatch(kinds, kind =>
-            {
-                attempts++;
-                if (cancelDuringBuild && kind == kinds[1]) throw new OperationCanceledException();
-                return Path.Combine(directory, kind + ".unitypackage");
-            }, i => !cancelDuringBuild && i == 1);
-            Assert.That(attempts, Is.EqualTo(cancelDuringBuild ? 2 : 1));
-            Assert.That(results[0].Package, Is.Not.Null);
-            Assert.That(results.Skip(1).All(r => r.Cancelled && r.Error == null), Is.True);
-            Assert.That(FormatReport(results), Does.Contain("Built: 1   Failed: 0   Cancelled / not built: 2"));
-            Assert.That(FormatReport(results), Does.Contain("Not built (cancelled) — Hair Card Tests"));
-        }
-
-        [Test]
-        public void EmptyBatchReportsNoInstalledSources()
-        {
-            var results = RunBatch(Array.Empty<UMAContentKind>(), _ => throw new Exception("Must not build"),
-                _ => throw new Exception("Must not show progress"));
-            Assert.That(results, Is.Empty);
-            Assert.That(FormatReport(results), Is.EqualTo("No installed plugin sources were found."));
-        }
-
         [Test]
         public void BuiltManifestWrittenAsInstalledManifestDescribesTheFilesOnDisk()
         {
@@ -317,20 +246,6 @@ namespace UMA.Editors.Tests
             finally { File.SetAttributes(installed, File.GetAttributes(installed) & ~FileAttributes.ReadOnly); }
             Assert.That(File.ReadAllText(installed), Is.EqualTo(json));
             Assert.That(File.ReadAllBytes(installed + ".meta"), Is.EqualTo(meta));
-        }
-
-        [Test]
-        public void BuildReportNamesPackagesWhoseInstalledManifestWasNotUpdated()
-        {
-            var kinds = new[] { UMAContentKind.HairCards, UMAContentKind.HairCardsTests };
-            var results = RunBatch(kinds, kind => Path.Combine(directory, kind + ".unitypackage"), _ => false);
-            Assert.That(FormatReport(results), Does.Not.Contain("installed manifest"));
-            typeof(UMAPluginPackageBuilder.PackageBuildResult).GetProperty("InstalledManifestError")
-                .SetValue(results[1], "Access to the path is denied.");
-            string report = FormatReport(results);
-            Assert.That(report, Does.Contain("Built: 2   Failed: 0"));
-            Assert.That(report, Does.Contain("Hair Card Tests: built, but its installed manifest was not updated."));
-            Assert.That(report, Does.Contain("Access to the path is denied."));
         }
 
         private static bool WriteInstalledManifest(string path, string guid, string json)

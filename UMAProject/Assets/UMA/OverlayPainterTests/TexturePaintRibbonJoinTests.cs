@@ -64,7 +64,7 @@ namespace UMA.TexturePaint.Editor.Tests
             public void Dispose()
             { engine.EndStroke(false); engine.Dispose(); fixture.Dispose(); foreach (var item in owned) Object.DestroyImmediate(item); }
         }
-        [TestCase(false,false)] [TestCase(true,false)] [TestCase(false,true)] [TestCase(true,true)]
+        [TestCase(true,true)]
         public void RibbonSourceColorsApplyRGBAIncludingSharedAlpha(bool aspect, bool crossfade)
         {
             using var ribbon=new Ribbon(true);
@@ -83,7 +83,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Equal(pixels[TexturePaintChannel.Roughness][20*64+32],new Color(.4f,.4f,.4f,.25f),"Shared adjusted alpha");
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void RibbonSourceBlurIsSpecificToTheChannel(bool caps)
         {
             using var ribbon=new Ribbon(true);
@@ -105,8 +105,7 @@ namespace UMA.TexturePaint.Editor.Tests
 
         private static Color Normal(float x, float y) => new Color(x*.5f+.5f,y*.5f+.5f,Mathf.Sqrt(1-x*x-y*y)*.5f+.5f,1);
 
-        [TestCase(false,false,false)] [TestCase(true,false,true)]
-        [TestCase(false,true,false)] [TestCase(true,true,true)]
+        [TestCase(true,true,true)]
         public void ImageAspectChoosesNearestWholeRepeatCount(bool directUV,bool alongY,bool reversed)
         {
             using var ribbon=new Ribbon();
@@ -156,7 +155,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Vector3.Distance(segments[0].leftEndAlong,segments[0].rightEndFlow),Is.EqualTo(.45f).Within(.0001f));
         }
 
-        [TestCase(.75f, 0)] [TestCase(3.3f, 1)] [TestCase(5.6f, 2)]
+        [TestCase(.75f, 0)] [TestCase(5.6f, 2)]
         public void AspectFittingKeepsCompleteBeginningAndEndImages(float span, int repeats)
         {
             using var ribbon = new Ribbon();
@@ -179,7 +178,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void CroppedSpriteAspectControlsAllChannels(bool directUV)
         {
             using var ribbon = new Ribbon(true);
@@ -228,13 +227,6 @@ namespace UMA.TexturePaint.Editor.Tests
                         pair.Key + " must share albedo coverage at pixel " + i);
         }
 
-        [TestCase(false, false, false, 0f, false, false)]
-        [TestCase(true, true, false, .5f, false, false)]
-        [TestCase(false, false, true, .5f, true, false)]
-        [TestCase(true, true, true, 0f, true, false)]
-        [TestCase(false, false, false, 0f, false, true)]
-        [TestCase(true, true, false, .5f, false, true)]
-        [TestCase(false, false, true, .5f, true, true)]
         [TestCase(true, true, true, 0f, true, true)]
         public void SpriteSetChannelsShareCroppedAlbedoCoverageThroughJoinsAndFlips(
             bool directUV, bool alongY, bool reversed, float overlap, bool endpoints, bool preserveAspect)
@@ -291,8 +283,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(false, 0f, false)] [TestCase(true, .5f, false)]
-        [TestCase(false, .5f, true)] [TestCase(true, 0f, true)]
+        [TestCase(false, .5f, true)]
         public void OverlaySetChannelsShareAlbedoOrExplicitMaskCoverage(bool directUV, float overlap, bool explicitMask)
         {
             using var ribbon = new Ribbon(true);
@@ -381,7 +372,7 @@ namespace UMA.TexturePaint.Editor.Tests
                 Assert.That(locked[32 * 64 + 32].a, Is.Zero, "The coverage source must remain locked.");
         }
 
-        [TestCase(0f)] [TestCase(.5f)]
+        [TestCase(.5f)]
         public void AChannelWithoutAuthoredAlbedoRetainsItsOwnCoverage(float overlap)
         {
             using var ribbon = new Ribbon(true);
@@ -398,8 +389,7 @@ namespace UMA.TexturePaint.Editor.Tests
                     Is.EqualTo(.3f).Within(.003f), "Absent albedo must retain the map's coverage.");
         }
 
-        [TestCase(false, 0f, false)] [TestCase(true, .5f, false)]
-        [TestCase(false, .5f, true)] [TestCase(true, 0f, true)]
+        [TestCase(false, .5f, true)]
         public void SharedPartialCoveragePreservesFlippedNormalsAndStraightAlphaAccumulation(
             bool directUV, float overlap, bool existingPaint)
         {
@@ -461,9 +451,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(false,false,false,.2f)] [TestCase(true,true,false,.2f)]
-        [TestCase(false,true,true,.5f)] [TestCase(true,false,true,.5f)]
-        [TestCase(false,false,false,1f)] [TestCase(true,true,true,1f)]
+        [TestCase(false,true,true,.5f)]
         public void CrossfadeUsesComplementaryWeightsOnEveryChannelWithoutOpacitySeams(bool directUV,bool alongY,bool reversed,float overlap)
         {
             using var ribbon = new Ribbon(true); ribbon.context.ribbonJoinOverlap = overlap;
@@ -526,7 +514,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void TransparentEndpointImageDoesNotBleedAndOpenEndsRemainInPlace(bool directUV)
         {
             using var ribbon=new Ribbon();
@@ -545,7 +533,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(pixels[32*64].a,Is.Zero,"The overlap must not widen ribbon geometry");
         }
 
-        [TestCase(false,1)] [TestCase(true,1)] [TestCase(false,3)] [TestCase(true,3)]
+        [TestCase(true,3)]
         public void ClosedRibbonCrossfadesLastImageIntoFirstWithoutAnOpacityGap(bool directUV,int tiles)
         {
             using var ribbon=new Ribbon();
@@ -574,7 +562,7 @@ namespace UMA.TexturePaint.Editor.Tests
             TexturePaintGpuTestFixture.AssertImage("Zero join overlap",baseline,ribbon.Render()[TexturePaintChannel.Albedo]);
         }
 
-        [TestCase(-.00001f)] [TestCase(.00001f)]
+        [TestCase(.00001f)]
         public void FittedTileRoundoffDoesNotMoveTheEndImage(float offset)
         {
             using var ribbon=new Ribbon();

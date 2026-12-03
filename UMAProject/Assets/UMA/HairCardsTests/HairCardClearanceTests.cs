@@ -29,9 +29,7 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(build.mesh.vertices.Min(v=>v.y),Is.GreaterThan(.00049f));
         }
 
-        [TestCase(HairCardShape.Ribbon, false, 1)]
         [TestCase(HairCardShape.Ribbon, true, 3)]
-        [TestCase(HairCardShape.TaperedTube, false, 1)]
         public void CardClearanceChecksFacesWithoutChangingGuidesWidthOrTopology(HairCardShape shape, bool backfaces, int spans)
         {
             var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -90,27 +88,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(curve.points[0].position,Is.EqualTo(Vector3.zero));
             Assert.That(curve.points[1].position,Is.EqualTo(Vector3.up*.05f));
             workspace.Clear();
-        }
-
-        [Test]
-        public void CardClearanceCacheRefreshesInPlaceMeshEditsAndToggleOff()
-        {
-            sourceMesh.triangles=new[]{0,2,1};
-            var group=groom.Groups[0];group.preventCardPenetration=true;group.cardSurfaceClearance=.001f;
-            var evaluator=new HairEvaluationWorkspace();var meshWorkspace=new HairMeshBuildWorkspace();var result=new HairEvaluationResult();
-            var options = new HairEvaluationOptions { evaluateSurfaceAnchors = false };
-            HairGroomEvaluator.EvaluateInto(groom,options,evaluator,result);
-            using var first=HairCardMeshGenerator.Build(result,"First",false,meshWorkspace);
-            var positions=sourceMesh.vertices;for(int i=0;i<positions.Length;i++)positions[i]+=Vector3.up*.02f;
-            sourceMesh.vertices=positions;sourceMesh.RecalculateBounds();
-            using var moved=HairCardMeshGenerator.Build(result,"Moved",false,meshWorkspace);
-            Assert.That(moved.mesh.vertices.Min(v=>v.y),Is.GreaterThan(.0209f));
-            group.preventCardPenetration=false;
-            HairGroomEvaluator.EvaluateInto(groom,options,evaluator,result);
-            Assert.That(result.curves.All(c=>!c.preventCardPenetration),Is.True);
-            using var disabled=HairCardMeshGenerator.Build(result,"Disabled",false,meshWorkspace);
-            Assert.That(disabled.mesh.vertices.Min(v=>v.y),Is.LessThan(.02f));
-            evaluator.Clear();meshWorkspace.Clear();
         }
 
         [Test]

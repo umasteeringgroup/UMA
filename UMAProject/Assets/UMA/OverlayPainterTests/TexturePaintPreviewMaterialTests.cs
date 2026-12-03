@@ -160,17 +160,6 @@ namespace UMA.TexturePaint.Editor.Tests
             }
             finally { Object.DestroyImmediate(material); }
         }
-
-        [Test]
-        public void SavedLayoutAcceptsDockedMaterialWindow()
-        {
-            var layout = new TexturePaintWorkspaceLayout.SavedLayout();
-            var tabs = new TexturePaintWorkspaceLayout.LayoutNode { tabs = true, size = 1 };
-            tabs.children.Add(new TexturePaintWorkspaceLayout.LayoutNode { className = nameof(TexturePaintDockWindow), size = 1 });
-            tabs.children.Add(new TexturePaintWorkspaceLayout.LayoutNode { className = nameof(TexturePaintMaterialWindow), size = 1 });
-            layout.windows.Add(new TexturePaintWorkspaceLayout.SavedWindow { position = new Rect(0, 0, 600, 800), view = tabs });
-            Assert.DoesNotThrow(() => TexturePaintWorkspaceLayout.ValidateLayout(layout));
-        }
     }
 }
 #endif

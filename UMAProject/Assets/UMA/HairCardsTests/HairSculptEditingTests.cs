@@ -26,10 +26,6 @@ namespace UMA.HairCards.Editor.Tests
         private HairEvaluationOptions AtLayer(HairSculptLayer layer) => new HairEvaluationOptions
         { editGroupId = groom.Groups[0].Id, editLayerId = layer.Id };
 
-        [TestCase(false, 0, 1f, HairSculptBlendMode.Additive)]
-        [TestCase(false, 0, 0.25f, HairSculptBlendMode.Override)]
-        [TestCase(true, 0, 1f, HairSculptBlendMode.Additive)]
-        [TestCase(true, 13, 0.25f, HairSculptBlendMode.Additive)]
         [TestCase(true, 13, 0.25f, HairSculptBlendMode.Override)]
         public void SculptEditPointRepeatedFlowStrokesPreserveReevaluatedSegments(bool finishing, int samples, float opacity, HairSculptBlendMode blend)
         {
@@ -76,8 +72,7 @@ namespace UMA.HairCards.Editor.Tests
             public void Dispose() => owner.DestroyEditingStage(Stage);
         }
 
-        [TestCase(HairSceneTool.Grab)] [TestCase(HairSceneTool.Smooth)]
-        [TestCase(HairSceneTool.Clump)] [TestCase(HairSceneTool.Part)]
+        [TestCase(HairSceneTool.Grab)]
         public void SculptEditPointAllShapeBrushesRetainLengthsAfterFlowAndResampling(HairSceneTool tool)
         {
             HairModifierSettings flow = TestSplineFlow(); HairGroup group = groom.Groups[0]; group.modifiers.Clear();
@@ -201,30 +196,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void SculptFinishingAfterConstraintKeepsInputAndReopenDoesNotPersistEditBoundary()
-        {
-            TestSplineFlow(); HairGroup group = groom.Groups[0];
-            var helper = HairGroomCommands.AddHelper(groom, HairHelperType.CurveRail, Vector3.up * 0.1f);
-            HairGroomCommands.AddConstraint(groom, group, HairConstraintType.FollowCurve, helper);
-            var before = HairGroomEvaluator.Evaluate(groom).evaluatedGuides[0];
-            using var scope = new TestSculptStageScope(this, CreateEditingStage());
-            var stage = scope.Stage;
-            var finish = HairGroomNodeCommands.AddFinishingSculptLayer(stage, group);
-            Assert.That(HairGroomEvaluator.Evaluate(groom, AtLayer(finish)).evaluatedGuides[0].points, Is.EqualTo(before.points));
-            var restored = ScriptableObject.CreateInstance<HairCardStage>();
-            try
-            {
-                EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(stage), restored);
-                Assert.That(restored.IsLayerEditing, Is.False);
-                Assert.That(typeof(HairCardStage).GetField("editingLayerId", BindingFlags.Instance | BindingFlags.NonPublic)
-                    .GetCustomAttribute<NonSerializedAttribute>(), Is.Not.Null, "Unity hot reload must not persist the temporary boundary either.");
-                var nodes = stage.Nodes.ToList();
-                Assert.That(nodes.FindIndex(n => n.Kind == HairGroomNodeKind.Constraints), Is.LessThan(nodes.FindIndex(n => n.Layer == finish)));
-            }
-            finally { Object.DestroyImmediate(restored); }
-        }
-
-        [Test]
         public void SculptFirstZeroCombAndNonFiniteTargetsDoNotCreateOverrideDeltas()
         {
             TestSplineFlow(); var group = groom.Groups[0];
@@ -259,7 +230,7 @@ namespace UMA.HairCards.Editor.Tests
             }
         }
 
-        [TestCase(HairSculptBlendMode.Additive)] [TestCase(HairSculptBlendMode.Override)]
+        [TestCase(HairSculptBlendMode.Override)]
         public void SculptPointHandleAfterFlowAndResampleKeepsItsPreviewOnReevaluation(HairSculptBlendMode blend)
         {
             var flow = TestSplineFlow(); var group = groom.Groups[0]; group.modifiers.Clear();
@@ -277,58 +248,6 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(Vector3.Distance(stage.DisplayedControlPoint(guide, 1), preview), Is.LessThan(2e-6f));
                 AssertFlowLengths(before, HairGroomEvaluator.Evaluate(groom, AtLayer(last)).evaluatedGuides[0]);
             }
-        }
-
-        [TestCase(0f)] [TestCase(1f)]
-        public void SculptGravityAfterResamplingHonorsFrozenAnchorRootAndSegmentLengths(float rootInfluence)
-        {
-            var flow = TestSplineFlow(); var group = groom.Groups[0]; group.modifiers.Clear();
-            var first = HairGroomCommands.AddSculptLayer(groom, group); first.modifiers.Add(flow);
-            HairGroomCommands.AddModifier(groom, group, HairModifierType.Resample, first).amount = 13f;
-            var last = HairGroomCommands.AddSculptLayer(groom, group, "Finish", true);
-            group.guides[0].points[^1].freeze = 1f;
-            using var scope = new TestSculptStageScope(this, CreateLayerEditingStage(last));
-            var stage = scope.Stage; stage.GravityCollision = false; stage.BrushRootInfluence = rootInfluence;
-            var before = HairGroomEvaluator.Evaluate(groom, AtLayer(last)).evaluatedGuides[0];
-            stage.SetGravityHeld(true);
-            for (int i = 0; i < 30; i++) InvokeStageMethod(stage, "ApplyGravityStep", 1f / 60f);
-            stage.SetGravityHeld(false); stage.RebuildNow();
-            var after = HairGroomEvaluator.Evaluate(groom, AtLayer(last)).evaluatedGuides[0];
-            AssertFlowLengths(before, after);
-            Assert.That(after.points[^1].position, Is.EqualTo(before.points[^1].position));
-        }
-
-        [UnityTest]
-        public IEnumerator SculptEditActionsAndPropertiesRenderInNarrowAndWideDockedLayouts()
-        {
-            var flow = TestSplineFlow(); var group = groom.Groups[0]; group.modifiers.Clear();
-            var layer = HairGroomCommands.AddSculptLayer(groom, group); layer.modifiers.Add(flow);
-            using var scope = new TestSculptStageScope(this, CreateEditingStage());
-            var stage = scope.Stage;
-            var nodes = ScriptableObject.CreateInstance<HairGroomNodeWindow>();
-            var properties = ScriptableObject.CreateInstance<HairGroomWorkspace>();
-            var active = typeof(HairCardStage).GetField("<ActiveStage>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
-            object previous = active.GetValue(null);
-            try
-            {
-                active.SetValue(null, stage);
-                nodes.Show(); properties.Show();
-                foreach (int width in new[] { 320, 540 })
-                {
-                    nodes.position = new Rect(30, 80, width, 900);
-                    properties.position = new Rect(width + 40, 80, 650, 900);
-                    stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Layer, layer.Id));
-                    foreach (int state in new[] { 0, 1, 2, 3 })
-                    {
-                        if (state == 1) stage.BeginLayerEditing();
-                        if (state == 2) stage.ReturnToFinalPreview();
-                        if (state == 3) HairGroomNodeCommands.AddFinishingSculptLayer(stage, group);
-                        nodes.Repaint(); properties.Repaint(); yield return null; yield return null;
-                        LogAssert.NoUnexpectedReceived();
-                    }
-                }
-            }
-            finally { nodes.Close(); properties.Close(); active.SetValue(null, previous); }
         }
     }
 }

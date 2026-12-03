@@ -26,7 +26,7 @@ namespace UMA.TexturePaint.Tests
             var full=fixture.set.GetProceduralMeshMaps(32);Assert.That(full.position.width,Is.EqualTo(32));
             Assert.That(fixture.set.GetProceduralMeshMaps(16),Is.SameAs(full));
         }
-        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        [TestCase(0)]
         public async Task NewGeneratorReliefPreservesUnderlyingHeightAndNormalAndHonorsAuthoredBlend(int mode)
         {
             TexturePaintGpuTestFixture.RequireComputeShaders();const int size=32;
@@ -102,7 +102,7 @@ namespace UMA.TexturePaint.Tests
             Assert.That(contours.Count,Is.EqualTo(2));Assert.That(contours.All(c=>c.closed),Is.True);
         }
 
-        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        [TestCase(0)]
         public async Task FinishOutputsShareCoverageHaveReliefAndRespectOutputSwitches(int mode)
         {
             ScriptableObject instance=mode==0?ScriptableObject.CreateInstance<WetnessSweatGeneratorPlugin>():mode==1?

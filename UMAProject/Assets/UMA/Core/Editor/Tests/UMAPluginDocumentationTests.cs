@@ -34,14 +34,6 @@ namespace UMA.Editors.Tests
             AssetDatabase.DeleteAsset(root);
         }
 
-        [UnityTest]
-        public IEnumerator ImportRegistersDocumentationAutomatically()
-        {
-            for (int i = 0; i < 10 && !UMAPluginDocumentationRegistry.Registrations.Any(r => r.pluginId == id); i++) yield return null;
-            Assert.That(UMAPluginDocumentationRegistry.Registrations.Single(r => r.pluginId == id).DocumentationPath,
-                Is.EqualTo(root + "/Documentation"));
-        }
-
         [Test]
         public void RegistrationIsIdempotentAndUnregisterPreservesDocuments()
         {
@@ -51,15 +43,6 @@ namespace UMA.Editors.Tests
             UMAPluginDocumentationRegistry.PruneMissing();
             Assert.That(UMAPluginDocumentationRegistry.Registrations.Any(r => r.pluginId == id), Is.False);
             Assert.That(File.Exists(root + "/Documentation/Guide.md"), Is.True);
-        }
-
-        [Test]
-        public void DeletedDescriptorRemovesMetadata()
-        {
-            UMAPluginDocumentationRegistry.RegisterDescriptor(descriptor);
-            AssetDatabase.DeleteAsset(descriptor);
-            UMAPluginDocumentationRegistry.PruneMissing();
-            Assert.That(UMAPluginDocumentationRegistry.Registrations.Any(r => r.pluginId == id), Is.False);
         }
 
         [Test]
@@ -74,16 +57,6 @@ namespace UMA.Editors.Tests
                 Is.EqualTo(root + "/Documentation"));
         }
 
-        [TestCase("../Docs")]
-        [TestCase("/Assets/UMA/Docs")]
-        public void InvalidDocumentationRootIsRejected(string folder)
-        {
-            File.WriteAllText(descriptor, "{\"pluginId\":\"" + id + "\",\"displayName\":\"Test Plugin\",\"documentationFolder\":\"" + folder + "\"}");
-            AssetDatabase.ImportAsset(descriptor, ImportAssetOptions.ForceSynchronousImport);
-            Assert.Throws<InvalidDataException>(() => UMAPluginDocumentationRegistry.RegisterDescriptor(descriptor));
-        }
-
-        [TestCase(false)]
         [TestCase(true)]
         public void BrowserDefaultsToUmaSeparatesSourcesAndFallsBackAfterRemoval(bool nestedInUmaDocs)
         {

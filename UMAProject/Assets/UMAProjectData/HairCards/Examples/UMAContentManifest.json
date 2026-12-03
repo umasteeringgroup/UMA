@@ -766,24 +766,24 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/BraidedBun/Preview.png",
             "guid": "52afe37917e25ae4bb0b015bb3f83e17",
-            "bytes": 502324,
-            "sha256": "d9d44815bbddb7daceee985ada31d203042080945aa8d8cbfa7d5572c41d1218",
+            "bytes": 394407,
+            "sha256": "e36ade50191cc0f225ff3fa7dd50028d7b93227f709df6168677915db013041d",
             "metaBytes": 3507,
             "metaSha256": "def05a1b4f7e125ad9fe9d41b55c1bb04a99f39fb829cc8143530425299fad47"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/BraidedBun/Preview_Compact.png",
             "guid": "1cb2bd20b3a961648971ce23e1254761",
-            "bytes": 477893,
-            "sha256": "e18c57cd6dc2a95c51c1b32a8a9ba7bab12121a6eaef2d972a73ea42660337ec",
+            "bytes": 371154,
+            "sha256": "71e24ef7bd706bcb63c58abc63d4f8702fa4f564344e78d3422c3636cacb862c",
             "metaBytes": 3507,
             "metaSha256": "7235955b58b799748fdc982986670ed8637fa09d39af702818749e514fe2e8d3"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/BraidedBun/Preview_Loose.png",
             "guid": "a8284876d5ed0b84da7b96d33d875622",
-            "bytes": 544830,
-            "sha256": "614258042b8c9d310df40e8b6a601c93c4cae5a943146e64a47d480a476a40d6",
+            "bytes": 435134,
+            "sha256": "b12a668e0d0a069a5499960cf43786e035c40e6c25b9ad15d903404684a5a85f",
             "metaBytes": 3507,
             "metaSha256": "0ec9a0c63cb3ff636ec977227e3a4b644c38b630f7a40a55b219789d82a4297d"
         },
@@ -838,24 +838,24 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/BraidedBun/Textures/ShortStrands.png",
             "guid": "f060cc168182fd042b3496de78796eea",
-            "bytes": 1477658,
-            "sha256": "b7d91302a23a502fda56a8c028459c455a77f436cf69d6e0d449d3f2a8f9686e",
+            "bytes": 1158613,
+            "sha256": "6f4406b42e050c5388c4581e5859768db64535f2a4d6daec14a9a6abe15d45c8",
             "metaBytes": 3507,
             "metaSha256": "95d008db55c5f95a74646d0b276a8b82837c03dbf381be7a21d9f093f308ff60"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/BraidedBun/Textures/StrandAO.png",
             "guid": "793d3486a6e75ba468ce50f451cb035f",
-            "bytes": 1995830,
-            "sha256": "b34ba0725e10b47b57ec79daded419f895befc93d63e65f064b504fbd3576ce4",
+            "bytes": 1608028,
+            "sha256": "8a57ec54bc8536d76ecd39713b48d7a7fa2f1798c002fb4d3b9ef3c15f25053e",
             "metaBytes": 3507,
             "metaSha256": "12d52184234219b88f081e9d68a20b1c574e8a85c076e07f0a2ad1b474751598"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/BraidedBun/Textures/StrandNormals.png",
             "guid": "a5fbb2922e669994f83edd6c6328b61e",
-            "bytes": 2656277,
-            "sha256": "0b326b5bd260df32571d26b8362736dd01ec2d480b89de170ecedb5ba2e1fa2c",
+            "bytes": 2271086,
+            "sha256": "d0fe00732188d27917da05f093092a2f76af1edc044dfc1aa11c93abdbe8febb",
             "metaBytes": 3509,
             "metaSha256": "bf4ad79780edf3cd7ac2889012bb278a17d1edbb3cb2c531ca8cd7c88117e6c8"
         },
@@ -886,24 +886,24 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/CurlyVolume/Curly_HairGroom Resources/CurlAO.png",
             "guid": "50302f02f1b57eb4c97de4baec0f9038",
-            "bytes": 1995830,
-            "sha256": "b34ba0725e10b47b57ec79daded419f895befc93d63e65f064b504fbd3576ce4",
+            "bytes": 1608028,
+            "sha256": "8a57ec54bc8536d76ecd39713b48d7a7fa2f1798c002fb4d3b9ef3c15f25053e",
             "metaBytes": 3508,
             "metaSha256": "12b80d4e7cc300309c795caed11c58ffbb40ee5aa38e0bfb952ce9168f3450f2"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/CurlyVolume/Curly_HairGroom Resources/CurlDepth.png",
             "guid": "57b22c97aef562e46abf43248b421378",
-            "bytes": 1477658,
-            "sha256": "b7d91302a23a502fda56a8c028459c455a77f436cf69d6e0d449d3f2a8f9686e",
+            "bytes": 1158613,
+            "sha256": "6f4406b42e050c5388c4581e5859768db64535f2a4d6daec14a9a6abe15d45c8",
             "metaBytes": 3508,
             "metaSha256": "d973756a5315e27a5c54c5a9e6820c9535a314f6bbedc83067a29e36366af7b2"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/CurlyVolume/Curly_HairGroom Resources/CurlNormals.png",
             "guid": "dc6191f9f5bc7834baa0f4df1ee3aa09",
-            "bytes": 2656277,
-            "sha256": "0b326b5bd260df32571d26b8362736dd01ec2d480b89de170ecedb5ba2e1fa2c",
+            "bytes": 2271086,
+            "sha256": "d0fe00732188d27917da05f093092a2f76af1edc044dfc1aa11c93abdbe8febb",
             "metaBytes": 3509,
             "metaSha256": "a93f7279e30b2c5f4c7d417c3eaa7a24bab7170779221479552671c082ae38b2"
         },
@@ -966,8 +966,8 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/CurlyVolume/Preview.png",
             "guid": "482da6cffec857e4da363d6d90f9b7c9",
-            "bytes": 1064386,
-            "sha256": "c4b032ecb22066dbc555df88e06dcde087c8b5d15d4431ae44ca5465aeae7497",
+            "bytes": 927360,
+            "sha256": "4c624e03d1bd3d9cb75419e1e422e7d38f29a77321802226b67ef4b8ab51e554",
             "metaBytes": 3507,
             "metaSha256": "54c1ab6ce38b75d65d686363d4f17e5f9189edf9b5b855eed4625bd84040d95c"
         },
@@ -1030,8 +1030,8 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/PointySwept/HairAtlasDiffuse_New_Review.png",
             "guid": "bc38a52b0881f5d478ada318191e6bea",
-            "bytes": 2986378,
-            "sha256": "67283c84928ad8ff42ae10f8fab42c82884609334cc3695c5c1aaff3bea6af1a",
+            "bytes": 2611972,
+            "sha256": "92ba03afb4a5027aa7915470bb9d571b66cc15552f1ef59b8b7d604d65d82c16",
             "metaBytes": 3507,
             "metaSha256": "d22ea009620665d9582cd567576d7468a4934169127639e8680478740cbb00be"
         },
@@ -1054,8 +1054,8 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom Resources/StrandAtlas.png",
             "guid": "6d8d7e6a5f13b85419bec7a75218a8ad",
-            "bytes": 1477658,
-            "sha256": "b7d91302a23a502fda56a8c028459c455a77f436cf69d6e0d449d3f2a8f9686e",
+            "bytes": 1158613,
+            "sha256": "6f4406b42e050c5388c4581e5859768db64535f2a4d6daec14a9a6abe15d45c8",
             "metaBytes": 3507,
             "metaSha256": "df9c168935d8f0af753c60d5ce783e516b87b4e406d4450f134b2b65b264241e"
         },
@@ -1150,16 +1150,16 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/PointySwept/Review_Rear.png",
             "guid": "88f43cd94b92be84f8b0417a80de6ed1",
-            "bytes": 557046,
-            "sha256": "34cdf093df3b41c92c7b88a30402bd302a3b6738a635528cf885f17135051288",
+            "bytes": 483566,
+            "sha256": "5ae85d69f9d5b575cf4c04ecbe3d5daf96ffe828431d206af91875e1aaa2a225",
             "metaBytes": 3507,
             "metaSha256": "213b598ca4b8d1242d8a0cd4f141d12f5c2d6a20b93b2e58330e29873adc5bb3"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/PointySwept/Review_ThreeQuarter.png",
             "guid": "ee554353de3ee01418deadbc02dac2aa",
-            "bytes": 610145,
-            "sha256": "17d80aff8b3d35c51ab7878ee8b89629cf772df15992c9907c9d911c74b9f38b",
+            "bytes": 473450,
+            "sha256": "a633b4e5477599937e6dc886c55a277681e5ee1047024993228cec8d69d448f9",
             "metaBytes": 3507,
             "metaSha256": "a15e0085678d4aa3b37fc4b30ea0d035218e41372c9ab6a192d65e96184937f9"
         },
@@ -1190,24 +1190,24 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/ShortHairPart/Preview.png",
             "guid": "33af111798131b34c9cd2aaf28329af2",
-            "bytes": 438540,
-            "sha256": "347a81e2e4f2b585a394b4d5a600cb72903fcf2ee255eef3cd71dd00d44af9a4",
+            "bytes": 299645,
+            "sha256": "9db0765897da94932928b7bc9f3bea82ed2e4647154ff8114f031033855bcda2",
             "metaBytes": 3507,
             "metaSha256": "fcbd0f96fb9dbe582c5a577163a8be71387b2e24d5c2f644a4081271fdb18fec"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/ShortHairPart/Preview_CloseCut.png",
             "guid": "d64681dc7305ef649904dd91879b37b2",
-            "bytes": 459395,
-            "sha256": "e2ca6ec1fe14e44e0bc714dc519fd7d8d358f1ac350671b1f06ca99da4e600c9",
+            "bytes": 317882,
+            "sha256": "40689db53fa91074a9dde9b9a362296dadd8cfe0ecb2f91d1280caad5f3d7ca4",
             "metaBytes": 3507,
             "metaSha256": "679272b984069c3602e780cc0a183cacb129cd1e9045d214e301c670dd2338aa"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/ShortHairPart/Preview_Relaxed.png",
             "guid": "66280e24672178247b65d4891c13688e",
-            "bytes": 440327,
-            "sha256": "9e68f7855167e882e83088fcc2c3b115cd1ac0a36e2d30a975761b101ad37c9b",
+            "bytes": 301559,
+            "sha256": "f4febde56434c9dd1cc27a55815d095c3bc271c36760fea75cb086c51a91a7d4",
             "metaBytes": 3507,
             "metaSha256": "e5ec03936675a526d52bd71a2e3b37f89beaf7143e3ecba58675700882cf2541"
         },
@@ -1438,8 +1438,8 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom_Preview.png",
             "guid": "7a11fc7a0b3d67c479885880130d751a",
-            "bytes": 545825,
-            "sha256": "fcc9abf46ecd4c85ce504fdf8cd8c8abb1e04b7de206ad4a5e793a43afc9d730",
+            "bytes": 374055,
+            "sha256": "4813dbdb0fda722fb1186fa8b9aaf7c4007a6c04c0ccf81ac0c22225b2c17851",
             "metaBytes": 3507,
             "metaSha256": "596c9b94770f26980e61e401d5f1c4a0cb0db1e41c90639a62cb9b35884c0090"
         },
@@ -1638,8 +1638,8 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/ShortHairPart/ShortHairPart_Natural_HairGroom_Preview.png",
             "guid": "0f29b0760867323498e7f6195993c8d2",
-            "bytes": 520304,
-            "sha256": "9a04e30354286a009944bedd1c17c42fdb7750627c753c0ae0dfc0997a61309a",
+            "bytes": 351961,
+            "sha256": "b4b3c567767f61c28a79f801e7d2b56ee7fcb1c7d5e85776a9d5022cf8aef4ac",
             "metaBytes": 3507,
             "metaSha256": "3b243bc6889120b9d6a8fd31df87dc7da8c30e33a2cb61e9cad85c73c2d28c6e"
         },
@@ -1782,24 +1782,24 @@
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/ShortHairPart/Textures/ShortStrands.png",
             "guid": "aa69c94769ffd014bb80d9280de95d36",
-            "bytes": 1477658,
-            "sha256": "b7d91302a23a502fda56a8c028459c455a77f436cf69d6e0d449d3f2a8f9686e",
+            "bytes": 1158613,
+            "sha256": "6f4406b42e050c5388c4581e5859768db64535f2a4d6daec14a9a6abe15d45c8",
             "metaBytes": 3507,
             "metaSha256": "eea66419c022ef164f0452557b7a04012eed03401bdd8f1b200acc9dbf1b7b58"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/ShortHairPart/Textures/StrandAO.png",
             "guid": "7f7a8207bc128d148a84b1d9b3b9ddb5",
-            "bytes": 1995830,
-            "sha256": "b34ba0725e10b47b57ec79daded419f895befc93d63e65f064b504fbd3576ce4",
+            "bytes": 1608028,
+            "sha256": "8a57ec54bc8536d76ecd39713b48d7a7fa2f1798c002fb4d3b9ef3c15f25053e",
             "metaBytes": 3507,
             "metaSha256": "d600f3861556e3b73bc6f5a1780de0718ccf09ed53193e42172c8a975b7df317"
         },
         {
             "path": "Assets/UMAProjectData/HairCards/Examples/ShortHairPart/Textures/StrandNormals.png",
             "guid": "4197960baab9d124a87fe7e8ad41f257",
-            "bytes": 2656277,
-            "sha256": "0b326b5bd260df32571d26b8362736dd01ec2d480b89de170ecedb5ba2e1fa2c",
+            "bytes": 2271086,
+            "sha256": "d0fe00732188d27917da05f093092a2f76af1edc044dfc1aa11c93abdbe8febb",
             "metaBytes": 3509,
             "metaSha256": "d3e1d29b67bc97260c9311d0c490a0fec611b3b3c7131a4eb35b7d4cf00ebb62"
         }

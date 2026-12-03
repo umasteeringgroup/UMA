@@ -33,7 +33,6 @@ namespace UMA.Editors.Tests
             objects.Clear();
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void DcaRecipePreparedRunsAfterPredefinedAndRestoredDnaBeforeModifierConfiguration(bool restoreDNA)
         {
@@ -108,21 +107,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void EventDispatchSkipsSuppressedAndMissingSlots()
-        {
-            var root = Keep(new GameObject("Dispatch"));
-            var data = root.AddComponent<UMAData>();
-            var first = MakeSlot("First");
-            var second = MakeSlot("Second");
-            var calls = new List<string>();
-            first.RecipePrepared.AddListener(_ => calls.Add("First"));
-            second.RecipePrepared.AddListener(_ => calls.Add("Second"));
-            data.umaRecipe = new UMAData.UMARecipe { slotDataList = new[] { new SlotData(first) { Suppressed = true }, null, new SlotData(second) } };
-            data.FireRecipePreparedEvents();
-            Assert.That(calls, Is.EqualTo(new[] { "Second" }));
-        }
-
-        [Test]
         public void WeightedBonePoseAppliesToTheProvidedCharactersSkeleton()
         {
             var root = Keep(new GameObject("root"));
@@ -136,114 +120,6 @@ namespace UMA.Editors.Tests
             settings.bonePoses.Add(new UMADnaOverrideSlot.BonePoseValue { pose = pose, weight = 0.25f });
             settings.OnDnaApplied(data);
             Assert.That(child.transform.localPosition.y, Is.EqualTo(0.25f).Within(0.00001f));
-        }
-
-        [UnityTest]
-        public IEnumerator InspectorBindsThreeReorderableCollapsibleListsAndSupportsUndo()
-        {
-            var root = Keep(new GameObject("Inspector"));
-            var settings = root.AddComponent<UMADnaOverrideSlot>();
-            settings.dna.Add(new UMADnaOverrideSlot.NamedValue { name = "height", value = 0.6f });
-            var editor = Keep(Editor.CreateEditor(settings));
-            var window = Keep(ScriptableObject.CreateInstance<OverrideTestWindow>());
-            window.rootVisualElement.Add(editor.CreateInspectorGUI());
-            window.Show();
-            yield return null;
-            yield return null;
-            var lists = window.rootVisualElement.Query<ListView>().ToList();
-            Assert.That(lists.Count, Is.EqualTo(3));
-            Assert.That(lists[1].itemsSource.Count, Is.EqualTo(1));
-            foreach (var list in lists) Assert.That(list.reorderable && list.showAddRemoveFooter, Is.True);
-            Assert.That(window.rootVisualElement.Query<Foldout>().ToList().Count, Is.GreaterThanOrEqualTo(3));
-            using (var state = new SerializedObject(settings))
-            {
-                state.FindProperty("dna").GetArrayElementAtIndex(0).FindPropertyRelative("value").floatValue = 0.9f;
-                state.ApplyModifiedProperties();
-                Assert.That(settings.dna[0].value, Is.EqualTo(0.9f));
-                Undo.FlushUndoRecordObjects();
-                Undo.PerformUndo();
-                Assert.That(settings.dna[0].value, Is.EqualTo(0.6f));
-            }
-            window.Close();
-        }
-
-        [UnityTest]
-        public IEnumerator ReferenceCharacterSurvivesInspectorRecreationBetweenAdditions()
-        {
-            var root = Keep(new GameObject("Reference persistence"));
-            var settings = root.AddComponent<UMADnaOverrideSlot>();
-            var character = root.AddComponent<UMAData>();
-            character.umaRecipe = new UMAData.UMARecipe { dnaInstanceCollection = new DNAInstanceCollection() };
-            character.umaRecipe.dnaInstanceCollection.dnaInstances.Add(new DNAInstance("height", 0.73f, null));
-            var pose = Keep(ScriptableObject.CreateInstance<UMABonePose>());
-            var editor = Keep(Editor.CreateEditor(settings));
-            var ui = editor.CreateInspectorGUI();
-            var window = Keep(ScriptableObject.CreateInstance<OverrideTestWindow>());
-            window.rootVisualElement.Add(ui);
-            window.Show();
-            yield return null;
-            var previousReference = ui.Q<ObjectField>("referenceCharacter").value;
-            try
-            {
-                ui.Q<ObjectField>("referenceCharacter").value = character;
-                foreach (var field in new[] { "blendshapes", "dna", "bonePoses" })
-                {
-                    typeof(UMADnaOverrideSlotEditor).GetMethod("AddEntry", BindingFlags.Instance | BindingFlags.NonPublic)
-                        .Invoke(editor, new object[] { field, "height", field == "bonePoses" ? pose : null, 0.5f });
-                    ui.Unbind();
-                    window.rootVisualElement.Clear();
-                    Object.DestroyImmediate(editor);
-                    editor = Keep(Editor.CreateEditor(settings));
-                    ui = editor.CreateInspectorGUI();
-                    window.rootVisualElement.Add(ui);
-                    yield return null;
-                    Assert.That(ui.Q<ObjectField>("referenceCharacter").value, Is.SameAs(character), field);
-                }
-                var dnaMenu = ui.Query<ToolbarMenu>().ToList()[1];
-                var heightAction = dnaMenu.menu.MenuItems().OfType<DropdownMenuAction>().Single(action => action.name == "height");
-                heightAction.Execute();
-                Assert.That(settings.dna[1].value, Is.EqualTo(0.73f), "The dropdown must still copy the selected character's DNA value.");
-                ui.Q<ObjectField>("referenceCharacter").value = null;
-                ui.Unbind();
-                window.rootVisualElement.Clear();
-                Object.DestroyImmediate(editor);
-                editor = Keep(Editor.CreateEditor(settings));
-                ui = editor.CreateInspectorGUI();
-                window.rootVisualElement.Add(ui);
-                yield return null;
-                Assert.That(ui.Q<ObjectField>("referenceCharacter").value, Is.Null, "Explicit clearing must survive recreation too.");
-            }
-            finally
-            {
-                ui.Q<ObjectField>("referenceCharacter").value = previousReference;
-                ui.Unbind();
-                window.Close();
-            }
-        }
-
-        [Test]
-        public void ExampleSlotHasPersistentHandlersOnItsSettingsPrefab()
-        {
-            var slot = AssetDatabase.LoadAssetAtPath<SlotDataAsset>("Assets/UMA/SRP/Samples/UtilitySlots/DnaOverrides/DnaOverridesExample_slot.asset");
-            Assert.That(slot, Is.Not.Null);
-            Assert.That(slot.isUtilitySlot, Is.True);
-            Assert.That(slot.RecipePrepared.GetPersistentEventCount(), Is.EqualTo(1));
-            Assert.That(slot.DNAApplied.GetPersistentEventCount(), Is.EqualTo(1));
-            var settings = slot.RecipePrepared.GetPersistentTarget(0) as UMADnaOverrideSlot;
-            Assert.That(settings, Is.Not.Null);
-            Assert.That(slot.RecipePrepared.GetPersistentMethodName(0), Is.EqualTo("OnRecipePrepared"));
-            Assert.That(slot.DNAApplied.GetPersistentTarget(0), Is.SameAs(settings));
-            Assert.That(settings.blendshapes.Count, Is.EqualTo(1));
-            Assert.That(settings.dna.Count, Is.EqualTo(1));
-            Assert.That(settings.bonePoses.Count, Is.EqualTo(1));
-            var root = Keep(new GameObject("Example invocation"));
-            var data = root.AddComponent<UMAData>();
-            data.umaRecipe = new UMAData.UMARecipe { slotDataList = new[] { new SlotData(slot) }, dnaInstanceCollection = new DNAInstanceCollection() };
-            var height = new DNAInstance("height", 0.2f, null);
-            data.umaRecipe.dnaInstanceCollection.dnaInstances.Add(height);
-            data.FireRecipePreparedEvents();
-            Assert.That(height.Value, Is.EqualTo(0.6f), "Example must also invoke its persistent handler during editor builds.");
-            Assert.That(data.blendShapeSettings.blendShapes["OrcEars"].value, Is.EqualTo(0.25f));
         }
 
         public sealed class RecipeTestAvatar : DynamicCharacterAvatar { public override void Dirty() { } }

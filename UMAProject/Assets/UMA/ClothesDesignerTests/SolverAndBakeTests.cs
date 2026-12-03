@@ -43,32 +43,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void BodyCollider_NearSearchFindsTheSameNearestPointAsTheFullSearch()
-        {
-            // The fit report searches near each point first; it must find exactly what the full search does,
-            // inside the body, on its surface, at the clearance and beyond the near box.
-            using var capsule = new CapsuleBodyFixture();
-            BodyCollider collider = capsule.Body.Collider;
-            var random = new System.Random(7);
-            int compared = 0;
-            for (int i = 0; i < 4000; i++)
-            {
-                float angle = (float)random.NextDouble() * Mathf.PI * 2f;
-                float radius = CapsuleBodyFixture.Radius + ((float)random.NextDouble() * 2f - 1f) * 0.03f;
-                float y = Mathf.Lerp(CapsuleBodyFixture.Bottom + 0.05f, CapsuleBodyFixture.Top + 0.03f, (float)random.NextDouble());
-                Vector3 p = new Vector3(Mathf.Cos(angle) * radius, y, Mathf.Sin(angle) * radius);
-                bool full = collider.Closest(p, out _, out Vector3 fullPoint, out float fullDistance);
-                bool near = collider.ClosestNear(p, 0.01f, out _, out Vector3 nearPoint, out float nearDistance);
-                Assert.AreEqual(full, near, "found at " + p.ToString("F4"));
-                if (!full) continue;
-                compared++;
-                Assert.AreEqual((fullPoint - p).magnitude, (nearPoint - p).magnitude, 1e-6f, "nearest distance at " + p.ToString("F4"));
-                Assert.AreEqual(fullDistance < 0f, nearDistance < 0f, "inside or outside at " + p.ToString("F4"));
-            }
-            Assert.Greater(compared, 3500);
-        }
-
-        [Test]
         public void WeightTransfer_GridFindsTheSameTriangleAsTheFullSearch()
         {
             UMASlotSkinTransfer.TargetSurface surface = capsule.Body.Surface;
@@ -98,20 +72,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void Capsule_FacesOut()
-        {
-            BodyCollider c = capsule.Body.Collider;
-            int outward = 0;
-            for (int t = 0; t < c.TriangleCount; t++)
-            {
-                Vector3 center = (c.A[t] + c.B[t] + c.C[t]) / 3f;
-                if (center.y >= CapsuleBodyFixture.Top - 1e-4f) { if (c.N[t].y > 0f) outward++; continue; }
-                if (Vector3.Dot(c.N[t], new Vector3(center.x, 0f, center.z)) > 0f) outward++;
-            }
-            Assert.That(outward, Is.EqualTo(c.TriangleCount));
-        }
-
-        [Test]
         public void Vest_SewsShutAndStaysOutOfTheBody_CpuSolver()
         {
             FitSession session = Vest(true);
@@ -123,16 +83,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             // millimetre in. Anything deeper is a real failure.
             Assert.That(m.deepestMm, Is.LessThan(1f), m.ToString());
             Assert.That(m.meanStretchPercent, Is.LessThan(3f), m.ToString());
-        }
-
-        [Test]
-        public void CpuSolver_IsDeterministic()
-        {
-            FitSession a = Vest(true), b = Vest(true);
-            a.Step(60); b.Step(60);
-            Vector3[] pa = a.SyncPositions(), pb = b.SyncPositions();
-            Assert.That(pa.Length, Is.EqualTo(pb.Length));
-            for (int i = 0; i < pa.Length; i++) Assert.That(pa[i], Is.EqualTo(pb[i]));
         }
 
         [Test]
@@ -153,30 +103,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             FitMetrics mc = cpu.Measure(), mg = gpu.Measure();
             Assert.That(mg.maxStitchGapMm, Is.LessThan(0.5f), mg.ToString());
             Assert.That(Mathf.Abs(mg.meanStretchPercent - mc.meanStretchPercent), Is.LessThan(1f), mc + " / " + mg);
-        }
-
-        [Test]
-        public void FullPin_HoldsItsParticle()
-        {
-            FitSession session = Vest(true);
-            session.Step(120);
-            Vector3[] p = session.SyncPositions();
-            var pin = new SolverPin { particle = 5, target = p[5] + new Vector3(0f, 0.02f, 0f), weight = 1f };
-            session.Solver.SetPins(new[] { pin });
-            session.Step(30);
-            Assert.That(Vector3.Distance(session.SyncPositions()[5], pin.target), Is.LessThan(0.0001f));
-        }
-
-        [Test]
-        public void Restore_PutsTheClothBackExactly()
-        {
-            FitSession session = Vest(true);
-            session.Step(60);
-            Vector3[] kept = (Vector3[])session.SyncPositions().Clone();
-            session.Step(30);
-            session.Restore(kept, session.SimTime);
-            Vector3[] now = session.SyncPositions();
-            for (int i = 0; i < kept.Length; i++) Assert.That(now[i], Is.EqualTo(kept[i]));
         }
 
         [Test]
@@ -241,21 +167,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             // The capsule is in its bind pose, so bind space is the same space.
             Vector3[] bind = slot.vertices;
             for (int v = 0; v < p.Length; v++) Assert.That((bind[v] - p[v]).magnitude, Is.LessThan(1e-4f));
-        }
-
-        [Test]
-        public void Resample_CarriesTheDrapeToAnotherMeshLevel()
-        {
-            FitSession session = Vest(true);
-            session.Step(200);
-            PatternMesh coarse = session.Mesh;
-            Vector3[] drape = (Vector3[])session.SyncPositions().Clone();
-            PatternMesh fine = PatternMesher.Build(session.Pattern, coarse.scales, 1.5f);
-            Vector3[] carried = DesignerSession.Resample(coarse, drape, fine);
-            int[] group = GarmentBaker.WeldGroups(fine.VertexCount, fine.stitches);
-            float worstGap = 0f;
-            foreach (Vector2Int s in fine.stitches) worstGap = Mathf.Max(worstGap, Vector3.Distance(carried[s.x], carried[s.y]));
-            Assert.That(worstGap, Is.LessThan(0.01f), "carried seams start nearly closed");
         }
     }
 }

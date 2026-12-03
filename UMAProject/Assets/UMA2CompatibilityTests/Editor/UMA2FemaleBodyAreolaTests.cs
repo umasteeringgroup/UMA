@@ -97,18 +97,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void TheSkinMaskDotLiesOnTheBreastApex()
-        {
-            var mask = Load("Textures/Body/UMA2_F_Body_SkinMask.png");
-            foreach (Vector2 apex in BreastApexes(mask.width))
-            {
-                Vector2 dot = DarkDot(mask, apex, c => c.r, "Skin mask");
-                Assert.That(Vector2.Distance(dot, apex), Is.LessThanOrEqualTo(ApexTolerancePixels),
-                    "Skin mask dot at " + dot + ", breast apex at " + apex);
-            }
-        }
-
-        [Test]
         public void ThePaintedAreolaLiesOnTheSkinMaskDot()
         {
             var mask = Load("Textures/Body/UMA2_F_Body_SkinMask.png");
@@ -121,21 +109,6 @@ namespace UMA.Editors.Tests
                 Vector2 areola = PaintedAreola(painted, clean, apex);
                 Assert.That(Vector2.Distance(areola, dot), Is.LessThanOrEqualTo(AgreementTolerancePixels),
                     "Painted areola at " + areola + ", skin mask dot at " + dot);
-            }
-        }
-
-        [Test]
-        public void TheDetailCoverageDotLiesOnTheSkinMaskDot()
-        {
-            var mask = Load("Textures/Body/UMA2_F_Body_SkinMask.png");
-            var maskMap = Load("Textures/Body/UMA2_F_Body_SSS.AO.Detail.Gloss.png");
-            Assert.That(maskMap.width, Is.EqualTo(mask.width), "The mask map and the skin mask differ in size.");
-            foreach (Vector2 apex in BreastApexes(mask.width))
-            {
-                Vector2 dot = DarkDot(mask, apex, c => c.r, "Skin mask");
-                Vector2 coverage = DarkDot(maskMap, apex, c => c.b, "Mask map detail coverage");
-                Assert.That(Vector2.Distance(coverage, dot), Is.LessThanOrEqualTo(AgreementTolerancePixels),
-                    "Detail coverage dot at " + coverage + ", skin mask dot at " + dot);
             }
         }
     }

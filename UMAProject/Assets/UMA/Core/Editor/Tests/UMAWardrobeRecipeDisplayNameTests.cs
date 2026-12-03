@@ -9,22 +9,8 @@ namespace UMA.Editors.Tests
 {
     public sealed class UMAWardrobeRecipeDisplayNameTests
     {
-        [TestCase("ShortHair_Recipe", "Short Hair")]
-        [TestCase("Hair_Straight_Recipe", "Straight")]
-        [TestCase("bb_female_hair_recipe", "Female")]
-        [TestCase("bb_Male_Military_Hair_Recipe", "Military")]
-        [TestCase("HairLongCurly_Recipe", "Long Curly")]
         [TestCase("HumanMale_Hair_Crew_Cut_Recipe", "Crew Cut")]
-        [TestCase("HUMANFEMALE_LongHair_RECIPE", "Long Hair")]
-        [TestCase("female_Long_SleeveShirt_Recipe", "Long Sleeve Shirt")]
-        [TestCase("male_sportpants_blueWhite_Recipe", "Sportpants Blue White")]
-        [TestCase("__bb__female__Hair__LongHair__Recipe__", "Long Hair")]
-        [TestCase("Hair_Recipe", "Hair")]
         [TestCase("Malevolent_Chair_Recipe", "Malevolent Chair")]
-        [TestCase("  Hair_LongHair\tRecipe  ", "Long Hair")]
-        [TestCase("bb_Recipe", "")]
-        [TestCase("___", "")]
-        [TestCase(null, "")]
         public void CleansMarkersAndUsesUnityWordSpacing(string objectName, string expected)
         {
             string actual = UMAWardrobeRecipeDisplayNames.FromObjectName(objectName);

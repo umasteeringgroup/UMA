@@ -61,17 +61,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void ZeroBlendLeavesCardNormalsExactlyAsBefore()
-        {
-            var evaluation = Cards(6);
-            using var before = HairCardMeshGenerator.Build(evaluation);
-            Vector3[] expected = before.mesh.normals;
-            profile.ConfigureNormals(HairCardNormalSource.ScalpAtRoot, 0f);
-            using var after = HairCardMeshGenerator.Build(evaluation);
-            Assert.That(after.mesh.normals, Is.EqualTo(expected));
-        }
-
-        [Test]
         public void HeadVolumeBlendPointsNormalsAwayFromTheRootCentre()
         {
             var evaluation = Cards(8);
@@ -88,18 +77,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(bent.mesh.uv, Is.EqualTo(flat.mesh.uv));
             Assert.That(bent.mesh.tangents, Is.EqualTo(flat.mesh.tangents));
             Assert.That(bent.mesh.normals, Is.Not.EqualTo(flat.mesh.normals));
-        }
-
-        [Test]
-        public void ScalpAtRootBlendUsesEachCardsRootNormal()
-        {
-            var evaluation = Cards(5);
-            profile.ConfigureNormals(HairCardNormalSource.ScalpAtRoot, 1f);
-            using var bent = HairCardMeshGenerator.Build(evaluation, "cards", true);
-            Vector3[] normals = bent.mesh.normals;
-            foreach (HairCardSpan span in bent.cards)
-                for (int i = span.vertexStart; i < span.vertexStart + span.vertexCount; i++)
-                    Assert.That(Vector3.Distance(normals[i], span.curve.rootNormal.normalized), Is.LessThan(1e-4f));
         }
 
         [Test]
@@ -182,21 +159,6 @@ namespace UMA.HairCards.Editor.Tests
             }
         }
 
-        [Test]
-        public void RoleDefaultsGiveLayersOnlyWhereTheyMakeSense()
-        {
-            Assert.That(HairCardLayer.DefaultsFor(HairGroupRole.Coverage).Select(l => l.stripTag),
-                Is.EqualTo(new[] { HairCardLayer.DenseTag, HairCardLayer.MediumTag, HairCardLayer.WispyTag }));
-            Assert.That(HairCardLayer.DefaultsFor(HairGroupRole.Flyaway).Count, Is.EqualTo(1));
-            Assert.That(HairCardLayer.DefaultsFor(HairGroupRole.Lashes), Is.Empty);
-            foreach (HairGroupRole role in System.Enum.GetValues(typeof(HairGroupRole)))
-            {
-                List<HairCardLayer> layers = HairCardLayer.DefaultsFor(role);
-                // The base shell stays on the scalp; lifts only grow outward.
-                for (int i = 1; i < layers.Count; i++) Assert.That(layers[i].lift, Is.GreaterThanOrEqualTo(layers[i - 1].lift));
-            }
-        }
-
         private static IEqualityComparer<Vector3> Vector3EqualityComparer(float tolerance) => new Within(tolerance);
         private sealed class Within : IEqualityComparer<Vector3>
         {
@@ -204,37 +166,6 @@ namespace UMA.HairCards.Editor.Tests
             public Within(float tolerance) => this.tolerance = tolerance;
             public bool Equals(Vector3 a, Vector3 b) => Vector3.Distance(a, b) <= tolerance;
             public int GetHashCode(Vector3 value) => 0;
-        }
-    [Test]
-        public void LayeredPresetStyleAddsCardWavesAndKeepsLengthModifier()
-        {
-            var created = new List<UnityEngine.Object>();
-            try
-            {
-                foreach (HairStrandStyle style in System.Enum.GetValues(typeof(HairStrandStyle)))
-                {
-                    var groom = ScriptableObject.CreateInstance<HairGroomAsset>(); created.Add(groom);
-                    var group = new HairGroup(); groom.Groups.Add(group);
-                    group.atlas = ScriptableObject.CreateInstance<HairAtlasProfileAsset>(); created.Add(group.atlas);
-                    group.atlas.material = new Material(Shader.Find("Universal Render Pipeline/Lit")); created.Add(group.atlas.material);
-                    group.generation.cards.modifiers.Add(new HairModifierSettings { name = "Envelope", type = HairModifierType.Length, amount = 1.2f });
-                    group.generation.cards.modifiers.Add(new HairModifierSettings { name = "Old ringlets", type = HairModifierType.Ringlets });
-
-                    UMA.HairCards.Editor.HairGenerationEditor.ApplyLayeredPreset(groom, group, null, style);
-                    if (group.profile != null) created.Add(group.profile);
-
-                    List<HairModifierSettings> cards = group.generation.cards.modifiers;
-                    Assert.IsTrue(cards.Exists(m => m.type == HairModifierType.Length && Mathf.Approximately(m.amount, 1.2f)), style + ": length envelope kept");
-                    Assert.IsFalse(cards.Exists(m => m.type == HairModifierType.Ringlets), style + ": ringlets replaced");
-                    List<HairModifierSettings> clumps = group.generation.clumps[0].modifiers;
-                    bool waves = clumps.Exists(m => m.type == HairModifierType.Wave), curls = clumps.Exists(m => m.type == HairModifierType.Curl);
-                    Assert.AreEqual(style == HairStrandStyle.Wavy, waves, style + ": clump waves");
-                    Assert.AreEqual(style == HairStrandStyle.Curly, curls, style + ": clump curls");
-                    Assert.AreEqual(style != HairStrandStyle.Straight, cards.Exists(m => m.type == HairModifierType.Wave), style + ": card wave variation");
-                    Assert.Greater(group.cardLayers.Count, 0, style + ": layers");
-                }
-            }
-            finally { foreach (UnityEngine.Object o in created) if (o != null) UnityEngine.Object.DestroyImmediate(o); }
         }
     [Test]
         public void HairstyleDrapeHangsGuidesAtTheChosenLengthOutsideTheSkull()

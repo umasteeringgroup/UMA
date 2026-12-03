@@ -20,7 +20,9 @@ A texture used by several overlays can have more than one keyword. That is allow
 
 The **File type** row above the list has a button for each kind of image file in the list (`.png`, `.tga`, `.psd` and so on) with the number of textures of that kind. Click a type to show only those textures; click it again, or **All**, to show every type. Ctrl+click or Shift+click a type to add it to, or take it out of, the types shown.
 
-A texture is listed when it passes this filter, the overlay use filter and the search together. For example, to convert every TGA file to PNG: click **.tga**, open **Convert to PNG** and press **Convert**. After a conversion in place the list is empty and the row shows `.tga  0`, because no TGA file is left; click **All** to see the textures again.
+The **Size** row below it shows only textures whose source image is **Greater than** 512, 1024, 2048 or 4096 pixels on its longer side; **Any size** shows them all. For example, choose 2048 and use [Resize](#resize) to bring every larger texture down.
+
+A texture is listed when it passes these filters, the overlay use filter and the search together. For example, to convert every TGA file to PNG: click **.tga**, open **Convert to PNG** and press **Convert**. After a conversion in place the list is empty and the row shows `.tga  0`, because no TGA file is left; click **All** to see the textures again.
 
 **Replace with Selection** and **Clear** also clear this filter. The details panel follows the filters: when the focused texture is hidden, the first texture still listed is shown instead.
 
@@ -53,14 +55,29 @@ Compares each target's import settings with what its UMA Material channels expec
 
 ## Resize
 
-Lowers Max Size to the chosen size (32 to 16384) and reimports. **This only sizes down**: limits already at or below the size, and sources already that small, are left alone. The Default setting and every enabled platform override above the size are lowered together. Source images, GUIDs and all other settings are kept; Unity does the resizing when it imports. The list previews each texture's change before you apply it.
+Lowers Max Size to the chosen size (32 to 16384) and reimports. **This only sizes down**: limits already at or below the size, and sources already that small, are left alone. The Default setting and every enabled platform override above the size are lowered together. Source images, GUIDs and all other settings are kept; Unity does the resizing when it imports. The list shows each texture that will be resized and its change before you apply it; the line above it counts the textures that are left as they are.
 
 ## Convert to PNG
 
-Writes 8-bit RGBA PNG files from each image's own pixels at full resolution, without compression, sRGB or normal-map processing, so the PNG matches the source image rather than the compressed, size-limited import. PNG files and HDR images (`.exr`, `.hdr`) are skipped; images with more than 8 bits per channel are reduced to 8 bits. To convert one kind of file only, choose it in [File type](#filter-by-file-type) first.
+Writes 8-bit RGBA PNG files from each image's own pixels at full resolution, without compression, sRGB or normal-map processing, so the PNG matches the source image rather than the compressed, size-limited import. PNG files and HDR images (`.exr`, `.hdr`) are skipped; images with more than 8 bits per channel are reduced to 8 bits. To convert one kind of file only, choose it in [File type](#filter-by-file-type) first. The list shows only the images that will be converted; the line above it counts the ones skipped.
 
-- **Replace in place** renames the image to `.png` with Unity (so its `.meta` goes with it) and replaces its contents with the PNG; the original image file is gone afterwards. The texture keeps its GUID and import settings, so every overlay, material and recipe that uses it still does. It is skipped when a PNG of that name already exists.
-- **Create a PNG copy** writes `name.png` (or `name_converted.png` when that exists) next to the original, copies the original's import settings to it, and can point the overlays that use the original at the copy. The copies are added to the list and ticked; the originals stay listed, unticked.
+- **Replace in place** renames the image to `.png` with Unity (so its `.meta` goes with it) and replaces its contents with the PNG; the original image file is gone afterwards. The texture keeps its GUID and import settings, so every overlay, material and recipe that uses it still does.
+- **Create a PNG copy** writes `name.png` next to the original, copies the original's import settings to it, and can point the overlays that use the original at the copy. The copies are added to the list and ticked; the originals stay listed, unticked.
+
+### Images that were already converted
+
+An image with a PNG of the same name in the same folder (for example `Hair.psd` next to `Hair.png`) has already been converted, so both modes skip it with "already converted". The tab then shows **Use the PNGs…**. Press it to finish the switch:
+
+1. Texture Tools checks every asset in the project for references to each original (this takes a few seconds).
+2. A confirmation lists each original, its PNG and the overlays that use it, plus any original it will leave alone and why.
+3. **Replace and Delete Originals** points those overlays at the PNG (texture slots and the alpha mask), saves only those overlays, and moves the original and its `.meta` to the system trash.
+
+An original is left alone when:
+
+- a material, prefab, scene or any other asset that is not an overlay uses it. Point those at the PNG yourself, then press **Use the PNGs…** again.
+- its PNG imports differently and another asset already uses the PNG, so changing the PNG's settings could change that asset.
+
+When the PNG imports differently and nothing else uses it, the PNG is given the original's import settings first, so the overlays look the same. HDR images (`.exr`, `.hdr`) are never treated as converted. After the switch the PNGs replace the originals in the list.
 
 The PNG files written here are always 8-bit RGBA with fast compression, so they are larger than they need to be. Tick **Recompress the new PNGs with Oxipng** to run [Recompress PNG](#recompress-png) on them straight after converting. When Oxipng is not available, a warning is shown under the option, the confirmation says the PNGs will not be recompressed, and the Results panel records it.
 
@@ -73,6 +90,7 @@ Texture Tools looks for Oxipng on the PATH and in the usual install folders (Car
 - **Level**: 0 (fastest) to 6, or max. Higher levels try more ways to encode each file; 4 is a good balance.
 - **Zopfli**: a much slower compressor that usually saves only a few percent more. It can take minutes for a 4K texture.
 - **Remove metadata that does not change the image**: Oxipng's `--strip safe`; text, time and similar chunks are removed and color-space chunks are kept.
+- **Files at once**: how many Oxipng processes run at the same time, from 1 (the default) to 32. One process already uses every CPU thread, so more helps most with many small files. With more than one, each process gets its share of the threads (`-t`), and memory use goes up. Cancel stops the files in progress and leaves them unchanged.
 
 Each ticked, visible PNG is written by Oxipng to a temporary file first. The texture is replaced only when that file is smaller **and** decodes to exactly the same pixels; otherwise the original is kept and the Results panel says why. Only the file's bytes change, so the GUID, import settings and every reference stay the same. Oxipng may store an opaque image without its alpha channel, or a grey image as grey; Unity imports those exactly as before. Transparent pixels keep their color, because UMA can keep data under zero alpha. Non-PNG files and read-only files are skipped; to recompress a TGA or PSD, convert it to PNG first.
 
@@ -82,4 +100,4 @@ Smaller PNG files make the project, repository and package download smaller. The
 
 **Select in Project**, **Edit Pixels in Texture Utilities**, **Move Unused Textures** (see [Asset Consolidation and Repair](AssetConsolidationAndRepair.md)), **Copy CSV Report** or **Save CSV Report** (sizes, import settings, keywords, overlays and problems of every target), and **Tick Unused**, which ticks only the textures no overlay uses.
 
-The **Results** panel records what each operation changed, skipped or failed; **Copy** puts it on the clipboard.
+The **Results** panel records what each operation changed, skipped or failed (the last 2000 lines); **Copy** puts it on the clipboard. Each result is one line; hover over it to read all of it.

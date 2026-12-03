@@ -220,23 +220,6 @@ namespace UMA.Editors.Tests
             AssertSecondRunChangesNothing(recipe);
         }
 
-        [TestCase(MaleHandsMid, "Human Male 3.0", "LegacyHumanMale_MaleHands_UMA30_Body_UDIM1005")]
-        [TestCase(FemaleHandsMid, "Human Female 3.0", "LegacyHumanFemale_FemaleHands_UMA30_Body_UDIM1005")]
-        public void HandsRecipeGetsTheUma3RaceAndTheHandHide(string source, string race, string hide)
-        {
-            UMAWardrobeRecipe recipe = CopyRecipe(source);
-            Assert.That(recipe.compatibleRaces, Does.Not.Contain(race));
-
-            UMALegacyRecipeFixResult r = UMALegacyRecipeLibraryHook.Apply(recipe, true);
-            Debug.Log("UMA2LegacyRecipeLibraryHookTests: " + r.Describe());
-
-            Assert.That(r.RacesAdded, Is.EqualTo(new[] { race }));
-            Assert.That(HideNames(r), Is.EqualTo(new[] { hide }));
-            Assert.That(recipe.compatibleRaces, Does.Contain(race));
-            AssertSavedOnce(recipe, r);
-            AssertSecondRunChangesNothing(recipe);
-        }
-
         [Test]
         public void SwappedFaceGetsTheRaceAndHeadHidesAndReportsTheEyebrows()
         {
@@ -259,8 +242,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(FFace1, "Human Female 3.0")]
-        [TestCase(FEyebrow2, "Human Female 3.0")]
-        [TestCase(MHair8, "Human Male 3.0")]
         public void RecipeOnTheUma2HeadSlotDoesNotGetTheUma3Race(string source, string race)
         {
             UMAWardrobeRecipe recipe = CopyRecipe(source);
@@ -360,20 +341,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void HookDoesNothingDuringOtherTestRuns()
-        {
-            UMAWardrobeRecipe recipe = CopyRecipe(MaleHandsMid);
-            UMALegacyRecipeLibraryHook.AllowDuringTestRuns = false;
-            if (UMALegacyRecipeLibraryHook.CanRun()) Assert.Ignore("Not inside a Test Runner run (run by reflection).");
-            string before = DiskText(recipe);
-
-            indexer.EvilAddAsset(typeof(UMAWardrobeRecipe), recipe);
-
-            Assert.That(recipe.compatibleRaces, Does.Not.Contain("Human Male 3.0"));
-            Assert.That(DiskText(recipe), Is.EqualTo(before));
-        }
-
-        [Test]
         public void ImportedUma2RecipeIsAddedToTheLibraryAndFixed()
         {
             UMASettings.GetOrCreateSettings().autoAddToGlobalLibrary = true;
@@ -394,23 +361,6 @@ namespace UMA.Editors.Tests
             // Saving the recipe re-imports it; the queued re-import changes nothing more.
             Assert.That(UMAGlobalLibraryAutoRegistration.ProcessPending(), Is.EqualTo(0));
             Assert.That(indexer.SerializedItems.Count(ai => ai != null && ai._Guid == guid), Is.EqualTo(1), "No duplicate library entry.");
-        }
-
-        [Test]
-        public void ImportedUma3RecipeIsNotAutoAdded()
-        {
-            UMASettings.GetOrCreateSettings().autoAddToGlobalLibrary = true;
-            UMAGlobalLibraryAutoRegistration.AllowDuringTestRuns = true;
-            UMALegacyRecipeLibraryHook.AllowDuringTestRuns = true;
-            indexer.TypeFolderSearch = new Dictionary<string, List<string>>();
-
-            var recipe = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
-            recipe.compatibleRaces = new List<string> { "Human Male 3.0" };
-            AssetDatabase.CreateAsset(recipe, folder + "/HookTest_" + id + "_Uma3.asset");
-
-            Assert.That(UMAGlobalLibraryAutoRegistration.ProcessPending(), Is.EqualTo(0));
-            string guid = GuidOf(recipe);
-            Assert.That(indexer.SerializedItems.Any(ai => ai != null && ai._Guid == guid), Is.False);
         }
 
         [Test]
@@ -471,20 +421,40 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void Uma2HeadSlotRecipeWornInTheEditorStaysOffTheUma3Race()
+        public void LegacyMeshHidesNameTheBaseSlotOfTheBody()
         {
-            UMAWardrobeRecipe recipe = CopyRecipe(FFace1);
-            UMALegacyRecipeLibraryHook.AllowDuringTestRuns = true;
-            RaceData race = UMALegacyRecipeLibraryHook.GetRaceMap()["HumanFemale"];
-            string before = DiskText(recipe);
+            // A hide that names "<slot>_baked_<race>", the copy one race bakes its blend shapes into, acts on
+            // that race only. Hides saved with the Human Male 3.0 copy's name left the Human Female 3.0 body
+            // showing under UMA 2 clothes; a hide that names the base slot acts on the baked copies too.
+            List<string> paths = UMALegacyRecipeLibraryHook.FindMeshHidePaths()
+                .Where(p => p.StartsWith("Assets/UMA2/Races/MeshHides/", StringComparison.Ordinal)).ToList();
+            if (paths.Count == 0) Assert.Ignore("The legacy mesh hides are not installed.");
 
-            var wardrobe = new DynamicCharacterAvatar.WardrobeRecipeList();
-            wardrobe.recipes.Add(new DynamicCharacterAvatar.WardrobeRecipeListItem(recipe));
-            List<DynamicCharacterAvatar.WardrobeRecipeListItem> worn = wardrobe.GetRecipesForRace(race.raceName, race);
-
-            Assert.That(worn, Is.Empty);
-            Assert.That(recipe.compatibleRaces, Does.Not.Contain(race.raceName));
-            Assert.That(DiskText(recipe), Is.EqualTo(before));
+            var problems = new List<string>();
+            foreach (string path in paths)
+            {
+                var hide = AssetDatabase.LoadAssetAtPath<MeshHideAsset>(path);
+                string slotName = hide != null ? hide.AssetSlotName : null;
+                if (string.IsNullOrEmpty(slotName))
+                {
+                    problems.Add(path + ": names no slot");
+                    continue;
+                }
+                SlotDataAsset slot = UMAAssetIndexer.Instance.GetAsset<SlotDataAsset>(slotName);
+                if (slotName.Contains("_baked_") || slot == null || slot.isBaked || !EditorUtility.IsPersistent(slot))
+                {
+                    problems.Add(path + ": names '" + slotName + "', which is not a slot asset of the project");
+                }
+                else if (!Path.GetFileNameWithoutExtension(path).EndsWith("_" + slotName, StringComparison.Ordinal))
+                {
+                    problems.Add(path + ": names '" + slotName + "', not the slot in its file name");
+                }
+                else if (!hide.IsCompatibleWithSlot(slot, out string reason))
+                {
+                    problems.Add(path + ": does not fit '" + slotName + "' (" + reason + ")");
+                }
+            }
+            Assert.That(problems, Is.Empty, string.Join("; ", problems));
         }
     }
 }

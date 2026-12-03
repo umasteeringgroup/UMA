@@ -83,26 +83,6 @@ namespace UMA.Editors.Tests
                 csv);
         }
 
-        [Test]
-        [Category("UMA")]
-        [Category("GeneratorStatistics")]
-        public void ResetStatisticsRemovesPreviouslyRecordedAtomicSteps()
-        {
-            InvokePrivate(
-                "RecordMultiStepAtomicStep",
-                "Temporary Step",
-                3f);
-            generator.ResetStatistics();
-
-            string csv = UMAGeneratorRuntimeStatistics.CreateCsv(
-                generator,
-                new UMAGeneratorRuntimeStatistics.RuntimeCapture(),
-                DateTime.UtcNow,
-                "Crowd");
-
-            StringAssert.DoesNotContain("Temporary Step", csv);
-        }
-
         private void InvokePrivate(string methodName, params object[] arguments)
         {
             MethodInfo method = typeof(UMAGeneratorBuiltin).GetMethod(

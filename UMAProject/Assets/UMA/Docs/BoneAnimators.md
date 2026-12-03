@@ -56,6 +56,43 @@ Every FixedUpdate frame:
 > **Tip:** If an animator logs `Anchor bone '...' not found in skeleton`, double-check
 > that the bone name matches exactly what is in the skeleton/rig.
 
+### Finding the bones the animators move
+
+A script that adds its own colliders or physics to hair, tails and other chains can ask
+the character for them, instead of searching the skeleton by name:
+
+| Call | Returns |
+|---|---|
+| `umaData.GetAnimatedRootBones(list)` | The first bone of each chain the slots' animators move |
+| `umaData.GetAnimatedBones(list)` | Those roots and every UMA bone below them |
+| `animator.GetAnimatedRootBoneNames(umaData, names)` | The root bone names one animator asset uses, without a character |
+
+Both `UMAData` calls take an optional `SlotDataAsset` to read only the slots that use it
+(for example the hair slot of one wardrobe recipe). They add to the list without clearing it,
+skip bones already in it, and return how many they added. Bones an animator excludes from
+its own simulation are still listed by `GetAnimatedBones`, as they belong to the chain.
+
+Call them from the avatar's **CharacterUpdated** event. **WardrobeAdded** and
+**WardrobeRemoved** fire when the recipe changes, before the character is built, so a new
+slot's bones are not in the skeleton yet at that point.
+
+```csharp
+void OnCharacterUpdated(UMAData umaData)
+{
+    var bones = new List<Transform>();
+    umaData.GetAnimatedBones(bones);
+    foreach (Transform bone in bones)
+    {
+        // add or enable colliders here
+    }
+}
+```
+
+Chain animators list their chain roots: UMAChainJiggle, Sway, Unity Joint, Unity Spring Joint
+and MC2 Bone (`AnimatedRootBoneNames`). UMAChainJiggle lists nothing for a race in its
+**Excluded Races**. MC2 Cloth (mesh cloth) and the Twist, Shoulder and Pelvis controllers
+adjust the mesh or named body bones rather than a chain, and list nothing.
+
 ---
 
 ## Individual animator reference
@@ -528,7 +565,10 @@ separation; they are not absolute bone lengths.
    `umaData.skeleton.GetBoneTransform(name)`, add components, cache state. Set
    `initialized = true`.
 4. Override `DoUpdate(UMAData, float step)` — drive your components each physics step.
-5. Place the script under `Assets/UMA/Core/Scripts/Physics/BoneAnimations/` so it
+5. If it moves chains of bones, override `GetAnimatedRootBoneNames(UMAData, List<string>)`
+   and add each chain's first bone with `AddRootBoneName(names, boneName)`, so
+   `UMAData.GetAnimatedRootBones` and `GetAnimatedBones` include them.
+6. Place the script under `Assets/UMA/Core/Scripts/Physics/BoneAnimations/` so it
    compiles into `UMA_Core`.
 
 See `SwayBoneAnimator.cs` or `UMAChainJiggleAnimator.cs` for complete examples.

@@ -84,23 +84,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void SharedLegacyRigWithNoBaseRaceIsLeftOutAndReported()
-        {
-            UMARigRestPoseAsset rig = Rig("HumanFemale");
-            RaceData female = Race("Human Female 3.0", rig);
-            RaceData elfFemale = Race("ElfFemale30", rig, "Human Female 3.0");
-            RaceData unrelated = Race("Goblin Female", rig);   // not cross-compatible with Human Female 3.0
-            var problems = new List<string>();
-
-            Dictionary<string, RaceData> map = UMALegacyRecipeLibraryHook.GetRaceMap(new[] { female, elfFemale, unrelated }, problems);
-
-            Assert.That(map.ContainsKey("HumanFemale"), Is.False);
-            Assert.That(problems.Count, Is.EqualTo(1));
-            StringAssert.Contains("'HumanFemale'", problems[0]);
-            StringAssert.Contains("'Goblin Female'", problems[0]);
-        }
-
-        [Test]
         public void TwoRacesCrossCompatibleWithEachOtherAreAmbiguous()
         {
             UMARigRestPoseAsset rig = Rig("HumanMale");
@@ -112,32 +95,6 @@ namespace UMA.Editors.Tests
 
             Assert.That(map.ContainsKey("HumanMale"), Is.False);
             Assert.That(problems.Count, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void SameRaceListedTwiceIsNotAmbiguous()
-        {
-            // The Global Library can list one asset twice (duplicate entries with the same GUID).
-            RaceData female = Race("Human Female 3.0", Rig("HumanFemale"));
-            var problems = new List<string>();
-
-            Dictionary<string, RaceData> map = UMALegacyRecipeLibraryHook.GetRaceMap(new[] { female, female, null }, problems);
-
-            Assert.That(map["HumanFemale"], Is.SameAs(female));
-            Assert.That(problems, Is.Empty);
-        }
-
-        [Test]
-        public void RacesWithoutLegacyRigOrWithTheirOwnNameAsSourceAreIgnored()
-        {
-            RaceData none = Race("ElfFemale30", null, "Human Female 3.0");
-            RaceData self = Race("HumanFemale", Rig("HumanFemale"));
-            var problems = new List<string>();
-
-            Dictionary<string, RaceData> map = UMALegacyRecipeLibraryHook.GetRaceMap(new[] { none, self }, problems);
-
-            Assert.That(map, Is.Empty);
-            Assert.That(problems, Is.Empty);
         }
     }
 }

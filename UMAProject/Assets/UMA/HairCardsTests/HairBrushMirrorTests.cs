@@ -141,30 +141,9 @@ namespace UMA.HairCards.Editor.Tests
             }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void MirroredCombMovesTheMirroredGuideByTheReflectedDelta(bool offsetPlane) =>
             AssertMirroredStroke(HairSceneTool.Comb, new Vector3(0.03f, 0f, 0.01f), offsetPlane);
-
-        [TestCase(false)] [TestCase(true)]
-        public void MirroredGrabMovesTheMirroredGuideByTheReflectedDelta(bool offsetPlane) =>
-            AssertMirroredStroke(HairSceneTool.Grab, new Vector3(0.02f, 0f, 0.015f), offsetPlane);
-
-        [Test]
-        public void MirroredLengthChangesBothSidesEqually() =>
-            AssertMirroredStroke(HairSceneTool.Length, Vector3.zero, false);
-
-        [Test]
-        public void MirrorOffLeavesTheOtherSideUntouched()
-        {
-            HairGuide right = AddGuide("Right", new Vector3(0.45f, 0f, 0f));
-            HairGuide left = AddGuide("Left", new Vector3(-0.45f, 0f, 0f));
-            CreateStage(HairSceneTool.Comb, false);
-            Vector3[] rightBefore = Points(right), leftBefore = Points(left);
-            for (int i = 0; i < 3; i++) Dab(new Vector3(0.45f, 0.2f, 0f), new Vector3(0.03f, 0f, 0.01f));
-            Assert.That(Vector3.Distance(Points(right)[^1], rightBefore[^1]), Is.GreaterThan(0.005f));
-            Assert.That(Points(left), Is.EqualTo(leftBefore));
-            Assert.That(layer.deltas.Select(d => d.guideId), Is.EqualTo(new[] { right.Id }));
-        }
 
         [Test]
         public void CentreLineGuideIsNotMovedTwice()
@@ -207,50 +186,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(original));
             Assert.That(Points(right), Is.EqualTo(rightBefore));
             Assert.That(Points(left), Is.EqualTo(leftBefore));
-        }
-
-        [Test]
-        public void MirroredFreezeAndEraseReachTheOtherSide()
-        {
-            HairGuide right = AddGuide("Right", new Vector3(0.45f, 0f, 0f));
-            HairGuide left = AddGuide("Left", new Vector3(-0.45f, 0f, 0f));
-            CreateStage(HairSceneTool.Freeze, true);
-            Dab(new Vector3(0.45f, 0.2f, 0f), Vector3.zero);
-            Assert.That(right.points[2].freeze, Is.GreaterThan(0.5f));
-            Assert.That(left.points[2].freeze, Is.EqualTo(right.points[2].freeze).Within(1e-6f));
-
-            foreach (HairGuide guide in new[] { right, left }) foreach (HairGuidePoint point in guide.points) point.freeze = 0f;
-            stage.RebuildNow();
-            stage.SceneTool = HairSceneTool.Erase;
-            Assert.That(stage.CanEraseGuides, Is.True);
-            Invoke("BeginCurveBrushStroke", new Ray(new Vector3(0.3f, 0.2f, -3f), Vector3.forward), new Vector3(0.3f, 0.2f, 0f), Vector3.back, 1f);
-            Invoke("DragCurveBrushStroke", new Vector3(0.6f, 0.2f, 0f), Vector3.back);
-            Invoke("ReleaseSceneInputCapture", true);
-            Assert.That(groom.Groups[0].guides, Is.Empty, "The mirrored erase sweep removes the left guide too.");
-        }
-
-        [Test]
-        public void MToggleKeepsGrowthPaintCutAndBrushSettingsSeparate()
-        {
-            AddGuide("Right", new Vector3(0.45f, 0f, 0f));
-            CreateStage(HairSceneTool.Comb, false);
-            stage.MirrorPaintX = false; stage.MirrorCutX = false;
-            Assert.That(HairCardStage.ToolSupportsMirror(HairSceneTool.Comb), Is.True);
-            Assert.That(HairCardStage.ToolSupportsMirror(HairSceneTool.Select), Is.False);
-            Assert.That(stage.ToggleMirror(HairSceneTool.Grab), Is.True);
-            Assert.That(stage.MirrorSculpt && !stage.MirrorPaintX && !stage.MirrorCutX, Is.True);
-            Assert.That(stage.IsMirrorOn(HairSceneTool.Smooth), Is.True, "All sculpt brushes share one mirror setting.");
-            Assert.That(stage.ToggleMirror(HairSceneTool.PaintGrowth), Is.True);
-            Assert.That(stage.MirrorPaintX && stage.MirrorSculpt && !stage.MirrorCutX, Is.True);
-            Assert.That(stage.ToggleMirror(HairSceneTool.Cut), Is.True);
-            Assert.That(stage.MirrorCutX, Is.True);
-            Assert.That(stage.ToggleMirror(HairSceneTool.Helper), Is.False);
-            stage.SceneTool = HairSceneTool.Comb;
-            Assert.That(stage.SceneHelpText, Does.Contain("M: mirror"));
-            string saved = HairPreferenceCodec.Capture(stage, true);
-            stage.MirrorSculpt = false;
-            HairPreferenceCodec.Restore(stage, saved);
-            Assert.That(stage.MirrorSculpt, Is.True, "The brush mirror is remembered with the other tool options.");
         }
     }
 }

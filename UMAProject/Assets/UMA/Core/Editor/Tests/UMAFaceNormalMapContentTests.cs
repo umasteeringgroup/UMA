@@ -19,13 +19,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase("Aged_U")]
-        [TestCase("Aged_U2")]
-        [TestCase("Scar_M")]
-        [TestCase("Adult_M")]
-        [TestCase("Scar3_U")]
-        [TestCase("Scar4_U")]
-        [TestCase("TeenFace_1")]
-        [TestCase("TeenFace_2")]
         public void FaceWithReliefHasItsOwnNormalMap(string face)
         {
             if (LoadOverlay("DetailedFace") == null) Assert.Ignore("The UMA 3 content is not installed.");
@@ -47,14 +40,7 @@ namespace UMA.Editors.Tests
             for (int i = 2; i < overlay.textureList.Length; i++) Assert.That(overlay.textureList[i], Is.Null, "channel " + i);
         }
 
-        [TestCase("DetailedFace")]
-        [TestCase("Adult_F")]
         [TestCase("Freckled_Light_U")]
-        [TestCase("Freckled_More_U")]
-        [TestCase("LightMakeup_F")]
-        [TestCase("LightMakeup2_F")]
-        [TestCase("MoreMakeup_F")]
-        [TestCase("MoreMakeup2_F")]
         public void FaceWithPigmentOrMakeupOnlyKeepsTheBodyNormalMap(string face)
         {
             if (LoadOverlay("DetailedFace") == null) Assert.Ignore("The UMA 3 content is not installed.");

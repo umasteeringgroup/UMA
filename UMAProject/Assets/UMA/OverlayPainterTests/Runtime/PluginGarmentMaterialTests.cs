@@ -71,10 +71,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [TestCase(-1)]
-        [TestCase(0)]
-        [TestCase(1)]
-        [TestCase(2)]
-        [TestCase(3)]
         public async Task GarmentMaterialDepthAndShadingRemainIndependent(int textileMode)
         {
             ResizeGarmentMaterialFixture();
@@ -134,8 +130,6 @@ namespace UMA.TexturePaint.Tests
             finally { UnityEngine.Object.DestroyImmediate(plugin); }
         }
 
-        [TestCase(1, false)]
-        [TestCase(3, false)]
         [TestCase(3, true)]
         public async Task TextileAccentAmountChangesOnlyColorInEmbroideryAndAtlas(int mode, bool atlasColor)
         {

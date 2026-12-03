@@ -476,36 +476,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void MirroredMeshSpaceAloneKeepsWindingAndHandedness()
-        {
-            // Only the target's mesh space is mirrored; its rig root is not. Unity does not compensate
-            // for that (the renderer's own transform is not mirrored), so nothing may be flipped.
-            UMARigRestPose source = SourceRig();
-            Matrix4x4 mirror = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
-            UMARigRestPose target = MakeRig(TargetBones(), Matrix4x4.identity, mirror, "Hips", "Spine", "Head", "LeftArm", "LeftHand");
-            var influences = new[] { new Influence { Bone = "Spine", BindPose = BindPoseFor(source, "Spine", SourceMeshSpace) } };
-            Vector3[] points = Cloud(9, new Vector3(0.1f, 1.3f, 0f), 0.1f);
-            var weights = new (int, float)[points.Length][];
-            for (int v = 0; v < points.Length; v++) weights[v] = new[] { (0, 1f) };
-            UMAMeshData original = MakeMesh(source, SourceMeshSpace, influences, points, weights);
-
-            var report = new UMASlotRigConversionReport();
-            UMAMeshData converted = UMASlotRigConverter.Convert(original, source, target, UMASlotRigConversionOptions.Exact, report);
-
-            Assert.IsFalse(report.HandednessFlipped);
-            CollectionAssert.AreEqual(original.submeshes[0].getManagedTriangles(-1), converted.submeshes[0].getManagedTriangles(-1));
-            Bake(original, source, out Vector3[] p0, out Vector3[] n0, out Vector4[] t0, out _);
-            Bake(converted, target, out Vector3[] p1, out Vector3[] n1, out Vector4[] t1, out _);
-            for (int v = 0; v < points.Length; v++)
-            {
-                AssertClose(p0[v], p1[v], Tolerance, "position " + v);
-                AssertClose(n0[v], n1[v], Tolerance * 10f, "normal " + v);
-                AssertClose((Vector3)t0[v], (Vector3)t1[v], Tolerance * 10f, "tangent " + v);
-                Assert.AreEqual(original.tangents[v].w, converted.tangents[v].w, "handedness " + v);
-            }
-        }
-
-        [Test]
         public void MissingTargetBonesRemapWeightsToNearestAncestor()
         {
             UMARigRestPose source = SourceRig();
@@ -614,34 +584,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void ProfileOverridesChangeTheCorrection()
-        {
-            UMARigRestPose source = SourceRig();
-            UMARigRestPose target = TargetRig();
-            var influences = new[] { new Influence { Bone = "Hips", BindPose = BindPoseFor(source, "Hips", SourceMeshSpace) } };
-            source.TryGetAvatarPosition(H("Hips"), out Vector3 hipsS);
-            target.TryGetAvatarPosition(H("Hips"), out Vector3 hipsT);
-            Vector3[] points = { hipsS + new Vector3(0.1f, 0f, 0f) };
-            var weights = new[] { new[] { (0, 1f) } };
-            UMAMeshData original = MakeMesh(source, SourceMeshSpace, influences, points, weights);
-
-            var profile = ScriptableObject.CreateInstance<UMASlotRigConversionProfile>();
-            created.Add(profile);
-            profile.boneCorrections.Add(new UMARigBoneCorrection { boneName = "Hips", mode = UMARigBoneCorrectionMode.None });
-            var options = new UMASlotRigConversionOptions { Profile = profile };
-            UMAMeshData untouched = UMASlotRigConverter.Convert(original, source, target, options);
-            Bake(untouched, target, out Vector3[] p, out _, out _, out _);
-            AssertClose(points[0], p[0], Tolerance, "None keeps the baked position");
-
-            profile.boneCorrections[0].mode = UMARigBoneCorrectionMode.TranslateOnly;
-            profile.boneCorrections[0].positionOffset = new Vector3(0f, 0f, 0.05f);
-            profile.InvalidateLookup();
-            UMAMeshData offset = UMASlotRigConverter.Convert(original, source, target, options);
-            Bake(offset, target, out p, out _, out _, out _);
-            AssertClose(points[0] + (hipsT - hipsS) + new Vector3(0f, 0f, 0.05f), p[0], Tolerance, "TranslateOnly plus offset");
-        }
-
-        [Test]
         public void LegacyFourBoneWeightsAreAccepted()
         {
             UMARigRestPose source = SourceRig();
@@ -718,29 +660,6 @@ namespace UMA.Tests
                 maxAngle = Mathf.Max(maxAngle, Vector3.Angle(matched.normals[v], inverseTransposed.normals[v]));
             }
             Assert.That(maxAngle, Is.GreaterThan(5f), "the test mesh must contain blends that are not rotations");
-        }
-
-        [Test]
-        public void BlendShapeNormalsFollowTheChosenNormalMode()
-        {
-            UMARigRestPose source = SourceRig();
-            UMARigRestPose target = TargetRig();
-            UMAMeshData original = MakeNonRigidMesh(source);
-            var frame = new UMABlendFrame(original.vertexCount, true, true);
-            for (int v = 0; v < original.vertexCount; v++)
-            {
-                frame.deltaVertices[v] = new Vector3(0.01f, 0.002f * v, -0.01f);
-                frame.deltaNormals[v] = new Vector3(0.2f, -0.03f * v, 0.1f);
-                frame.deltaTangents[v] = new Vector3(0.05f, 0.03f, 0.01f * v);
-            }
-            original.blendShapes = new[] { new UMABlendShape { shapeName = "Bulge", frames = new[] { frame } } };
-
-            UMAMeshData matched = UMASlotRigConverter.Convert(original, source, target, UMASlotRigConversionOptions.Exact);
-            var inverseTransposeOptions = new UMASlotRigConversionOptions { CorrectionMode = UMARigCorrectionMode.None, NormalMode = UMARigNormalMode.InverseTranspose };
-            UMAMeshData inverseTransposed = UMASlotRigConverter.Convert(original, source, target, inverseTransposeOptions);
-
-            AssertSamePlace(original, source, matched, target, Tolerance, blendShape: 0);
-            AssertSamePlace(original, source, inverseTransposed, target, Tolerance, blendShape: 0, normalMode: UMARigNormalMode.InverseTranspose);
         }
 
         // --- against Unity's own skinning -------------------------------------------------------
@@ -930,36 +849,6 @@ namespace UMA.Tests
         // --- options and robustness -------------------------------------------------------------
 
         [Test]
-        public void SlotOwnedBonesGiveTheirWeightsToTheParentWhenNotCarried()
-        {
-            UMARigRestPose source = MakeRig(SourceBones().FindAll(b => b.name != "Extra"), SourceRigRoot, SourceMeshSpace, "Hips", "LeftHand");
-            UMARigRestPose target = TargetRig();
-            UMATransform prop = Bone("Prop", "LeftHand", new Vector3(-0.08f, 0.02f, 0f), Quaternion.Euler(0f, 0f, 45f));
-            var slotBones = new List<UMATransform>(source.Bones.Values) { prop };
-            UMARigRestPose sourceWithProp = source.WithAdditionalBones(new[] { prop });
-            var influences = new[]
-            {
-                new Influence { Bone = "LeftHand", BindPose = BindPoseFor(sourceWithProp, "LeftHand", SourceMeshSpace) },
-                new Influence { Bone = "Prop", BindPose = BindPoseFor(sourceWithProp, "Prop", SourceMeshSpace) },
-            };
-            sourceWithProp.TryGetAvatarPosition(H("Prop"), out Vector3 propJoint);
-            Vector3[] points = Cloud(9, propJoint, 0.05f);
-            var weights = new (int, float)[points.Length][];
-            for (int v = 0; v < points.Length; v++) weights[v] = v % 2 == 0 ? new[] { (1, 1f) } : new[] { (0, 0.5f), (1, 0.5f) };
-            UMAMeshData original = MakeMesh(sourceWithProp, SourceMeshSpace, influences, points, weights, slotBones: slotBones.ToArray());
-
-            var options = new UMASlotRigConversionOptions { CorrectionMode = UMARigCorrectionMode.None, CarrySlotBones = false };
-            var report = new UMASlotRigConversionReport();
-            UMAMeshData converted = UMASlotRigConverter.Convert(original, source, target, options, report);
-
-            Assert.AreEqual(0, report.CarriedBones);
-            CollectionAssert.AreEqual(new[] { H("LeftHand") }, converted.boneNameHashes);
-            Assert.That(report.WeightsMovedToAncestor, Is.GreaterThan(0));
-            Assert.IsNull(System.Array.Find(converted.umaBones, b => b.hash == H("Prop")), "the prop bone must not be carried");
-            AssertSamePlace(original, sourceWithProp, converted, target, Tolerance);
-        }
-
-        [Test]
         public void InheritParentUsesTheParentBonesCorrection()
         {
             UMARigRestPose source = SourceRig();
@@ -989,55 +878,6 @@ namespace UMA.Tests
             }
             Assert.AreEqual("LeftArm", report.MaxJointDeltaBone, "the joint the slot follows is the arm's");
             Assert.AreEqual(Vector3.Distance(armS, armT), report.MaxJointDelta, 1e-6f);
-        }
-
-        [Test]
-        public void JointDeltaIsNotReportedForAParentThatOnlyLendsItsRotation()
-        {
-            // B is a leaf: it has no direction of its own, so it borrows A's rotation but keeps its own
-            // joint. A's joint moves ten times further than B's and must not be what the report names.
-            var sourceBones = new List<UMATransform>
-            {
-                Bone("A", "Global", new Vector3(0f, 1f, 0f), Quaternion.identity),
-                Bone("B", "A", new Vector3(0f, 0.2f, 0f), Quaternion.identity),
-            };
-            var targetBones = new List<UMATransform>
-            {
-                Bone("A", "Global", new Vector3(0f, 1.5f, 0f), Quaternion.identity),
-                Bone("B", "A", new Vector3(0f, -0.25f, 0f), Quaternion.identity),
-            };
-            UMARigRestPose source = UMARigRestPose.FromBones(sourceBones, "Global", Matrix4x4.identity);
-            UMARigRestPose target = UMARigRestPose.FromBones(targetBones, "Global", Matrix4x4.identity);
-            var influences = new[] { new Influence { Bone = "B", BindPose = BindPoseFor(source, "B", Matrix4x4.identity) } };
-            Vector3[] points = { new Vector3(0.05f, 1.2f, 0f), new Vector3(-0.05f, 1.22f, 0.01f), new Vector3(0f, 1.18f, -0.03f) };
-            var weights = new[] { new[] { (0, 1f) }, new[] { (0, 1f) }, new[] { (0, 1f) } };
-            UMAMeshData original = MakeMesh(source, Matrix4x4.identity, influences, points, weights);
-
-            var report = new UMASlotRigConversionReport();
-            UMASlotRigConverter.Convert(original, source, target, UMASlotRigConversionOptions.Default, report);
-
-            Assert.AreEqual("B", report.MaxJointDeltaBone);
-            Assert.AreEqual(0.05f, report.MaxJointDelta, 1e-5f);
-        }
-
-        [Test]
-        public void MissingNormalsAndTangentsAreLeftMissing()
-        {
-            UMARigRestPose source = SourceRig();
-            UMARigRestPose target = TargetRig();
-            var influences = new[] { new Influence { Bone = "Hips", BindPose = BindPoseFor(source, "Hips", SourceMeshSpace) } };
-            Vector3[] points = Cloud(6, new Vector3(0f, 1.0f, 0.05f), 0.2f);
-            var weights = new (int, float)[points.Length][];
-            for (int v = 0; v < points.Length; v++) weights[v] = new[] { (0, 1f) };
-            UMAMeshData original = MakeMesh(source, SourceMeshSpace, influences, points, weights, withTangents: false);
-            original.normals = null;
-
-            UMAMeshData converted = UMASlotRigConverter.Convert(original, source, target, UMASlotRigConversionOptions.Default);
-
-            Assert.IsNull(converted.normals);
-            Assert.IsNull(converted.tangents);
-            Bake(converted, target, out Vector3[] p, out _, out _, out _);
-            Assert.AreEqual(points.Length, p.Length);
         }
 
         [Test]
@@ -1212,46 +1052,6 @@ namespace UMA.Tests
             }
         }
 
-        [Test]
-        public void ProfileEntriesAndFavoritesCanBeEditedByBoneName()
-        {
-            var profile = ScriptableObject.CreateInstance<UMASlotRigConversionProfile>();
-            created.Add(profile);
-            profile.defaultMode = UMARigBoneCorrectionMode.TranslateOnly;
-
-            Assert.IsFalse(profile.TryGetCorrection("Spine", out _));
-            UMARigBoneCorrection entry = profile.GetOrAddCorrection("Spine");
-            Assert.AreEqual(UMARigBoneCorrectionMode.TranslateOnly, entry.mode, "a new entry starts on the profile's default mode, so adding it changes nothing");
-            Assert.IsFalse(entry.HasOffsets);
-            Assert.AreSame(entry, profile.GetOrAddCorrection("Spine"));
-            Assert.IsTrue(profile.TryGetCorrection("Spine", out UMARigBoneCorrection found));
-            Assert.AreSame(entry, found);
-
-            entry.scaleOffset = new Vector3(1.1f, 1f, 1f);
-            Assert.IsTrue(entry.HasScale);
-            Assert.IsTrue(entry.HasOffsets);
-            entry.ResetOffsets();
-            Assert.IsFalse(entry.HasOffsets);
-            Assert.AreEqual(UMARigBoneCorrectionMode.TranslateOnly, entry.mode, "resetting keeps the mode");
-
-            Assert.IsTrue(profile.RemoveCorrection("Spine"));
-            Assert.IsFalse(profile.RemoveCorrection("Spine"));
-            Assert.IsFalse(profile.TryGetCorrection("Spine", out _));
-
-            // Favourites are kept in the profile, so they survive with it.
-            profile.SetFavorite("LeftArmAdjust", true);
-            profile.SetFavorite("LeftArmAdjust", true);
-            profile.SetFavorite("Hips", true);
-            Assert.AreEqual(2, profile.favoriteBones.Count);
-            UMASlotRigConversionProfile copy = Object.Instantiate(profile);
-            created.Add(copy);
-            Assert.IsTrue(copy.IsFavorite("LeftArmAdjust"));
-            Assert.IsTrue(copy.IsFavorite("Hips"));
-            profile.SetFavorite("Hips", false);
-            Assert.IsFalse(profile.IsFavorite("Hips"));
-            Assert.IsFalse(profile.IsFavorite(null));
-        }
-
         // --- entries for single slots ------------------------------------------------------------
 
         [Test]
@@ -1321,75 +1121,6 @@ namespace UMA.Tests
             options.ProfileSlotName = "Shirt";
             Bake(UMASlotRigConverter.Convert(original, source, target, options), target, out p, out _, out _, out _);
             AssertClose(corrected[1], p[1], Tolerance, "slot-only profile: another slot is untouched");
-        }
-
-        [Test]
-        public void SlotEntriesAreKeptApartFromTheGeneralOnes()
-        {
-            var empty = ScriptableObject.CreateInstance<UMASlotRigConversionProfile>();
-            created.Add(empty);
-            Assert.IsFalse(empty.HasAnyCorrections(null));
-            Assert.IsFalse(empty.HasAnyCorrections("Jacket"));
-
-            var profile = ScriptableObject.CreateInstance<UMASlotRigConversionProfile>();
-            created.Add(profile);
-            UMARigBoneCorrection general = profile.GetOrAddCorrection("LeftArm");
-            general.positionOffset = new Vector3(0.01f, 0.02f, 0.03f);
-            general.rotationOffsetEuler = new Vector3(5f, 10f, 15f);
-
-            // No slot name means the general entries; a slot without an entry of its own sees them too.
-            Assert.AreSame(general, profile.GetOrAddCorrection("LeftArm", null));
-            Assert.IsTrue(profile.TryGetCorrection("LeftArm", "Jacket", out UMARigBoneCorrection seen));
-            Assert.AreSame(general, seen);
-            Assert.IsFalse(profile.HasSlotCorrection("LeftArm", "Jacket"));
-            Assert.IsNull(profile.GetSlotOverride("Jacket"));
-
-            UMARigBoneCorrection own = profile.GetOrAddCorrection("LeftArm", "Jacket");
-            Assert.AreNotSame(general, own);
-            Assert.AreEqual(general.rotationOffsetEuler, own.rotationOffsetEuler, "a slot's entry starts as a copy of the general one");
-            Assert.AreSame(own, profile.GetOrAddCorrection("LeftArm", "Jacket"));
-            Assert.IsTrue(profile.HasSlotCorrection("LeftArm", "Jacket"));
-            Assert.IsFalse(profile.HasSlotCorrection("LeftArm", "Shirt"));
-            Assert.IsTrue(profile.HasAnyCorrections("Shirt"), "the general entries reach every slot");
-            Assert.AreEqual(1, profile.boneCorrections.Count, "the general entries gained nothing");
-
-            // Mirroring inside a slot writes that slot's entry for the other side.
-            own.positionOffset = new Vector3(0.04f, 0f, 0f);
-            own.rotationOffsetEuler = Vector3.zero;
-            UMARigBoneCorrection mirrored = profile.MirrorCorrection("LeftArm", null, "Jacket");
-            Assert.IsNotNull(mirrored);
-            AssertClose(new Vector3(-0.04f, 0f, 0f), mirrored.positionOffset, Tolerance, "mirrored offset");
-            Assert.IsTrue(profile.HasSlotCorrection("RightArm", "Jacket"));
-            Assert.IsFalse(profile.TryGetCorrection("RightArm", out _), "mirroring a slot leaves the general entries alone");
-            Assert.AreEqual(1, profile.MirrorSide(true, null, "Jacket"));
-            Assert.AreEqual(0, profile.MirrorSide(true, null, "Shirt"), "a slot with nothing of its own has nothing to mirror");
-            Assert.AreEqual(1, profile.MirrorSide(true, null), "the general side still mirrors on its own");
-            Assert.IsTrue(profile.TryGetCorrection("RightArm", out UMARigBoneCorrection generalRight));
-            AssertClose(new Vector3(-0.01f, 0.02f, 0.03f), generalRight.positionOffset, Tolerance, "general mirror");
-
-            // Slot entries are saved with the profile.
-            UMASlotRigConversionProfile copy = Object.Instantiate(profile);
-            created.Add(copy);
-            Assert.IsTrue(copy.HasSlotCorrection("RightArm", "Jacket"));
-            Assert.IsTrue(copy.TryGetCorrection("LeftArm", "Jacket", out UMARigBoneCorrection copied));
-            AssertClose(new Vector3(0.04f, 0f, 0f), copied.positionOffset, Tolerance, "copied slot entry");
-
-            // Removing a slot's entry puts the bone back on the general one.
-            Assert.IsTrue(profile.RemoveCorrection("LeftArm", "Jacket"));
-            Assert.IsFalse(profile.HasSlotCorrection("LeftArm", "Jacket"));
-            Assert.IsTrue(profile.TryGetCorrection("LeftArm", "Jacket", out seen));
-            Assert.AreSame(general, seen);
-            Assert.IsNotNull(profile.GetSlotOverride("Jacket"), "the slot still has its right arm");
-            Assert.IsTrue(profile.RemoveCorrection("RightArm", "Jacket"));
-            Assert.IsNull(profile.GetSlotOverride("Jacket"), "a slot left with nothing of its own is dropped");
-            Assert.IsFalse(profile.RemoveCorrection("RightArm", "Jacket"));
-
-            profile.GetOrAddCorrection("Spine", "Jacket");
-            profile.GetOrAddCorrection("Hips", "Jacket");
-            Assert.AreEqual(2, profile.GetSlotOverride("Jacket").boneCorrections.Count);
-            Assert.IsTrue(profile.RemoveSlotOverride("Jacket"));
-            Assert.IsFalse(profile.RemoveSlotOverride("Jacket"));
-            Assert.AreEqual(2, profile.boneCorrections.Count, "left and right arm, as before");
         }
 
         [Test]

@@ -18,6 +18,7 @@ MonoBehaviour:
   DisplayValue: Default Female Underwear
   compatibleRaces:
   - HumanFemale
+  - Human Female 3.0
   wardrobeRecipeThumbs:
   - race: HumanFemale
     filename: 
@@ -45,6 +46,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: Nothing

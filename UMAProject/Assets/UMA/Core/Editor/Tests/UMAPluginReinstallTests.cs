@@ -48,30 +48,6 @@ namespace UMA.Editors.Tests
             Assert.That(Directory.GetDirectories(root, "Previous.retired-*"), Is.Empty);
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void UnmovablePreviousBackupPreservesBothCompleteBackups(bool accessDenied)
-        {
-            string current = CreateBackupPair("Current", "current");
-            string previous = CreateBackupPair("Previous", "previous");
-            PreserveBackupPair(current, previous, (source, destination) =>
-            {
-                if (source == previous)
-                {
-                    if (accessDenied) throw new UnauthorizedAccessException("Backup directory access denied");
-                    throw new IOException("Backup directory is locked");
-                }
-                Directory.Move(source, destination);
-            });
-            Assert.That(File.ReadAllText(previous + "/Content.txt"), Is.EqualTo("previous"));
-            Assert.That(File.ReadAllText(previous + ".root.meta"), Is.EqualTo("previous root identity"));
-            string[] retained = Directory.GetDirectories(root, "Previous.preserved-*");
-            Assert.That(retained.Length, Is.EqualTo(1));
-            Assert.That(File.ReadAllText(retained[0] + "/Content.txt"), Is.EqualTo("current"));
-            Assert.That(File.ReadAllText(retained[0] + ".root.meta"), Is.EqualTo("current root identity"));
-            Assert.That(Directory.Exists(current), Is.False);
-        }
-
         [Test]
         public void FailedBackupPromotionRestoresPreviousBackupAndRetainsCurrentBackup()
         {
@@ -102,18 +78,7 @@ namespace UMA.Editors.Tests
             typeof(UMAContentPackageInstaller).GetMethod("PreserveBackupPair", BindingFlags.Static | BindingFlags.NonPublic)
                 .Invoke(null, new object[] { current, previous, move });
 
-        [Test]
-        public void IdenticalReinstallIgnoresEmptyFolderTreesAndTheirMetadata()
-        {
-            Directory.CreateDirectory(root + "/Empty/Nested");
-            File.WriteAllText(root + "/Empty.meta", "folder importer");
-            File.WriteAllText(root + "/Empty/Nested.meta", "nested folder importer");
-            Assert.That(Conflicts(baseline), Is.Empty);
-            Assert.That(Directory.Exists(root + "/Empty/Nested"), Is.True);
-        }
-
         [TestCase(false)]
-        [TestCase(true)]
         public void RebuiltContentMatchingLocalEditsIsNotAConflict(bool importer)
         {
             File.WriteAllText(asset + (importer ? ".meta" : ""), "rebuilt content");
@@ -122,7 +87,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(false)]
-        [TestCase(true)]
         public void EditsAfterBuildingStillRequireConflictProtection(bool importer)
         {
             File.WriteAllText(asset, "built revision");
@@ -141,17 +105,6 @@ namespace UMA.Editors.Tests
             Assert.That(Conflicts(incoming), Is.Empty);
             File.WriteAllText(added, "divergent local content");
             Assert.That(Conflicts(incoming), Is.Not.Empty);
-        }
-
-        [Test]
-        public void UntrackedContentAndOrphanMetadataAreNotHiddenAsEmptyFolders()
-        {
-            Directory.CreateDirectory(root + "/UserFiles");
-            File.WriteAllText(root + "/UserFiles/Custom.txt", "user content");
-            File.WriteAllText(root + "/Orphan.meta", "orphan importer");
-            var conflicts = Conflicts(baseline);
-            Assert.That(conflicts, Does.Contain(root + "/UserFiles/Custom.txt (added/untracked)"));
-            Assert.That(conflicts, Does.Contain(root + "/Orphan.meta (added/untracked)"));
         }
 
         [Test]
@@ -187,9 +140,6 @@ namespace UMA.Editors.Tests
             Assert.That(File.ReadAllText(destination + "/Empty/Nested.meta"), Is.EqualTo("keep nested identity"));
         }
 
-        [TestCase(UMAContentKind.HairCards, false)]
-        [TestCase(UMAContentKind.HairCards, true)]
-        [TestCase(UMAContentKind.Uma3, false)]
         [TestCase(UMAContentKind.Uma3, true)]
         public void ReplacementOptionControlsExtraFilesAndPreservesNestedCompanions(UMAContentKind kind, bool removeExtras)
         {

@@ -200,6 +200,7 @@ The previous graph mixes a main-light-dependent effect into its base color. This
 | Pores larger on the body than on the face | Bake even detail UVs into the body slots; see [Even pore size across texture tiles](#even-pore-size-across-texture-tiles) |
 | Pores on lips, nails, palms or other areas that should be smooth | Paint the packed mask's blue channel darker there; see [Detail coverage](#detail-coverage) |
 | Oily forehead, less oily cheeks | Paint the control map's green channel; white allows the full oil blend, black disables that lobe |
+| Skin texture too flat or too harsh | **Contrast** (0–2, default 1) scales the albedo map around mid-grey before Skin Tint: below 1 flattens toward grey, above 1 deepens shadows and brightens highlights; 1 leaves the map unchanged |
 | Tint seems to do nothing | **Tint Protection Strength = 0** disables the existing UMA tint-protection mask. White mask pixels protect the original albedo from tint |
 
 **Skin Tint is multiplicative**, not a replacement albedo. Root material color/texture changes can also be overridden by UMA shared colors or material property blocks during a build.

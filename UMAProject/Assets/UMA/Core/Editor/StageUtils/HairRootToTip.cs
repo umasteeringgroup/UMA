@@ -256,7 +256,7 @@ namespace UMA
                 for (int t = 0; t < count; t++)
                 {
                     Vector3 a = positions[triangles[t * 3]], b = positions[triangles[t * 3 + 1]], c = positions[triangles[t * 3 + 2]];
-                    faceNormals[t] = Vector3.Cross(b - a, c - a).normalized;
+                    faceNormals[t] = UMAPreciseNormalize.FaceNormal(a, b, c);
                     edgeSum += (b - a).magnitude + (c - b).magnitude + (a - c).magnitude;
                     valid++;
                     if (first) { bounds = new Bounds(a, Vector3.zero); first = false; }

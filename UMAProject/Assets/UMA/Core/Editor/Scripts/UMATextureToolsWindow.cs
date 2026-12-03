@@ -37,6 +37,7 @@ namespace UMA.Editors
         [SerializeField] private List<string> shownExtensions = new List<string>();
         [SerializeField] private string focusedGuid;
         [SerializeField] private string search = string.Empty;
+        [SerializeField] private int sizeGreaterThan;
         [SerializeField] private Tab tab;
         [SerializeField] private SortOrder sortOrder;
         [SerializeField] private UMATextureImportEdit importEdit = new UMATextureImportEdit();
@@ -62,6 +63,15 @@ namespace UMA.Editors
         }
 
         private readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>(StringComparer.Ordinal);
+        private bool entriesStale;
+
+        /// <summary>The entries, rebuilt first when the project changed since the last rebuild.</summary>
+        private Dictionary<string, Entry> Entries { get { EnsureEntries(); return entries; } }
+
+        private void EnsureEntries()
+        {
+            if (entriesStale) RebuildEntries();
+        }
         private Dictionary<string, List<UMATextureUsage>> usages = new Dictionary<string, List<UMATextureUsage>>(StringComparer.Ordinal);
         private readonly List<string> visible = new List<string>();
         private readonly List<string> log = new List<string>();
@@ -72,6 +82,7 @@ namespace UMA.Editors
         private string focusedTextureGuid;
         private List<UmaResizeTexturesUtility.Entry> resizePreview;
         private string resizePreviewKey;
+        private List<string> resizePreviewLines;
 
         [MenuItem("UMA/Textures/Texture Tools", priority = 126)]
         public static void ShowWindow() => Open(Selection.GetFiltered<Texture2D>(SelectionMode.Assets));
@@ -107,7 +118,7 @@ namespace UMA.Editors
         public List<KeyValuePair<string, int>> KeywordCounts()
         {
             EnsureUsage();
-            return entries.Values.SelectMany(e => e.Keywords).GroupBy(k => k)
+            return Entries.Values.SelectMany(e => e.Keywords).GroupBy(k => k)
                 .OrderBy(g => g.Key == UnusedKeyword ? 1 : 0).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(g => new KeyValuePair<string, int>(g.Key, g.Count())).ToList();
         }
@@ -115,13 +126,13 @@ namespace UMA.Editors
         public IReadOnlyList<string> KeywordsOf(string guid)
         {
             EnsureUsage();
-            return entries.TryGetValue(guid, out Entry entry) ? entry.Keywords : (IReadOnlyList<string>)Array.Empty<string>();
+            return Entries.TryGetValue(guid, out Entry entry) ? entry.Keywords : (IReadOnlyList<string>)Array.Empty<string>();
         }
 
         public IReadOnlyList<UMATextureUsage> UsagesOf(string guid)
         {
             EnsureUsage();
-            return entries.TryGetValue(guid, out Entry entry) ? entry.Usages : (IReadOnlyList<UMATextureUsage>)Array.Empty<UMATextureUsage>();
+            return Entries.TryGetValue(guid, out Entry entry) ? entry.Usages : (IReadOnlyList<UMATextureUsage>)Array.Empty<UMATextureUsage>();
         }
 
         public void SetKeywordShown(string keyword, bool shown)
@@ -152,7 +163,7 @@ namespace UMA.Editors
         /// </summary>
         public List<KeyValuePair<string, int>> ExtensionCounts()
         {
-            Dictionary<string, int> counts = entries.Values.GroupBy(e => e.Extension, StringComparer.Ordinal)
+            Dictionary<string, int> counts = Entries.Values.GroupBy(e => e.Extension, StringComparer.Ordinal)
                 .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
             foreach (string extension in shownExtensions)
                 if (!counts.ContainsKey(extension)) counts[extension] = 0;
@@ -180,7 +191,7 @@ namespace UMA.Editors
         {
             extension = NormalizeExtension(extension);
             if (IsExtensionShown(extension) == shown) return;
-            List<string> present = entries.Values.Select(e => e.Extension).Distinct().ToList();
+            List<string> present = Entries.Values.Select(e => e.Extension).Distinct().ToList();
             List<string> set = shownExtensions.Count == 0 ? present.ToList() : new List<string>(shownExtensions);
             if (shown) set.Add(extension);
             else set.Remove(extension);
@@ -190,6 +201,24 @@ namespace UMA.Editors
         }
 
         public void SetSearch(string text) { search = text ?? string.Empty; visibleDirty = true; }
+
+        /// <summary>The sizes offered by the size filter.</summary>
+        public static readonly int[] SizeFilterSizes = { 512, 1024, 2048, 4096 };
+
+        /// <summary>
+        /// Shows only textures whose source image is larger than this on its longer side; 0 shows every size.
+        /// </summary>
+        public int SizeGreaterThan
+        {
+            get => sizeGreaterThan;
+            set
+            {
+                int size = Math.Max(0, value);
+                if (size == sizeGreaterThan) return;
+                sizeGreaterThan = size;
+                visibleDirty = true;
+            }
+        }
 
         public bool IsChecked(string guid) => !uncheckedGuids.Contains(guid);
 
@@ -242,8 +271,12 @@ namespace UMA.Editors
         private void OnProjectChange()
         {
             // Textures may have been deleted, moved or reimported elsewhere.
+            // The rebuild waits until the window draws or is asked for its contents: it checks every
+            // texture (about 2 seconds for 1400), and an import of many files or a test run can change
+            // the project dozens of times in a row.
             textureGuids.RemoveAll(g => string.IsNullOrEmpty(AssetDatabase.GUIDToAssetPath(g)));
-            RebuildEntries();
+            entriesStale = true;
+            visibleDirty = true;
             Repaint();
         }
 
@@ -254,6 +287,7 @@ namespace UMA.Editors
 
         private void RebuildEntries()
         {
+            entriesStale = false;
             entries.Clear();
             foreach (string guid in textureGuids)
             {
@@ -274,6 +308,8 @@ namespace UMA.Editors
             }
             visibleDirty = true;
             resizePreview = null;
+            pngReasons = null;
+            recompressReasons = null;
         }
 
         private static string Summarize(Entry entry)
@@ -301,14 +337,16 @@ namespace UMA.Editors
 
         private void UpdateVisible()
         {
+            EnsureEntries();
             if (!visibleDirty) return;
             EnsureUsage();
             visibleDirty = false;
             visible.Clear();
             string term = (search ?? string.Empty).Trim();
-            IEnumerable<Entry> shown = entries.Values.Where(e =>
+            IEnumerable<Entry> shown = Entries.Values.Where(e =>
                 e.Keywords.Any(k => !hiddenKeywords.Contains(k)) &&
                 (shownExtensions.Count == 0 || shownExtensions.Contains(e.Extension)) &&
+                (sizeGreaterThan <= 0 || Math.Max(e.SourceWidth, e.SourceHeight) > sizeGreaterThan) &&
                 (term.Length == 0 || e.Path.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0));
             shown = sortOrder switch
             {
@@ -337,6 +375,7 @@ namespace UMA.Editors
 
         private void OnGUI()
         {
+            EnsureEntries();
             HandleDragAndDrop();
             DrawToolbar();
             if (textureGuids.Count == 0)
@@ -354,6 +393,7 @@ namespace UMA.Editors
                 {
                     DrawFilter();
                     DrawExtensionFilter(listWidth);
+                    DrawSizeFilter();
                     DrawList();
                 }
                 GUILayout.Space(4f);
@@ -460,6 +500,22 @@ namespace UMA.Editors
             }
         }
 
+        private static readonly GUIContent[] SizeFilterNames =
+            new[] { new GUIContent("Any size") }.Concat(SizeFilterSizes.Select(s => new GUIContent(s + " pixels"))).ToArray();
+        private static readonly int[] SizeFilterValues = new[] { 0 }.Concat(SizeFilterSizes).ToArray();
+
+        private void DrawSizeFilter()
+        {
+            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            {
+                GUILayout.Label(new GUIContent("Size", "Show only textures whose source image is larger than this on its longer side."),
+                    FileTypeLabelStyle, GUILayout.Width(58f));
+                GUILayout.Label("Greater than", EditorStyles.miniLabel, GUILayout.Width(72f));
+                SizeGreaterThan = EditorGUILayout.IntPopup(sizeGreaterThan, SizeFilterNames, SizeFilterValues, GUILayout.Width(110f));
+                GUILayout.FlexibleSpace();
+            }
+        }
+
         /// <summary>One row of buttons, a file type each, wrapping when the column is too narrow for them.</summary>
         private void DrawExtensionFilter(float width)
         {
@@ -525,7 +581,7 @@ namespace UMA.Editors
             {
                 Rect row = GUILayoutUtility.GetRect(10f, RowHeight, GUILayout.ExpandWidth(true));
                 if (row.yMax < listScroll.y || row.y > listScroll.y + listViewHeight) continue;
-                DrawRow(row, entries[visible[i]], i);
+                DrawRow(row, Entries[visible[i]], i);
             }
             if (visible.Count == 0) GUILayout.Label("No textures match the filter.", EditorStyles.centeredGreyMiniLabel);
             EditorGUILayout.EndScrollView();
@@ -593,6 +649,12 @@ namespace UMA.Editors
             normal = { textColor = EditorGUIUtility.isProSkin ? new Color(0.6f, 0.6f, 0.6f) : new Color(0.4f, 0.4f, 0.4f) }
         };
 
+        private static GUIStyle greyLineStyle;
+        private static GUIStyle GreyLineStyle => greyLineStyle ??= new GUIStyle(EditorStyles.miniLabel)
+        {
+            normal = { textColor = EditorGUIUtility.isProSkin ? new Color(0.6f, 0.6f, 0.6f) : new Color(0.4f, 0.4f, 0.4f) }
+        };
+
         private static GUIContent SeverityIcon(UMATextureSettingIssue.Severity severity) => new GUIContent(EditorGUIUtility.IconContent(
             severity == UMATextureSettingIssue.Severity.Error ? "console.erroricon.sml"
             : severity == UMATextureSettingIssue.Severity.Warning ? "console.warnicon.sml" : "console.infoicon.sml"));
@@ -600,7 +662,7 @@ namespace UMA.Editors
         private void DrawInfo()
         {
             infoScroll = EditorGUILayout.BeginScrollView(infoScroll);
-            if (focusedGuid != null && entries.TryGetValue(focusedGuid, out Entry entry)) DrawFocused(entry);
+            if (focusedGuid != null && Entries.TryGetValue(focusedGuid, out Entry entry)) DrawFocused(entry);
             else GUILayout.Label("Click a texture to see its details.", EditorStyles.centeredGreyMiniLabel);
             EditorGUILayout.Space(8f);
             DrawTargetSummary();
@@ -719,7 +781,7 @@ namespace UMA.Editors
 
         private void DrawTargetSummary()
         {
-            List<Entry> targets = TargetGuids.Select(g => entries[g]).ToList();
+            List<Entry> targets = TargetGuids.Select(g => Entries[g]).ToList();
             EditorGUILayout.LabelField($"Targets: {targets.Count} texture(s), {FormatBytes(targets.Sum(e => e.FileBytes))} on disk", EditorStyles.miniBoldLabel);
             if (targets.Count == 0) return;
             var importers = targets.Where(e => e.Importer != null).Select(e => e.Importer).ToList();
@@ -778,9 +840,103 @@ namespace UMA.Editors
                 if (GUILayout.Button("Copy", EditorStyles.miniButtonLeft, GUILayout.Width(44f))) EditorGUIUtility.systemCopyBuffer = string.Join("\n", log);
                 if (GUILayout.Button("Clear", EditorStyles.miniButtonRight, GUILayout.Width(44f))) log.Clear();
             }
+            // Only the visible lines are laid out. Word-wrapping every line made each repaint measure
+            // up to 2000 labels (several seconds after a large Recompress), which slowed the whole window.
+            // Lines are single-line; the full text is in the tooltip and in Copy.
             logScroll = EditorGUILayout.BeginScrollView(logScroll, EditorStyles.helpBox);
-            foreach (string line in log) GUILayout.Label(line, EditorStyles.wordWrappedMiniLabel);
+            // The range is fixed in the Layout event, so every event of the frame draws the same entries
+            // even when a button adds or clears lines part-way through.
+            if (Event.current.type == EventType.Layout)
+            {
+                int visibleCount = Mathf.CeilToInt(Mathf.Max(LogLineHeight, logViewHeight) / LogLineHeight) + 1;
+                logLayoutCount = log.Count;
+                logFirstLine = Mathf.Clamp(Mathf.FloorToInt(logScroll.y / LogLineHeight), 0, Mathf.Max(0, log.Count - visibleCount + 1));
+                logLastLine = Mathf.Min(log.Count, logFirstLine + visibleCount);
+            }
+            if (logFirstLine > 0) GUILayout.Space(logFirstLine * LogLineHeight);
+            for (int i = logFirstLine; i < logLastLine; i++)
+            {
+                string line = i < log.Count ? log[i] : string.Empty;
+                GUILayout.Label(new GUIContent(line, line), EditorStyles.miniLabel, GUILayout.Height(LogLineHeight));
+            }
+            if (logLayoutCount > logLastLine) GUILayout.Space((logLayoutCount - logLastLine) * LogLineHeight);
             EditorGUILayout.EndScrollView();
+            if (Event.current.type == EventType.Repaint) logViewHeight = GUILayoutUtility.GetLastRect().height;
+        }
+
+        private const float LogLineHeight = 16f;
+        private float logViewHeight = 300f;
+        private int logFirstLine, logLastLine, logLayoutCount;
+
+        /// <summary>Scroll state of one per-file list on a tool tab.</summary>
+        private sealed class LineListView
+        {
+            public Vector2 Scroll;
+            public float ViewHeight = 150f;
+            public int First, Last, LayoutCount;
+        }
+
+        private readonly LineListView resizeLines = new LineListView(), pngLines = new LineListView(), recompressLines = new LineListView();
+
+        /// <summary>
+        /// One line per file in a scroll box, laying out only the lines in view. With a thousand or more
+        /// files, word-wrapping and measuring every line on each event made the tab take seconds per click.
+        /// Lines are single-line; the full text is in the tooltip.
+        /// </summary>
+        private static void DrawLineList(LineListView view, IReadOnlyList<string> lines, Func<int, bool> isGrey)
+        {
+            if (lines.Count == 0) return;
+            float height = Mathf.Min(150f, lines.Count * LogLineHeight + 6f);
+            view.Scroll = EditorGUILayout.BeginScrollView(view.Scroll, EditorStyles.helpBox, GUILayout.Height(height));
+            if (Event.current.type == EventType.Layout)
+            {
+                int visibleCount = Mathf.CeilToInt(Mathf.Max(LogLineHeight, view.ViewHeight) / LogLineHeight) + 1;
+                view.LayoutCount = lines.Count;
+                view.First = Mathf.Clamp(Mathf.FloorToInt(view.Scroll.y / LogLineHeight), 0, Mathf.Max(0, lines.Count - visibleCount + 1));
+                view.Last = Mathf.Min(lines.Count, view.First + visibleCount);
+            }
+            if (view.First > 0) GUILayout.Space(view.First * LogLineHeight);
+            for (int i = view.First; i < view.Last; i++)
+            {
+                string line = i < lines.Count ? lines[i] : string.Empty;
+                GUILayout.Label(new GUIContent(line, line), i < lines.Count && isGrey(i) ? GreyLineStyle : EditorStyles.miniLabel, GUILayout.Height(LogLineHeight));
+            }
+            if (view.LayoutCount > view.Last) GUILayout.Space((view.LayoutCount - view.Last) * LogLineHeight);
+            EditorGUILayout.EndScrollView();
+            if (Event.current.type == EventType.Repaint) view.ViewHeight = GUILayoutUtility.GetLastRect().height;
+        }
+
+        /// <summary>
+        /// Why each target is skipped (null when it can be processed), worked out once per set of targets.
+        /// The checks touch the file system and the version control state of every file (over a second for
+        /// 1400 files), and IMGUI draws a tab several times a frame. Cleared when the project changes.
+        /// </summary>
+        private sealed class SkipReasons
+        {
+            public string Key;
+            public List<(string guid, string reason)> Reasons;
+            public List<string> SkippedLines;
+            public List<string> ReadyPaths;
+            public List<string> ReadyLines;
+            public int Count;
+        }
+
+        private SkipReasons pngReasons, recompressReasons;
+
+        private static SkipReasons GetSkipReasons(ref SkipReasons cache, string key, List<string> targets, Func<string, string> reasonForPath)
+        {
+            if (cache != null && cache.Key == key) return cache;
+            var reasons = targets.Select(g => (guid: g, reason: reasonForPath(AssetDatabase.GUIDToAssetPath(g)))).ToList();
+            cache = new SkipReasons
+            {
+                Key = key,
+                Reasons = reasons,
+                Count = reasons.Count(r => r.reason == null),
+                SkippedLines = reasons.Where(r => r.reason != null)
+                    .Select(r => $"{Path.GetFileName(AssetDatabase.GUIDToAssetPath(r.guid))}: skipped, {r.reason}").ToList(),
+                ReadyPaths = reasons.Where(r => r.reason == null).Select(r => AssetDatabase.GUIDToAssetPath(r.guid)).ToList()
+            };
+            return cache;
         }
 
         private void Log(string line)
@@ -896,10 +1052,10 @@ namespace UMA.Editors
             EditorGUILayout.Space(4f);
             using (new EditorGUILayout.HorizontalScope())
             {
-                using (new EditorGUI.DisabledScope(focusedGuid == null || !entries.ContainsKey(focusedGuid) || entries[focusedGuid].Importer == null))
+                using (new EditorGUI.DisabledScope(focusedGuid == null || !Entries.ContainsKey(focusedGuid) || Entries[focusedGuid].Importer == null))
                 {
                     if (GUILayout.Button(new GUIContent("Copy from Focused Texture", "Fill every value from the texture shown in the details panel and tick the common settings.")))
-                        e.CopyFrom(entries[focusedGuid].Importer);
+                        e.CopyFrom(Entries[focusedGuid].Importer);
                 }
                 if (GUILayout.Button("Untick All")) e.ClearFlags();
                 GUILayout.FlexibleSpace();
@@ -933,7 +1089,7 @@ namespace UMA.Editors
         {
             EditorGUILayout.HelpBox("Compares each target's import settings with what its UMA Material channels expect: Normal map or not, sRGB for color " +
                 "versus linear for data (metallic, smoothness, occlusion, masks), and alpha that holds data. Fixes change import settings only, then reimport.", MessageType.None);
-            List<Entry> withIssues = TargetGuids.Select(g => entries[g])
+            List<Entry> withIssues = TargetGuids.Select(g => Entries[g])
                 .Where(e => e.Issues.Any(i => i.Level != UMATextureSettingIssue.Severity.Info || fixSuggestions)).ToList();
             int fixable = withIssues.Sum(e => e.Issues.Count(i => i.Fix != null && (i.Level != UMATextureSettingIssue.Severity.Info || fixSuggestions)));
             using (new EditorGUILayout.HorizontalScope())
@@ -941,7 +1097,7 @@ namespace UMA.Editors
                 fixSuggestions = EditorGUILayout.ToggleLeft(new GUIContent("Include suggestions", "Also show and fix informational items, such as turning Read/Write off."), fixSuggestions, GUILayout.Width(150f));
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button(new GUIContent("Show Only Problem Textures", "Untick every visible texture without a problem."), GUILayout.Width(190f)))
-                    foreach (string guid in visible) SetChecked(guid, entries[guid].Issues.Any(i => i.Level != UMATextureSettingIssue.Severity.Info || fixSuggestions));
+                    foreach (string guid in visible) SetChecked(guid, Entries[guid].Issues.Any(i => i.Level != UMATextureSettingIssue.Severity.Info || fixSuggestions));
                 using (new EditorGUI.DisabledScope(fixable == 0))
                 {
                     if (GUILayout.Button($"Fix {fixable} Problem(s)", GUILayout.Width(160f), GUILayout.Height(22f)))
@@ -993,6 +1149,7 @@ namespace UMA.Editors
             if (resizePreview == null || resizePreviewKey != key)
             {
                 resizePreview = targets.Select(g => UmaResizeTexturesUtility.Inspect(g, resizeMaximum)).ToList();
+                resizePreviewLines = resizePreview.Where(r => r.CanResize).Select(r => $"{Path.GetFileName(r.Path)}: {r.Message}").ToList();
                 resizePreviewKey = key;
             }
             int count = resizePreview.Count(r => r.CanResize);
@@ -1010,8 +1167,8 @@ namespace UMA.Editors
                     }
                 }
             }
-            foreach (UmaResizeTexturesUtility.Entry entry in resizePreview)
-                GUILayout.Label($"{Path.GetFileName(entry.Path)}: {entry.Message}", entry.CanResize ? EditorStyles.wordWrappedMiniLabel : GreyStyle);
+            // Only the textures that will change are listed; the count above says how many are left as they are.
+            DrawLineList(resizeLines, resizePreviewLines, i => false);
         }
 
         private void RunResize(List<string> guids)
@@ -1063,8 +1220,11 @@ namespace UMA.Editors
             if (pngRecompress) DrawOxipngStatus(compact: true);
 
             List<string> targets = TargetGuids;
-            var reasons = targets.Select(g => (guid: g, reason: UMATexturePngConverter.GetSkipReason(AssetDatabase.GUIDToAssetPath(g), pngMode))).ToList();
-            int convertible = reasons.Count(r => r.reason == null);
+            UMATexturePngConverter.Mode mode = pngMode;
+            SkipReasons skip = GetSkipReasons(ref pngReasons, mode + "|" + string.Join(",", targets), targets,
+                path => UMATexturePngConverter.GetSkipReason(path, mode));
+            List<(string guid, string reason)> reasons = skip.Reasons;
+            int convertible = skip.Count;
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUILayout.Label($"{convertible} to convert; {targets.Count - convertible} skipped.", EditorStyles.miniBoldLabel);
@@ -1086,8 +1246,93 @@ namespace UMA.Editors
                     }
                 }
             }
-            foreach (var (guid, reason) in reasons.Where(r => r.reason != null))
-                GUILayout.Label($"{Path.GetFileName(AssetDatabase.GUIDToAssetPath(guid))}: skipped, {reason}", GreyStyle);
+            List<string> alreadyConverted = reasons
+                .Where(r => r.reason != null && r.reason.StartsWith(UMATexturePngConverter.AlreadyConvertedReason, StringComparison.Ordinal))
+                .Select(r => r.guid).ToList();
+            if (alreadyConverted.Count > 0)
+            {
+                EditorGUILayout.HelpBox($"{alreadyConverted.Count} image(s) already have a PNG of the same name in the same folder, so they were converted before. " +
+                    "Use the PNGs checks which assets use each original, points the overlays that use it at the PNG, and moves the original to the trash. " +
+                    "You see the list and confirm before anything changes.", MessageType.Info);
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.FlexibleSpace();
+                    if (GUILayout.Button(new GUIContent("Use the PNGs…", "Review the overlays that use each original, then switch them to the PNG and delete the original."),
+                        GUILayout.Width(180f), GUILayout.Height(22f)))
+                    {
+                        UseConvertedPngs(alreadyConverted);
+                        GUIUtility.ExitGUI();
+                    }
+                }
+            }
+            // Only the images that will be converted are listed; the count above says how many are skipped.
+            if (skip.ReadyLines == null)
+                skip.ReadyLines = skip.ReadyPaths.Select(p => $"{Path.GetFileName(p)} → {Path.GetFileNameWithoutExtension(p)}" +
+                    (mode == UMATexturePngConverter.Mode.CreateCopy ? ".png (copy)" : ".png")).ToList();
+            DrawLineList(pngLines, skip.ReadyLines, i => false);
+        }
+
+        /// <summary>
+        /// For images that already have a PNG of the same name: lists the overlays that use each one,
+        /// asks, then points those overlays at the PNG and moves the original to the trash.
+        /// </summary>
+        private void UseConvertedPngs(List<string> guids)
+        {
+            List<UMATexturePngConverter.ConvertedPair> pairs;
+            try { pairs = UMATexturePngConverter.ReviewConvertedPairs(guids, ProgressBar("Checking which assets use the originals")); }
+            finally { EditorUtility.ClearProgressBar(); }
+
+            List<UMATexturePngConverter.ConvertedPair> ready = pairs.Where(p => p.Blocker == null).ToList();
+            List<UMATexturePngConverter.ConvertedPair> blocked = pairs.Where(p => p.Blocker != null).ToList();
+            var message = new System.Text.StringBuilder();
+            const int MaxLines = 20;
+            if (ready.Count > 0)
+            {
+                message.AppendLine($"Replace {ready.Count} original(s) with the PNG of the same name:");
+                foreach (UMATexturePngConverter.ConvertedPair pair in ready.Take(MaxLines))
+                {
+                    message.Append($"• {Path.GetFileName(pair.SourcePath)} → {Path.GetFileName(pair.PngPath)}: ");
+                    message.Append(pair.Overlays.Count == 0 ? "no overlays use it" : $"{pair.Overlays.Count} overlay(s): {string.Join(", ", pair.Overlays.Take(4).Select(Path.GetFileNameWithoutExtension))}{(pair.Overlays.Count > 4 ? ", ..." : string.Empty)}");
+                    if (pair.SettingsDiffer && pair.Overlays.Count > 0) message.Append(" (the PNG gets the original's import settings)");
+                    message.AppendLine();
+                }
+                if (ready.Count > MaxLines) message.AppendLine($"• ... and {ready.Count - MaxLines} more (all listed in Results afterwards)");
+                message.AppendLine();
+                message.AppendLine("The overlays are saved and the originals are moved to the trash (restore them from the system trash if needed).");
+            }
+            if (blocked.Count > 0)
+            {
+                if (message.Length > 0) message.AppendLine();
+                message.AppendLine($"Left alone ({blocked.Count}):");
+                foreach (UMATexturePngConverter.ConvertedPair pair in blocked.Take(MaxLines))
+                    message.AppendLine($"• {Path.GetFileName(pair.SourcePath)}: {pair.Blocker}");
+                if (blocked.Count > MaxLines) message.AppendLine($"• ... and {blocked.Count - MaxLines} more");
+            }
+
+            if (ready.Count == 0)
+            {
+                EditorUtility.DisplayDialog("Use the converted PNGs", message.Length > 0 ? message.ToString() : "Nothing to replace.", "OK");
+                foreach (UMATexturePngConverter.ConvertedPair pair in blocked) Log($"{Path.GetFileName(pair.SourcePath)}: left alone, {pair.Blocker}");
+                return;
+            }
+            if (!EditorUtility.DisplayDialog("Use the converted PNGs", message.ToString(), "Replace and Delete Originals", "Cancel")) return;
+
+            try { UMATexturePngConverter.ReplaceConvertedPairs(pairs, ProgressBar("Switching overlays to the PNGs")); }
+            finally { EditorUtility.ClearProgressBar(); }
+
+            Log($"— Use the converted PNGs: {pairs.Count(p => p.Replaced)} original(s) replaced, {pairs.Count(p => p.Failed)} failed, {blocked.Count} left alone; " +
+                $"{pairs.Where(p => p.Replaced).Sum(p => p.Overlays.Count)} overlay(s) updated.");
+            foreach (UMATexturePngConverter.ConvertedPair pair in pairs)
+                Log($"{Path.GetFileName(pair.SourcePath)}: {pair.Message}");
+
+            // Show the PNGs in place of the removed originals.
+            foreach (UMATexturePngConverter.ConvertedPair pair in pairs.Where(p => p.Replaced))
+            {
+                textureGuids.Remove(pair.SourceGuid);
+                if (!string.IsNullOrEmpty(pair.PngGuid) && !textureGuids.Contains(pair.PngGuid)) textureGuids.Add(pair.PngGuid);
+            }
+            usageScanned = false;
+            RebuildEntries();
         }
 
         private void RunPngConversion(List<string> guids)
@@ -1180,10 +1425,15 @@ namespace UMA.Editors
                 "Oxipng --zopfli. Can take minutes for a 4K texture."), oxipngOptions.Zopfli);
             oxipngOptions.StripMetadata = EditorGUILayout.ToggleLeft(new GUIContent("Remove metadata that does not change the image",
                 "Oxipng --strip safe: removes text, time and similar chunks, and keeps color-space chunks."), oxipngOptions.StripMetadata);
+            oxipngOptions.Parallel = EditorGUILayout.IntSlider(new GUIContent("Files at once",
+                    $"How many Oxipng processes run at the same time (1 to {UMAOxipng.MaxParallel}). One process already uses every CPU thread; " +
+                    "with more than one, each gets its share of the threads (Oxipng -t). More helps most with many small files. Uses more memory."),
+                Mathf.Clamp(oxipngOptions.Parallel, 1, UMAOxipng.MaxParallel), 1, UMAOxipng.MaxParallel);
 
             List<string> targets = TargetGuids;
-            var reasons = targets.Select(g => (guid: g, reason: UMAOxipng.GetSkipReason(AssetDatabase.GUIDToAssetPath(g)))).ToList();
-            int count = reasons.Count(r => r.reason == null);
+            SkipReasons skip = GetSkipReasons(ref recompressReasons, string.Join(",", targets), targets, UMAOxipng.GetSkipReason);
+            List<(string guid, string reason)> reasons = skip.Reasons;
+            int count = skip.Count;
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUILayout.Label($"{count} PNG(s) to recompress; {targets.Count - count} skipped.", EditorStyles.miniBoldLabel);
@@ -1208,8 +1458,7 @@ namespace UMA.Editors
                     }
                 }
             }
-            foreach (var (guid, reason) in reasons.Where(r => r.reason != null))
-                GUILayout.Label($"{Path.GetFileName(AssetDatabase.GUIDToAssetPath(guid))}: skipped, {reason}", GreyStyle);
+            DrawLineList(recompressLines, skip.SkippedLines, i => true);
         }
 
         private void RunRecompress(List<string> guids)
@@ -1259,7 +1508,7 @@ namespace UMA.Editors
                     }
                 }
                 if (GUILayout.Button(new GUIContent("Tick Unused", "Tick only the visible textures that no overlay uses.")))
-                    foreach (string guid in visible) SetChecked(guid, entries[guid].Usages.Count == 0);
+                    foreach (string guid in visible) SetChecked(guid, Entries[guid].Usages.Count == 0);
             }
             EditorGUILayout.Space(6f);
             EditorGUILayout.LabelField("Tips", EditorStyles.miniBoldLabel);

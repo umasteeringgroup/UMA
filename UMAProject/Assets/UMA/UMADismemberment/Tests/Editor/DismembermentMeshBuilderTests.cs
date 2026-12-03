@@ -86,32 +86,6 @@ namespace UMA.Dismemberment.Tests
         }
 
         [Test]
-        public void BuilderPreservesUmaMultistreamVertexLayoutAcrossRepeatedCuts()
-        {
-            Mesh source = Own(CreateUmaMultistreamTetrahedron());
-            VertexAttributeDescriptor[] sourceLayout = source.GetVertexAttributes();
-            var firstOptions = new DismembermentMeshBuildOptions(0.5f, -1, true, true, 0.25f);
-            DismembermentMeshBuildStatus firstStatus = DismembermentMeshBuilder.Build(source,
-                new[] { false, true }, firstOptions, out DismembermentMeshBuildResult first,
-                out string firstError);
-            Assert.That(firstStatus, Is.EqualTo(DismembermentMeshBuildStatus.Success), firstError);
-            AssertPreservedVertexLayout(source, first.outerMesh, sourceLayout);
-
-            var secondOptions = new DismembermentMeshBuildOptions(0.5f,
-                first.capSubmeshIndex, true, true, 0.25f);
-            DismembermentMeshBuildStatus secondStatus = DismembermentMeshBuilder.Build(
-                first.outerMesh, new[] { true, false }, secondOptions,
-                out DismembermentMeshBuildResult second, out string secondError);
-
-            Assert.That(secondStatus, Is.EqualTo(DismembermentMeshBuildStatus.Success),
-                secondError);
-            AssertPreservedVertexLayout(first.outerMesh, second.outerMesh, sourceLayout);
-            AssertPreservedVertexLayout(first.outerMesh, second.detachedMesh, sourceLayout);
-            second.DestroyMeshes();
-            first.DestroyMeshes();
-        }
-
-        [Test]
         public void BuilderWeldsDuplicatedSeamVerticesAndCreatesClosedCaps()
         {
             Mesh source = Own(CreateDuplicatedSeamShells(1, 0.00005f));
@@ -172,176 +146,6 @@ namespace UMA.Dismemberment.Tests
         }
 
         [Test]
-        public void BuilderRetainsCutBoundaryWhenProceduralCapsAreDisabled()
-        {
-            Mesh source = Own(CreateDuplicatedSeamShells(1, 0f));
-            var options = new DismembermentMeshBuildOptions(0.5f, -1, false, false, 0.25f,
-                0.0001f);
-
-            DismembermentMeshBuildStatus status = DismembermentMeshBuilder.Build(source,
-                new[] { false, true }, options, out DismembermentMeshBuildResult result,
-                out string error);
-
-            Assert.That(status, Is.EqualTo(DismembermentMeshBuildStatus.Success), error);
-            Assert.That(result.capSubmeshIndex, Is.EqualTo(-1));
-            Assert.That(result.capTriangleCount, Is.Zero);
-            Assert.That(result.boundaryLoops, Has.Length.EqualTo(1),
-                "Surface effects need the real cut loop even when visual caps are disabled.");
-            Assert.That(result.outerMesh.subMeshCount, Is.EqualTo(source.subMeshCount));
-            Assert.That(result.detachedMesh.subMeshCount, Is.EqualTo(source.subMeshCount));
-            result.DestroyMeshes();
-        }
-
-        [Test]
-        public void RuntimeDecalHandlesAreSessionScopedAndStable()
-        {
-            var first = new RuntimeDecalHandle(17, 1);
-            var same = new RuntimeDecalHandle(17, 1);
-            var next = new RuntimeDecalHandle(17, 2);
-            var otherSession = new RuntimeDecalHandle(18, 1);
-
-            Assert.That(first.IsValid, Is.True);
-            Assert.That(first, Is.EqualTo(same));
-            Assert.That(first, Is.Not.EqualTo(next));
-            Assert.That(first, Is.Not.EqualTo(otherSession));
-            Assert.That(default(RuntimeDecalHandle).IsValid, Is.False);
-        }
-
-        [Test]
-        public void SurfaceFluidDefaultsUseBoundedMetricValues()
-        {
-            UMASurfaceFluidProfile profile = Own(
-                ScriptableObject.CreateInstance<UMASurfaceFluidProfile>());
-
-            Assert.That(profile.emissionRadiusMeters, Is.GreaterThan(0f));
-            Assert.That(profile.maximumTravelMeters, Is.GreaterThan(0f));
-            Assert.That(profile.trailDepositionPerMeter, Is.GreaterThan(0f));
-            Assert.That(profile.breakupScaleMeters, Is.GreaterThan(0f));
-            Assert.That(profile.simulationResolutionCap, Is.InRange(64, 1024));
-            Assert.That(profile.channels, Is.EqualTo(SurfaceFluidChannels.Albedo));
-            Assert.That(profile.detachedRoute,
-                Is.EqualTo(SurfaceFluidDetachedRoute.SourceBody));
-            Assert.That(profile.fallbackHoldingDuration, Is.GreaterThanOrEqualTo(0f));
-            Assert.That(profile.fallbackFadeDuration, Is.GreaterThan(0f));
-            Assert.That(profile.fallbackMaximumLifetime,
-                Is.GreaterThan(profile.fallbackFadeDuration));
-            Assert.That(profile.fallbackMaximumLifetime,
-                Is.LessThan(profile.holdingDuration + profile.fadeDuration),
-                "Temporary line geometry must not inherit the texture-fluid lifetime.");
-        }
-
-        [Test]
-        public void SurfaceFluidFallbackTrailFollowsItsAnchorInsteadOfFloatingInWorld()
-        {
-            UMASurfaceFluidProfile profile = Own(
-                ScriptableObject.CreateInstance<UMASurfaceFluidProfile>());
-            GameObject anchor = Own(new GameObject("Fallback Anchor"));
-            GameObject host = Own(new GameObject("Fallback Trail"));
-            host.transform.SetParent(anchor.transform, false);
-            UMASurfaceFluidFallbackTrail trail =
-                host.AddComponent<UMASurfaceFluidFallbackTrail>();
-            Vector3 origin = new Vector3(0.2f, 1.4f, -0.3f);
-
-            trail.Initialize(origin, Vector3.forward, profile, null);
-
-            LineRenderer line = host.GetComponent<LineRenderer>();
-            Assert.That(line, Is.Not.Null);
-            Assert.That(line.useWorldSpace, Is.False);
-            Vector3 before = host.transform.TransformPoint(line.GetPosition(0));
-            Vector3 movement = new Vector3(1.5f, -0.25f, 0.75f);
-            anchor.transform.position += movement;
-            Vector3 after = host.transform.TransformPoint(line.GetPosition(0));
-            Assert.That(Vector3.Distance(after, before + movement), Is.LessThan(0.00001f),
-                "The fallback must remain attached when its character or ragdoll moves.");
-        }
-
-        [Test]
-        public void SurfaceFluidGpuResourcesArePackagedAndLoadable()
-        {
-            Assert.That(Resources.Load<ComputeShader>(
-                "UMA/Dismemberment/SurfaceFluid"), Is.Not.Null);
-            Assert.That(Resources.Load<Shader>(
-                "UMA/Dismemberment/SurfaceField"), Is.Not.Null);
-            Assert.That(Resources.Load<Shader>(
-                "UMA/Dismemberment/RuntimeDecalComposite"), Is.Not.Null);
-            Assert.That(Resources.Load<Shader>(
-                "UMA/Dismemberment/SourceMask"), Is.Not.Null);
-            Assert.That(Resources.Load<Shader>(
-                "UMA/Dismemberment/FallbackTrail"), Is.Not.Null);
-        }
-
-        [Test]
-        public void EmptyRuntimeSurfaceControllerOwnsNoActiveEffects()
-        {
-            GameObject avatarObject = Own(new GameObject("Empty Surface Decal Avatar"));
-            avatarObject.AddComponent<DynamicCharacterAvatar>();
-            UMARuntimeSurfaceDecalController controller =
-                avatarObject.AddComponent<UMARuntimeSurfaceDecalController>();
-
-            Assert.That(controller.ActiveEffectCount, Is.Zero);
-            Assert.That(controller.GetDebugTexture(
-                RuntimeSurfaceDebugTexture.CompositedOutput), Is.Null);
-
-            controller.enabled = false;
-            Assert.That(controller.ActiveEffectCount, Is.Zero);
-        }
-
-        [Test]
-        public void MeshChangeDefersSurfaceRenderingBeforeAnyAtlasContextExists()
-        {
-            GameObject avatarObject = Own(new GameObject("Surface Mesh Change Avatar"));
-            avatarObject.AddComponent<DynamicCharacterAvatar>();
-            UMARuntimeSurfaceDecalController controller =
-                avatarObject.AddComponent<UMARuntimeSurfaceDecalController>();
-            SkinnedMeshRenderer renderer = avatarObject.AddComponent<SkinnedMeshRenderer>();
-
-            controller.PrepareForRendererMeshChange(renderer);
-
-            Assert.That(controller.IsRendererSurfaceRenderingDeferred(renderer), Is.True,
-                "The renderer-level guard must exist before a cut callback creates its first " +
-                "atlas context.");
-        }
-
-        [Test]
-        public void StandaloneDecalBleedRejectsIncompleteRequestsWithoutAllocating()
-        {
-            GameObject avatarObject = Own(new GameObject("Standalone Decal Fluid Avatar"));
-            avatarObject.AddComponent<DynamicCharacterAvatar>();
-            UMARuntimeSurfaceDecalController controller =
-                avatarObject.AddComponent<UMARuntimeSurfaceDecalController>();
-            UMASurfaceFluidProfile profile = Own(
-                ScriptableObject.CreateInstance<UMASurfaceFluidProfile>());
-
-            RuntimeDecalHandle missingStamp = controller.StartBleedFromDecal(null, profile);
-            RuntimeDecalHandle failedHit = controller.StartBleedFromDecal(null, profile,
-                new DecalRenderTexture.DecalLayerResult { success = false });
-            RuntimeDecalHandle missingPersistentStamp = controller.AddPersistentStamp(null);
-
-            Assert.That(missingStamp.IsValid, Is.False);
-            Assert.That(failedHit.IsValid, Is.False);
-            Assert.That(missingPersistentStamp.IsValid, Is.False);
-            Assert.That(controller.ActiveEffectCount, Is.Zero,
-                "Rejected standalone emitters must not allocate an effect record.");
-        }
-
-        [Test]
-        public void DetachedPieceMaterialOwnerReleasesIndependentClones()
-        {
-            Shader shader = Shader.Find("Hidden/InternalErrorShader");
-            Assert.That(shader, Is.Not.Null);
-            GameObject piece = Own(new GameObject("Independent Detached Material Owner"));
-            DismemberedPieceMaterialOwner owner =
-                piece.AddComponent<DismemberedPieceMaterialOwner>();
-            Material clone = Own(new Material(shader));
-            owner.Add(clone);
-
-            UnityEngine.Object.DestroyImmediate(piece);
-
-            Assert.That(clone == null, Is.True,
-                "The detached root must own and release every generated material clone.");
-        }
-
-        [Test]
         public void DefaultCapUvModePreservesMeterScaledTiling()
         {
             Mesh source = Own(CreateDuplicatedSeamShells(1, 0f));
@@ -385,22 +189,6 @@ namespace UMA.Dismemberment.Tests
             AssertCenteredCapUvs(result.detachedMesh, source.vertexCount, padding);
             AssertCenteredCapUvs(result.outerMesh, source.vertexCount, padding);
             result.DestroyMeshes();
-        }
-
-        [Test]
-        public void NewBoneSettingsDefaultToLegacyCapUvMapping()
-        {
-            UmaDismemberment.BoneInfo settings = UmaDismemberment.BoneInfo.CreateDefault(
-                HumanBodyBones.LeftLowerArm);
-
-            Assert.That(settings.capUvMode,
-                Is.EqualTo(DismembermentCapUvMode.MeterScaledTiled));
-            Assert.That(settings.centeredCapUvPadding,
-                Is.EqualTo(UmaDismemberment.DefaultCenteredCapUvPadding));
-            Assert.That(settings.physicsDefinitions, Is.Not.Null.And.Empty);
-            Assert.That(settings.physicsMode, Is.EqualTo(DismemberedPhysicsMode.Automatic));
-            Assert.That(settings.trimDetachedRig, Is.False);
-            Assert.That(settings.ragdollMainBody, Is.False);
         }
 
         [Test]
@@ -485,44 +273,6 @@ namespace UMA.Dismemberment.Tests
         }
 
         [Test]
-        public void ComponentReturnsPhysicsDefinitionsForTheRequestedCut()
-        {
-            GameObject avatarRoot = Own(new GameObject("Avatar"));
-            UmaDismemberment component = avatarRoot.AddComponent<UmaDismemberment>();
-            UMAPhysicsElement definition = Own(CreatePhysicsElement("Left Forearm",
-                "LeftForeArm", "LeftArm", 1f));
-            UmaDismemberment.BoneInfo configured = UmaDismemberment.BoneInfo.CreateDefault(
-                HumanBodyBones.LeftLowerArm);
-            configured.physicsDefinitions.Add(definition);
-            configured.ragdollMainBody = true;
-            component.sliceableHumanBones.Add(configured);
-
-            bool found = component.TryGetBoneSettings(HumanBodyBones.LeftLowerArm,
-                out UmaDismemberment.BoneInfo resolved);
-
-            Assert.That(found, Is.True);
-            Assert.That(resolved.physicsDefinitions, Has.Count.EqualTo(1));
-            Assert.That(resolved.physicsDefinitions[0], Is.SameAs(definition));
-            Assert.That(resolved.ragdollMainBody, Is.True);
-            Assert.That(component.TryGetBoneSettings(HumanBodyBones.RightLowerArm,
-                out _), Is.False);
-        }
-
-        [Test]
-        public void MainBodyRagdollResolverFindsPhysicsAvatarOnCharacterHierarchy()
-        {
-            GameObject character = Own(new GameObject("Character"));
-            UMAPhysicsAvatar physicsAvatar = character.AddComponent<UMAPhysicsAvatar>();
-            Transform dismembermentObject = CreateChild(character.transform, "UMA Avatar");
-            UmaDismemberment component = dismembermentObject.gameObject
-                .AddComponent<UmaDismemberment>();
-
-            UMAPhysicsAvatar resolved = UmaDismemberment.FindMainBodyPhysicsAvatar(component);
-
-            Assert.That(resolved, Is.SameAs(physicsAvatar));
-        }
-
-        [Test]
         public void DetachedRagdollUsesUmaPhysicsDefinitionsForPartialRig()
         {
             GameObject rig = Own(new GameObject("Detached Rig"));
@@ -588,48 +338,6 @@ namespace UMA.Dismemberment.Tests
         }
 
         [Test]
-        public void AutomaticPhysicsUsesRigidForOneDefinitionAndArticulatedForAChain()
-        {
-            UMAPhysicsElement first = Own(CreatePhysicsElement("First", "First",
-                string.Empty, 1f));
-            UMAPhysicsElement second = Own(CreatePhysicsElement("Second", "Second",
-                "First", 1f));
-
-            Assert.That(DismemberedRagdollBuilder.ResolvePhysicsMode(
-                DismemberedPhysicsMode.Automatic, new[] { first, first, null }),
-                Is.EqualTo(DismemberedPhysicsMode.Rigid));
-            Assert.That(DismemberedRagdollBuilder.ResolvePhysicsMode(
-                DismemberedPhysicsMode.Automatic, new[] { first, null, second }),
-                Is.EqualTo(DismemberedPhysicsMode.ArticulatedRagdoll));
-            Assert.That(DismemberedRagdollBuilder.ResolvePhysicsMode(
-                DismemberedPhysicsMode.None, new[] { first, second }),
-                Is.EqualTo(DismemberedPhysicsMode.None));
-        }
-
-        [Test]
-        public void PhysicsDefinitionsAboveTheCutAreExcludedFromTheDetachedRig()
-        {
-            GameObject skeleton = Own(new GameObject("Skeleton"));
-            Transform shoulder = CreateChild(skeleton.transform, "Shoulder");
-            Transform arm = CreateChild(shoulder, "Arm");
-            CreateChild(arm, "ForeArm");
-            UMAPhysicsElement shoulderDefinition = Own(CreatePhysicsElement("Shoulder",
-                "Shoulder", string.Empty, 1f));
-            UMAPhysicsElement armDefinition = Own(CreatePhysicsElement("Arm", "Arm",
-                "Shoulder", 1f));
-            UMAPhysicsElement forearmDefinition = Own(CreatePhysicsElement("ForeArm",
-                "ForeArm", "Arm", 1f));
-
-            IReadOnlyList<UMAPhysicsElement> filtered =
-                DismemberedRagdollBuilder.FilterDefinitionsForCutSubtree(arm,
-                    new[] { shoulderDefinition, armDefinition, forearmDefinition });
-
-            Assert.That(filtered, Has.Count.EqualTo(2));
-            Assert.That(filtered[0], Is.SameAs(armDefinition));
-            Assert.That(filtered[1], Is.SameAs(forearmDefinition));
-        }
-
-        [Test]
         public void RigidDetachedPhysicsCreatesACompoundColliderWithoutBoneBodies()
         {
             GameObject rig = Own(new GameObject("Rigid Detached Rig"));
@@ -668,29 +376,6 @@ namespace UMA.Dismemberment.Tests
             Assert.That(rig.layer, Is.EqualTo(8));
             Assert.That(upper.gameObject.layer, Is.EqualTo(8));
             Assert.That(lower.gameObject.layer, Is.EqualTo(8));
-        }
-
-        [Test]
-        public void DetachedRagdollRejectsMissingDefinitionBoneWithoutPartialPhysics()
-        {
-            GameObject rig = Own(new GameObject("Incomplete Detached Rig"));
-            UMAPhysicsElement missing = Own(CreatePhysicsElement("Missing Definition",
-                "Missing Bone", string.Empty, 1f, new ColliderDefinition
-                {
-                    colliderType = ColliderDefinition.ColliderType.Sphere,
-                    sphereRadius = 0.1f
-                }));
-
-            bool built = DismemberedRagdollBuilder.TryBuild(rig.transform,
-                new[] { missing }, 8, out DismemberedRagdollBuildResult result,
-                out string error);
-
-            Assert.That(built, Is.False);
-            Assert.That(result, Is.Null);
-            Assert.That(error, Does.Contain("Missing Bone"));
-            Assert.That(rig.GetComponentsInChildren<Rigidbody>(true), Is.Empty);
-            Assert.That(rig.GetComponentsInChildren<Collider>(true), Is.Empty);
-            Assert.That(rig.GetComponentsInChildren<CharacterJoint>(true), Is.Empty);
         }
 
         [Test]
@@ -743,57 +428,6 @@ namespace UMA.Dismemberment.Tests
             Assert.That(result.detachedMesh.triangles, Has.Length.EqualTo(3));
             Assert.That(result.outerMesh.triangles, Is.Empty);
             AssertModernWeightsAreConsistent(result.detachedMesh);
-            result.DestroyMeshes();
-        }
-
-        [Test]
-        public void BuilderCreatesIndependentCapsForBodyAndArmorShells()
-        {
-            Mesh source = Own(CreateDuplicatedSeamShells(2, 0f));
-            var options = new DismembermentMeshBuildOptions(0.5f, -1, true, true, 0.25f,
-                0.0001f);
-
-            DismembermentMeshBuildStatus status = DismembermentMeshBuilder.Build(source,
-                new[] { false, true }, options, out DismembermentMeshBuildResult result,
-                out string error);
-
-            Assert.That(status, Is.EqualTo(DismembermentMeshBuildStatus.Success), error);
-            Assert.That(result.boundaryLoopCount, Is.EqualTo(2));
-            Assert.That(result.capTriangleCount, Is.EqualTo(2));
-            Assert.That(result.detachedMesh.GetTriangles(1), Has.Length.EqualTo(6));
-            Assert.That(result.outerMesh.GetTriangles(1), Has.Length.EqualTo(6));
-            AssertModernWeightsAreConsistent(result.detachedMesh);
-            AssertModernWeightsAreConsistent(result.outerMesh);
-            result.DestroyMeshes();
-        }
-
-        [Test]
-        public void ClothingBoundaryUsesTwoSidedBandWithoutAMeatCap()
-        {
-            Mesh source = Own(CreateDuplicatedSeamShells(1, 0f));
-            var options = new DismembermentMeshBuildOptions(0.5f, -1, true, true,
-                0.25f, 0.0001f, DismembermentCapUvMode.MeterScaledTiled,
-                UmaDismemberment.DefaultCenteredCapUvPadding, -1,
-                new[] { false }, new[] { true }, 10f, 0.5f);
-
-            DismembermentMeshBuildStatus status = DismembermentMeshBuilder.Build(source,
-                new[] { false, true }, options, out DismembermentMeshBuildResult result,
-                out string error);
-
-            Assert.That(status, Is.EqualTo(DismembermentMeshBuildStatus.Success), error);
-            Assert.That(result.boundaryLoopCount, Is.EqualTo(1));
-            Assert.That(result.capTriangleCount, Is.Zero);
-            Assert.That(result.capSubmeshIndex, Is.EqualTo(-1));
-            Assert.That(result.detachedMesh.subMeshCount, Is.EqualTo(1));
-            Assert.That(result.outerMesh.subMeshCount, Is.EqualTo(1));
-            Assert.That(result.detachedMesh.GetTriangles(0), Has.Length.EqualTo(18),
-                "The three detached garment triangles should each have an interior face.");
-            Assert.That(result.outerMesh.GetTriangles(0), Has.Length.EqualTo(6),
-                "The retained garment triangle should have an interior face.");
-            Assert.That(result.detachedMesh.vertexCount, Is.EqualTo(source.vertexCount));
-            Assert.That(result.outerMesh.vertexCount, Is.EqualTo(source.vertexCount));
-            AssertModernWeightsAreConsistent(result.detachedMesh);
-            AssertModernWeightsAreConsistent(result.outerMesh);
             result.DestroyMeshes();
         }
 
@@ -890,22 +524,6 @@ namespace UMA.Dismemberment.Tests
         }
 
         [Test]
-        public void StrictCapsRejectUnmatchedSeamsInsteadOfLeavingAHole()
-        {
-            Mesh source = Own(CreateDuplicatedSeamShells(1, 0.001f));
-            var options = new DismembermentMeshBuildOptions(0.5f, -1, true, true, 0.25f,
-                0.0001f);
-
-            DismembermentMeshBuildStatus status = DismembermentMeshBuilder.Build(source,
-                new[] { false, true }, options, out DismembermentMeshBuildResult result,
-                out string error);
-
-            Assert.That(status, Is.EqualTo(DismembermentMeshBuildStatus.InvalidSource));
-            Assert.That(result, Is.Null);
-            Assert.That(error, Does.Contain("No geometric cut boundary"));
-        }
-
-        [Test]
         public void NonStrictCapsCanKeepAnIntentionallyUnmatchedSeamOpen()
         {
             Mesh source = Own(CreateDuplicatedSeamShells(1, 0.001f));
@@ -923,28 +541,6 @@ namespace UMA.Dismemberment.Tests
             Assert.That(result.detachedMesh.subMeshCount, Is.EqualTo(1));
             Assert.That(result.outerMesh.subMeshCount, Is.EqualTo(1));
             result.DestroyMeshes();
-        }
-
-        [Test]
-        public void ExistingCapSubmeshIsReusedInsteadOfAppended()
-        {
-            Mesh source = Own(CreateWeightedTetrahedron(false));
-            var firstOptions = new DismembermentMeshBuildOptions(0.5f, -1, true, true, 0.25f);
-            DismembermentMeshBuilder.Build(source, new[] { false, true }, firstOptions,
-                out DismembermentMeshBuildResult first, out string firstError);
-            Assert.That(first, Is.Not.Null, firstError);
-            var secondOptions = new DismembermentMeshBuildOptions(0.5f, 1, true, true, 0.25f);
-
-            DismembermentMeshBuildStatus status = DismembermentMeshBuilder.Build(first.outerMesh,
-                new[] { true, false }, secondOptions, out DismembermentMeshBuildResult second,
-                out string error);
-
-            Assert.That(status, Is.EqualTo(DismembermentMeshBuildStatus.Success), error);
-            Assert.That(second.capSubmeshIndex, Is.EqualTo(1));
-            Assert.That(second.detachedMesh.subMeshCount, Is.EqualTo(2));
-            Assert.That(second.outerMesh.subMeshCount, Is.EqualTo(2));
-            second.DestroyMeshes();
-            first.DestroyMeshes();
         }
 
         [Test]

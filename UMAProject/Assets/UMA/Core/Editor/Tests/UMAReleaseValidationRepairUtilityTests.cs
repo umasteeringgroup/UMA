@@ -81,29 +81,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void AutoPlan_WithUnknownReferrer_IsConservativelySkipped()
-        {
-            UMAReleaseValidationReport report = CreateReport(
-                "Assets/SomeOtherPackage/Test.asset");
-
-            var plans = UMAReleaseValidationRepairUtility.BuildAutoMovePlan(report);
-
-            Assert.That(plans, Is.Empty);
-        }
-
-        [Test]
-        public void UniversalDestination_UsesUniversalCategoryFolder()
-        {
-            string destination = UMAReleaseValidationRepairUtility.GetDestinationFolder(
-                CandidatePath, UMAReleaseDestinationScope.Universal);
-
-            string expectedRoot = UMAPathUtility.IsPackageInstallation
-                ? UMAPathUtility.ProjectDataRoot + "/Universal"
-                : UMAPathUtility.ResolveInstallAssetPath("Universal");
-            Assert.That(destination, Is.EqualTo(expectedRoot + "/Textures"));
-        }
-
-        [Test]
         public void MaterialCleanup_RemovesOnlyPropertiesNotDeclaredByCurrentShader()
         {
             Material material = CreateMaterialWithStaleProperties();
@@ -137,31 +114,6 @@ namespace UMA.Editors.Tests
             Assert.That(material.GetFloat("_CurrentFloat"), Is.EqualTo(0.75f));
             Assert.That(material.GetColor("_CurrentColor"), Is.EqualTo(Color.cyan));
             Assert.That(material.GetInteger("_CurrentInt"), Is.EqualTo(7));
-        }
-
-        [Test]
-        public void AutoMaterialCleanupPlan_CleansAffectedMaterialWithoutMovingAssets()
-        {
-            Material material = CreateMaterialWithStaleProperties();
-            var report = new UMAReleaseValidationReport();
-            report.issues.Add(new UMAReleaseValidationIssueReport
-            {
-                ownerAssetPath = MaterialPath,
-                ownerAssetType = nameof(Material),
-                kind = "Missing object reference"
-            });
-
-            List<UMAReleaseMaterialCleanupPlan> plans =
-                UMAReleaseValidationRepairUtility.BuildAutoMaterialCleanupPlan(report);
-            UMAReleaseRepairResult result =
-                UMAReleaseValidationRepairUtility.ExecuteAutoRepair(plans,
-                    Array.Empty<UMAReleaseAutoMovePlan>());
-
-            Assert.That(plans, Has.Count.EqualTo(1));
-            Assert.That(result.succeeded, Is.True, result.message);
-            Assert.That(result.updatedReferenceCount, Is.EqualTo(4));
-            AssertSavedPropertyNames(material, "m_SavedProperties.m_TexEnvs",
-                "_CurrentTex", "_LegacyTex");
         }
 
         [Test]

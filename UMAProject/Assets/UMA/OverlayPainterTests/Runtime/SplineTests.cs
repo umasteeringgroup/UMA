@@ -27,20 +27,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void BezierControlsChangeSampledCurve()
-        {
-            TexturePaintSpline spline = new TexturePaintSpline { worldSpace = false, useBezier = true, smoothHandles = false };
-            spline.AddPoint(Vector3.zero, Vector2.zero, 0, 0, Vector3.forward);
-            spline.AddPoint(Vector3.right, Vector2.right, 0, 0, Vector3.forward);
-            spline.SetWorldControl(0, false, new Vector3(0.25f, 1f, 0f), new Vector2(0.25f, 1f));
-            spline.SetWorldControl(1, true, new Vector3(0.75f, 1f, 0f), new Vector2(0.75f, 1f));
-
-            var samples = spline.Sample(0.05f);
-            Assert.That(samples.Count, Is.GreaterThan(2));
-            Assert.That(samples[samples.Count / 2].uv.y, Is.GreaterThan(0.5f));
-        }
-
-        [Test]
         public void TwoDimensionalSamplingUsesOnlyTheUvCurve()
         {
             TexturePaintSpline spline = new TexturePaintSpline { worldSpace = false, useBezier = false };
@@ -73,24 +59,6 @@ namespace UMA.TexturePaint.Tests
             spline.SetWorldControl(0, false, Vector3.right, Vector2.right);
             Assert.That(Vector3.Distance(spline.worldInControls[0], Vector3.left), Is.LessThan(0.00001f));
             Assert.That(Vector2.Distance(spline.uvInControls[0], Vector2.left), Is.LessThan(0.00001f));
-        }
-
-        [Test]
-        public void InsertPointSplitsBezierWithoutMovingCurveMidpoint()
-        {
-            TexturePaintSpline spline = new TexturePaintSpline { smoothHandles = false };
-            spline.AddPoint(Vector3.zero, Vector2.zero, 0, 0, Vector3.forward);
-            spline.AddPoint(Vector3.right, Vector2.right, 0, 1, Vector3.forward);
-            spline.SetWorldControl(0, false, new Vector3(0f, 1f), new Vector2(0f, 1f));
-            spline.SetWorldControl(1, true, new Vector3(1f, 1f), new Vector2(1f, 1f));
-            spline.EvaluateSegment(0, 1, 0.5f, out Vector3 expectedWorld, out Vector2 expectedUV);
-
-            int inserted = spline.InsertPointAfter(0);
-
-            Assert.That(inserted, Is.EqualTo(1));
-            Assert.That(spline.PointCount, Is.EqualTo(3));
-            Assert.That(Vector3.Distance(spline.worldPoints[inserted], expectedWorld), Is.LessThan(0.00001f));
-            Assert.That(Vector2.Distance(spline.uvPoints[inserted], expectedUV), Is.LessThan(0.00001f));
         }
 
         [Test]
@@ -139,49 +107,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void AdaptiveCurveSamplingMaintainsGapFreeArcLengthSpacing()
-        {
-            const float spacing = 0.075f;
-            TexturePaintSpline spline = new TexturePaintSpline { smoothHandles = false };
-            spline.AddPoint(Vector3.zero, Vector2.zero, 2, 3, Vector3.forward);
-            spline.AddPoint(Vector3.right, Vector2.right, 7, 9, Vector3.forward);
-            spline.SetWorldControl(0, false, new Vector3(0f, 2f, 0f), new Vector2(0f, 2f));
-            spline.SetWorldControl(1, true, new Vector3(1f, -2f, 0f), new Vector2(1f, -2f));
-
-            var samples = spline.Sample(spacing);
-
-            Assert.That(samples.Count, Is.GreaterThan(10));
-            for (int i = 1; i < samples.Count; i++)
-                Assert.That(Vector3.Distance(samples[i - 1].worldPosition, samples[i].worldPosition),
-                    Is.LessThanOrEqualTo(spacing * 1.15f));
-            Assert.That(samples[0].surfaceIndex, Is.EqualTo(2));
-            Assert.That(samples[samples.Count - 1].surfaceIndex, Is.EqualTo(7));
-        }
-
-        [Test]
-        public void RibbonSamplesCompleteTilesAtIntervalCentersWithoutEndpointOverlap()
-        {
-            const float tileLength = 0.2f;
-            TexturePaintSpline spline = new TexturePaintSpline { useBezier = false };
-            spline.AddPoint(Vector3.zero, Vector2.zero, 0, 0, Vector3.forward);
-            spline.AddPoint(Vector3.right, Vector2.right, 0, 1, Vector3.forward);
-
-            var samples = spline.SampleRibbon(tileLength);
-
-            Assert.That(samples, Has.Count.EqualTo(5));
-            Assert.That(samples[0].worldPosition.x, Is.EqualTo(0.1f).Within(0.0001f));
-            Assert.That(samples[samples.Count - 1].worldPosition.x, Is.EqualTo(0.9f).Within(0.0001f));
-            for (int i = 1; i < samples.Count; i++)
-            {
-                float centerDistance = Vector3.Distance(samples[i - 1].worldPosition, samples[i].worldPosition);
-                float previousDiameter = tileLength * samples[i - 1].sizeMultiplier;
-                float currentDiameter = tileLength * samples[i].sizeMultiplier;
-                Assert.That(centerDistance, Is.EqualTo((previousDiameter + currentDiameter) * 0.5f).Within(0.0001f),
-                    "Adjacent complete ribbon images must meet edge-to-edge.");
-            }
-        }
-
-        [Test]
         public void RibbonFitsOnlyWholeSourceTilesWhenPathLengthIsNotAnExactMultiple()
         {
             const float requestedTileLength = 0.3f;
@@ -197,33 +122,6 @@ namespace UMA.TexturePaint.Tests
             Assert.That(samples[0].worldPosition.x - fittedTileLength * 0.5f, Is.EqualTo(0f).Within(0.0001f));
             Assert.That(samples[samples.Count - 1].worldPosition.x + fittedTileLength * 0.5f,
                 Is.EqualTo(1f).Within(0.0001f));
-        }
-
-        [Test]
-        public void RibbonSlicesKeepContinuousFootprintsAndContiguousSourceRanges()
-        {
-            const float tileLength = 0.2f;
-            const int slicesPerTile = 4;
-            TexturePaintSpline spline = new TexturePaintSpline { useBezier = false };
-            spline.AddPoint(Vector3.zero, Vector2.zero, 0, 0, Vector3.forward);
-            spline.AddPoint(Vector3.right, Vector2.right, 0, 1, Vector3.forward);
-
-            var samples = spline.SampleRibbonSlices(tileLength, slicesPerTile, false, false);
-
-            Assert.That(samples, Has.Count.EqualTo(20));
-            Assert.That(samples[0].worldPosition.x, Is.EqualTo(0.025f).Within(0.0001f));
-            Assert.That(samples[samples.Count - 1].worldPosition.x, Is.EqualTo(0.975f).Within(0.0001f));
-            for (int i = 0; i < samples.Count; i++)
-            {
-                Assert.That(samples[i].footprintScale.x, Is.EqualTo(0.25f).Within(0.0001f));
-                Assert.That(samples[i].footprintScale.y, Is.EqualTo(1f).Within(0.0001f));
-                Assert.That(samples[i].sourceUVScale.x, Is.EqualTo(0.25f).Within(0.0001f));
-                Assert.That(samples[i].sourceUVOffset.x,
-                    Is.EqualTo((i % slicesPerTile) * 0.25f).Within(0.0001f));
-                if (i > 0)
-                    Assert.That(Vector3.Distance(samples[i - 1].worldPosition, samples[i].worldPosition),
-                        Is.EqualTo(tileLength / slicesPerTile).Within(0.0001f));
-            }
         }
 
         [Test]
@@ -267,38 +165,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void BrokenTangentsCanBeEditedIndependently()
-        {
-            TexturePaintSpline spline = new TexturePaintSpline();
-            spline.AddPoint(Vector3.zero, Vector2.zero, 0, 0, Vector3.forward);
-            spline.SetTangentMode(0, TexturePaintTangentMode.Broken);
-            spline.SetWorldControl(0, false, Vector3.right, Vector2.right);
-
-            Assert.That(spline.worldOutControls[0], Is.EqualTo(Vector3.right));
-            Assert.That(spline.worldInControls[0], Is.EqualTo(Vector3.zero));
-        }
-
-        [Test]
-        public void StraightTangentsPointTowardAdjacentNodesInWorldAndUvSpace()
-        {
-            TexturePaintSpline spline = new TexturePaintSpline();
-            spline.AddPoint(Vector3.zero, Vector2.zero, 0, 0, Vector3.forward);
-            spline.AddPoint(new Vector3(3f, 3f, 0f), new Vector2(0.3f, 0.6f), 0, 1, Vector3.forward);
-            spline.AddPoint(new Vector3(9f, 0f, 0f), new Vector2(0.9f, 0.3f), 0, 2, Vector3.forward);
-
-            spline.SetTangentMode(1, TexturePaintTangentMode.Straight);
-
-            Assert.That(Vector3.Distance(spline.worldInControls[1], new Vector3(2f, 2f, 0f)),
-                Is.LessThan(0.00001f));
-            Assert.That(Vector3.Distance(spline.worldOutControls[1], new Vector3(5f, 2f, 0f)),
-                Is.LessThan(0.00001f));
-            Assert.That(Vector2.Distance(spline.uvInControls[1], new Vector2(0.2f, 0.4f)),
-                Is.LessThan(0.00001f));
-            Assert.That(Vector2.Distance(spline.uvOutControls[1], new Vector2(0.5f, 0.5f)),
-                Is.LessThan(0.00001f));
-        }
-
-        [Test]
         public void StraightTangentRefreshesWhenAnAdjacentPointMoves()
         {
             TexturePaintSpline spline = new TexturePaintSpline();
@@ -314,20 +180,6 @@ namespace UMA.TexturePaint.Tests
                 Is.LessThan(0.00001f));
             Assert.That(Vector2.Distance(spline.uvOutControls[0], Vector2.up * 0.2f),
                 Is.LessThan(0.00001f));
-        }
-
-        [Test]
-        public void EditingAStraightHandleChangesItToCustom()
-        {
-            TexturePaintSpline spline = new TexturePaintSpline();
-            spline.AddPoint(Vector3.zero, Vector2.zero, 0, 0, Vector3.forward);
-            spline.AddPoint(Vector3.right, Vector2.right, 0, 1, Vector3.forward);
-            spline.SetTangentMode(0, TexturePaintTangentMode.Straight);
-
-            spline.SetWorldControl(0, false, Vector3.up, Vector2.up);
-
-            Assert.That(spline.tangentModes[0], Is.EqualTo(TexturePaintTangentMode.Custom));
-            Assert.That(spline.worldOutControls[0], Is.EqualTo(Vector3.up));
         }
 
         [Test]

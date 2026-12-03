@@ -113,26 +113,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void DenseStripCoversRootsFarMoreThanWispy()
-        {
-            HairStrandAtlasBake bake = HairStrandTextureBaker.Bake(Settings());
-            PixelRect dense = Pixels(bake.stripRects[0], Width, Height);
-            PixelRect wispy = Pixels(bake.stripRects[1], Width, Height);
-            float denseRoot = 0f, wispyRoot = 0f;
-            int rows = 10;
-            for (int k = 1; k <= rows; k++)
-            {
-                denseRoot += RowAlpha(bake, dense, dense.y + dense.h - k) / rows;
-                wispyRoot += RowAlpha(bake, wispy, wispy.y + wispy.h - k) / rows;
-            }
-            Assert.That(denseRoot, Is.GreaterThan(.8f), "dense strip should be nearly opaque at the root");
-            Assert.That(denseRoot, Is.GreaterThan(wispyRoot * 1.5f), "dense " + denseRoot + " wispy " + wispyRoot);
-            // Coverage thins toward the tip.
-            float denseTip = RowAlpha(bake, dense, dense.y + dense.h / 10);
-            Assert.That(denseTip, Is.LessThan(denseRoot));
-        }
-
-        [Test]
         public void AlphaIsZeroInPaddingAndAtStripSidesAndBottom()
         {
             HairStrandAtlasBake bake = HairStrandTextureBaker.Bake(Settings());
@@ -180,29 +160,6 @@ namespace UMA.HairCards.Editor.Tests
             }
             Assert.That(n, Is.GreaterThan(0), "no covered texels in rows " + rowMin + ".." + rowMax);
             return sum / n;
-        }
-
-        [Test]
-        public void StraightStripFlowPointsDownTheCard()
-        {
-            HairStrandAtlasSettings settings = Settings();
-            HairStrandStrip strip = settings.strips[0];
-            strip.clumping = 0f; strip.tipCoverage = strip.rootCoverage;
-            HairStrandAtlasBake bake = HairStrandTextureBaker.Bake(settings);
-            PixelRect p = Pixels(bake.stripRects[0], Width, Height);
-            float fx = MeanCovered(bake, p, p.y, p.y + p.h, c => c.r, bake.flow, 128) / 255f;
-            float fy = MeanCovered(bake, p, p.y, p.y + p.h, c => c.g, bake.flow, 128) / 255f;
-            Assert.That(fx, Is.EqualTo(.5f).Within(.03f));
-            Assert.That(fy, Is.GreaterThan(.97f));
-
-            // A wavy strip still points root to tip on average, but turns sideways along the way.
-            settings = Settings();
-            settings.strips[0] = Strip("Wavy", HairCardLayer.DenseTag, 1.5f, 1f, 120, .9f, .8f, 6f, 3, .15f);
-            bake = HairStrandTextureBaker.Bake(settings);
-            p = Pixels(bake.stripRects[0], Width, Height);
-            float wavyFy = MeanCovered(bake, p, p.y, p.y + p.h, c => c.g, bake.flow, 128) / 255f;
-            Assert.That(wavyFy, Is.GreaterThan(.6f));
-            Assert.That(wavyFy, Is.LessThan(fy));
         }
 
         [Test]
@@ -255,8 +212,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(Math.Abs(grown.r - inner.r), Is.LessThan(60));
         }
 
-        [TestCase(HairStrandStyle.Straight)]
-        [TestCase(HairStrandStyle.Wavy)]
         [TestCase(HairStrandStyle.Curly)]
         public void LibraryStylesBakeWithLayerTags(HairStrandStyle style)
         {

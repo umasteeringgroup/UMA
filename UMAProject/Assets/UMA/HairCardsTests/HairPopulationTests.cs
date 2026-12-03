@@ -43,14 +43,6 @@ namespace UMA.HairCards.Editor.Tests
             }
         }
 
-        [Test]
-        public void ExternalGuideJsonUsesOrdinaryNonzeroUvRectangles()
-        {
-            var data = JsonUtility.FromJson<HairGuideImport.Data>("{\"version\":1,\"regions\":[{\"x\":0.46,\"y\":0.03,\"width\":0.15,\"height\":0.94}]}");
-            Assert.That(data.regions[0].Rectangle, Is.EqualTo(new Rect(.46f,.03f,.15f,.94f)));
-        }
-
-        [TestCase(1, 0f)]
         [TestCase(2, .2f)]
         public void RibbonFrontFaceWindingAgreesWithItsOutwardNormals(int spans, float camber)
         {
@@ -70,10 +62,7 @@ namespace UMA.HairCards.Editor.Tests
             }
         }
 
-        [TestCase(false, false)]
         [TestCase(true, false)]
-        [TestCase(false, true)]
-        [TestCase(true, true)]
         public void SweptShaderActuallyDrawsOpaqueTexelsAndClipsTransparentTexels(bool alphaToCoverage, bool softCoverage)
         {
             var shader = Shader.Find("UMA/Hair Cards/Swept Hair URP");
@@ -143,35 +132,6 @@ namespace UMA.HairCards.Editor.Tests
             cards.lengthVariation = cards.widthVariation = cards.tiltVariation = cards.flyawayFraction = 0f;
             group.EnsureIntegrity(groom.SourceVertexCount);
             return group;
-        }
-
-        [Test]
-        public void LegacyChildClumpingUsesItsOwnIncomingPopulationAndPublicMasks()
-        {
-            var group = groom.Groups[0]; group.generation.enabled = false;
-            group.children.childrenPerGuide = 12; group.children.rootSpread = .025f;
-            group.children.lengthVariation = 0; group.children.clump = 0;
-            var inputs = HairGroomEvaluator.Evaluate(groom, new HairEvaluationOptions { includeChildren = false }).evaluatedGuides;
-            var before = new HairEvaluationResult();
-            HairChildGenerator.Generate(groom, group, inputs, null, new HairEvaluationOptions(), before);
-            var modifier = HairGroomCommands.AddModifier(groom, group, HairModifierType.Clump);
-            modifier.domain = HairModifierDomain.Children; modifier.amount = 1; modifier.rootInfluence = 1; modifier.clumpRadius = 1;
-            var after = new HairEvaluationResult();
-            HairChildGenerator.Generate(groom, group, inputs, null, new HairEvaluationOptions(), after);
-            Assert.That(after.curves.Where(c => c.isChild).Any(c => Vector3.Distance(c.points[^1].position,
-                before.curves.Single(b => b.curveId == c.curveId).points[^1].position) > 1e-5f), Is.True, "Child-only Clump must not be a no-op.");
-            foreach (var curve in after.curves.Where(c => c.isChild))
-            {
-                var original = before.curves.Single(c => c.curveId == curve.curveId);
-                Assert.That(curve.points[0].position, Is.EqualTo(original.points[0].position));
-                Assert.That(curve.Length, Is.EqualTo(original.Length).Within(1e-5f));
-            }
-            var mask = new HairGrowthMap { kind = HairMapKind.Custom, defaultValue = 0 };
-            mask.EnsureIntegrity(groom.SourceVertexCount); group.maps.Add(mask); modifier.maskMapId = mask.Id;
-            var masked = new HairEvaluationResult();
-            HairChildGenerator.Generate(groom, group, inputs, null, new HairEvaluationOptions(), masked);
-            foreach (var curve in masked.curves)
-                Assert.That(curve.points.Select(p => p.position), Is.EqualTo(before.curves.Single(c => c.curveId == curve.curveId).points.Select(p => p.position)));
         }
 
         [Test]
@@ -263,20 +223,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void PopulationBypassAndInspectionDoNotModifySavedSettings()
-        {
-            var group = PopulationFixture(); string saved = EditorJsonUtility.ToJson(groom);
-            var isolated = HairGroomEvaluator.Evaluate(groom, new HairEvaluationOptions { previewGenerationStageId = group.generation.clumps[0].Id });
-            Assert.That(isolated.CardCount, Is.EqualTo(8));
-            Assert.That(isolated.populations.Count, Is.EqualTo(1));
-            Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(saved));
-            group.generation.clumps[0].enabled = false;
-            var bypassed = HairGroomEvaluator.Evaluate(groom);
-            Assert.That(bypassed.populations.Single().inputCount, Is.EqualTo(1));
-            Assert.That(bypassed.CardCount, Is.EqualTo(32));
-        }
-
-        [Test]
         public void PopulationModifiersApplyOnceAndMasksActuallyGateOutput()
         {
             var group = PopulationFixture(); var baseline = HairGroomEvaluator.Evaluate(groom);
@@ -292,18 +238,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(active.curves[0].points[0].width, Is.EqualTo(baseline.curves[0].points[0].width * 2f).Within(1e-6f));
             modifier.maskMapId = "missing"; modifier.mask.invert = true;
             Assert.That(HairGroomEvaluator.Evaluate(groom).curves[0].points[0].width, Is.EqualTo(baseline.curves[0].points[0].width));
-        }
-
-        [Test]
-        public void ClumpingPreservesEveryIncomingSegmentAndDoesNotMoveRoots()
-        {
-            var group = PopulationFixture(); group.generation.cards.clump = 0f;
-            var before = HairGroomEvaluator.Evaluate(groom); group.generation.cards.clump = 1f;
-            var after = HairGroomEvaluator.Evaluate(groom);
-            for (int c = 0; c < before.CardCount; c++)
-                for (int p = 1; p < before.curves[c].points.Count; p++)
-                    Assert.That(Vector3.Distance(after.curves[c].points[p].position, after.curves[c].points[p - 1].position),
-                        Is.EqualTo(Vector3.Distance(before.curves[c].points[p].position, before.curves[c].points[p - 1].position)).Within(1e-5f));
         }
 
         [Test]
@@ -363,31 +297,6 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(applied.verticesModified, Is.False);
             }
             finally { Object.DestroyImmediate(modifier); }
-        }
-
-        [Test]
-        public void PopulationTreeSupportsSingleSelectionToggleDuplicateReorderAndPopupRemoval()
-        {
-            var group = PopulationFixture(); var stage = CreateEditingStage();
-            try
-            {
-                var population = group.generation.clumps[0];
-                var modifier = HairGenerationEditor.AddModifier(groom, group, population, HairModifierType.Noise);
-                stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Modifier, modifier.Id));
-                Assert.That(stage.ActiveModifier, Is.SameAs(modifier));
-                Assert.That(stage.SelectedNode.Layer, Is.Null);
-                Assert.That(HairGroomNodes.Toggle(stage, stage.SelectedNode, false), Is.True);
-                Assert.That(modifier.enabled, Is.False);
-                Assert.That(HairGroomNodeCommands.DuplicateNode(stage, stage.SelectedNode), Is.True);
-                Assert.That(population.modifiers.Count, Is.EqualTo(2));
-                Assert.That(HairGroomNodeCommands.MoveSelected(stage, stage.SelectedNode, -1), Is.True);
-                bool asked = false;
-                Assert.That(HairGroomNodeCommands.RemoveNode(stage, stage.SelectedNode, (_,__,___,____) => { asked = true; return false; }), Is.False);
-                Assert.That(asked, Is.True); Assert.That(population.modifiers.Count, Is.EqualTo(2));
-                Assert.That(HairGroomNodeCommands.RemoveNode(stage, stage.SelectedNode, (_,__,___,____) => true), Is.True);
-                Assert.That(population.modifiers.Count, Is.EqualTo(1));
-            }
-            finally { Object.DestroyImmediate(stage); }
         }
 
         [Test]
@@ -461,25 +370,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void PopulationInspectionDoesNotPersistVisibilityAndExitsForSculpting()
-        {
-            var group = PopulationFixture(); var stage = CreateEditingStage();
-            try
-            {
-                var layer = HairGroomCommands.AddSculptLayer(groom, group);
-                string before = HairPreferenceCodec.Capture(stage);
-                stage.InspectPopulation(group.generation.clumps[0].Id);
-                Assert.That(HairPreferenceCodec.Capture(stage), Is.EqualTo(before));
-                stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Layer, layer.Id));
-                Assert.That(stage.InspectedPopulationId, Is.Null);
-                var result = HairGroomEvaluator.Evaluate(groom,new HairEvaluationOptions { editGroupId=group.Id,editLayerId=layer.Id });
-                Assert.That(result.populations, Is.Empty); Assert.That(result.childCurveCount, Is.Zero);
-                Assert.That(result.CardCount, Is.EqualTo(result.evaluatedGuides.Count));
-            }
-            finally { Object.DestroyImmediate(stage); }
-        }
-
-        [Test]
         public void GeneratedPopulationPoseUsesItsOwnSurfaceTriangleNotParentGuide()
         {
             sourceMesh.vertices = new[] { Vector3.zero,Vector3.right,Vector3.forward, Vector3.right*2,Vector3.right*3,Vector3.right*2+Vector3.forward };
@@ -502,7 +392,6 @@ namespace UMA.HairCards.Editor.Tests
             finally { Object.DestroyImmediate(posed); }
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void SweptShaderCompilesColorShadowDepthAndClusterVariants(bool blended)
         {

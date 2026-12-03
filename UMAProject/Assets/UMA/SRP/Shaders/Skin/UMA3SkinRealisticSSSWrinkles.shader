@@ -5,6 +5,7 @@ Shader "UMA/URP/Realistic Skin SSS Wrinkles"
         [Header(UMA Texture Inputs)]
         [MainTexture] _BaseMap("Skin Albedo", 2D) = "white" {}
         [MainColor] _Base_Color("Skin Tint", Color) = (1,1,1,1)
+        _Contrast("Contrast", Range(0,2)) = 1
         [Normal][NoScaleOffset] _BumpMap("Skin Normal", 2D) = "bump" {}
         _BumpScale("Skin Normal Strength", Range(0,2)) = 1
         [NoScaleOffset] _MaskMap("Packed Mask - R Scattering G AO B Detail A Smoothness", 2D) = "white" {}

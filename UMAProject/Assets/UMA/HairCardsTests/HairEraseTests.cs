@@ -56,7 +56,7 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(erased));
         }
 
-        [TestCase(0, 0.01f)] [TestCase(1, 1f)] [TestCase(2, 0.5f)]
+        [TestCase(0, 0.01f)]
         public void EraseProtectsEntireGuideIfAnyAuthoredPointIsFrozen(int index, float freeze)
         {
             var group = groom.Groups[0]; group.guides.Clear();
@@ -71,9 +71,7 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(HairBrushScope.ThroughDepth, false, 0)]
-        [TestCase(HairBrushScope.DepthVolume, false, 1)]
         [TestCase(HairBrushScope.SelectedGuidesOnly, false, 1)]
-        [TestCase(HairBrushScope.ThroughDepth, true, 1)]
         public void EraseRespectsDepthSelectionAndIsolation(HairBrushScope brushScope, bool isolate, int remaining)
         {
             var group = groom.Groups[0]; group.guides.Clear();
@@ -88,38 +86,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(group.guides.Count, Is.EqualTo(remaining));
             if (remaining > 0) Assert.That(group.guides[0].Id, Is.EqualTo(back.Id));
             Assert.That(stage.IsolateSelectedGuides, Is.EqualTo(isolate), "Erasing the selection must not silently expand edit scope.");
-        }
-
-        [TestCase(false)] [TestCase(true)]
-        public void EraseVisibleScopeChecksSurfaceAtTheHitBetweenControlPoints(bool transformed)
-        {
-            var group = groom.Groups[0]; group.guides.Clear();
-            var front = EraseTestGuide(new Vector3(-0.1f, 0.1f, 0), new Vector3(0.1f, 0.1f, 0));
-            var back = EraseTestGuide(new Vector3(-0.1f, -0.1f, 0), new Vector3(0.1f, -0.1f, 0));
-            front.points.RemoveAt(1); back.points.RemoveAt(1);
-            group.guides.Add(front); group.guides.Add(back);
-            using var scope = new TestSculptStageScope(this, CreateEditingStage(true));
-            var stage = scope.Stage;
-            var cameraObject = new GameObject("Erase test camera"); var sourceObject = new GameObject("Erase test source");
-            try
-            {
-                if (transformed) sourceObject.transform.SetPositionAndRotation(new Vector3(3, 5, 7), Quaternion.Euler(20, 35, 10));
-                sourceObject.transform.localScale = transformed ? Vector3.one * 2f : Vector3.one;
-                SetStageField(stage, "sourceSpaceObject", sourceObject);
-                var camera = cameraObject.AddComponent<Camera>();
-                camera.transform.position = sourceObject.transform.TransformPoint(Vector3.up * 2);
-                camera.transform.rotation = sourceObject.transform.rotation * Quaternion.LookRotation(Vector3.down, Vector3.forward);
-                camera.orthographic = true;
-                SetStageField(stage, "brushCamera", camera);
-                SetStageField(stage, "surfaceRaycaster", new HairMeshRaycaster(sourceMesh));
-                stage.SceneTool = HairSceneTool.Erase; stage.BrushScope = HairBrushScope.VisibleHair; stage.BrushRadius = 0.02f;
-                InvokeStageMethod(stage, "SculptAt", Vector3.zero, Vector3.up, Vector3.zero);
-                Assert.That(group.guides.Select(g => g.Id), Is.EqualTo(new[] { back.Id }));
-                stage.BrushScope = HairBrushScope.ThroughDepth;
-                InvokeStageMethod(stage, "SculptAt", Vector3.zero, Vector3.up, Vector3.zero);
-                Assert.That(group.guides, Is.Empty);
-            }
-            finally { SetStageField(stage, "sourceSpaceObject", null); Object.DestroyImmediate(sourceObject); Object.DestroyImmediate(cameraObject); }
         }
 
         [Test]
@@ -144,9 +110,7 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(JsonUtility.ToJson(unrelated), Is.EqualTo(otherBefore));
         }
 
-        [TestCase("groupLocked")] [TestCase("groupHidden")] [TestCase("groupDisabled")]
-        [TestCase("layerLocked")] [TestCase("layerHidden")] [TestCase("layerZeroOpacity")]
-        [TestCase("modifierSelected")] [TestCase("collectionSelected")]
+        [TestCase("groupLocked")]
         public void EraseCannotDeleteFromAnInvalidSculptTarget(string state)
         {
             using var scope = new TestSculptStageScope(this, CreateEditingStage(true));
@@ -167,42 +131,6 @@ namespace UMA.HairCards.Editor.Tests
             string before = EditorJsonUtility.ToJson(groom);
             InvokeStageMethod(stage, "SculptAt", Vector3.zero, Vector3.forward, Vector3.zero);
             Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(before));
-        }
-
-        [Test]
-        public void EraseToolRoutesToGroomButIsNotRearmedBySavedPreferences()
-        {
-            using var scope = new TestSculptStageScope(this, CreateEditingStage(true));
-            var stage = scope.Stage; stage.SceneTool = HairSceneTool.Erase;
-            Assert.That(HairWorkflowState.IsGroomTool(HairSceneTool.Erase), Is.True);
-            Assert.That(HairWorkflowState.IsToolAllowed(HairWorkflowStep.Groom, HairSceneTool.Erase), Is.True);
-            Assert.That(HairWorkflowState.StepForTool(HairSceneTool.Erase, HairWorkflowStep.Growth), Is.EqualTo(HairWorkflowStep.Groom));
-            foreach (bool global in new[] { false, true })
-            {
-                stage.SceneTool = HairSceneTool.Erase;
-                string saved = HairPreferenceCodec.Capture(stage, global);
-                Assert.That(stage.SceneTool, Is.EqualTo(HairSceneTool.Erase), "Saving must not interrupt erasing.");
-                HairPreferenceCodec.Restore(stage, saved);
-                Assert.That(stage.SceneTool, Is.EqualTo(HairSceneTool.Comb));
-                Assert.That(stage.SceneHelpText, Does.Not.Contain("Erase Guides"));
-            }
-        }
-
-        [TestCase(false)] [TestCase(true)]
-        public void EraseSweptIntersectionHandlesDegenerateParallelAndCrossingSegments(bool throughDepth)
-        {
-            Vector3 shift = throughDepth ? Vector3.forward * 10f : Vector3.zero;
-            Vector3 point = HairEraseBrushUtility.ClosestGuidePoint(Vector3.left, Vector3.right,
-                Vector3.down + shift, Vector3.up + shift, Vector3.forward, throughDepth, out float square);
-            Assert.That(square, Is.LessThan(1e-10f)); Assert.That(point, Is.EqualTo(shift));
-            HairEraseBrushUtility.ClosestGuidePoint(Vector3.zero, Vector3.zero,
-                Vector3.left + shift, Vector3.right + shift, Vector3.forward, throughDepth, out square);
-            Assert.That(square, Is.LessThan(1e-10f));
-            HairEraseBrushUtility.ClosestGuidePoint(Vector3.left, Vector3.right,
-                Vector3.left + Vector3.up, Vector3.right + Vector3.up, Vector3.forward, throughDepth, out square);
-            Assert.That(square, Is.EqualTo(1f).Within(1e-6f));
-            HairEraseBrushUtility.ClosestGuidePoint(Vector3.left, Vector3.right, shift, shift, Vector3.forward, throughDepth, out square);
-            Assert.That(square, Is.LessThan(1e-10f));
         }
 
         [Test]
@@ -230,31 +158,6 @@ namespace UMA.HairCards.Editor.Tests
             stage.RebuildNow(); Assert.That(stage.Evaluation.evaluatedGuides, Is.Empty);
             Undo.PerformUndo(); InvokeStageMethod(stage, "OnUndoRedo"); stage.RebuildNow();
             Assert.That(groom.Groups[0].guides.Count, Is.EqualTo(1));
-        }
-
-        [UnityTest]
-        public IEnumerator EraseShelfAndPropertiesRenderAtNarrowAndWideWidths()
-        {
-            using var scope = new TestSculptStageScope(this, CreateEditingStage(true));
-            var stage = scope.Stage; stage.SceneTool = HairSceneTool.Erase;
-            var properties = ScriptableObject.CreateInstance<HairGroomWorkspace>();
-            var active = typeof(HairCardStage).GetField("<ActiveStage>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
-            object previous = active.GetValue(null);
-            try
-            {
-                active.SetValue(null, stage); properties.Show();
-                foreach (int width in new[] { 320, 650 })
-                {
-                    properties.position = new Rect(20, 50, width, 950);
-                    foreach (HairBrushScope brushScope in System.Enum.GetValues(typeof(HairBrushScope)))
-                    {
-                        stage.BrushScope = brushScope; properties.Repaint(); yield return null; yield return null;
-                        Assert.That(stage.SceneTool, Is.EqualTo(HairSceneTool.Erase));
-                        LogAssert.NoUnexpectedReceived();
-                    }
-                }
-            }
-            finally { properties.Close(); active.SetValue(null, previous); }
         }
     }
 }

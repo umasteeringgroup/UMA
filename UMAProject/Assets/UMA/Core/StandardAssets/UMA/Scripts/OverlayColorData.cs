@@ -318,6 +318,58 @@ namespace UMA
             return true;
         }
 
+        /// <summary>True when the first channel's multiplier leaves the texture's color as it is (white; alpha is not looked at).</summary>
+        public bool HasWhiteMultiplier
+        {
+            get
+            {
+                if (channelMask == null || channelMask.Length == 0) return true;
+                Color c = channelMask[0];
+                return c.r >= 0.999f && c.g >= 0.999f && c.b >= 0.999f;
+            }
+        }
+
+        /// <summary>True when the color carries at least one color-type shader parameter (such as _BaseColor).</summary>
+        public bool HasColorParameters
+        {
+            get
+            {
+                if (!HasProperties) return false;
+                List<UMAProperty> properties = PropertyBlock.shaderProperties;
+                for (int i = 0; i < properties.Count; i++)
+                {
+                    if (properties[i] is UMAColorProperty) return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// A color that only sets shader parameters leaves its multiplier white, so overlays that are colored by
+        /// the multiplier (brows, stubble or hair painted into the skin texture) stay untinted. This gives such a
+        /// color a multiplier as well: its display color, or its _BaseColor parameter when no display color is
+        /// set. Materials that take their color from the parameters skip the multiplier
+        /// (<see cref="UMAMaterial.parametersReplaceColorMultiplier"/>), so they look the same as before.
+        /// Nothing happens when the multiplier is already set or the color has no color parameter.
+        /// </summary>
+        /// <returns>True when the multiplier was changed.</returns>
+        public bool FillMultiplierFromDisplayColor()
+        {
+            if (channelMask == null || channelMask.Length == 0 || !HasWhiteMultiplier || !HasColorParameters) return false;
+            Color source = displayColor;
+            bool usable = source.a > 0f && !(source.r >= 0.999f && source.g >= 0.999f && source.b >= 0.999f);
+            if (!usable)
+            {
+                // Not this class's GetProperty: that one adds the parameter when it is missing.
+                UMAColorProperty main = PropertyBlock.GetProperty<UMAColorProperty>("_BaseColor");
+                if (main == null) return false;
+                source = main.Value;
+                if (source.r >= 0.999f && source.g >= 0.999f && source.b >= 0.999f) return false;
+            }
+            channelMask[0] = new Color(source.r, source.g, source.b, channelMask[0].a);
+            return true;
+        }
+
         /// <summary>
         /// True if only colors exist (no properties).
         /// </summary>

@@ -4080,6 +4080,8 @@ namespace UMA
 				{
 					if (recipe.slotDataList != null)
 					{
+						// A slot limited to some races is also added for a race that is cross-compatible with one of them.
+						RaceData filterRace = raceData != null && raceData.raceName == raceName ? raceData : null;
 						for (int i = 0; i < recipe.slotDataList.Length; i++)
 						{
 							SlotData sd = recipe.slotDataList[i];
@@ -4089,7 +4091,7 @@ namespace UMA
                                 continue;
                             }
 
-                            if (sd.HasRace(raceName))
+                            if (sd.HasRace(raceName, filterRace))
 							{
 								MergeSlot(sd, dontSerialize, mergeMatchingOverlays, recipe.recipeName );
 							}
@@ -4197,6 +4199,113 @@ namespace UMA
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Lists the root bone of each chain the slots' bone animators move (hair, tails, jiggle chains and so on),
+        /// as found in the current skeleton. Each chain is its root and that bone's children.
+        /// <para>The bones exist once the character is built, so call this from <see cref="CharacterUpdated"/>.
+        /// The wardrobe events fire before the build, when a newly added slot's bones are not in the skeleton yet.</para>
+        /// </summary>
+        /// <param name="result">Receives the bones. It is not cleared first; bones already in it are not added again.</param>
+        /// <param name="onlySlot">When set, only the slots that use this asset are read.</param>
+        /// <returns>The number of bones added.</returns>
+        public int GetAnimatedRootBones(List<Transform> result, SlotDataAsset onlySlot = null)
+        {
+            if (result == null || skeleton == null || umaRecipe == null || umaRecipe.slotDataList == null)
+            {
+                return 0;
+            }
+
+            int added = 0;
+            List<string> names = new List<string>();
+            SlotData[] slots = umaRecipe.slotDataList;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                SlotData slot = slots[i];
+                if (slot == null || slot.asset == null || slot.asset.animatedBones == null)
+                {
+                    continue;
+                }
+                if (onlySlot != null && slot.asset != onlySlot)
+                {
+                    continue;
+                }
+
+                BaseUpdatedObject[] animators = slot.asset.animatedBones;
+                for (int j = 0; j < animators.Length; j++)
+                {
+                    if (animators[j] == null)
+                    {
+                        continue;
+                    }
+
+                    names.Clear();
+                    animators[j].GetAnimatedRootBoneNames(this, names);
+                    for (int k = 0; k < names.Count; k++)
+                    {
+                        Transform bone = skeleton.GetBoneTransform(names[k]);
+                        if (bone != null && !result.Contains(bone))
+                        {
+                            result.Add(bone);
+                            added++;
+                        }
+                    }
+                }
+            }
+            return added;
+        }
+
+        /// <summary>
+        /// Lists every bone the slots' bone animators move: each root from <see cref="GetAnimatedRootBones"/> and
+        /// all bones below it that are part of the UMA skeleton. Bones an animator excludes from its own simulation
+        /// are still listed, because they are part of the chain. Call it from <see cref="CharacterUpdated"/>.
+        /// </summary>
+        /// <param name="result">Receives the bones. It is not cleared first; bones already in it are not added again.</param>
+        /// <param name="onlySlot">When set, only the slots that use this asset are read.</param>
+        /// <returns>The number of bones added.</returns>
+        public int GetAnimatedBones(List<Transform> result, SlotDataAsset onlySlot = null)
+        {
+            if (result == null || skeleton == null)
+            {
+                return 0;
+            }
+
+            List<Transform> roots = new List<Transform>();
+            GetAnimatedRootBones(roots, onlySlot);
+
+            int added = 0;
+            HashSet<Transform> listed = new HashSet<Transform>(result);
+            HashSet<Transform> visited = new HashSet<Transform>();
+            Stack<Transform> pending = new Stack<Transform>();
+            for (int i = 0; i < roots.Count; i++)
+            {
+                pending.Push(roots[i]);
+                while (pending.Count > 0)
+                {
+                    Transform bone = pending.Pop();
+                    if (!visited.Add(bone))
+                    {
+                        // A chain inside another chain: its children are covered already.
+                        continue;
+                    }
+                    if (listed.Add(bone))
+                    {
+                        result.Add(bone);
+                        added++;
+                    }
+
+                    for (int c = bone.childCount - 1; c >= 0; c--)
+                    {
+                        Transform child = bone.GetChild(c);
+                        if (skeleton.HasBone(UMAUtils.StringToHash(child.name)))
+                        {
+                            pending.Push(child);
+                        }
+                    }
+                }
+            }
+            return added;
         }
 
         /// <summary>

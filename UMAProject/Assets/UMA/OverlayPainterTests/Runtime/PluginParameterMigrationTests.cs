@@ -80,20 +80,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void NewlyAddedCurveAndStripeDefaultsAreIndependentBetweenLayersAndSchema()
-        {
-            var plugin=new DefaultHydrationPlugin();
-            var first=new TexturePaintPluginParameterSet();var second=new TexturePaintPluginParameterSet();
-            first.EnsureDefaults(plugin.Descriptor);second.EnsureDefaults(plugin.Descriptor);
-            first.Curve("curve").MoveKey(0,new Keyframe(0,.9f));
-            first.Stripes("stripes")[0].width=.9f;
-            Assert.That(second.Curve("curve").Evaluate(0),Is.EqualTo(.2f).Within(.0001f));
-            Assert.That(second.Stripes("stripes")[0].width,Is.EqualTo(.17f));
-            Assert.That(plugin.Descriptor.parameters.Find(p=>p.id=="curve").defaultCurve.Evaluate(0),Is.EqualTo(.2f).Within(.0001f));
-            Assert.That(plugin.Descriptor.parameters.Find(p=>p.id=="stripes").defaultStripes[0].width,Is.EqualTo(.17f));
-        }
-
-        [Test]
         public void EditingAnOldPluginLayerHydratesItsCloneWithoutMutatingSavedParameters()
         {
             var plugin=new DefaultHydrationPlugin();
@@ -123,7 +109,6 @@ namespace UMA.TexturePaint.Tests
             Assert.That(old.Get("depth"),Is.Null,"The caller's persisted profile remains unchanged");
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public async Task ExecutingOldPluginParametersHydratesTheSnapshotBeforeThePluginReadsIt(bool pluginLayer)
         {

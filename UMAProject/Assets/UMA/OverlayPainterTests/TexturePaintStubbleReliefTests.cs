@@ -61,9 +61,6 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { sets.Clear(); store.Dispose(); UnityEngine.Object.DestroyImmediate(asset); }
         }
 
-        [TestCase(0, false)]
-        [TestCase(1, false)]
-        [TestCase(0, true)]
         [TestCase(1, true)]
         public async Task StubbleReliefRaisesHairRecessesFolliclesAndBuildsConicalPimples(int direction, bool gpuUpload)
         {

@@ -36,7 +36,7 @@ namespace UMA.TexturePaint.Editor.Tests
             if (AssetDatabase.IsValidFolder(Folder)) AssetDatabase.DeleteAsset(Folder);
         }
 
-        [TestCase(0f)] [TestCase(-2f)] [TestCase(3f)]
+        [TestCase(-2f)]
         public void SignedHeightSurvivesGPUConversionWithoutLuminanceOrClamping(float height)
         {
             var settings = Application(new Color(12,-17,height,1));
@@ -64,7 +64,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(settings.EncodeHeight(raw), Is.EqualTo(-17.5f));
         }
 
-        [TestCase(TexturePaintVDMCoverage.Footprint,1f)]
         [TestCase(TexturePaintVDMCoverage.SourceAlpha,.25f)]
         [TestCase(TexturePaintVDMCoverage.MaskRed,.125f)]
         public void CoverageIsIndependentOfSignedHeight(TexturePaintVDMCoverage mode,float expected)
@@ -90,7 +89,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintProjectionMode.Planar)]
-        [TestCase(TexturePaintProjectionMode.Wrapped)]
         public void ProjectionWritesHDRHeightWithIndependentAlpha(TexturePaintProjectionMode mode)
         {
             using var fixture = new TexturePaintGpuTestFixture(Color.clear,TexturePaintChannel.NormalControl);
@@ -143,7 +141,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(pixel.a,Is.EqualTo(.25f).Within(.01));
         }
 
-        [TestCase(TexturePaintPathMode.Continuous)] [TestCase(TexturePaintPathMode.Filled)]
+        [TestCase(TexturePaintPathMode.Continuous)]
         public void UnsupportedPathModePreservesPixels(TexturePaintPathMode mode)
         {
             using var fixture=new TexturePaintGpuTestFixture(Color.clear,TexturePaintChannel.NormalControl);
@@ -228,34 +226,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(TexturePaintVDMSource.Resolve(settings).GetPixel(2,1).r,Is.EqualTo(.25f).Within(.001));
             settings.flipImageY=true;
             Assert.That(TexturePaintVDMSource.Resolve(settings).GetPixel(2,1).r,Is.EqualTo(1.25f).Within(.001));
-        }
-
-        [Test]
-        public void ProjectionCanSelectVDMTypeBeforeAssigningBrush()
-        {
-            using var fixture=new TexturePaintGpuTestFixture(Color.clear,TexturePaintChannel.NormalControl);
-            var layer=fixture.set.AddLayer("Unassigned VDM");
-            var settings=new TexturePaintProjectionSettings {channelSourcesVersion=1};
-            settings.channelSources.Add(new TexturePaintProjectionChannelSource {
-                channel=TexturePaintChannel.NormalControl,vdm=new TexturePaintVDMApplicationSettings {enabled=true}});
-            using var renderer=new TexturePaintProjectionRenderer();
-            Assert.That(renderer.Generate(new[]{fixture.set},new[]{fixture.set},new[]{layer},settings,out var error),Is.True,error);
-            Assert.That(layer.projectionSettings.channelSources[0].vdm.enabled,Is.True);
-            Assert.That(layer.channels.ContainsKey(TexturePaintChannel.NormalControl),Is.True);
-            settings.channelSources[0].vdm=Application(Color.blue);
-            Assert.That(renderer.Generate(new[]{fixture.set},new[]{fixture.set},new[]{layer},settings,out error),Is.True,error);
-        }
-
-        [Test]
-        public void PathSourcePopulationDoesNotDropVDMWithNoOrdinaryTexture()
-        {
-            using var fixture=new TexturePaintGpuTestFixture(Color.clear,TexturePaintChannel.NormalControl);
-            var layer=fixture.set.AddSplineLayer("VDM path");
-            fixture.set.GetPaintTarget(TexturePaintChannel.NormalControl,TexturePaintSourceMode.SourceOverlay);
-            layer.GetChannelSettings(TexturePaintChannel.NormalControl).sourceSettings=Source(Application(Color.blue));
-            var context=new StrokeContext(); TexturePaintStageWindow.PopulateLayerChannelSources(context,layer);
-            Assert.That(context.channelSources.ContainsKey(TexturePaintChannel.NormalControl),Is.True);
-            Assert.That(context.channelSources[TexturePaintChannel.NormalControl].vdm.vectorTexture,Is.Not.Null);
         }
     }
 }

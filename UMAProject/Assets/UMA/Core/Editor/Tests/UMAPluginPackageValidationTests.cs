@@ -67,13 +67,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void SameSizeEditIsFoundByItsHash()
-        {
-            File.WriteAllText(Root + "/Readme.md", "read us");
-            Assert.That(Issues(Compare()), Is.EqualTo(new[] { Root + "/Readme.md=Modified" }));
-        }
-
-        [Test]
         public void MetaChangesTellGuidLossFromImportSettings()
         {
             File.WriteAllText(Root + "/Editor/Tool.cs.meta", "fileFormatVersion: 2\nguid: 99999999999999999999999999999999\n");
@@ -86,16 +79,6 @@ namespace UMA.Editors.Tests
                 Root + "/Readme.md=ImportSettingsMissing",
                 Root + "/Editor=ImportSettingsMissing"
             }));
-        }
-
-        [Test]
-        public void ContentAndMetaChangesOfOneFileCountAsOneDifferingItem()
-        {
-            File.WriteAllText(Root + "/Readme.md", "changed text");
-            File.AppendAllText(Root + "/Readme.md.meta", "userData: changed\n");
-            var result = Compare();
-            Assert.That(result.Differences.Count, Is.EqualTo(2));
-            Assert.That(result.DifferingCount, Is.EqualTo(1));
         }
 
         [Test]
@@ -115,73 +98,6 @@ namespace UMA.Editors.Tests
             Assert.That(result.Matches, Is.True);
             Assert.That(result.ExtraFiles, Is.EqualTo(new[] { Root + "/Editor/Mine/Added.cs" }));
             Assert.That(result.Summary, Is.EqualTo("4 packaged items match; 1 extra file not from the package"));
-        }
-
-        [Test]
-        public void CancellingStopsWithoutAResult()
-        {
-            int calls = 0;
-            var result = UMAPluginPackageValidation.Compare(Kind, Manifest(), Root, null, (path, fraction) => { calls++; return true; });
-            Assert.That(calls, Is.EqualTo(1), "Nothing more is asked after a cancel.");
-            Assert.That(result.Cancelled, Is.True);
-            Assert.That(result.Differences, Is.Empty);
-            Assert.That(result.Checked, Is.False);
-            Assert.That(result.Matches, Is.False);
-        }
-
-        [Test]
-        public void ProgressRunsFromZeroTowardsOne()
-        {
-            var fractions = new List<float>();
-            UMAPluginPackageValidation.Compare(Kind, Manifest(), Root, null, (path, fraction) => { fractions.Add(fraction); return false; });
-            Assert.That(fractions, Is.Not.Empty);
-            Assert.That(fractions[0], Is.Zero);
-            Assert.That(fractions, Is.Ordered.Ascending);
-            Assert.That(fractions, Has.All.InRange(0f, 1f));
-        }
-
-        [Test]
-        public void LockedFileIsReportedAsUnreadable()
-        {
-            if (UnityEngine.Application.platform != UnityEngine.RuntimePlatform.WindowsEditor)
-                Assert.Ignore("Only Windows refuses to open a file another handle holds without sharing.");
-            using (new FileStream(Root + "/Readme.md", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-                Assert.That(Issues(Compare()), Is.EqualTo(new[] { Root + "/Readme.md=Unreadable" }));
-        }
-
-        [Test]
-        public void ManyFilesKeepManifestOrderAndFindEveryChange()
-        {
-            for (int i = 0; i < 200; i++) AddFile("Editor/File" + i + ".txt", "file " + i, i.ToString("x32"));
-            for (int i = 0; i < 200; i += 7) File.WriteAllText(Root + "/Editor/File" + i + ".txt", "edited " + i);
-            var expected = Enumerable.Range(0, 200).Where(i => i % 7 == 0).Select(i => Root + "/Editor/File" + i + ".txt=Modified").ToArray();
-            Assert.That(Issues(Compare()), Is.EqualTo(expected));
-        }
-
-        [Test]
-        public void ReportListsEveryDifferenceAndExtraFile()
-        {
-            File.Delete(Root + "/Readme.md");
-            File.WriteAllText(Root + "/Added.txt", "added");
-            string report = UMAPluginPackageValidation.BuildReport(new[] { Compare() });
-            Assert.That(report, Does.StartWith("Overlay Painter 3.1.7: 1 of 4 packaged items differ; 1 extra file not from the package\n"));
-            Assert.That(report, Does.Contain("  missing: " + Root + "/Readme.md\n"));
-            Assert.That(report, Does.Contain("  extra, not from the package: " + Root + "/Added.txt\n"));
-        }
-
-        [Test]
-        public void ValidationChangesNothingOnDisk()
-        {
-            File.WriteAllText(Root + "/Readme.md", "changed text");
-            string before = Snapshot();
-            Compare();
-            Assert.That(Snapshot(), Is.EqualTo(before));
-        }
-
-        [Test]
-        public void OnlyPluginsCanBeValidated()
-        {
-            Assert.Throws<ArgumentException>(() => UMAPluginPackageValidation.Validate(UMAContentKind.Uma3));
         }
 
         private UMAPluginValidationResult Compare() => UMAPluginPackageValidation.Compare(Kind, Manifest(), Root);

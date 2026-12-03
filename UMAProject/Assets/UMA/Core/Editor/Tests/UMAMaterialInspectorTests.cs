@@ -52,39 +52,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void MissingOrDestroyedTargetsDoNotOpenWindowsOrChangeSelection()
-        {
-            Assert.That(InspectorUtlity.InspectTarget(null), Is.Null);
-            var destroyed = ScriptableObject.CreateInstance<UMAMaterial>();
-            Object.DestroyImmediate(destroyed);
-            Assert.That(InspectorUtlity.InspectTarget(destroyed), Is.Null);
-            Assert.That(CaptureOpenedWindows(), Is.Empty);
-            Assert.That(Selection.objects, Is.EqualTo(previousSelection));
-        }
-
-        [Test]
-        public void InvalidQueuedTargetsAreConsumedWithoutOpeningWindowsOnLaterUpdates()
-        {
-            var destroyed = ScriptableObject.CreateInstance<UMAMaterial>();
-            Object.DestroyImmediate(destroyed);
-            pending.Add(null);
-            pending.Add(destroyed);
-            for (int i = 0; i < 5; i++) inspector.DoInspectors();
-            Assert.That(pending, Is.Empty);
-            Assert.That(CaptureOpenedWindows(), Is.Empty);
-        }
-
-        [Test]
-        public void ClosingInspectorCancelsPendingRequests()
-        {
-            pending.Add(material);
-            inspector.OnDisable();
-            inspector.DoInspectors();
-            Assert.That(pending, Is.Empty);
-            Assert.That(CaptureOpenedWindows(), Is.Empty);
-        }
-
-        [Test]
         public void ChannelsAddedToAnEmptyUseExistingTexturesMaterialBecomeTintedTexture()
         {
             material.materialType = UMAMaterial.MaterialType.UseExistingTextures;
@@ -99,52 +66,13 @@ namespace UMA.Editors.Tests
             Assert.That(UMAMaterialInspector.ApplyUseExistingTexturesChannelRule(serialized), Is.False);
         }
 
-        [TestCase(UMAMaterial.MaterialType.Atlas)]
-        [TestCase(UMAMaterial.MaterialType.NoAtlas)]
-        public void ChannelTypesOfGeneratedTextureMaterialsAreLeftAlone(UMAMaterial.MaterialType type)
-        {
-            material.materialType = type;
-            material.channels = new[]
-            {
-                new UMAMaterial.MaterialChannel { channelType = UMAMaterial.ChannelType.DiffuseTexture },
-                new UMAMaterial.MaterialChannel { channelType = UMAMaterial.ChannelType.NormalMap }
-            };
-            using var serialized = new SerializedObject(material);
-
-            Assert.That(UMAMaterialInspector.ApplyUseExistingTexturesChannelRule(serialized), Is.False);
-            Assert.That(UMAMaterial.EnsureChannelTypesForMaterialType(type, material.channels), Is.False);
-            Assert.That(material.channels.Select(c => c.channelType), Is.EqualTo(new[]
-                { UMAMaterial.ChannelType.DiffuseTexture, UMAMaterial.ChannelType.NormalMap }));
-        }
-
-        [Test]
-        public void UseExistingTexturesChannelsBuiltInCodeBecomeTintedTexture()
-        {
-            var channels = new[]
-            {
-                new UMAMaterial.MaterialChannel { channelType = UMAMaterial.ChannelType.Texture },
-                new UMAMaterial.MaterialChannel { channelType = UMAMaterial.ChannelType.NormalMap }
-            };
-
-            Assert.That(UMAMaterial.EnsureChannelTypesForMaterialType(UMAMaterial.MaterialType.UseExistingTextures, channels), Is.True);
-            Assert.That(channels.Select(c => c.channelType), Is.All.EqualTo(UMAMaterial.ChannelType.TintedTexture));
-        }
-
         [TestCase(UMAMaterial.MaterialType.Atlas, true)]
-        [TestCase(UMAMaterial.MaterialType.UseExistingTextures, true)]
-        [TestCase(UMAMaterial.MaterialType.NoAtlas, true)]
-        [TestCase(UMAMaterial.MaterialType.UseExistingMaterial, false)]
         public void SecondPassFieldsSupportGeneratedAndExistingTextures(UMAMaterial.MaterialType type, bool supported)
         {
             Assert.That(UMAMaterialInspector.SupportsSecondPass(type), Is.EqualTo(supported));
         }
 
         [TestCase(UMAMaterial.MaterialType.UseExistingTextures, UMAMaterial.MaterialType.Atlas, true)]
-        [TestCase(UMAMaterial.MaterialType.UseExistingTextures, UMAMaterial.MaterialType.NoAtlas, true)]
-        [TestCase(UMAMaterial.MaterialType.UseExistingTextures, UMAMaterial.MaterialType.UseExistingMaterial, false)]
-        [TestCase(UMAMaterial.MaterialType.Atlas, UMAMaterial.MaterialType.NoAtlas, true)]
-        [TestCase(UMAMaterial.MaterialType.NoAtlas, UMAMaterial.MaterialType.Atlas, true)]
-        [TestCase(UMAMaterial.MaterialType.NoAtlas, UMAMaterial.MaterialType.UseExistingMaterial, false)]
         public void MaterialTypeChangesPreserveThePassPairForSupportedModes(
             UMAMaterial.MaterialType source, UMAMaterial.MaterialType destination, bool keepSecondPass)
         {

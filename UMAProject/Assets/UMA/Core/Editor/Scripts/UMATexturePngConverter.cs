@@ -81,6 +81,9 @@ namespace UMA.Editors
             if (extension == ".png") return "already a PNG.";
             if (HighDynamicRangeExtensions.Contains(extension))
                 return "HDR images would lose their range as 8-bit PNG.";
+            string converted = GetConvertedPngPath(path);
+            if (converted != null)
+                return AlreadyConvertedReason + " to " + Path.GetFileName(converted) + ".";
             if (mode == Mode.ReplaceInPlace)
             {
                 string target = Path.ChangeExtension(path, ".png");
@@ -282,11 +285,19 @@ namespace UMA.Editors
         {
             if (oldTexture == null || newTexture == null) return 0;
             string oldPath = AssetDatabase.GetAssetPath(oldTexture);
+            IEnumerable<string> overlayPaths = AssetDatabase.FindAssets("t:OverlayDataAsset")
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => AssetDatabase.GetDependencies(p, false).Contains(oldPath, StringComparer.OrdinalIgnoreCase));
+            return RelinkOverlays(oldTexture, newTexture, overlayPaths);
+        }
+
+        /// <summary>Points the overlays in the given asset files that use <paramref name="oldTexture"/> at <paramref name="newTexture"/>.</summary>
+        public static int RelinkOverlays(Texture oldTexture, Texture newTexture, IEnumerable<string> overlayPaths)
+        {
+            if (oldTexture == null || newTexture == null) return 0;
             int updated = 0;
-            foreach (string guid in AssetDatabase.FindAssets("t:OverlayDataAsset"))
+            foreach (string overlayPath in overlayPaths)
             {
-                string overlayPath = AssetDatabase.GUIDToAssetPath(guid);
-                if (!AssetDatabase.GetDependencies(overlayPath, false).Contains(oldPath, StringComparer.OrdinalIgnoreCase)) continue;
                 foreach (UnityEngine.Object asset in AssetDatabase.LoadAllAssetsAtPath(overlayPath))
                 {
                     if (!(asset is OverlayDataAsset overlay)) continue;
@@ -309,6 +320,233 @@ namespace UMA.Editors
             }
             return updated;
         }
+
+        #region Images that were already converted
+
+        public const string AlreadyConvertedReason = "already converted";
+
+        /// <summary>
+        /// An image (for example a .psd) with a PNG of the same name in the same folder: it was
+        /// converted before, so the overlays can use the PNG and the original can go.
+        /// </summary>
+        public sealed class ConvertedPair
+        {
+            public string SourceGuid, SourcePath, PngPath, PngGuid;
+            /// <summary>Overlay asset files that use the original.</summary>
+            public readonly List<string> Overlays = new List<string>();
+            /// <summary>Other assets (materials, prefabs, scenes...) that use the original. These are not changed, so the original is kept.</summary>
+            public readonly List<string> OtherUsers = new List<string>();
+            /// <summary>Assets that already use the PNG.</summary>
+            public readonly List<string> PngUsers = new List<string>();
+            /// <summary>True when the PNG's import settings differ from the original's.</summary>
+            public bool SettingsDiffer;
+            /// <summary>Why the pair is left alone, or null when it can be replaced.</summary>
+            public string Blocker;
+            public string Message;
+            public bool Replaced, Failed;
+        }
+
+        // Files of these kinds hold no references to other assets, so the reference check skips them.
+        private static readonly HashSet<string> NonReferencingExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ".cs", ".dll", ".asmdef", ".asmref", ".shader", ".hlsl", ".cginc", ".compute", ".txt", ".md", ".json", ".bytes", ".xml", ".pdf", ".csv",
+            ".png", ".jpg", ".jpeg", ".tga", ".tif", ".tiff", ".psd", ".exr", ".hdr", ".bmp", ".gif", ".iff", ".pict", ".dds", ".ktx", ".ktx2", ".astc", ".webp",
+            ".wav", ".mp3", ".ogg", ".aif", ".aiff", ".ttf", ".otf"
+        };
+
+        /// <summary>
+        /// Returns the PNG of the same name next to a non-PNG image, or null when there is none.
+        /// HDR images are left out: a PNG next to them is usually a preview, not a conversion.
+        /// </summary>
+        public static string GetConvertedPngPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            string extension = Path.GetExtension(path).ToLowerInvariant();
+            if (extension == ".png" || HighDynamicRangeExtensions.Contains(extension)) return null;
+            string png = Path.ChangeExtension(path, ".png").Replace('\\', '/');
+            if (string.Equals(png, path, StringComparison.OrdinalIgnoreCase) || !File.Exists(png)) return null;
+            return AssetImporter.GetAtPath(png) is TextureImporter ? png : null;
+        }
+
+        /// <summary>
+        /// Finds, for each image that already has a PNG of the same name, every asset in the project
+        /// that uses the original and whether the two import the same way. Nothing is changed.
+        /// </summary>
+        public static List<ConvertedPair> ReviewConvertedPairs(IList<string> guids, Func<float, string, bool> progress = null)
+        {
+            var pairs = new List<ConvertedPair>();
+            var bySource = new Dictionary<string, ConvertedPair>(StringComparer.OrdinalIgnoreCase);
+            var byPng = new Dictionary<string, List<ConvertedPair>>(StringComparer.OrdinalIgnoreCase);
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string png = GetConvertedPngPath(path);
+                if (png == null || bySource.ContainsKey(path)) continue;
+                var pair = new ConvertedPair { SourceGuid = guid, SourcePath = path, PngPath = png, PngGuid = AssetDatabase.AssetPathToGUID(png) };
+                pairs.Add(pair);
+                bySource[path] = pair;
+                if (!byPng.TryGetValue(png, out List<ConvertedPair> list)) byPng[png] = list = new List<ConvertedPair>();
+                list.Add(pair);
+            }
+            if (pairs.Count == 0) return pairs;
+
+            string[] assets = AssetDatabase.GetAllAssetPaths()
+                .Where(p => p.StartsWith("Assets/", StringComparison.Ordinal) && !NonReferencingExtensions.Contains(Path.GetExtension(p)) && !AssetDatabase.IsValidFolder(p))
+                .ToArray();
+            for (int i = 0; i < assets.Length; i++)
+            {
+                if (progress != null && (i & 63) == 0 && progress((float)i / assets.Length, assets[i]))
+                {
+                    foreach (ConvertedPair pair in pairs) pair.Blocker = "the reference check was cancelled.";
+                    return pairs;
+                }
+                foreach (string dependency in AssetDatabase.GetDependencies(assets[i], false))
+                {
+                    if (bySource.TryGetValue(dependency, out ConvertedPair pair))
+                    {
+                        if (IsOverlayFile(assets[i])) pair.Overlays.Add(assets[i]);
+                        else pair.OtherUsers.Add(assets[i]);
+                    }
+                    if (byPng.TryGetValue(dependency, out List<ConvertedPair> pngPairs))
+                        foreach (ConvertedPair p in pngPairs) p.PngUsers.Add(assets[i]);
+                }
+            }
+
+            foreach (ConvertedPair pair in pairs)
+            {
+                var source = AssetImporter.GetAtPath(pair.SourcePath) as TextureImporter;
+                var png = AssetImporter.GetAtPath(pair.PngPath) as TextureImporter;
+                pair.SettingsDiffer = source != null && png != null && ImportSignature(source) != ImportSignature(png);
+                pair.Blocker = GetPairBlocker(pair);
+            }
+            return pairs;
+        }
+
+        private static string GetPairBlocker(ConvertedPair pair)
+        {
+            string blocker = UMATextureToolsOperations.GetWriteBlocker(pair.SourcePath);
+            if (blocker != null) return blocker;
+            if ((File.GetAttributes(pair.SourcePath) & FileAttributes.ReadOnly) != 0) return "the image file is read-only.";
+            if (pair.OtherUsers.Count > 0)
+                return $"also used by {pair.OtherUsers.Count} asset(s) that are not overlays ({string.Join(", ", pair.OtherUsers.Take(3).Select(Path.GetFileName))}" +
+                    (pair.OtherUsers.Count > 3 ? ", ..." : string.Empty) + "). Point them at the PNG first.";
+            if (pair.SettingsDiffer && pair.Overlays.Count > 0)
+            {
+                if (pair.PngUsers.Count > 0)
+                    return $"{Path.GetFileName(pair.PngPath)} imports differently and is already used by {pair.PngUsers.Count} other asset(s), so its settings are not changed.";
+                string pngBlocker = UMATextureToolsOperations.GetWriteBlocker(pair.PngPath);
+                if (pngBlocker != null) return Path.GetFileName(pair.PngPath) + " imports differently and its settings cannot be changed: " + pngBlocker;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Points the overlays that use each original at its PNG, gives the PNG the original's import
+        /// settings when they differ (only when nothing else uses the PNG), saves only those overlays,
+        /// and moves the original to the trash. A pair with a <see cref="ConvertedPair.Blocker"/> is
+        /// left alone, and an original that any asset still references afterwards is kept.
+        /// </summary>
+        public static void ReplaceConvertedPairs(IList<ConvertedPair> pairs, Func<float, string, bool> progress = null)
+        {
+            for (int i = 0; i < pairs.Count; i++)
+            {
+                ConvertedPair pair = pairs[i];
+                if (pair.Blocker != null) { pair.Message = "Left alone: " + pair.Blocker; continue; }
+                if (progress != null && progress((float)i / Math.Max(1, pairs.Count), pair.SourcePath))
+                {
+                    pair.Message = "Not processed (cancelled).";
+                    continue;
+                }
+                try
+                {
+                    var notes = new List<string>();
+                    if (pair.SettingsDiffer && pair.Overlays.Count > 0)
+                    {
+                        var to = (TextureImporter)AssetImporter.GetAtPath(pair.PngPath);
+                        CopyImportSettings((TextureImporter)AssetImporter.GetAtPath(pair.SourcePath), to);
+                        to.SaveAndReimport();
+                        notes.Add($"gave {Path.GetFileName(pair.PngPath)} the original's import settings");
+                    }
+
+                    var oldTexture = AssetDatabase.LoadAssetAtPath<Texture>(pair.SourcePath);
+                    var newTexture = AssetDatabase.LoadAssetAtPath<Texture>(pair.PngPath);
+                    if (pair.Overlays.Count > 0)
+                    {
+                        if (oldTexture == null || newTexture == null) throw new InvalidDataException("The original or the PNG could not be loaded.");
+                        int relinked = RelinkOverlays(oldTexture, newTexture, pair.Overlays);
+                        notes.Add($"updated {relinked} overlay(s)");
+                        List<string> still = pair.Overlays.Where(p => ReferencesObject(p, oldTexture)).ToList();
+                        if (still.Count > 0)
+                        {
+                            pair.Failed = true;
+                            pair.Message = $"Kept: {string.Join(", ", still.Select(Path.GetFileName))} still use(s) the original in another field; {string.Join("; ", notes)}.";
+                            continue;
+                        }
+                    }
+
+                    if (!AssetDatabase.MoveAssetToTrash(pair.SourcePath))
+                    {
+                        pair.Failed = true;
+                        pair.Message = "The original could not be moved to the trash" + (notes.Count > 0 ? "; " + string.Join("; ", notes) : string.Empty) + ".";
+                        continue;
+                    }
+                    pair.Replaced = true;
+                    notes.Add($"moved {Path.GetFileName(pair.SourcePath)} to the trash");
+                    pair.Message = $"Now uses {Path.GetFileName(pair.PngPath)}: " + string.Join("; ", notes) + ".";
+                }
+                catch (Exception exception)
+                {
+                    pair.Failed = true;
+                    pair.Message = "Failed: " + exception.Message;
+                }
+            }
+        }
+
+        private static bool IsOverlayFile(string path)
+        {
+            Type type = AssetDatabase.GetMainAssetTypeAtPath(path);
+            return type != null && typeof(OverlayDataAsset).IsAssignableFrom(type);
+        }
+
+        /// <summary>True when any serialized field of any object in the asset file points at <paramref name="target"/>.</summary>
+        private static bool ReferencesObject(string assetPath, UnityEngine.Object target)
+        {
+            foreach (UnityEngine.Object asset in AssetDatabase.LoadAllAssetsAtPath(assetPath))
+            {
+                if (asset == null) continue;
+                using var serialized = new SerializedObject(asset);
+                SerializedProperty property = serialized.GetIterator();
+                bool enterChildren = true;
+                while (property.Next(enterChildren))
+                {
+                    if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue == target) return true;
+                    enterChildren = property.propertyType != SerializedPropertyType.String;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>The texture settings plus every overridden platform, as text, for comparing two importers.</summary>
+        private static string ImportSignature(TextureImporter importer)
+        {
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            var text = new System.Text.StringBuilder(EditorJsonUtility.ToJson(settings));
+            TextureImporterPlatformSettings defaults = importer.GetDefaultPlatformTextureSettings();
+            text.Append('|').Append(defaults.maxTextureSize).Append(',').Append(defaults.textureCompression).Append(',')
+                .Append(defaults.crunchedCompression).Append(',').Append(defaults.compressionQuality).Append(',').Append(defaults.format)
+                .Append(',').Append(defaults.resizeAlgorithm);
+            foreach (string name in GetPlatformNames(importer).OrderBy(n => n, StringComparer.Ordinal))
+            {
+                TextureImporterPlatformSettings platform = importer.GetPlatformTextureSettings(name);
+                if (!platform.overridden) continue;
+                text.Append('|').Append(name).Append(':').Append(platform.maxTextureSize).Append(',').Append(platform.format)
+                    .Append(',').Append(platform.compressionQuality).Append(',').Append(platform.textureCompression);
+            }
+            return text.ToString();
+        }
+
+        #endregion
 
         private static long FileSize(string path) => !string.IsNullOrEmpty(path) && File.Exists(path) ? new FileInfo(path).Length : 0;
     }

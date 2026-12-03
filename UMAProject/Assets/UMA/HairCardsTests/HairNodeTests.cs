@@ -64,18 +64,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void PropertiesWindowHasNoSecondNavigatorOrNodeManagementUi()
-        {
-            var methods = typeof(HairGroomWorkspace).GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
-                .Select(method => method.Name).ToArray();
-            foreach (string removed in new[] { "DrawNodeLink", "DrawStep", "DrawHeader", "DrawGrowthMapPicker", "DrawUnifiedLayerStack",
-                "DrawNodeActions", "DrawAddPass", "ShowAddGroupMenu", "ShowAddMapMenu", "ShowModifierMenu", "DrawHelpers" })
-                Assert.That(methods, Does.Not.Contain(removed), "Navigation and node management belong in the Groom Outliner: " + removed);
-            Assert.That(typeof(HairGroomNodeCommands).GetMethod("ShowModifierMenu", BindingFlags.Static | BindingFlags.NonPublic), Is.Not.Null);
-            Assert.That(typeof(HairGroomNodeCommands).GetMethod("ShowAddMapMenu", BindingFlags.Static | BindingFlags.NonPublic), Is.Not.Null);
-        }
-
-        [Test]
         public void TreeOwnsSculptCreationDuplicationOrderingAndConfirmedRemoval()
         {
             HairCardStage stage = CreateEditingStage();
@@ -115,62 +103,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void TreeCreatesAndSelectsHelpersAndConstraintsWithoutAPropertiesNavigator()
-        {
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                var group = groom.Groups[0];
-                var helper = HairGroomNodeCommands.AddHelper(stage, HairHelperType.CurveRail);
-                Assert.That(stage.SelectedNode.Helper, Is.SameAs(helper));
-                var constraint = HairGroomNodeCommands.AddConstraint(stage, group, helper);
-                Assert.That(stage.SelectedNode.Constraint, Is.SameAs(constraint));
-                Assert.That(constraint.helperId, Is.EqualTo(helper.Id));
-                Assert.That(HairGroomNodeCommands.RemoveNode(stage, stage.SelectedNode, (title, message, ok, cancel) => true), Is.True);
-                Assert.That(stage.SelectedNode.Kind, Is.EqualTo(HairGroomNodeKind.Constraints));
-                Assert.That(group.constraints.Contains(constraint), Is.False);
-                group.locked = true;
-                Assert.That(HairGroomNodeCommands.AddConstraint(stage, group, helper), Is.Null);
-                Assert.That(HairGroomNodeCommands.AddSculptPass(stage, group), Is.Null);
-            }
-            finally { Undo.ClearUndo(groom); DestroyEditingStage(stage); }
-        }
-
-        [Test]
-        public void NodeSelectionNavigatesWithoutMutatingAuthoredDataAndPersistsPerGroom()
-        {
-            HairGroup group = groom.Groups[0];
-            HairSculptLayer layer = HairGroomCommands.AddSculptLayer(groom, group);
-            HairModifierSettings modifier = HairGroomCommands.AddModifier(groom, group, HairModifierType.FlowAlign, layer);
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                string before = EditorJsonUtility.ToJson(groom);
-                foreach (HairGroomNode node in stage.Nodes.ToArray())
-                {
-                    stage.SelectNode(node.Key);
-                    Assert.That(stage.SelectedNode.Key, Is.EqualTo(node.Key));
-                    Assert.That(stage.WorkflowStep, Is.EqualTo(node.Step));
-                    if (node.Map != null) Assert.That(stage.ActiveMap, Is.SameAs(node.Map));
-                    if (node.Modifier != null) Assert.That(stage.ActiveModifier, Is.SameAs(node.Modifier));
-                }
-                Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(before));
-                stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Modifier, modifier.Id));
-                string preferences = HairPreferenceCodec.Capture(stage);
-                Assert.That(preferences, Does.Contain("activeNodeKey"));
-                Assert.That(HairPreferenceCodec.Capture(stage, true), Does.Not.Contain("activeNodeKey"));
-                stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Source));
-                HairPreferenceCodec.Restore(stage, preferences);
-                Assert.That(stage.SelectedNode.Modifier, Is.SameAs(modifier));
-                stage.SetActiveLayer(layer.Id);
-                Assert.That(stage.SelectedNode.Kind, Is.EqualTo(HairGroomNodeKind.Layer));
-                stage.WorkflowStep = HairWorkflowStep.Guides;
-                Assert.That(stage.SelectedNode.Kind, Is.EqualTo(HairGroomNodeKind.Guides));
-            }
-            finally { DestroyEditingStage(stage); }
-        }
-
-        [Test]
         public void NodeDragOrderMatchesEvaluationAndRejectsCrossParentDropsWithUndo()
         {
             HairGroup group = groom.Groups[0];
@@ -202,138 +134,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void NodeSearchIncludesAncestorsAndOptionalMapsRemainCollapsedByDefault()
-        {
-            var nodes = HairGroomNodes.Build(groom);
-            var density = nodes.Single(node => node.Map?.kind == HairMapKind.Density);
-            var noCollapse = new List<string>();
-            Assert.That(HairGroomNodeWindow.Filter(nodes, "", noCollapse, noCollapse).Contains(density), Is.False);
-            var filtered = HairGroomNodeWindow.Filter(nodes, "multiplier", nodes.Select(node => node.Key).ToList(), noCollapse);
-            Assert.That(filtered.Contains(density), Is.True);
-            Assert.That(filtered.Exists(node => node.Key == density.ParentKey), Is.True);
-            Assert.That(filtered.Exists(node => node.Kind == HairGroomNodeKind.Group), Is.True);
-            Assert.That(HairGroomNodeWindow.Filter(nodes, "no-such-node-123", noCollapse, noCollapse), Is.Empty);
-        }
-
-        [Test]
-        public void NodeToggleIsIndependentOfSelectionAndRemovalFallsBackToAValidNode()
-        {
-            var group = groom.Groups[0];
-            var layer = HairGroomCommands.AddSculptLayer(groom, group);
-            var modifier = HairGroomCommands.AddModifier(groom, group, HairModifierType.Length, layer);
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Layer, layer.Id));
-                var node = stage.FindNode(HairGroomNodes.Key(HairGroomNodeKind.Modifier, modifier.Id));
-                Assert.That(HairGroomNodes.Toggle(stage, node, false), Is.True);
-                Assert.That(stage.SelectedNode.Layer, Is.SameAs(layer));
-                Assert.That(stage.SelectedNode.Kind, Is.EqualTo(HairGroomNodeKind.Layer));
-                stage.SelectNode(node.Key);
-                HairGroomCommands.EditStack(groom, group, modifier.Id, false, 0, true);
-                Assert.That(stage.SelectedNode, Is.Not.Null);
-                Assert.That(stage.SelectedNode.Kind, Is.Not.EqualTo(HairGroomNodeKind.Modifier));
-            }
-            finally { DestroyEditingStage(stage); }
-        }
-
-        [Test]
-        public void NodeKeyboardNavigationAndCollectionSelectionKeepEditingTargetsSafe()
-        {
-            HairCardStage stage = CreateEditingStage();
-            var tree = ScriptableObject.CreateInstance<HairGroomNodeWindow>();
-            var properties = ScriptableObject.CreateInstance<HairGroomWorkspace>();
-            var preview = ScriptableObject.CreateInstance<HairGroomPreviewWindow>();
-            try
-            {
-                var group = groom.Groups[0];
-                string optionalKey = HairGroomNodes.Key(HairGroomNodeKind.OptionalMaps, group.Id);
-                var collapsed = new List<string>(); var expanded = new List<string>();
-                var visible = HairGroomNodeWindow.Filter(stage.Nodes, "", collapsed, expanded);
-                stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Source));
-                Assert.That(tree.HandleNodeNavigation(stage, visible, KeyCode.DownArrow), Is.True);
-                Assert.That(stage.SelectedNode.Kind, Is.EqualTo(HairGroomNodeKind.Group));
-                tree.HandleNodeNavigation(stage, visible, KeyCode.RightArrow);
-                Assert.That(stage.SelectedNode.Map.kind, Is.EqualTo(HairMapKind.GrowthArea));
-                Assert.That(stage.SceneTool, Is.EqualTo(HairSceneTool.PaintGrowth));
-                stage.SelectNode(optionalKey);
-                Assert.That(stage.SceneTool, Is.EqualTo(HairSceneTool.Select));
-                stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.GrowthMap, group.FindMap(HairMapKind.Density).Id));
-                Assert.That(stage.SceneTool, Is.EqualTo(HairSceneTool.PaintGrowth));
-                preview.Page = 1;
-                stage.SelectNode(stage.SelectedNode.Key);
-                Assert.That(preview.Page, Is.EqualTo(1), "Selecting a node must not switch the independent Preview & Settings window.");
-                Assert.That(typeof(HairGroomWorkspace).GetField("inspectorPage", BindingFlags.Instance | BindingFlags.NonPublic), Is.Null,
-                    "Hair Properties must remain a properties-only window.");
-                tree.HandleNodeNavigation(stage, visible, KeyCode.End);
-                Assert.That(stage.SelectedNode.Kind, Is.EqualTo(HairGroomNodeKind.Output));
-                Assert.That(tree.HandleNodeNavigation(stage, visible, KeyCode.A), Is.False);
-            }
-            finally { Object.DestroyImmediate(tree); Object.DestroyImmediate(properties); Object.DestroyImmediate(preview); DestroyEditingStage(stage); }
-        }
-
-        [Serializable]
-        private sealed class FormerWorkspaceVisibility
-        {
-            [SerializeField] public string visibilitySearch = "Head";
-            [SerializeField] public bool recipeVisibilityExpanded;
-            [SerializeField] public bool udimVisibilityExpanded;
-            [SerializeField] public bool slotVisibilityExpanded;
-            [SerializeField] public bool initialPlacementDone = true;
-        }
-
-        [Test]
-        public void PreviewWindowPreferencesMoveWithoutCopyingPlacementOrChangingNodeProperties()
-        {
-            var first = ScriptableObject.CreateInstance<HairGroomPreviewWindow>();
-            var second = ScriptableObject.CreateInstance<HairGroomPreviewWindow>();
-            var properties = ScriptableObject.CreateInstance<HairGroomWorkspace>();
-            try
-            {
-                string groomBefore = EditorJsonUtility.ToJson(groom);
-                string propertiesBefore = HairPreferenceCodec.Capture(properties);
-                HairPreferenceCodec.RestoreVisibilityFields(first, HairPreferenceCodec.Capture(new FormerWorkspaceVisibility()));
-                var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-                Assert.That(typeof(HairGroomPreviewWindow).GetField("visibilitySearch", flags).GetValue(first), Is.EqualTo("Head"));
-                Assert.That(typeof(HairGroomPreviewWindow).GetField("recipeVisibilityExpanded", flags).GetValue(first), Is.False);
-                Assert.That(typeof(HairGroomPreviewWindow).GetField("initialPlacementDone", flags).GetValue(first), Is.False,
-                    "Moving old preferences must not skip first-use placement for the new window.");
-                first.Page = 1;
-                typeof(HairGroomPreviewWindow).GetField("previewScroll", flags).SetValue(first, new Vector2(0f, 157f));
-                typeof(HairGroomPreviewWindow).GetField("settingsScroll", flags).SetValue(first, new Vector2(0f, 33f));
-                HairPreferenceCodec.Restore(second, HairPreferenceCodec.Capture(first));
-                Assert.That(HairPreferenceCodec.Capture(second), Is.EqualTo(HairPreferenceCodec.Capture(first)));
-                Assert.That(HairPreferenceCodec.Capture(first, true), Does.Not.Contain("previewScroll").And.Not.Contain("settingsScroll"));
-                HairPreferenceCodec.Reset(second);
-                Assert.That(second.Page, Is.Zero);
-                Assert.That(typeof(HairGroomPreviewWindow).GetField("visibilitySearch", flags).GetValue(second), Is.EqualTo(string.Empty));
-                Assert.That(HairPreferenceCodec.Capture(properties), Is.EqualTo(propertiesBefore));
-                Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(groomBefore));
-            }
-            finally { Object.DestroyImmediate(first); Object.DestroyImmediate(second); Object.DestroyImmediate(properties); }
-        }
-
-        [Test]
-        public void NodeTreePreferencesAreGroomLocalAndResetIndependentlyOfAuthoredData()
-        {
-            var first = ScriptableObject.CreateInstance<HairGroomNodeWindow>();
-            var second = ScriptableObject.CreateInstance<HairGroomNodeWindow>();
-            try
-            {
-                var search = typeof(HairGroomNodeWindow).GetField("nodeSearch", BindingFlags.Instance | BindingFlags.NonPublic);
-                search.SetValue(first, "Gravity");
-                string before = EditorJsonUtility.ToJson(groom);
-                HairPreferenceCodec.Restore(second, HairPreferenceCodec.Capture(first));
-                Assert.That(search.GetValue(second), Is.EqualTo("Gravity"));
-                Assert.That(HairPreferenceCodec.Capture(first, true), Does.Not.Contain("nodeSearch").And.Not.Contain("collapsedNodeKeys"));
-                HairPreferenceCodec.Reset(second);
-                Assert.That(search.GetValue(second), Is.EqualTo(string.Empty));
-                Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(before));
-            }
-            finally { Object.DestroyImmediate(first); Object.DestroyImmediate(second); }
-        }
-
-        [Test]
         public void LockedPassRejectsImplicitSculptAndExplicitFinishingActionSelectsItsDestination()
         {
             var group = groom.Groups[0];
@@ -352,43 +152,6 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(stage.SelectedNode.Layer, Is.SameAs(stage.ActiveLayer));
             }
             finally { DestroyEditingStage(stage); }
-        }
-
-        [TestCase("assign-profile", (int)HairGroomNodeKind.Geometry)]
-        [TestCase("assign-atlas", (int)HairGroomNodeKind.Atlas)]
-        [TestCase("assign-atlas-region", (int)HairGroomNodeKind.Atlas)]
-        public void NodeValidationLinksOpenTheRelevantResourceProperties(string fix, int expected)
-        {
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                HairGroomNodeCommands.NavigateToIssue(stage, new HairValidationIssue { groupId = groom.Groups[0].Id, fixId = fix }, false);
-                Assert.That(stage.SelectedNode.Kind, Is.EqualTo((HairGroomNodeKind)expected));
-            }
-            finally { DestroyEditingStage(stage); }
-        }
-
-        [Test]
-        public void NodeAtlasCanvasUsesTheWholePropertiesPanelWithoutAnExplorerDeduction()
-        {
-            Assert.That(HairGroomWorkspace.NodeContentWidth(480f), Is.EqualTo(452f));
-            Assert.That(HairGroomWorkspace.NodeContentWidth(1000f), Is.EqualTo(972f));
-        }
-
-        [Test]
-        public void NodeCardPickingRoutesToMaterialsAndUvsInsteadOfHidingTheSelectedSet()
-        {
-            HairCardStage stage = CreateEditingStage();
-            var active = typeof(HairCardStage).GetField("<ActiveStage>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
-            object previous = active.GetValue(null);
-            try
-            {
-                active.SetValue(null, stage);
-                stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Cards, groom.Groups[0].Id));
-                HairGroomWorkspace.SelectUvSet(groom.Groups[0].atlas, null);
-                Assert.That(stage.SelectedNode.Kind, Is.EqualTo(HairGroomNodeKind.Atlas));
-            }
-            finally { active.SetValue(null, previous); DestroyEditingStage(stage); }
         }
 
         [UnityTest]

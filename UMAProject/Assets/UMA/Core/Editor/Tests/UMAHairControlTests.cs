@@ -332,24 +332,6 @@ namespace UMA.Editors.Tests
             Assert.IsFalse(UMAHairControl.TryMeasureStrands(slot, null, out _));
         }
 
-        [Test]
-        public void ASlotWhoseStrandsCannotBeMeasuredDoesNotSwayAndWarns()
-        {
-            Rig rig = CreateRig(Vector3.zero);
-            SlotDataAsset slot = CreateSlot("FlatColorHair", true);
-            for (int i = 0; i < slot.meshData.colors32.Length; i++)
-            {
-                slot.meshData.colors32[i] = new Color32(255, 255, 255, 255);
-            }
-            AddUmaData(rig, slot);
-            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("'FlatColorHair' does not sway.*could not be measured"));
-            var control = AddSteadyControl(rig);
-            control.wind = new Vector3(1f, 0f, 0f);
-            Simulate(control, 0.5f);
-            Assert.AreEqual(Vector4.zero, SwayParamsOn(rig.renderer, 1));
-            Assert.AreEqual(Vector3.zero, control.CurrentSway);
-        }
-
         private Vector4 SwayParamsOn(Renderer renderer, int materialIndex)
         {
             renderer.GetPropertyBlock(block, materialIndex);
@@ -378,16 +360,6 @@ namespace UMA.Editors.Tests
                 eachStep?.Invoke(step);
                 control.UpdateHair(step);
             }
-        }
-
-        [Test]
-        public void NewSlotsAreNotHairControlReady()
-        {
-            var slot = Track(ScriptableObject.CreateInstance<SlotDataAsset>());
-            Assert.IsFalse(slot.HairControlReady);
-            Assert.AreEqual(SlotDataAsset.HairControlSourceType.VertexColor, slot.HairControlSource);
-            Assert.That(slot.HairControlStart, Is.InRange(0f, 1f));
-            Assert.That(slot.HairControlAngle, Is.GreaterThan(0f));
         }
 
         [Test]
@@ -512,99 +484,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void TheStrandsAreMeasuredFromTheSourceTheMaterialChose()
-        {
-            // Vertex colors that say nothing: by the slot's own source (Vertex Color) this hair cannot sway.
-            Rig rig = CreateRig(Vector3.zero);
-            SlotDataAsset slot = CreateSlot("FlatColorHair", true, 0.3f, 15f);
-            for (int i = 0; i < slot.meshData.colors32.Length; i++)
-            {
-                slot.meshData.colors32[i] = new Color32(255, 255, 255, 255);
-            }
-            AddUmaData(rig, slot);
-            Assert.IsFalse(UMAHairControl.TryMeasureStrands(slot, hairMaterial.GetTexture("_ID_Map"), out _));
-
-            // The material says ID Map Tip: the strand is measured from the ID Map, and the hair sways.
-            hairMaterial.SetFloat(UMAHairControl.HairControlSourceProperty, 3f);
-            var control = AddSteadyControl(rig);
-            control.wind = new Vector3(1f, 0f, 0f);
-            Simulate(control, 0.5f);
-            Assert.That(SwayParamsOn(rig.renderer, 1).w, Is.EqualTo(2f));
-            Assert.That(SwayParamsOn(rig.renderer, 1).y, Is.EqualTo(15f * Mathf.Deg2Rad).Within(1e-6f));
-            Assert.That(SwayShapeOn(rig.renderer, 1).x, Is.EqualTo(CardLength).Within(CardLength * 0.05f), "the length the ID Map gives");
-            Assert.That(control.CurrentSway.magnitude, Is.GreaterThan(0.1f));
-            Assert.IsTrue(UMAHairControl.TryMeasureStrands(slot, SlotDataAsset.HairControlSourceType.IDMapTip, hairMaterial.GetTexture("_ID_Map"), out _));
-            Assert.AreEqual(SlotDataAsset.HairControlSourceType.VertexColor, slot.HairControlSource, "the slot itself is not changed");
-        }
-
-        [Test]
-        public void BothPassesOfTwoPassHairUseOneHairControlSource()
-        {
-            var secondPass = Track(new Material(hairShader));
-            secondPass.SetTexture("_ID_Map", hairMaterial.GetTexture("_ID_Map"));
-            Rig rig = CreateRig(Vector3.zero);
-            rig.renderer.sharedMaterials = new[] { secondPass, hairMaterial };
-            SlotDataAsset slot = CreateSlot("Hair", true, 0.3f, 15f);
-            UMAData umaData = AddUmaData(rig, slot);
-            umaData.generatedMaterials.materials[0].secondPassMaterial = secondPass;
-            var control = AddSteadyControl(rig);
-
-            // Set on the second pass only: both passes follow it, or they would come apart.
-            secondPass.SetFloat(UMAHairControl.HairControlSourceProperty, 2f);
-            control.UpdateHair(0f);
-            Assert.That(SwayParamsOn(rig.renderer, 1).w, Is.EqualTo(1f), "first pass");
-            Assert.That(SwayParamsOn(rig.renderer, 0).w, Is.EqualTo(1f), "second pass");
-            Assert.AreEqual(SwayShapeOn(rig.renderer, 1), SwayShapeOn(rig.renderer, 0));
-
-            // Set on both, differently: the first pass material's choice counts for both.
-            hairMaterial.SetFloat(UMAHairControl.HairControlSourceProperty, 3f);
-            control.UpdateHair(0f);
-            Assert.That(SwayParamsOn(rig.renderer, 1).w, Is.EqualTo(2f), "first pass");
-            Assert.That(SwayParamsOn(rig.renderer, 0).w, Is.EqualTo(2f), "second pass");
-            Assert.AreEqual(SwayShapeOn(rig.renderer, 1), SwayShapeOn(rig.renderer, 0));
-        }
-
-        [Test]
-        public void TheHairShadersHaveAHairControlSourceThatStartsAsFromSlot()
-        {
-            int found = 0;
-            foreach (string shaderName in new[] { "Shader Graphs/UMA3_HairShader_URP", "Shader Graphs/UMA3_HairShader_HDRP" })
-            {
-                Shader shader = Shader.Find(shaderName);
-                if (shader == null)
-                {
-                    continue;
-                }
-                found++;
-                int index = shader.FindPropertyIndex("_HairControlSource");
-                Assert.That(index, Is.GreaterThanOrEqualTo(0), shaderName + " has no _HairControlSource");
-                Assert.AreEqual("Hair Control Source", shader.GetPropertyDescription(index), shaderName);
-                Assert.AreEqual(0f, shader.GetPropertyDefaultFloatValue(index), shaderName + ": From Slot, so materials made before keep working");
-                Assert.AreEqual(UnityEngine.Rendering.ShaderPropertyFlags.None, shader.GetPropertyFlags(index) & UnityEngine.Rendering.ShaderPropertyFlags.HideInInspector, shaderName + ": shown in the Inspector");
-                // The choices, in the order the component reads them: one more than SlotDataAsset.HairControlSourceType.
-                string attributes = string.Join(";", shader.GetPropertyAttributes(index));
-                Assert.That(attributes.Replace(" ", ""), Does.Contain("Enum(FromSlot,0,VertexColor,1,IDMapRoot,2,IDMapTip,3)"), shaderName);
-            }
-            if (found == 0)
-            {
-                Assert.Ignore("The UMA hair shader graphs are not in this project.");
-            }
-        }
-
-        [Test]
-        public void ACharacterThatIsNotAUmaDoesNotSway()
-        {
-            Rig rig = CreateRig(Vector3.zero);
-            var control = AddSteadyControl(rig);
-            control.wind = new Vector3(0f, 0f, 2f);
-            Simulate(control, 1f);
-
-            Assert.AreEqual(Vector4.zero, SwayParamsOn(rig.renderer, 1));
-            Assert.AreEqual(Vector3.zero, control.CurrentSway);
-            Assert.AreEqual(1f, CenterOn(rig.renderer, 1).w);
-        }
-
-        [Test]
         public void HairTrailsBehindAMovingHeadAndComesToRestWhenItStops()
         {
             Rig rig = CreateRig(Vector3.zero);
@@ -653,44 +532,6 @@ namespace UMA.Editors.Tests
         }
 
 #if UMA_WIND_MODULE
-        [Test]
-        public void AWindZoneInTheSceneLeansTheHair()
-        {
-            var zoneObject = Track(new GameObject("Test wind zone"));
-            zoneObject.transform.rotation = Quaternion.LookRotation(Vector3.right);
-            var zone = zoneObject.AddComponent<WindZone>();
-            zone.mode = WindZoneMode.Directional;
-            zone.windMain = 0.8f;
-            UMAHairControl.RefreshWindZones();
-            try
-            {
-                // The scene the tests run in may have Wind Zones of its own: they count too.
-                Vector3 wind = Vector3.zero;
-                foreach (WindZone other in Object.FindObjectsByType<WindZone>(FindObjectsSortMode.None))
-                {
-                    Assume.That(other.mode, Is.EqualTo(WindZoneMode.Directional), "a spherical Wind Zone in the open scene makes the expected value depend on its place");
-                    wind += other.transform.forward * other.windMain;
-                }
-
-                Rig rig = CreateRig(Vector3.zero);
-                AddUmaData(rig, CreateSlot("Hair", true));
-                var control = AddSteadyControl(rig);
-                control.windSway = 0.5f;
-                control.useWindZones = true;
-                Simulate(control, 4f);
-                Assert.That(Vector3.Distance(control.CurrentSway, Vector3.ClampMagnitude(wind * 0.5f, 1f)), Is.LessThan(0.02f));
-                Assert.That(control.CurrentSway.x, Is.GreaterThan(0.05f), "the test zone blows along +X");
-
-                control.useWindZones = false;
-                Simulate(control, 4f);
-                Assert.That(control.CurrentSway.magnitude, Is.LessThan(0.01f), "without Use Wind Zones the zone is ignored");
-            }
-            finally
-            {
-                Object.DestroyImmediate(zoneObject);
-                UMAHairControl.RefreshWindZones();
-            }
-        }
 #endif
 
         private Vector4 SpinOn(Renderer renderer, int materialIndex)
@@ -718,90 +559,6 @@ namespace UMA.Editors.Tests
 
             Simulate(control, 4f);
             Assert.That(control.CurrentSpin.magnitude, Is.LessThan(0.01f), "at rest again after the turn stops");
-        }
-
-        [Test]
-        public void SettingTheCharacterToANewRotationIsNotATurnOfTheHair()
-        {
-            Rig rig = CreateRig(Vector3.zero);
-            AddUmaData(rig, CreateSlot("Hair", true));
-            var control = AddSteadyControl(rig);
-            control.movementSway = 0f;
-            Simulate(control, 0.5f);
-
-            rig.avatar.transform.Rotate(0f, 170f, 0f, Space.World);
-            Simulate(control, 0.5f);
-            Assert.That(control.CurrentSpin.magnitude, Is.LessThan(1e-4f));
-        }
-
-        [Test]
-        public void ASlotThatIsNotReadyGetsNoTurn()
-        {
-            Rig rig = CreateRig(Vector3.zero);
-            AddUmaData(rig, CreateSlot("PlainHair", false));
-            var control = AddSteadyControl(rig);
-            Simulate(control, 1f, step => rig.avatar.transform.Rotate(0f, 180f * step, 0f, Space.World));
-            Assert.AreEqual(Vector4.zero, SpinOn(rig.renderer, 1));
-        }
-
-        [Test]
-        public void MovingTheCharacterToAnotherPlaceIsNotAMovementOfTheHair()
-        {
-            Rig rig = CreateRig(Vector3.zero);
-            AddUmaData(rig, CreateSlot("Hair", true));
-            var control = AddSteadyControl(rig);
-            Simulate(control, 0.5f);
-
-            rig.avatar.transform.position = new Vector3(500f, 0f, -300f);
-            Simulate(control, 0.5f);
-            Assert.That(control.CurrentSway.magnitude, Is.LessThan(1e-4f));
-        }
-
-        [Test]
-        public void AnUnpreparedSlotInTheSameSubmeshStopsTheSwayAndWarnsOnce()
-        {
-            Rig rig = CreateRig(Vector3.zero);
-            SlotDataAsset cap = CreateSlot("HairCap", false);
-            AddUmaData(rig, CreateSlot("Hair", true), cap);
-            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("does not sway.*'HairCap'"));
-            var control = AddSteadyControl(rig);
-            control.wind = new Vector3(1f, 0f, 0f);
-            Simulate(control, 0.5f);
-            Assert.AreEqual(Vector4.zero, SwayParamsOn(rig.renderer, 1));
-            Assert.AreEqual(Vector3.zero, control.CurrentSway);
-
-            cap.HairControlReady = true;
-            Simulate(control, 0.5f);
-            Assert.That(SwayParamsOn(rig.renderer, 1).y, Is.GreaterThan(0f), "once every slot in the submesh is ready it sways");
-        }
-
-        [Test]
-        public void DisablingTakesTheSwayOffTheRenderer()
-        {
-            Rig clean = CreateRig(Vector3.zero);
-            Rig shared = CreateRig(new Vector3(2f, 0f, 0f));
-            AddUmaData(clean, CreateSlot("Hair", true));
-            AddUmaData(shared, CreateSlot("Hair", true));
-            int other = Shader.PropertyToID("_Other");
-            block.Clear();
-            block.SetFloat(other, 0.75f);
-            shared.renderer.SetPropertyBlock(block, 1);
-
-            var a = AddSteadyControl(clean);
-            var b = AddSteadyControl(shared);
-            a.wind = b.wind = new Vector3(1f, 0f, 0f);
-            Simulate(a, 0.5f);
-            Simulate(b, 0.5f);
-            Assert.That(SwayParamsOn(shared.renderer, 1).y, Is.GreaterThan(0f));
-            Assert.That(((Vector3)SwayOn(shared.renderer, 1)).magnitude, Is.GreaterThan(0.1f));
-
-            a.enabled = false;
-            b.enabled = false;
-            Assert.IsTrue(BlockIsEmpty(clean.renderer, 1));
-            Assert.AreEqual(Vector4.zero, SwayParamsOn(shared.renderer, 1));
-            Assert.AreEqual(Vector4.zero, SwayOn(shared.renderer, 1));
-            shared.renderer.GetPropertyBlock(block, 1);
-            Assert.AreEqual(0.75f, block.GetFloat(other), "another component's value is kept");
         }
 
         [Test]

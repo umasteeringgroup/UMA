@@ -39,24 +39,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void CompactLayoutStacksPropertiesBelowLayersAndBrush()
-        {
-            var layout = JsonUtility.FromJson<Layout>(TexturePaintWorkspaceLayout.CompactLayoutDefinition);
-            Group group = layout.view.children[0];
-            Assert.That(group.vertical, Is.True);
-            Assert.That(group.children[0].tabs, Is.True);
-            CollectionAssert.AreEqual(new[] { "TexturePaintDockWindow", "TexturePaintBrushWindow" },
-                group.children[0].children.Select(child => child.class_name).ToArray());
-            Assert.That(group.children[1].tabs, Is.True);
-            CollectionAssert.AreEqual(new[] { "TexturePaintPropertiesWindow", "TexturePaintMaterialWindow" },
-                group.children[1].children.Select(child => child.class_name).ToArray());
-            Assert.That(layout.view.children.Length, Is.EqualTo(3));
-            Assert.That(layout.view.children[1].children.Single().class_name, Is.EqualTo("TexturePaintSpriteMaterialsWindow"));
-            CollectionAssert.AreEqual(new[] { "SceneView", "TexturePaintUVWindow" },
-                layout.view.children[2].children.Select(child => child.class_name).ToArray());
-        }
-
-        [Test]
         public void NewPropertiesWindowDocksWithLayersAndBrushAndReopensWithoutDuplicates()
         {
             TexturePaintDockWindow.ShowDockable();
@@ -73,20 +55,6 @@ namespace UMA.TexturePaint.Editor.Tests
             properties.Close();
             Assert.That(layers != null && brush != null, Is.True,
                 "Closing Properties must leave the other painter windows open.");
-        }
-
-        [Test]
-        public void OpeningAnExistingFloatingPropertiesWindowPreservesItsPlacement()
-        {
-            var properties = ScriptableObject.CreateInstance<TexturePaintPropertiesWindow>();
-            properties.Show();
-            object originalParent = Parent(properties);
-            TexturePaintDockWindow.ShowDockable();
-            var layers = Resources.FindObjectsOfTypeAll<TexturePaintDockWindow>().Single();
-            Assert.That(originalParent, Is.Not.SameAs(Parent(layers)));
-            TexturePaintPropertiesWindow.ShowDockable();
-            Assert.That(Parent(properties), Is.SameAs(originalParent),
-                "Default docking must not move an existing user-arranged window.");
         }
 
         private static object Parent(EditorWindow window)

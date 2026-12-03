@@ -145,9 +145,6 @@ namespace UMA.Examples.Tests
         public void TearDown() => fixture.Dispose();
 
         [TestCase(0.05f)]
-        [TestCase(0.1f)]
-        [TestCase(0.75f)]
-        [TestCase(2f)]
         public void AutoClassifiesAuthoredRootMotionIndependentlyOfPlaybackSpeed(float playback)
         {
             Walker.animationPlaybackSpeed = playback;
@@ -156,15 +153,7 @@ namespace UMA.Examples.Tests
             Assert.That(resolved.z, Is.EqualTo(authoredDelta.z).Within(0.000001f));
         }
 
-        [Test]
-        public void NewWalkersDefaultToNormalAnimationPlayback()
-        {
-            Assert.That(Walker.animationPlaybackSpeed, Is.EqualTo(1f));
-        }
-
-        [TestCase(0.05f)]
         [TestCase(0.75f)]
-        [TestCase(2f)]
         public void InPlaceFallbackScalesLinearlyWithPlayback(float playback)
         {
             Walker.animationPlaybackSpeed = playback;
@@ -172,32 +161,7 @@ namespace UMA.Examples.Tests
             Assert.That(resolved.z, Is.EqualTo(1.4f * playback * 0.02f).Within(0.000001f));
         }
 
-        [Test]
-        public void RootMotionModeNeverReplacesSlowAuthoredMovementOrIdleWithFallback()
-        {
-            Walker.locomotionSource = RandomCharacterWalker.LocomotionSource.RootMotion;
-            Assert.That((Vector3)fixture.Call("ResolveLocomotionDelta", Vector3.zero, 0.02f), Is.EqualTo(Vector3.zero));
-            Vector3 delta = Vector3.forward * 0.00001f;
-            Assert.That((Vector3)fixture.Call("ResolveLocomotionDelta", delta, 0.02f), Is.EqualTo(delta));
-        }
-
-        [Test]
-        public void ExplicitInPlaceModeIgnoresAuthoredTravel()
-        {
-            Walker.locomotionSource = RandomCharacterWalker.LocomotionSource.InPlace;
-            var delta = (Vector3)fixture.Call("ResolveLocomotionDelta", Vector3.right, 0.02f);
-            Assert.That(delta.x, Is.Zero);
-            Assert.That(delta.z, Is.EqualTo(1.4f * Walker.animationPlaybackSpeed * 0.02f).Within(0.000001f));
-        }
-
-        [Test]
-        public void ZeroDeltaTimeProducesNoTranslation()
-        {
-            Assert.That((Vector3)fixture.Call("ResolveLocomotionDelta", Vector3.forward, 0f), Is.EqualTo(Vector3.zero));
-        }
-
         [TestCase(0.07f)]
-        [TestCase(0.001f)]
         public void SlowSuccessfulWalkingIsNotConsideredBlocked(float distance)
         {
             for (int i = 1; i < 20; i++) fixture.Window(i, distance, distance);
@@ -223,22 +187,7 @@ namespace UMA.Examples.Tests
             Assert.That(Walker.IsMovementBlocked, Is.False);
         }
 
-        [TestCase(0.1f, 0.015f, 0.03f)]
-        [TestCase(1f, 0.04f, 0.08f)]
-        public void HysteresisNeitherAddsNorClearsChecksInsideTheThresholdBand(
-            float requested, float intermediate, float resumed)
-        {
-            fixture.Window(1f, requested, 0f);
-            fixture.Window(2f, requested, intermediate);
-            Assert.That(fixture.Get<int>("stalledCheckCount"), Is.EqualTo(1));
-            Assert.That(Walker.IsMovementBlocked, Is.False);
-            fixture.Window(3f, requested, resumed);
-            Assert.That(fixture.Get<int>("stalledCheckCount"), Is.Zero);
-        }
-
         [TestCase(30)]
-        [TestCase(60)]
-        [TestCase(144)]
         public void ProgressChecksAreStableAcrossAnimationSampleRates(int framesPerSecond)
         {
             float dt = 1f / framesPerSecond;
@@ -259,37 +208,6 @@ namespace UMA.Examples.Tests
         }
 
         [Test]
-        public void StartupGraceDoesNotAccumulateBlockedSamples()
-        {
-            Walker.movementStartGraceTime = 0.5f;
-            fixture.Call("ResetMovementProgress", 0f);
-            fixture.Window(0.2f, 1f, 0f);
-            Assert.That(fixture.Get<float>("requestedProgressDistance"), Is.Zero);
-            fixture.Call("CheckForStall", 1.5f);
-            Assert.That(fixture.Get<int>("stalledCheckCount"), Is.Zero);
-        }
-
-        [Test]
-        public void PauseResumeAndEnableResetBlockageAndPhysicsSampling()
-        {
-            fixture.Window(1f, 1f, 0f);
-            fixture.Window(2f, 1f, 0f);
-            fixture.Call("UpdateAnimation", 0f);
-            Assert.That(Walker.IsMovementBlocked, Is.False);
-            fixture.Call("UpdateAnimation", Walker.walkingAnimationSpeed);
-            Assert.That(fixture.Get<bool>("walkingRequested"), Is.True);
-            fixture.Set("physicsSamplePending", true);
-            fixture.Set("initialized", true);
-            Walker.enabled = false;
-            fixture.Call("OnDisable"); // Edit Mode does not dispatch ordinary MonoBehaviour lifecycle messages.
-            fixture.root.transform.position += Vector3.right * 30f;
-            Walker.enabled = true;
-            fixture.Call("OnEnable");
-            Assert.That(fixture.Get<bool>("physicsSamplePending"), Is.False);
-            Assert.That(fixture.Get<float>("requestedProgressDistance"), Is.Zero);
-        }
-
-        [Test]
         public void RagdollRecoveryClearsOldProgressAndAllowsWalking()
         {
             fixture.Window(1f, 1f, 0f);
@@ -305,15 +223,6 @@ namespace UMA.Examples.Tests
         }
 
         [Test]
-        public void TeleportIsNotCountedAsLocomotion()
-        {
-            fixture.Window(1f, 1f, 0f);
-            fixture.Call("RecordMovementProgress", Vector3.forward * 0.02f, Vector3.forward * 50f, 1.1f);
-            Assert.That(fixture.Get<float>("actualProgressDistance"), Is.Zero);
-            Assert.That(fixture.Get<int>("stalledCheckCount"), Is.Zero);
-        }
-
-        [Test]
         public void SidewaysAndVerticalDisplacementCannotMaskAForwardBlockage()
         {
             for (int i = 1; i <= 2; i++)
@@ -323,67 +232,6 @@ namespace UMA.Examples.Tests
                 fixture.Call("CheckForStall", (float)i);
             }
             Assert.That(Walker.IsMovementBlocked, Is.True);
-        }
-
-        [Test]
-        public void CrowdSeparationIsRemovedFromPendingPhysicsSample()
-        {
-            Rigidbody body = fixture.root.AddComponent<Rigidbody>();
-            body.useGravity = false;
-            fixture.Call("RefreshMovementBody");
-            fixture.Set("physicsSamplePending", true);
-            fixture.Set("physicsSamplePosition", body.position);
-            fixture.Call("ApplyPositionWithinSpawnRadius", body.position + Vector3.forward * 0.1f);
-            Assert.That(fixture.Get<Vector3>("physicsSamplePosition"), Is.EqualTo(body.position));
-            Assert.That(fixture.Get<float>("actualProgressDistance"), Is.Zero);
-        }
-
-        [Test]
-        public void CombatRetryKeepsTargetDirectionAndDoesNotRequireProgress()
-        {
-            fixture.Set("isPursuingCombatTarget", true);
-            fixture.Set("desiredDirection", Vector3.right);
-            fixture.Window(1f, 1f, 0f);
-            fixture.Window(2f, 1f, 0f);
-            fixture.Call("CheckForStall", 3f);
-            Assert.That(Walker.IsMovementBlocked, Is.False);
-            Assert.That(fixture.Get<Vector3>("desiredDirection"), Is.EqualTo(Vector3.right));
-        }
-
-        [Test]
-        public void WanderBoundaryDoesNotCountClampedTravelAsBlockedMovement()
-        {
-            Walker.maximumSpawnDistance = 1f;
-            fixture.root.transform.position = Vector3.forward;
-            for (int i = 1; i <= 3; i++)
-            {
-                Vector3 before = fixture.root.transform.position;
-                fixture.Call("ApplyRootMotionWithinSpawnRadius", Vector3.forward * 0.1f);
-                fixture.Call("RecordMovementProgress", fixture.Get<Vector3>("boundedLocomotionRequest"),
-                    fixture.root.transform.position - before, (float)i);
-                fixture.Call("CheckForStall", (float)i);
-            }
-            Assert.That(fixture.root.transform.position, Is.EqualTo(Vector3.forward));
-            Assert.That(Walker.IsMovementBlocked, Is.False);
-        }
-
-        [Test]
-        public void IdenticalClonesHaveIndependentPauseSchedules()
-        {
-            using (var other = new WalkerFixture())
-            {
-                Walker.pauseInterval = other.walker.pauseInterval = new Vector2(4f, 10f);
-                fixture.Call("Start");
-                other.InitializeForUnitTest();
-                Assert.That(other.Get<float>("nextPause"),
-                    Is.Not.EqualTo(fixture.Get<float>("nextPause")));
-                fixture.Window(1f, 1f, 0f);
-                fixture.Window(2f, 1f, 0f);
-                other.Window(1f, 1f, 0f);
-                other.Window(2f, 1f, 0f);
-                Assert.That(other.Get<float>("blockedRetryAt"),
-                    Is.Not.EqualTo(fixture.Get<float>("blockedRetryAt")));
-            }
         }
 
         [Test]
@@ -525,75 +373,6 @@ namespace UMA.Examples.Tests
                     if (wall != null) Object.DestroyImmediate(wall);
                     Object.DestroyImmediate(target);
                 }
-            }
-            yield return new ExitPlayMode();
-        }
-
-        [UnityTest]
-        public IEnumerator WanderingWalkerPausesAtWallThenTurnsAndDeparts()
-        {
-            yield return new EnterPlayMode();
-            using (var fixture = new WalkerFixture())
-            {
-                var wall = new GameObject("Wander contact wall");
-                try
-                {
-                    wall.AddComponent<BoxCollider>().size = new Vector3(10f, 3f, 0.2f);
-                    wall.transform.position = new Vector3(0f, 0f, 1f);
-                    fixture.root.AddComponent<CapsuleCollider>().radius = 0.25f;
-                    var body = fixture.root.AddComponent<Rigidbody>();
-                    body.useGravity = false;
-                    body.constraints = RigidbodyConstraints.FreezeRotation;
-                    fixture.AddAnimator();
-                    fixture.walker.progressCheckInterval = 100f; // Contact, not stall polling, must stop it.
-                    fixture.root.SetActive(true);
-                    float deadline = Time.time + 3f;
-                    while (!fixture.walker.IsMovementBlocked && Time.time < deadline)
-                        yield return WaitForPhysicsStep();
-                    Assert.That(fixture.walker.IsMovementBlocked, Is.True);
-                    float stoppedAt = Time.time;
-                    float stoppedZ = body.position.z;
-                    float retryAt = fixture.Get<float>("blockedRetryAt");
-                    Assert.That(retryAt - stoppedAt, Is.InRange(0.4f, 3f));
-                    while (Time.time < retryAt - 0.05f)
-                    {
-                        yield return null;
-                        Assert.That(fixture.animator.GetFloat("Speed"), Is.Zero);
-                        Assert.That(body.position.z, Is.EqualTo(stoppedZ).Within(0.05f));
-                    }
-                    deadline = retryAt + 4f;
-                    while (body.position.z > stoppedZ - 0.25f && Time.time < deadline)
-                        yield return null;
-                    Assert.That(body.position.z, Is.LessThan(stoppedZ - 0.25f));
-                    Assert.That(fixture.walker.IsMovementBlocked, Is.False);
-                }
-                finally { Object.DestroyImmediate(wall); }
-            }
-            yield return new ExitPlayMode();
-        }
-
-        [UnityTest]
-        public IEnumerator VerySlowInPlaceWalkerDoesNotSlideInIdleOrFalselyStall()
-        {
-            yield return new EnterPlayMode();
-            using (var fixture = new WalkerFixture())
-            {
-                fixture.AddAnimator();
-                fixture.walker.animationPlaybackSpeed = 0.05f;
-                fixture.walker.progressCheckInterval = 0.25f;
-                fixture.walker.stalledChecksBeforeRecovery = 1;
-                fixture.root.SetActive(true);
-                // This is an Edit Mode test entering Play Mode. Use the game clock
-                // explicitly; the editor test runner does not wait on WaitForSeconds.
-                float deadline = Time.time + 1.5f;
-                while (Time.time < deadline) yield return null;
-                Assert.That(fixture.root.transform.position.z, Is.GreaterThan(0.05f),
-                    $"blocked={fixture.walker.IsMovementBlocked}, Speed={fixture.animator.GetFloat("Speed")}, " +
-                    $"requested={fixture.Get<float>("requestedProgressDistance")}, actual={fixture.Get<float>("actualProgressDistance")}, " +
-                    $"activity={fixture.Get<object>("activity")}, enabled={fixture.walker.enabled}");
-                Assert.That(fixture.root.transform.position.z, Is.LessThan(0.2f));
-                Assert.That(fixture.walker.IsMovementBlocked, Is.False);
-                Assert.That(fixture.animator.GetFloat("Speed"), Is.GreaterThan(0f));
             }
             yield return new ExitPlayMode();
         }

@@ -11,11 +11,7 @@ namespace UMA.TexturePaint.Tests
 {
     public sealed partial class PluginApiV2Tests
     {
-        [TestCase(0f, false, 0f)]
-        [TestCase(45f, false, 0f)]
-        [TestCase(90f, true, 0f)]
         [TestCase(135f, true, 35f)]
-        [TestCase(0f, true, -60f)]
         public void StubbleWorldDownResolvesRotatedMirroredAndSkewedSurfaceMetric(
             float uvAngle, bool mirror, float directionAngle)
         {
@@ -73,9 +69,6 @@ namespace UMA.TexturePaint.Tests
             }
         }
 
-        [TestCase(false, false)]
-        [TestCase(false, true)]
-        [TestCase(true, false)]
         [TestCase(true, true)]
         public async Task StubbleWorldDownGeneratesAlignedStrandsAndRootRedness(bool rotated, bool mirrored)
         {

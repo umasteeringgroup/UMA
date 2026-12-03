@@ -17,7 +17,7 @@ MonoBehaviour:
   - {fileID: 114475921622480812}
   - {fileID: 114181452766340640}
   _overallModifiers:
-    _adjustScale: 0
+    _adjustScale: 1
     _adjustHeight: 0
     _adjustRadius: 0
     _adjustMass: 0
@@ -25,7 +25,7 @@ MonoBehaviour:
     _tightenBounds: 0
     _adjustBounds: 0
     _manuallySetBounds: 0
-    _scale: 1
+    _scale: 0.88
     _bone: Position
     _scaleBoneHash: -1084586333
     _headRatio: 7.5

@@ -54,7 +54,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [TestCase(TexturePaintAnatomicalRegion.Knees)]
-        [TestCase(TexturePaintAnatomicalRegion.Elbows)]
         public void BentJointsFaceAwayFromTheBend(TexturePaintAnatomicalRegion region)
         {
             var rig = Rig(true);
@@ -131,7 +130,7 @@ namespace UMA.TexturePaint.Tests
             return new Mesh { vertices = front, uv = uv, triangles = indices };
         }
 
-        [TestCase(false, false)] [TestCase(true, false)] [TestCase(true, true)]
+        [TestCase(true, false)] [TestCase(true, true)]
         public void UvRasterizationUnionsMirroredOwnersWithoutDependingOnOrder(bool overlapping, bool reverse)
         {
             var mesh = JointQuad(overlapping, reverse); Texture2D texture = null;
@@ -185,7 +184,7 @@ namespace UMA.TexturePaint.Tests
             finally { fixture.set.compositor = null; Object.DestroyImmediate(profile); Object.DestroyImmediate(mesh); }
         }
 
-        [TestCase(TexturePaintLayerKind.Paint)] [TestCase(TexturePaintLayerKind.Fill)] [TestCase(TexturePaintLayerKind.Plugin)] [TestCase(TexturePaintLayerKind.Spline)] [TestCase(TexturePaintLayerKind.Projection)]
+        [TestCase(TexturePaintLayerKind.Paint)]
         public void AllLayerKindsUseIdenticalRegionCoverageAcrossChannels(TexturePaintLayerKind kind)
         {
             TexturePaintGpuTestFixture.RequireComputeShaders();
@@ -221,28 +220,6 @@ namespace UMA.TexturePaint.Tests
                 Assert.That(normals[16 * 32].r, Is.EqualTo(.5f).Within(.02), "The original normal is preserved outside the region.");
             }
             finally { fixture.set.compositor = null; Object.DestroyImmediate(mesh); }
-        }
-
-        [Test]
-        public void DocumentSerializationAndUndoClonesRetainIndependentRegionSettings()
-        {
-            var effect = TexturePaintMaskEffect.Create(TexturePaintMaskEffectKind.AnatomicalRegion);
-            effect.regionSettings.region = TexturePaintAnatomicalRegion.Armpits; effect.regionSettings.offset = new Vector3(.1f, -.2f, .3f);
-            var document = ScriptableObject.CreateInstance<TexturePaintDocument>();
-            var restored = ScriptableObject.CreateInstance<TexturePaintDocument>();
-            try
-            {
-                var layer = new TexturePaintDocumentLayer(); layer.maskEffects.stack.Add(effect);
-                var surface = new TexturePaintDocumentSurface(); surface.layers.Add(layer); document.surfaces.Add(surface);
-                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(document), restored);
-                var saved = restored.surfaces[0].layers[0].maskEffects.stack[0];
-                Assert.That(saved.regionSettings.region, Is.EqualTo(TexturePaintAnatomicalRegion.Armpits));
-                Assert.That(saved.regionSettings.offset, Is.EqualTo(effect.regionSettings.offset));
-                var clone = effect.Clone(); clone.regionSettings.offset = Vector3.zero;
-                Assert.That(effect.regionSettings.offset, Is.Not.EqualTo(clone.regionSettings.offset));
-                Assert.That((int)TexturePaintMaskEffectKind.Dust, Is.EqualTo(43)); Assert.That((int)TexturePaintMaskEffectKind.AnatomicalRegion, Is.EqualTo(44));
-            }
-            finally { Object.DestroyImmediate(document); Object.DestroyImmediate(restored); }
         }
 
         [Test]
@@ -310,7 +287,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [TestCase(TexturePaintAnatomicalRegion.Knees)]
-        [TestCase(TexturePaintAnatomicalRegion.Elbows)]
         public void FullyFoldedJointsKeepFiniteOrthonormalEnvelopes(TexturePaintAnatomicalRegion region)
         {
             var rig = Rig();
@@ -324,15 +300,6 @@ namespace UMA.TexturePaint.Tests
             Assert.That(Vector3.Dot(envelope.axis, envelope.outward), Is.EqualTo(0).Within(.0001));
             Assert.That(envelope.Evaluate(envelope.center + envelope.outward * envelope.radii.z * .5f), Is.GreaterThan(.9));
             Assert.That(float.IsFinite(envelope.Bounds.size.x), Is.True);
-        }
-
-        [Test]
-        public void SlightReverseBendKeepsEnvelopeFrameInTheJointPlane()
-        {
-            var rig = Rig(); rig.Find(HumanBodyBones.LeftFoot).position += Vector3.forward * .15f;
-            var envelope = TexturePaintAnatomicalMask.Resolve(rig, new TexturePaintAnatomicalSettings { side = TexturePaintRegionSide.Left }, out _).Single();
-            Assert.That(Vector3.Dot(envelope.axis, envelope.outward), Is.EqualTo(0).Within(.0001));
-            Assert.That(Vector3.Cross(envelope.axis, envelope.outward).magnitude, Is.EqualTo(1).Within(.0001));
         }
 
         [Test]

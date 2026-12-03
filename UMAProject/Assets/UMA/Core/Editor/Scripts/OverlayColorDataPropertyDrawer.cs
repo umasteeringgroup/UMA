@@ -58,6 +58,11 @@ namespace UMA.Editors
 		private static GUIContent[] cachedSharedColorTableOptions = new GUIContent[0];
 		private static readonly Dictionary<string, SharedColorTable> selectedSharedColorTablesByProperty = new Dictionary<string, SharedColorTable>();
 		private static GUIStyle opaqueBlackBoxStyle;
+		// Left inset of an expanded color's details, measured from the header row so their foldout arrows sit under the
+		// color's name rather than under the select check box. Updated on Repaint; used from the next layout pass.
+		// One value per header kind (with and without the check box): a single shared value flipped whenever a window
+		// with the other kind repainted, moving the details under the mouse and dropping a text field's focus.
+		private static readonly float[] detailInset = { 14f, 48f };
 		GUIContent Modulate = new GUIContent("Multiplier");
 		GUIContent Additive = new GUIContent("Additive");
 		GUIContent Channels = new GUIContent("Channel Count");
@@ -124,7 +129,7 @@ namespace UMA.Editors
 
 			EditorGUI.BeginProperty(position, label, property);
 
-			EditorGUILayout.BeginHorizontal();
+			Rect headerRow = EditorGUILayout.BeginHorizontal();
 			if (showSelected.boolValue == true)
 			{
                 var selected = property.FindPropertyRelative("isSelected");
@@ -134,6 +139,8 @@ namespace UMA.Editors
 			
 		    label.text = name.stringValue;
             name.isExpanded = ViewFoldout(name.isExpanded, label);
+            if (Event.current.type == EventType.Repaint)
+                detailInset[showSelected.boolValue ? 1 : 0] = Mathf.Max(0f, GUILayoutUtility.GetLastRect().x - headerRow.x + EditorStyles.foldout.padding.left);
 
            if (!name.isExpanded)
             {
@@ -168,6 +175,7 @@ namespace UMA.Editors
 						EditorGUILayout.ColorField(Color.white, GUILayout.Width(120));
 					}
 				}
+               if (dca != null) DrawAvatarTableButton(name.stringValue, dca);
                using (new EditorGUI.DisabledScope(arrayIndex <= 0))
 				{
 					if (GUILayout.Button(MoveUpIcon, EditorStyles.miniButton, GUILayout.Width(20), GUILayout.Height(18)))
@@ -191,6 +199,7 @@ namespace UMA.Editors
                     property.FindPropertyRelative("deleteThis").boolValue = true;
                 }
             }
+            else if (dca != null) DrawAvatarTableButton(name.stringValue, dca);
 
             EditorGUILayout.EndHorizontal();
 			if (name.isExpanded)
@@ -200,6 +209,8 @@ namespace UMA.Editors
                 var colorFoldout = property.FindPropertyRelative("colorsExpanded");
                 var propertiesFoldout = property.FindPropertyRelative("propertiesExpanded");
                 ocd = ResolveColor(property, dca);
+				EditorGUILayout.BeginHorizontal();
+				GUILayout.Space(detailInset[showSelected.boolValue ? 1 : 0]);
 				EditorGUILayout.BeginVertical(GetOpaqueBlackBoxStyle());
 				bool appliedSharedColor = DrawSharedColorTableSelector(property, ocd, dca);
 				if (appliedSharedColor)
@@ -223,6 +234,15 @@ namespace UMA.Editors
 				{
 					EditorGUILayout.HelpBox("This color is used for display purposes in user editors and does not affect the actual colors used in the character. It can be useful to set this to the approximate color that will be shown after combining onto the layers.", MessageType.Info);
                 	EditorGUILayout.PropertyField(displayColor);
+					using (new EditorGUI.DisabledScope(mask.arraySize == 0))
+					{
+						if (GUILayout.Button(new GUIContent("Use Display Color As Multiplier", "Sets the first channel's multiplier to the display color. For a color that also sets shader parameters: overlays that are colored by the multiplier (brows, stubble) then get the same color, and materials with Parameters Replace Color Multiplier on are not tinted twice.")))
+						{
+							SerializedProperty first = mask.GetArrayElementAtIndex(0);
+							Color shown = displayColor.colorValue;
+							first.colorValue = new Color(shown.r, shown.g, shown.b, first.colorValue.a);
+						}
+					}
 				}
 				if (ocd != null)
 				{
@@ -348,6 +368,7 @@ namespace UMA.Editors
 					}
 				}
 				EditorGUILayout.EndVertical();
+				EditorGUILayout.EndHorizontal();
             }
 			Rect separatorRect = GUILayoutUtility.GetRect(GUIContent.none, GUIStyle.none, GUILayout.ExpandWidth(true), GUILayout.Height(2));
 			EditorGUI.DrawRect(separatorRect, Color.black);
@@ -495,6 +516,26 @@ namespace UMA.Editors
 			property.serializedObject.Update();
 			return true;
 		}
+
+        /// <summary>
+        /// "Table" on an avatar's color row: opens the color table that row's palette comes from in its own locked
+        /// Inspector, keeping the avatar selected, as the Standard view's Table button does.
+        /// </summary>
+        private static void DrawAvatarTableButton(string sharedColorName, DynamicCharacterAvatar dca)
+        {
+            SharedColorTable table = FindAvatarColorTable(sharedColorName, dca.activeRace?.data);
+            using (new EditorGUI.DisabledScope(table == null))
+            {
+                var content = new GUIContent("Table", table != null ? "Edit the shared color table " + table.name : "No shared color table matches this color");
+                bool changed = GUI.changed;
+                if (GUILayout.Button(content, GUILayout.Width(48)))
+                {
+                    SharedColorTable tableToEdit = table;
+                    EditorApplication.delayCall += () => InspectorUtlity.InspectTarget(tableToEdit, true);
+                }
+                GUI.changed = changed; // Opening a window is not an edit of the avatar's colors.
+            }
+        }
 
         internal static SharedColorTable FindAvatarColorTable(string sharedColorName, RaceData race)
         {

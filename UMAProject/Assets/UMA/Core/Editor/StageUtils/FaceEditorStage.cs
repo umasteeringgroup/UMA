@@ -1545,9 +1545,9 @@ namespace UMA
             v1 = vertices[v1b];
             v2 = vertices[v2b];
             Vector3 n = Vector3.Cross(v1 - v0, v2 - v0);
-            if (n.sqrMagnitude > 1e-12f)
+            if (n.sqrMagnitude > 1e-24f)
             {
-                n.Normalize();
+                n = UMAPreciseNormalize.Normalize(n);
                 Vector3 offset = n * OverlayVertexOffset;
                 v0 += offset;
                 v1 += offset;
@@ -2830,9 +2830,9 @@ namespace UMA
                 Vector3 v1 = FaceObject.transform.TransformPoint(verts[i1]);
                 Vector3 v2 = FaceObject.transform.TransformPoint(verts[i2]);
                 Vector3 faceNormal = Vector3.Cross(v1 - v0, v2 - v0);
-                if (faceNormal.sqrMagnitude > 1e-12f)
+                if (faceNormal.sqrMagnitude > 1e-24f)
                 {
-                    faceNormal.Normalize();
+                    faceNormal = UMAPreciseNormalize.Normalize(faceNormal);
                 }
                 else
                 {

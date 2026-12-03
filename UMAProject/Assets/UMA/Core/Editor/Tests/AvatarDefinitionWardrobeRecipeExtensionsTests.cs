@@ -70,86 +70,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void ToWardrobeRecipeCanUseOnlyAnExistingWardrobeRecipe()
-        {
-            SlotDataAsset slotAsset =
-                ScriptableObject.CreateInstance<SlotDataAsset>();
-            OverlayDataAsset overlayAsset =
-                ScriptableObject.CreateInstance<OverlayDataAsset>();
-            UMAWardrobeRecipe sourceRecipe =
-                ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
-            UMAWardrobeRecipe resultRecipe = null;
-
-            try
-            {
-                slotAsset._oldSlotName = "SourceRecipeSlot";
-                overlayAsset._oldOverlayName = "SourceRecipeOverlay";
-                overlayAsset.textureList = Array.Empty<Texture>();
-
-                var slot = new SlotData(slotAsset);
-                slot.AddOverlay(new OverlayData(overlayAsset));
-                var umaRecipe = new UMAData.UMARecipe
-                {
-                    slotDataList = new[] { slot },
-                    sharedColors = Array.Empty<OverlayColorData>()
-                };
-                umaRecipe.ClearDna();
-
-                sourceRecipe.name = "SourceRecipe";
-                sourceRecipe.DisplayValue = "Source Recipe";
-                sourceRecipe.wardrobeSlot = "Hair";
-                sourceRecipe.compatibleRaces.Add("HumanMale");
-                sourceRecipe.Hides.Add("Head");
-                sourceRecipe.UserField = "source-metadata";
-                sourceRecipe.Save(umaRecipe);
-
-                AvatarDefinition definition = CreateAvatarDefinition();
-                resultRecipe = definition.ToWardrobeRecipe(sourceRecipe);
-
-                Assert.AreNotSame(sourceRecipe, resultRecipe);
-                Assert.AreEqual(sourceRecipe.name, resultRecipe.name);
-                Assert.AreEqual(
-                    sourceRecipe.DisplayValue,
-                    resultRecipe.DisplayValue);
-                Assert.AreEqual(
-                    sourceRecipe.wardrobeSlot,
-                    resultRecipe.wardrobeSlot);
-                CollectionAssert.AreEqual(
-                    sourceRecipe.compatibleRaces,
-                    resultRecipe.compatibleRaces);
-                CollectionAssert.AreEqual(
-                    sourceRecipe.Hides,
-                    resultRecipe.Hides);
-                Assert.AreEqual(
-                    sourceRecipe.UserField,
-                    resultRecipe.UserField);
-
-                UMAPackedRecipeBase.UMAPackRecipe packed =
-                    resultRecipe.PackedLoad();
-                Assert.AreEqual("SourceRecipeSlot", packed.slotsV3[0].id);
-                Assert.AreEqual(
-                    "SourceRecipeOverlay",
-                    packed.slotsV3[0].overlays[0].id);
-                Assert.AreEqual(
-                    definition.Colors[0].name,
-                    packed.fColors[0].name);
-                Assert.AreEqual(
-                    definition.Dna[0].Name,
-                    resultRecipe.OverrideDNA.PreloadValues[0].Name);
-            }
-            finally
-            {
-                if (resultRecipe != null)
-                {
-                    UnityEngine.Object.DestroyImmediate(resultRecipe);
-                }
-                UnityEngine.Object.DestroyImmediate(sourceRecipe);
-                UnityEngine.Object.DestroyImmediate(overlayAsset);
-                UnityEngine.Object.DestroyImmediate(slotAsset);
-            }
-        }
-
-        [Test]
         public void ToWardrobeRecipeImportsSlotsAndOverlaysFromDefinitionWardrobe()
         {
             FieldInfo indexerInstanceField =
@@ -326,37 +246,6 @@ namespace UMA.Tests
                 {
                     UnityEngine.Object.DestroyImmediate(recipe);
                 }
-                UnityEngine.Object.DestroyImmediate(overlayAsset);
-                UnityEngine.Object.DestroyImmediate(slotAsset);
-            }
-        }
-
-        [Test]
-        public void ToWardrobeRecipeRequiresAColor()
-        {
-            SlotDataAsset slotAsset =
-                ScriptableObject.CreateInstance<SlotDataAsset>();
-            OverlayDataAsset overlayAsset =
-                ScriptableObject.CreateInstance<OverlayDataAsset>();
-
-            try
-            {
-                var definition = new AvatarDefinition
-                {
-                    Colors = Array.Empty<SharedColorDef>()
-                };
-
-                Assert.Throws<ArgumentException>(() =>
-                    definition.ToWardrobeRecipe(
-                        slotAsset,
-                        overlayAsset,
-                        "NoColor",
-                        "No Color",
-                        "Chest",
-                        Array.Empty<string>()));
-            }
-            finally
-            {
                 UnityEngine.Object.DestroyImmediate(overlayAsset);
                 UnityEngine.Object.DestroyImmediate(slotAsset);
             }

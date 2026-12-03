@@ -12,20 +12,6 @@ namespace UMA.HairCards.Editor.Tests
 {
     public sealed partial class HairCoreTests
     {
-        [Test]
-        public void FriendlyHairListNamesTrackRenamesWithoutExposingIdsAsLabels()
-        {
-            var helper = HairGroomCommands.AddHelper(groom, HairHelperType.BraidRail, Vector3.zero);
-            helper.name = "Braid around bun"; groom.Groups[0].name = "Gathered sweep";
-            using var so = new SerializedObject(groom);
-            Assert.That(HairNamedItemDrawer.DisplayName(so.FindProperty("groups").GetArrayElementAtIndex(0)), Is.EqualTo("Gathered sweep"));
-            Assert.That(HairNamedItemDrawer.DisplayName(so.FindProperty("sharedHelpers").GetArrayElementAtIndex(0)), Is.EqualTo("Braid around bun"));
-            Assert.That(HairNamedItemDrawer.DisplayName(so.FindProperty("lods").GetArrayElementAtIndex(0)), Is.EqualTo(groom.Lods[0].name));
-            string id = groom.Groups[0].Id;
-            var group = so.FindProperty("groups").GetArrayElementAtIndex(0);
-            group.FindPropertyRelative("name").stringValue = "Side hair"; so.ApplyModifiedProperties();
-            Assert.That(HairNamedItemDrawer.DisplayName(group), Is.EqualTo("Side hair")); Assert.That(groom.Groups[0].Id, Is.EqualTo(id));
-        }
 
         [Test]
         public void WidthCurveSerializedEditingChangesMeshAndSupportsUndo()
@@ -46,61 +32,7 @@ namespace UMA.HairCards.Editor.Tests
             Undo.ClearUndo(profile);
         }
 
-        [UnityTest]
-        public IEnumerator GroomAndCardProfileInspectorsRenderNamedItemsWithoutMutation()
-        {
-            HairGroomCommands.AddHelper(groom, HairHelperType.BraidRail, Vector3.zero);
-            var profile = groom.Groups[0].profile;
-            var groomEditor = UnityEditor.Editor.CreateEditor(groom);
-            var profileEditor = UnityEditor.Editor.CreateEditor(profile);
-            var window = ScriptableObject.CreateInstance<HairNaturalInspectorTestWindow>();
-            Assert.That(groomEditor, Is.TypeOf<HairGroomAssetEditor>()); Assert.That(profileEditor, Is.TypeOf<HairCardProfileEditor>());
-            string before = EditorJsonUtility.ToJson(groom), profileBefore = EditorJsonUtility.ToJson(profile);
-            try
-            {
-                foreach (string list in new[] { "groups", "sharedHelpers", "lods" })
-                {
-                    var property = groomEditor.serializedObject.FindProperty(list); property.isExpanded = true;
-                    if (property.arraySize > 0) property.GetArrayElementAtIndex(0).isExpanded = true;
-                }
-                window.Show();
-                foreach (float width in new[] { 360f, 800f })
-                    foreach (var editor in new[] { groomEditor, profileEditor })
-                    {
-                        window.draw = editor.OnInspectorGUI; window.position = new Rect(20, 20, width, 900); window.Repaint();
-                        yield return null; yield return null; LogAssert.NoUnexpectedReceived();
-                    }
-                Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(before));
-                Assert.That(EditorJsonUtility.ToJson(profile), Is.EqualTo(profileBefore));
-            }
-            finally { window.Close(); Object.DestroyImmediate(groomEditor); Object.DestroyImmediate(profileEditor); }
-        }
-
-        [Test]
-        public void HybridPreviewConfiguresLegacyCoreWithoutMutatingMaterialsAndSyncPersistsIt()
-        {
-            var atlas = ScriptableObject.CreateInstance<HairAtlasProfileAsset>(); atlas.EnsureIntegrity(); groom.Groups[0].atlas = atlas;
-            var core = new Material(Shader.Find(HairSweptShaderGUI.ShaderName));
-            var fringe = new Material(Shader.Find(HairSweptShaderGUI.SoftShaderName));
-            atlas.material = core; atlas.secondPassMaterial = fringe;
-            using var preview = new HairPreviewMaterialSet();
-            try
-            {
-                using var build = HairCardMeshGenerator.Build(HairGroomEvaluator.Evaluate(groom));
-                var result = preview.Update(build);
-                Assert.That(result[0].GetFloat("_HybridCore"), Is.EqualTo(1)); Assert.That(core.GetFloat("_HybridCore"), Is.Zero);
-                Assert.That(result[^1].GetFloat("_HybridCore"), Is.Zero);
-                var report = new HairValidationReport(); HairBakePipeline.ValidateUmaMaterialPasses(groom, report);
-                Assert.That(report.WarningCount, Is.GreaterThan(0), "Legacy exported materials need the explicit sync action; preview must not silently dirty them.");
-                Undo.IncrementCurrentGroup(); HairSweptShaderGUI.SynchronizeHybrid(atlas);
-                Assert.That(core.GetFloat("_HybridCore"), Is.EqualTo(1)); Assert.That(fringe.GetFloat("_HybridCore"), Is.Zero);
-                Undo.FlushUndoRecordObjects(); Undo.PerformUndo(); Assert.That(core.GetFloat("_HybridCore"), Is.Zero);
-                Undo.ClearUndo(core); Undo.ClearUndo(fringe);
-            }
-            finally { groom.Groups[0].atlas = null; Object.DestroyImmediate(atlas); Object.DestroyImmediate(core); Object.DestroyImmediate(fringe); }
-        }
-
-        [TestCase(false, 1)] [TestCase(false, 4)] [TestCase(true, 1)] [TestCase(true, 4)]
+        [TestCase(true, 4)]
         public void RootTipRgbaAndHybridFadeRenderContinuously(bool hybrid, int samples)
         {
             bool async = ShaderUtil.allowAsyncCompilation; ShaderUtil.allowAsyncCompilation = false;

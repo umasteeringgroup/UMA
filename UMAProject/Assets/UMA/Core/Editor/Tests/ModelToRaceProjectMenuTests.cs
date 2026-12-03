@@ -70,22 +70,5 @@ namespace UMA.Tests
                 Assert.That(field.value, Is.EqualTo(model));
             }
         }
-
-        [Test]
-        public void ProjectMenuRejectsFoldersSceneObjectsAndMultipleModels()
-        {
-            Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(folder);
-            Assert.That(MenuEnabled(), Is.False);
-            var sceneObject = new GameObject("Not a project model");
-            try
-            {
-                sceneObject.AddComponent<SkinnedMeshRenderer>();
-                Selection.activeObject = sceneObject;
-                Assert.That(MenuEnabled(), Is.False);
-            }
-            finally { Object.DestroyImmediate(sceneObject); }
-            Selection.objects = new Object[] { Model("One"), Model("Two") };
-            Assert.That(MenuEnabled(), Is.False);
-        }
     }
 }

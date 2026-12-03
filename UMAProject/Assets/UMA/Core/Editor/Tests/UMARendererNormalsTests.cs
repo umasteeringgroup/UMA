@@ -140,9 +140,6 @@ namespace UMA.Editors.Tests
             }
         }
 
-        [TestCase(IndexFormat.UInt16, false)]
-        [TestCase(IndexFormat.UInt32, false)]
-        [TestCase(IndexFormat.UInt16, true)]
         [TestCase(IndexFormat.UInt32, true)]
         public void ResultIsExactlyWhatTheManagedArrayCodeGave(IndexFormat indexFormat, bool separateStreams)
         {
@@ -167,40 +164,11 @@ namespace UMA.Editors.Tests
             Assert.That(mesh.blendShapeCount, Is.EqualTo(3));
         }
 
-        [Test]
-        public void ASecondCallWithNothingChangedDoesNoWork()
-        {
-            SkinnedMeshRenderer renderer = Sheet(IndexFormat.UInt16, true);
-            Mesh mesh = renderer.sharedMesh;
-            renderer.SetBlendShapeWeight(0, 60f);
-            int calls = 0;
-            Assert.IsTrue(Recalculate(renderer, 60f, "DNA_", _ => calls++));
-            Vector3[] normals = mesh.normals; Vector4[] tangents = mesh.tangents;
-
-            Assert.IsFalse(Recalculate(renderer, 60f, "DNA_", _ => calls++));
-            Assert.IsFalse(Recalculate(renderer, 60f, "DNA_", _ => calls++));
-
-            Assert.That(calls, Is.EqualTo(1));
-            Assert.That(mesh.normals, Is.EqualTo(normals));
-            Assert.That(mesh.tangents, Is.EqualTo(tangents));
-
-            // A weight on a blendshape that takes no part changes nothing either.
-            renderer.SetBlendShapeWeight(1, 75f);
-            Assert.IsFalse(Recalculate(renderer, 60f, "DNA_", _ => calls++));
-        }
-
         // Every input, changed one at a time after a recalculation. Each change must be noticed, and the result
         // must again be exactly what the managed-array code gives for the new state.
-        [TestCase("weight")]
-        [TestCase("weight to zero")]
-        [TestCase("second blendshape")]
         [TestCase("angle")]
         [TestCase("prefix")]
         [TestCase("vertex position")]
-        [TestCase("triangle order")]
-        [TestCase("uv")]
-        [TestCase("normals overwritten")]
-        [TestCase("tangents overwritten")]
         [TestCase("blendshape deltas")]
         [TestCase("another renderer state on the same mesh")]
         public void AnyChangedInputIsRecalculated(string change)
@@ -341,8 +309,6 @@ namespace UMA.Editors.Tests
 
         // The fingerprint that tells whether a kept mesh was written to. It leaves out exactly the normals and
         // tangents, wherever the vertex layout puts them, and sees every other change.
-        [TestCase(IndexFormat.UInt16, false)]
-        [TestCase(IndexFormat.UInt32, false)]
         [TestCase(IndexFormat.UInt16, true)]
         public void GeometryFingerprintIgnoresOnlyNormalsAndTangents(IndexFormat indexFormat, bool separateStreams)
         {

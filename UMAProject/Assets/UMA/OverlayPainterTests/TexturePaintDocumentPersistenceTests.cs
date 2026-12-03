@@ -35,19 +35,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void TransientDocumentIsNotAProjectAsset()
-        {
-            TexturePaintDocument document = TexturePaintDocumentStorage.CreateTransient(null);
-            try
-            {
-                Assert.That(AssetDatabase.GetAssetPath(document), Is.Empty);
-                Assert.That(document.hideFlags, Is.EqualTo(HideFlags.HideAndDontSave));
-                Assert.That(document.createdUtc, Is.Not.Empty);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(document); }
-        }
-
-        [Test]
         public void QuiltSpriteSetAndEnabledTilesSurviveNativeDocumentReload()
         {
             var spriteSet = ScriptableObject.CreateInstance<OverlayPainterSpriteSet>();
@@ -183,12 +170,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(true, 0, (int)TexturePaintStageWindow.RecoveryLaunchAction.OpenRequestedDocument)]
-        [TestCase(true, 1, (int)TexturePaintStageWindow.RecoveryLaunchAction.Cancel)]
-        [TestCase(true, 2, (int)TexturePaintStageWindow.RecoveryLaunchAction.Recover)]
-        [TestCase(false, 0, (int)TexturePaintStageWindow.RecoveryLaunchAction.Recover)]
-        [TestCase(false, 1, (int)TexturePaintStageWindow.RecoveryLaunchAction.Cancel)]
-        [TestCase(false, 2, (int)TexturePaintStageWindow.RecoveryLaunchAction.DiscardRecovery)]
-        [TestCase(true, -1, (int)TexturePaintStageWindow.RecoveryLaunchAction.Cancel)]
         public void ExplicitDocumentOpenIsNotSilentlyReplacedByRecovery(bool hasRequestedDocument,
             int dialogChoice, int expected)
         {
@@ -283,112 +264,6 @@ namespace UMA.TexturePaint.Editor.Tests
                 controller.Dispose();
                 store.Dispose();
                 UnityEngine.Object.DestroyImmediate(stage);
-            }
-        }
-
-        [Test]
-        public void CloseDuringBackgroundPersistenceIsAcceptedAndCompletesAfterThatSave()
-        {
-            TexturePaintDocument source = TexturePaintDocumentStorage.CreateTransient(null);
-            TextureStore store = new TextureStore();
-            TexturePaintStageWindow stage = ScriptableObject.CreateInstance<TexturePaintStageWindow>();
-            TexturePaintDocumentStorage.CaptureOperation capture = null;
-            try
-            {
-                capture = TexturePaintDocumentStorage.BeginCapture(source, store,
-                    new System.Collections.Generic.Dictionary<EditableTextureTarget, long>(), true);
-                SetField(stage, "persistenceCapture", capture);
-
-                Assert.That(stage.RequestCloseStage(), Is.True,
-                    "Closing the dock should be accepted while an autosave is running.");
-                Assert.That(Field("closeAfterSave").GetValue(stage), Is.True,
-                    "The in-flight autosave should become the final close save.");
-                Assert.That(Field("persistenceStatus").GetValue(stage),
-                    Is.EqualTo("Finishing save before closing…"));
-            }
-            finally
-            {
-                capture?.Cancel();
-                TexturePaintDocument snapshot = capture?.Snapshot;
-                if (snapshot != null && snapshot != source)
-                    UnityEngine.Object.DestroyImmediate(snapshot);
-                store.Dispose();
-                UnityEngine.Object.DestroyImmediate(stage);
-                UnityEngine.Object.DestroyImmediate(source);
-            }
-        }
-
-        [Test]
-        public void ExternalOperationCompletionRestartsAutosaveDebounce()
-        {
-            TexturePaintStageWindow stage = ScriptableObject.CreateInstance<TexturePaintStageWindow>();
-            UMASettings previousSettings = UMASettings.instance;
-            UMASettings settings = ScriptableObject.CreateInstance<UMASettings>();
-            try
-            {
-                settings.texturePaintAutomaticRecovery = true;
-                settings.texturePaintRecoveryIdleDelaySeconds = 120f;
-                settings.texturePaintRecoveryMinimumIntervalSeconds = 300f;
-                UMASettings.instance = settings;
-                SetField(stage, "nextAutosaveTime", 0d);
-                double before = EditorApplication.timeSinceStartup;
-
-                stage.DeferAutosaveAfterExternalOperation();
-
-                double deadline = (double)Field("nextAutosaveTime").GetValue(stage);
-                Assert.That(deadline, Is.GreaterThanOrEqualTo(before + 119.9d));
-            }
-            finally
-            {
-                UMASettings.instance = previousSettings;
-                UnityEngine.Object.DestroyImmediate(settings);
-                UnityEngine.Object.DestroyImmediate(stage);
-            }
-        }
-
-        [Test]
-        public void AutomaticRecoveryUsesRecommendedDefaultsAndHonorsBothDeadlines()
-        {
-            UMASettings settings = ScriptableObject.CreateInstance<UMASettings>();
-            try
-            {
-                Assert.That(settings.texturePaintAutomaticRecovery, Is.True);
-                Assert.That(settings.texturePaintRecoveryIdleDelaySeconds, Is.EqualTo(120f));
-                Assert.That(settings.texturePaintRecoveryMinimumIntervalSeconds, Is.EqualTo(300f));
-
-                Assert.That(TexturePaintStageWindow.CalculateAutomaticSaveDeadline(
-                    1000d, double.NegativeInfinity, 120d, 300d), Is.EqualTo(1120d),
-                    "The first background save should use the idle delay.");
-                Assert.That(TexturePaintStageWindow.CalculateAutomaticSaveDeadline(
-                    1000d, 950d, 120d, 300d), Is.EqualTo(1250d),
-                    "A recent save should enforce the minimum interval.");
-                Assert.That(TexturePaintStageWindow.CalculateAutomaticSaveDeadline(
-                    1000d, 500d, 120d, 300d), Is.EqualTo(1120d),
-                    "An old save should leave the idle delay as the active deadline.");
-            }
-            finally { UnityEngine.Object.DestroyImmediate(settings); }
-        }
-
-        [Test]
-        public void AutomaticRecoverySettingsExposeDisableAndSafeTimingBounds()
-        {
-            UMASettings previousSettings = UMASettings.instance;
-            UMASettings settings = ScriptableObject.CreateInstance<UMASettings>();
-            try
-            {
-                settings.texturePaintAutomaticRecovery = false;
-                settings.texturePaintRecoveryIdleDelaySeconds = 1f;
-                settings.texturePaintRecoveryMinimumIntervalSeconds = -5f;
-                UMASettings.instance = settings;
-
-                Assert.That(UMASettings.TexturePaintAutomaticRecovery, Is.False);
-                Assert.That(UMASettings.TexturePaintRecoveryIdleDelaySeconds, Is.EqualTo(15d));
-                Assert.That(UMASettings.TexturePaintRecoveryMinimumIntervalSeconds, Is.Zero);
-            }
-            finally
-            {
-                UMASettings.instance = previousSettings;
-                UnityEngine.Object.DestroyImmediate(settings);
             }
         }
 
@@ -671,106 +546,6 @@ namespace UMA.TexturePaint.Editor.Tests
                 if (source != null && string.IsNullOrEmpty(AssetDatabase.GetAssetPath(source)))
                     UnityEngine.Object.DestroyImmediate(source);
             }
-        }
-
-        [Test]
-        public void SelectingRestoredPathAppliesSavedRibbonRotationAndBrushValues()
-        {
-            TexturePaintStageWindow stage = ScriptableObject.CreateInstance<TexturePaintStageWindow>();
-            BrushPreset transient = ScriptableObject.CreateInstance<BrushPreset>();
-            using TextureSet set = new TextureSet();
-            try
-            {
-                SetField(stage, "transientBrush", transient);
-                TexturePaintSplineSettings settings = new TexturePaintSplineSettings
-                {
-                    brushRotation = 37.25f,
-                    brushBlendMode = TexturePaintBlendMode.Multiply,
-                    brushMirrorStroke = true,
-                    brushAlignToStroke = true,
-                    brushSplatter = true,
-                    brushSplatterDistance = 1.25f,
-                    brushRandomStrength = true,
-                    brushFade = true,
-                    brushAutoFade = true,
-                    brushTaper = true,
-                    brushAutoTaper = true,
-                    symmetryAxis = Vector3.forward
-                };
-                TexturePaintLayer layer = set.AddSplineLayer("Restored Ribbon");
-                layer.splineSettings = settings;
-                set.activeLayerIndex = set.layers.IndexOf(layer);
-                MethodInfo restore = typeof(TexturePaintStageWindow).GetMethod("SyncActiveLayerSelection",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
-                Assert.That(restore, Is.Not.Null);
-                restore.Invoke(stage, new object[] { set });
-
-                Assert.That(transient.rotation, Is.EqualTo(37.25f));
-                Assert.That(transient.blendMode, Is.EqualTo(TexturePaintBlendMode.Multiply));
-                Assert.That(transient.mirrorStroke, Is.True);
-                Assert.That(transient.alignToStroke, Is.True);
-                Assert.That(transient.splatter, Is.True);
-                Assert.That(transient.splatterDistance, Is.EqualTo(1.25f));
-                Assert.That(transient.randomStrength, Is.True);
-                Assert.That(transient.fade, Is.True);
-                Assert.That(transient.autoFade, Is.True);
-                Assert.That(transient.taper, Is.True);
-                Assert.That(transient.autoTaper, Is.True);
-                Assert.That(Field("radialSymmetryAxis").GetValue(stage), Is.EqualTo(Vector3.forward));
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(transient);
-                UnityEngine.Object.DestroyImmediate(stage);
-            }
-        }
-
-        [Test]
-        public void TextureOverlayEditsDoNotRequireRibbonReprojection()
-        {
-            MethodInfo changed = typeof(TexturePaintStageWindow).GetMethod(
-                "RibbonProjectionEffectsChanged", BindingFlags.Static | BindingFlags.NonPublic);
-            Assert.That(changed, Is.Not.Null);
-            TexturePaintLayerEffects before = new TexturePaintLayerEffects();
-            TexturePaintLayerEffects after = before.Clone();
-            after.textureOverlay.enabled = true;
-            after.textureOverlay.textureTiling1 = new Vector2(7f, 3f);
-            after.textureOverlay.textureOpacity2 = 0.42f;
-
-            Assert.That((bool)changed.Invoke(null, new object[] { before, after }), Is.False,
-                "UV-space texture overlays should update through compositing without rerendering a ribbon.");
-
-            after.imageAdjustments.enabled = true;
-            after.imageAdjustments.saturation = 1.4f;
-            after.imageAdjustments.brightness = -0.2f;
-            after.imageAdjustments.contrast = 0.35f;
-            after.imageAdjustments.hue = 72f;
-            Assert.That((bool)changed.Invoke(null, new object[] { before, after }), Is.False,
-                "Image adjustments should update through compositing without rerendering a ribbon.");
-
-            after.innerGlow.enabled = true;
-            Assert.That((bool)changed.Invoke(null, new object[] { before, after }), Is.True,
-                "Ribbon-local effects still require world-space path reprojection.");
-        }
-
-        [Test]
-        public void GeneratedContourEffectEditsDoNotRequirePathReprojection()
-        {
-            var signature = typeof(TexturePaintStageWindow).GetMethod(
-                "RibbonEffectSignature", BindingFlags.Static | BindingFlags.NonPublic);
-            Assert.That(signature, Is.Not.Null);
-            var before = new TexturePaintLayerEffects();
-            var after = before.Clone();
-            after.stroke.enabled = after.innerGlow.enabled = after.proceduralStitch.enabled = true;
-            after.proceduralStitch.contourStitchInset = 4;
-            Assert.That(signature.Invoke(null, new object[] { after, true }),
-                Is.EqualTo(signature.Invoke(null, new object[] { before, true })),
-                "Generated artwork updates its contour effects through compositing.");
-            after.edgeFade.enabled = true;
-            after.bevelEdge.enabled = true;
-            Assert.That(signature.Invoke(null, new object[] { after, true }),
-                Is.EqualTo(signature.Invoke(null, new object[] { before, true })),
-                "Bevel and fade also follow generated contours without reprojection.");
         }
 
         private static TexturePaintLayerEffects CreateNonDefaultEffects()

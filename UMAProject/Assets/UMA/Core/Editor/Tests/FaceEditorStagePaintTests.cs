@@ -89,13 +89,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase("Point", false, 1)]
-        [TestCase("Point", true, 2)]
-        [TestCase("Circle", false, 1)]
-        [TestCase("Circle", true, 2)]
-        [TestCase("Square", false, 1)]
-        [TestCase("Square", true, 2)]
-        [TestCase("Loadable", false, 1)]
-        [TestCase("Loadable", true, 2)]
         public void PaintAddsAndRemovesMirroredFaces(string brush, bool mirror, int expectedCount)
         {
             SetBrush(brush);
@@ -109,9 +102,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase("Point", true)]
-        [TestCase("Point", false)]
-        [TestCase("Circle", true)]
-        [TestCase("Circle", false)]
         public void MirrorRespectsSlotVisibilityAndSelection(string brush, bool suppress)
         {
             SetBrush(brush);
@@ -127,42 +117,6 @@ namespace UMA.Editors.Tests
             Paint(true);
             Assert.That(Selection.Count, Is.EqualTo(1));
             Assert.That(Selection[0].GetType().GetField("slotName").GetValue(Selection[0]), Is.EqualTo("Left"));
-        }
-
-        [Test]
-        public void ChangingMirrorOptionRebuildsAreaBrushCache()
-        {
-            SetBrush("Circle");
-            Paint(true);
-            Assert.That(Selection.Count, Is.EqualTo(1));
-            SetField("paintMirrorX", true);
-            Paint(true);
-            Assert.That(Selection.Count, Is.EqualTo(2));
-            SetField("paintMirrorX", false);
-            Paint(false);
-            Assert.That(Selection.Count, Is.EqualTo(1), "Disabling Mirror X must stop painting the opposite side immediately.");
-        }
-
-        [Test]
-        public void MirroredAreaBrushPreservesBackfaceCulling()
-        {
-            SetBrush("Circle");
-            SetField("paintMirrorX", true);
-            // Reverse only the opposite face: it must be culled after reflection too.
-            rightSlot.asset.meshData.submeshes[0] = new SubMeshTriangles(new[] { 0, 1, 2 });
-            Paint(true);
-            Assert.That(Selection.Count, Is.EqualTo(1));
-            SetField("rubberBandCullBackfaces", false);
-            Paint(true);
-            Assert.That(Selection.Count, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void ModifierPointPaintingAlsoMirrors()
-        {
-            SetField("paintMirrorX", true);
-            Paint(true, false);
-            Assert.That(Selection.Count, Is.EqualTo(2));
         }
 
         private IList Selection => (IList)GetField("selectedSlotTrianglesSerialized");

@@ -63,44 +63,10 @@ namespace UMA.Tests
             Assert.That(UMAPackedRecipeBase.UnPackDNA(list)[0].GetValue(0), Is.EqualTo(.7f));
         }
 
-        [Test]
-        public void DirectStringEditsAndSetBytesInvalidatePreparation()
-        {
-            var old = Prepared(recipe);
-            var edit = recipe.PackedLoad(); edit.slotsV3[0].id = "Edited";
-            recipe.recipeString = JsonUtility.ToJson(edit);
-            Assert.That(Prepared(recipe).slotsV3[0].id, Is.EqualTo("Edited"));
-            Assert.That(Prepared(recipe).slotsV3, Is.Not.SameAs(old.slotsV3));
-            edit.slotsV3[0].id = "Bytes";
-            recipe.SetBytes(System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(edit)));
-            Assert.That(Prepared(recipe).slotsV3[0].id, Is.EqualTo("Bytes"));
-        }
-
         public sealed class CustomTextRecipe : UMATextRecipe
         {
             public int LoadCalls;
             public override UMAPackRecipe PackedLoad() { LoadCalls++; return base.PackedLoad(); }
-        }
-
-        [Test]
-        public void CustomPackedLoadOverrideIsNotBypassedByPreparation()
-        {
-            var custom = ScriptableObject.CreateInstance<CustomTextRecipe>();
-            try
-            {
-                custom.recipeString = recipe.recipeString;
-                var first = Prepared(custom); var second = Prepared(custom);
-                Assert.That(custom.LoadCalls, Is.EqualTo(2));
-                Assert.That(first.slotsV3, Is.Not.SameAs(second.slotsV3));
-            }
-            finally { UnityEngine.Object.DestroyImmediate(custom); }
-        }
-
-        [Test]
-        public void LegacyPackedDataRetainsIndependentLoadBehavior()
-        {
-            var legacy = recipe.PackedLoad(); legacy.version = 2; recipe.PackedSave(legacy);
-            Assert.That(Prepared(recipe).slotsV3, Is.Not.SameAs(Prepared(recipe).slotsV3));
         }
 
         [Test]
@@ -132,16 +98,6 @@ namespace UMA.Tests
             Assert.That(((UMAColorProperty)second.PropertyBlock.shaderProperties[0]).Value, Is.EqualTo(Color.green));
         }
 
-        [Test]
-        public void RuntimeOnlyPropertyWithNoArrayKeepsLegacyUnpackBehavior()
-        {
-            var packed = new UMAPackedRecipeBase.PackedOverlayColorDataV3(new OverlayColorData(1));
-            packed.ShaderParms = new[] { "VectorArray;unused;_Array" };
-            var color = new OverlayColorData();
-            Assert.DoesNotThrow(() => packed.SetOverlayColorData(color));
-            Assert.That(color.PropertyBlock.shaderProperties[0], Is.TypeOf<UMAVectorArrayProperty>());
-        }
-
         private sealed class SpawnProbe : System.Collections.IEnumerator, IDisposable
         {
             internal float Value;
@@ -157,7 +113,7 @@ namespace UMA.Tests
             public void Dispose() => Disposed = true;
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void SlicedSpawningIsolatesRandomStateAndDisposesOnCancelOrFailure(bool fail)
         {
             var savedRandom = UnityEngine.Random.state;

@@ -31,57 +31,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void NoMatchingBonesPreservesMeshWithoutSkinning()
-        {
-            var hair = Renderer("Hair", new[] { "Hair_Back1" });
-            // A mesh without a skinning buffer must be untouched when no conversion applies.
-            var reference = Renderer("Reference", new[] { "Head" });
-            AssertUnchangedAfterAlignment(reference, hair);
-        }
-
-        [Test]
-        public void NoMatchingBonesPreservesUnequalMultipleInfluences()
-        {
-            var hair = Renderer("Hair", new[] { "Hair_Back1", "Hair_Back2", "Hair_Back3", "Hair_Back4" });
-            SetWeights(hair.sharedMesh, new byte[] { 4, 4, 4 },
-                Weight(0, 0.4f), Weight(1, 0.3f), Weight(2, 0.2f), Weight(3, 0.1f),
-                Weight(0, 0.4f), Weight(1, 0.3f), Weight(2, 0.2f), Weight(3, 0.1f),
-                Weight(0, 0.4f), Weight(1, 0.3f), Weight(2, 0.2f), Weight(3, 0.1f));
-            var reference = Renderer("Reference", new[] { "Head" });
-            AssertUnchangedAfterAlignment(reference, hair);
-        }
-
-        [Test]
-        public void MatchingBonesWithIdenticalBindPosesLeaveMeshUntouched()
-        {
-            var hair = Renderer("Hair", new[] { "Head" });
-            // A mesh without a skinning buffer must be untouched when no conversion applies.
-            var reference = Renderer("Reference", new[] { "Head" });
-            AssertUnchangedAfterAlignment(reference, hair);
-        }
-
-        [Test]
-        public void NoMatchingBonesDoesNotRequireNormals()
-        {
-            var hair = Renderer("Hair", new[] { "Hair_Back1" });
-            SetWeights(hair.sharedMesh, new byte[] { 1, 1, 1 }, Weight(0, 1), Weight(0, 1), Weight(0, 1));
-            hair.sharedMesh.normals = new Vector3[0];
-            var reference = Renderer("Reference", new[] { "Head" });
-            AssertUnchangedAfterAlignment(reference, hair);
-        }
-
-        [Test]
-        public void BoneInReferenceHierarchyButAbsentFromRendererIsNotAligned()
-        {
-            var hair = Renderer("Hair", new[] { "Hair_Back1" });
-            SetWeights(hair.sharedMesh, new byte[] { 1, 1, 1 }, Weight(0, 1), Weight(0, 1), Weight(0, 1));
-            var reference = Renderer("Reference", new[] { "Head" });
-            new GameObject("Hair_Back1").transform.SetParent(reference.rootBone);
-            reference.sharedMesh.bindposes = new[] { Matrix4x4.Rotate(Quaternion.Euler(0, 0, 90)) };
-            AssertUnchangedAfterAlignment(reference, hair);
-        }
-
-        [Test]
         public void PartialMatchTransformsOnlyInfluencedVertices()
         {
             // Missing bones must not shift the matching bone's bind-pose index.

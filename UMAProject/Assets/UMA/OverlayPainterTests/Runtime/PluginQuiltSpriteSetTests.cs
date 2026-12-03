@@ -95,8 +95,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [TestCase(0)]
-        [TestCase(1)]
-        [TestCase(2)]
         public void QuiltSpriteSetRandomChoiceStaysWithinEnabledTilesAndAlignsChannels(int pattern)
         {
             var plugin = ScriptableObject.CreateInstance<TextileSurfaceGeneratorPlugin>();

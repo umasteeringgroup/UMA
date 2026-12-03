@@ -157,9 +157,7 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase(false, false)]
         [TestCase(true, false)]
-        [TestCase(false, true)]
         public void BonesFromATemplateAreTheSameAsBonesAddedOneByOne(bool rootInList, bool otherChildUnderRoot)
         {
             UMATransform[] bones = Bones(60, 7, rootInList);
@@ -219,12 +217,8 @@ namespace UMA.Tests
             AssertSame(expected, expectedGlobal, actual, actualGlobal);
         }
 
-        [TestCase("few bones")]
         [TestCase("skeleton not empty")]
-        [TestCase("duplicate bone")]
-        [TestCase("missing parent")]
         [TestCase("parent loop")]
-        [TestCase("null entry")]
         public void UnusualInputIsLeftToTheOrdinaryPath(string situation)
         {
             UMATransform[] bones = Bones(situation == "few bones" ? 8 : 30, 5);

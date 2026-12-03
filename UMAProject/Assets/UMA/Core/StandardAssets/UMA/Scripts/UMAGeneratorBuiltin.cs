@@ -1057,6 +1057,7 @@ namespace UMA
             }
 
             UMARendererAsset.FinalizeGeneratedNormals(umaData);
+            FitRendererBoundsToSkeleton(renderers);
             // Apply manual renderer bounds if configured on RaceData
             ApplyManualRendererBounds(umaData, renderers);
             GeneratorQualityRuntime.AfterBuild(this as UMAGenerator, umaData);
@@ -1376,6 +1377,94 @@ namespace UMA
                 || float.IsInfinity(v.x) || float.IsInfinity(v.y) || float.IsInfinity(v.z);
         } 
 
+
+        private static readonly List<Matrix4x4> boundsFitBindposes = new List<Matrix4x4>();
+
+        /// <summary>
+        /// Sets each renderer's localBounds (root bone space) from its mesh-space mesh bounds. The
+        /// mesh-to-root-bone rotation is read from the bind pose of the bone closest to the root bone
+        /// and snapped to the nearest quarter turn, so DNA scale or small bone rotations do not skew it.
+        /// Runs after the skeleton and race T-pose are applied: the combiner only knows the legacy
+        /// FixupRotation, and a race with FixupRotations whose T-pose makes Global Y-up (Human 3.0)
+        /// got bounds turned 90 degrees. If no rotation can be found the combiner's bounds are kept.
+        /// </summary>
+        private static void FitRendererBoundsToSkeleton(SkinnedMeshRenderer[] renderers)
+        {
+            if (renderers == null) return;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var smr = renderers[i];
+                if (smr == null || smr.sharedMesh == null || smr.rootBone == null) continue;
+                Bounds meshBounds = smr.sharedMesh.bounds;
+                if (meshBounds.size == Vector3.zero) continue;
+                if (TryGetMeshToRootBoneRotation(smr, out Matrix4x4 rotation))
+                {
+                    smr.localBounds = SkinnedMeshCombinerMeshAPI.TransformBoundsAABB(meshBounds, rotation);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The rotation from the renderer's mesh space to its root bone space (the space of
+        /// SkinnedMeshRenderer.localBounds), snapped to quarter turns. False if there is none.
+        /// </summary>
+        internal static bool TryGetMeshToRootBoneRotation(SkinnedMeshRenderer smr, out Matrix4x4 rotation)
+        {
+            rotation = Matrix4x4.identity;
+            if (smr == null || smr.sharedMesh == null || smr.rootBone == null) return false;
+            Transform root = smr.rootBone;
+            Transform[] bones = smr.bones;
+            smr.sharedMesh.GetBindposes(boundsFitBindposes);
+            int best = -1;
+            int bestDepth = int.MaxValue;
+            int count = Mathf.Min(bones.Length, boundsFitBindposes.Count);
+            for (int i = 0; i < count; i++)
+            {
+                int depth = 0;
+                Transform t = bones[i];
+                while (t != null && t != root && depth < bestDepth)
+                {
+                    depth++;
+                    t = t.parent;
+                }
+                if (t == root && depth < bestDepth)
+                {
+                    bestDepth = depth;
+                    best = i;
+                    if (depth == 0) break;
+                }
+            }
+            if (best < 0) return false;
+
+            Matrix4x4 meshToRoot = root.worldToLocalMatrix * bones[best].localToWorldMatrix * boundsFitBindposes[best];
+            return TrySnapToQuarterTurns(meshToRoot, out rotation);
+        }
+
+        /// <summary>
+        /// Snaps the rotation part of <paramref name="m"/> to the nearest quarter-turn axis permutation
+        /// (signed), dropping scale and translation. False if an axis is more than about 25 degrees off.
+        /// </summary>
+        internal static bool TrySnapToQuarterTurns(Matrix4x4 m, out Matrix4x4 rotation)
+        {
+            rotation = Matrix4x4.identity;
+            Matrix4x4 meshToRoot = m;
+            Matrix4x4 snapped = Matrix4x4.zero;
+            snapped.m33 = 1f;
+            for (int column = 0; column < 3; column++)
+            {
+                Vector3 axis = ((Vector3)meshToRoot.GetColumn(column)).normalized;
+                int row = 0;
+                for (int r = 1; r < 3; r++)
+                {
+                    if (Mathf.Abs(axis[r]) > Mathf.Abs(axis[row])) row = r;
+                }
+                if (Mathf.Abs(axis[row]) < 0.9f) return false; // not close to a quarter turn
+                if (snapped[row, 0] != 0f || snapped[row, 1] != 0f || snapped[row, 2] != 0f) return false;
+                snapped[row, column] = Mathf.Sign(axis[row]);
+            }
+            rotation = snapped;
+            return true;
+        }
 
 		private static void ApplyManualRendererBounds(UMAData umaData, SkinnedMeshRenderer[] renderers)
         {
@@ -2227,6 +2316,7 @@ namespace UMA
                 }
 
                 UMARendererAsset.FinalizeGeneratedNormals(data);
+                FitRendererBoundsToSkeleton(renderers);
                 ApplyManualRendererBounds(data, renderers);
                 GeneratorQualityRuntime.AfterBuild(this as UMAGenerator, data);
                 data.SetupEmbeddedPhysics();

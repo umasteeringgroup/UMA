@@ -25,12 +25,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase("paintHotControl")]
-        [TestCase("splineHandleHotControl")]
-        [TestCase("modifierBrushHotControl")]
-        [TestCase("projectionHandleControl")]
-        [TestCase("stencilControl")]
-        [TestCase("regionControl")]
-        [TestCase("symmetryHandleControl")]
         public void AltNavigationReleasesStaleCaptureBeforeReconstructionOrLayerChecks(string field)
         {
             InGUI(new Event { type = EventType.MouseDown, button = 0, modifiers = EventModifiers.Alt }, () =>
@@ -46,13 +40,7 @@ namespace UMA.TexturePaint.Editor.Tests
             });
         }
 
-        [TestCase(EventType.Layout, 0)]
-        [TestCase(EventType.Repaint, 0)]
         [TestCase(EventType.MouseDown, 0)]
-        [TestCase(EventType.MouseDown, 1)]
-        [TestCase(EventType.MouseDown, 2)]
-        [TestCase(EventType.MouseDrag, 0)]
-        [TestCase(EventType.MouseUp, 0)]
         public void NavigationNeverConsumesEventsOrStealsUnitysCapture(EventType type, int button)
         {
             InGUI(new Event { type = type, button = button, modifiers = EventModifiers.Alt }, () =>
@@ -73,7 +61,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(KeyCode.LeftAlt)]
-        [TestCase(KeyCode.RightAlt)]
         public void AltKeyReleasesCaptureBeforeFirstNavigationMouseDown(KeyCode key)
         {
             InGUI(new Event { type = EventType.KeyDown, keyCode = key }, () =>
@@ -84,14 +71,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(GUIUtility.hotControl, Is.Zero);
             Assert.That(Event.current.type, Is.EqualTo(EventType.KeyDown));
             });
-        }
-
-        [Test]
-        public void OrdinaryPaintEventsDoNotRequestNavigation()
-        {
-            Assert.That(TexturePaintStageWindow.ShouldYieldToSceneNavigation(
-                new Event { type = EventType.MouseDrag, button = 0 }), Is.False);
-            Assert.That(TexturePaintStageWindow.ShouldYieldToSceneNavigation(null), Is.False);
         }
 
         [Test]

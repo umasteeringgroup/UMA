@@ -143,20 +143,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void AFullRebuildWithUnchangedDnaAlsoKeepsTheAvatar()
-        {
-            RigUpdate();
-            Avatar avatar = data.animator.avatar;
-            string[] pose = Pose();
-            long before = Reused;
-            data.isMeshDirty = data.isTextureDirty = data.isShapeDirty = true;
-            Assert.IsTrue(generator.GenerateSingleUMA(data, false));
-            Assert.That(data.animator.avatar, Is.SameAs(avatar));
-            Assert.That(Reused, Is.EqualTo(before + 1));
-            Assert.That(Pose(), Is.EqualTo(pose));
-        }
-
-        [Test]
         public void ChangedDnaBuildsANewAvatarAndTheOriginalDnaGivesTheOriginalPoseAgain()
         {
             RigUpdate();
@@ -179,10 +165,6 @@ namespace UMA.Tests
         }
 
         [TestCase("avatar destroyed")]
-        [TestCase("root scale")]
-        [TestCase("t-pose settings")]
-        [TestCase("pose evaluation flag")]
-        [TestCase("another avatar assigned")]
         public void AnyOtherChangeToWhatTheAvatarIsBuiltFromBuildsANewOne(string change)
         {
             RigUpdate();

@@ -15,7 +15,7 @@ Select one or more wardrobe recipes or text recipes and choose `Assets > UMA > A
 1. **Slot**: the `SlotDataAsset` to add. Its tags and races are filled in below as a start, the way the recipe editor does when a slot is added.
 2. **Matching criteria**:
    - **Tags for this slot** (shown as **Match tags** for a wildcard slot, whose overlays go to every slot or overlay with one of these tags). Type a new tag, or pick one of the project's tags.
-   - **Only add for these races**: the slot is used only when the character is one of these races. Leave the list empty for every race.
+   - **Only add for these races**: the slot is used only when the character is one of these races, or a race that is cross-compatible with one of them. Leave the list empty for every race.
    - **This is a swap slot**: the slot is added only when the character already has a slot with the given tag, which it replaces.
 3. **Overlays (optional)**: the overlays the slot wears, in order. Each takes **Its own color** (set with the swatch) or follows one of the shared colors listed below.
 4. **Shared colors (optional)**: a name and a starting color for each. A recipe that already has a shared color of that name keeps its own, and the overlays follow that one. **Quick add** offers Hair, Skin and Eyes.
@@ -71,6 +71,15 @@ For each texture, the tool creates an `OverlayDataAsset` and `UMAWardrobeRecipe`
 Only channel zero receives the selected texture; additional material channels are created as empty entries. Slot mode copies the selected base slot instance into the recipe. Tag mode creates a placeholder slot restricted by the selected tag and race.
 
 Existing expected overlay or recipe filenames cause that texture to be skipped rather than overwritten.
+
+## Color multipliers for parameter colors
+
+Two commands under **UMA > Tools > Colors** help with colors that set shader parameters, such as hair colors. The rule they support is described in [A color with both a multiplier and shader parameters](UMAMaterial.md#a-color-with-both-a-multiplier-and-shader-parameters).
+
+- **Fill Multipliers Of Selected Color Tables.** Select one or more Shared Color Table assets first. Every color that sets a color parameter and still has a white multiplier gets its display color as the multiplier (its `_BaseColor` when no display color is set). Colors that already have a multiplier, and colors without color parameters, are left alone. The tables are saved, and avatars in the open scenes that use the same color name are updated but not saved. The same action is the **Fill White Multipliers From Display Color** button under **Utilities** in a table's Inspector.
+- **Report Color Tint Problems.** Checks every recipe against the color tables and writes the result to the Console: overlays a table's colors leave untinted, and overlays that are tinted twice, each with the material involved and what to change.
+
+Do not fill a table whose material already uses both on purpose. The skin tables are an example: the skin shader reads `_Base_Color`, and the skin materials do not have **Parameters Replace Color Multiplier** on, so a filled multiplier would tint the skin twice. The report shows that as "tinted twice".
 
 ## Manage Color Parameters
 
@@ -138,6 +147,11 @@ Converts selected legacy expression-set assets into the newer expression-group f
 - `View and Edit weights`: opens the selected slot in Weight Touchup; process one slot at a time. See [Weight Touchup](WeightTouchup.md).
 - `Extract T-Pose`: extracts pose data from selected models. See [Pose Tools](PoseTools.md).
 - `Repair Text Recipe`: see [Asset Consolidation and Repair](AssetConsolidationAndRepair.md).
+
+## Folder Commands
+
+- `View Treemap`: opens **UMA > View Treemap** on the selected folder, showing what takes up disk space inside it. It works on `Assets` and any folder under it, not on package folders. Use **Up** in the window to go to the parent folders. A folder created after the window last scanned shows its nearest scanned parent until you press **Rescan**. Reads only; nothing is changed.
+- `Build Recipes For Slots In Folder`: see [Recipe Builder](RecipeBuilder.md).
 
 ## General Safety Rules
 

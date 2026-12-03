@@ -182,6 +182,34 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void SeveralFilesAtOnceAreAllRecompressedAndShareTheThreads()
+        {
+            UseStub();
+            Color32[] pixels = Pixels(64, 64, 5);
+            byte[] rgba = Encode(pixels, 64, 64, TextureFormat.RGBA32);
+            byte[] rgb = Encode(pixels, 64, 64, TextureFormat.RGB24);
+            Assume.That(rgb.Length, Is.LessThan(rgba.Length));
+            var guids = Enumerable.Range(0, 7).Select(i => CreatePng("tex" + i, rgba)).ToList();
+            guids.Insert(3, AssetDatabase.AssetPathToGUID(folder)); // not a PNG: skipped between the others
+            StubOutput(rgb);
+
+            var options = new UMAOxipng.Options { Parallel = 3 };
+            List<UMAOxipng.Result> results = UMAOxipng.Recompress(guids, options);
+            Assert.That(results.Select(r => r.Guid), Is.EqualTo(guids), "One result per file, in the order given.");
+            Assert.That(results.Count(r => r.Recompressed), Is.EqualTo(7), string.Join("\n", results.Select(r => r.Message)));
+            Assert.That(results[3].Message, Does.StartWith("Skipped"));
+            foreach (string guid in guids.Where((g, i) => i != 3))
+                Assert.That(File.ReadAllBytes(AssetDatabase.GUIDToAssetPath(guid)), Is.EqualTo(rgb));
+            Assert.That(Directory.GetFiles(Path.GetTempPath(), "uma-oxipng-*.png"), Is.Empty, "Temporary files are removed.");
+
+            int threads = Math.Max(1, Environment.ProcessorCount / 3);
+            Assert.That(UMAOxipng.BuildArguments(options, "i", "o"), Is.EqualTo($"-o 4 --strip safe -t {threads} --out \"o\" \"i\""));
+            Assert.That(UMAOxipng.BuildArguments(new UMAOxipng.Options { Parallel = 1 }, "i", "o"), Does.Not.Contain("-t "), "One process keeps Oxipng's own thread count.");
+            Assert.That(UMAOxipng.BuildArguments(new UMAOxipng.Options { Parallel = 500 }, "i", "o"),
+                Does.Contain("-t " + Math.Max(1, Environment.ProcessorCount / UMAOxipng.MaxParallel) + " "), "Clamped to the maximum.");
+        }
+
+        [Test]
         public void DifferentPixelsOrALargerFileKeepTheOriginal()
         {
             UseStub();

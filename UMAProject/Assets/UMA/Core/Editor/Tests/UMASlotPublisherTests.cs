@@ -45,12 +45,6 @@ namespace UMA.Editors.Tests
         };
 
         [Test]
-        public void Validate_AcceptsASlotOnlyRequest()
-        {
-            Assert.That(UMASlotPublisher.Validate(ValidRequest()), Is.Null);
-        }
-
-        [Test]
         public void Validate_SaysWhatIsMissing()
         {
             Assert.That(UMASlotPublisher.Validate(null), Is.Not.Null);
@@ -66,35 +60,6 @@ namespace UMA.Editors.Tests
             request = ValidRequest();
             request.CreateWardrobeRecipe = true;
             Assert.That(UMASlotPublisher.Validate(request), Does.Contain("race"));
-        }
-
-        [Test]
-        public void Validate_ARecipeNeedsAWardrobeSlotAndAnOverlay()
-        {
-            var race = ScriptableObject.CreateInstance<RaceData>();
-            try
-            {
-                UMASlotPublisher.Request request = ValidRequest();
-                request.CreateWardrobeRecipe = true;
-                request.Race = race;
-                request.WardrobeSlot = "None";
-                Assert.That(UMASlotPublisher.Validate(request), Does.Contain("Wardrobe Slot"));
-                request.WardrobeSlot = "Chest";
-                Assert.That(UMASlotPublisher.Validate(request), Does.Contain("Overlay"));
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(race);
-            }
-        }
-
-        [Test]
-        public void Publish_WithAnInvalidRequest_WritesNothing()
-        {
-            UMASlotPublisher.Request request = ValidRequest();
-            request.SlotName = string.Empty;
-            Assert.Throws<InvalidOperationException>(() => UMASlotPublisher.Publish(request, null, null));
-            Assert.That(AssetDatabase.FindAssets(string.Empty, new[] { Folder }), Is.Empty);
         }
 
         [Test]

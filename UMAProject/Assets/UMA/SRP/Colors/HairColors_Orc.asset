@@ -18,7 +18,7 @@ MonoBehaviour:
   colors:
   - name: Blonde
     channelMask:
-    - {r: 1, g: 1, b: 1, a: 1}
+    - {r: 1, g: 0.8411773, b: 0.51257855, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     channelAdditiveMask:
@@ -580,7 +580,7 @@ MonoBehaviour:
     displayColor: {r: 1, g: 0.8411773, b: 0.51257855, a: 1}
   - name: Red
     channelMask:
-    - {r: 1, g: 1, b: 1, a: 1}
+    - {r: 0.68235296, g: 0.2901961, b: 0.121568635, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     channelAdditiveMask:
@@ -1142,7 +1142,7 @@ MonoBehaviour:
     displayColor: {r: 0.68235296, g: 0.2901961, b: 0.121568635, a: 1}
   - name: Chestnut
     channelMask:
-    - {r: 1, g: 1, b: 1, a: 1}
+    - {r: 0.34117648, g: 0.227451, b: 0.1764706, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     channelAdditiveMask:
@@ -1704,7 +1704,7 @@ MonoBehaviour:
     displayColor: {r: 0.34117648, g: 0.227451, b: 0.1764706, a: 1}
   - name: Auburn
     channelMask:
-    - {r: 1, g: 1, b: 1, a: 1}
+    - {r: 0.37106913, g: 0.12016188, b: 0.010501893, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     channelAdditiveMask:
@@ -2266,7 +2266,7 @@ MonoBehaviour:
     displayColor: {r: 0.37106913, g: 0.12016188, b: 0.010501893, a: 1}
   - name: Brown
     channelMask:
-    - {r: 1, g: 1, b: 1, a: 1}
+    - {r: 0.2264151, g: 0.15808031, b: 0.12744749, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     channelAdditiveMask:
@@ -2828,7 +2828,7 @@ MonoBehaviour:
     displayColor: {r: 0.2264151, g: 0.15808031, b: 0.12744749, a: 1}
   - name: Black
     channelMask:
-    - {r: 1, g: 1, b: 1, a: 1}
+    - {r: 0, g: 0, b: 0, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     channelAdditiveMask:
@@ -3390,7 +3390,7 @@ MonoBehaviour:
     displayColor: {r: 0, g: 0, b: 0, a: 1}
   - name: Gray
     channelMask:
-    - {r: 1, g: 1, b: 1, a: 1}
+    - {r: 0.91194963, g: 0.91194963, b: 0.91194963, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     channelAdditiveMask:
@@ -3952,7 +3952,7 @@ MonoBehaviour:
     displayColor: {r: 0.91194963, g: 0.91194963, b: 0.91194963, a: 1}
   - name: Platinum
     channelMask:
-    - {r: 1, g: 1, b: 1, a: 1}
+    - {r: 0.8509804, g: 0.827451, b: 0.75686276, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     channelAdditiveMask:
@@ -4514,7 +4514,7 @@ MonoBehaviour:
     displayColor: {r: 1, g: 1, b: 1, a: 1}
   - name: Green
     channelMask:
-    - {r: 1, g: 1, b: 1, a: 1}
+    - {r: 0.03524382, g: 0.33962262, b: 0.057250757, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     channelAdditiveMask:
@@ -5076,7 +5076,7 @@ MonoBehaviour:
     displayColor: {r: 0.03524382, g: 0.33962262, b: 0.057250757, a: 1}
   - name: Cyan
     channelMask:
-    - {r: 1, g: 1, b: 1, a: 1}
+    - {r: 0.3109054, g: 0.754717, b: 0.6611005, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     channelAdditiveMask:
@@ -5638,7 +5638,7 @@ MonoBehaviour:
     displayColor: {r: 0.3109054, g: 0.754717, b: 0.6611005, a: 1}
   - name: Magenta
     channelMask:
-    - {r: 1, g: 1, b: 1, a: 1}
+    - {r: 0.3584906, g: 0.10709622, b: 0.34810242, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     - {r: 1, g: 1, b: 1, a: 1}
     channelAdditiveMask:

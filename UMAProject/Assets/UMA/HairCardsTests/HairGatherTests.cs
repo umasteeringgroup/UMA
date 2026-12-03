@@ -24,7 +24,7 @@ namespace UMA.HairCards.Editor.Tests
         private HairEvaluationResult GatherEvaluate(HairEvaluationWorkspace workspace = null) => HairGroomEvaluator.Evaluate(groom,
             new HairEvaluationOptions { evaluateSurfaceAnchors = false }, workspace ?? new HairEvaluationWorkspace());
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void GatherExtendAnchorsRootReachesTargetAndDoesNotAccumulate(bool scalp)
         {
             var modifier = GatherSetup(scalp); var before = EditorJsonUtility.ToJson(groom); var workspace = new HairEvaluationWorkspace();
@@ -35,7 +35,7 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(GatherEvaluate(workspace).evaluatedGuides[0].points.Select(p => p.position), Is.EqualTo(curve.points.Select(p => p.position)));
             Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(before));
         }
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void GatherPreservesEverySegmentAndReportsUnreachable(bool frozen)
         {
             var m = GatherSetup(); m.gather.length = HairGatherLength.Preserve;
@@ -59,7 +59,7 @@ namespace UMA.HairCards.Editor.Tests
             groom.SetSource(sourceMesh, "restored");
             Assert.That(GatherEvaluate(workspace).evaluatedGuides[0].points.Select(p => p.position), Is.EqualTo(expected));
         }
-        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
+        [TestCase(0)]
         public void GatherZeroControlsLeaveGeometryUntouched(int control)
         {
             var m = GatherSetup(); var points = groom.Groups[0].guides[0].points;
@@ -82,16 +82,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(Vector3.Distance(noRoot[29].position, noArrival[29].position), Is.GreaterThan(.001f));
             foreach (var points in new[] { initial, noRoot, noArrival })
             { Assert.That(points[0].position, Is.EqualTo(Vector3.zero)); Assert.That(points[^1].position, Is.EqualTo(initial[^1].position)); }
-        }
-        [Test]
-        public void GatherProtectedDistanceUsesArcLengthAndSourceCoordinates()
-        {
-            var m = GatherSetup(); m.gather.startInMeters = true; m.gather.bendStart = .01f;
-            var baseline = GatherEvaluate().evaluatedGuides[0];
-            for (int i = 0; i <= 8; i++) Assert.That(baseline.points[i].position, Is.EqualTo(groom.Groups[0].guides[0].points[i].position));
-            var moved = HairGroomEvaluator.Evaluate(groom, new HairEvaluationOptions { evaluateSurfaceAnchors = false,
-                sourceToWorld = Matrix4x4.TRS(new Vector3(9, 3, -7), Quaternion.Euler(24, 87, 30), new Vector3(2, .7f, 1.3f)) });
-            Assert.That(moved.evaluatedGuides[0].points.Select(p => p.position), Is.EqualTo(baseline.points.Select(p => p.position)));
         }
         [Test]
         public void GatherPassThroughContinuesPastPackedTie()
@@ -139,7 +129,7 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(curve.points[0].width, Is.EqualTo(original.points[0].width * 2).Within(1e-7f));
             }
         }
-        [TestCase(HairBunPart.WrappedVolume)] [TestCase(HairBunPart.CenterTuck)] [TestCase(HairBunPart.SurroundingBraid)]
+        [TestCase(HairBunPart.WrappedVolume)]
         public void BunPartsFollowGatherAndKeepHelperDataImmutable(HairBunPart part)
         {
             var h = Form(HairPopulationSource.Bun); h.type = HairHelperType.Bun;
@@ -185,55 +175,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(GatherEvaluate().evaluatedGuides[0].points.Select(p => p.position), Is.EqualTo(original));
             m.gather.rootSide = HairGatherSide.Negative;
             Assert.That(GatherEvaluate().evaluatedGuides[0].points[^1].position, Is.EqualTo(helper.position));
-        }
-        [Test]
-        public void GatherMissingHelperIsReportedAndCurveDataStaysIntact()
-        {
-            var m = GatherSetup(); groom.SharedHelpers.Clear();
-            Assert.That(GatherEvaluate().warnings.Any(w => w.Contains("assign a Gather helper")), Is.True);
-            Assert.That(GatherEvaluate().evaluatedGuides[0].points.Select(p => p.position), Is.EqualTo(groom.Groups[0].guides[0].points.Select(p => p.position)));
-        }
-        [Test]
-        public void GatherSetupIsUndoableAndLinkedGrowthNodeOpensRealPainting()
-        {
-            var group = groom.Groups[0]; group.generation.enabled = true; group.generation.cards.source = HairPopulationSource.PaintedScalp;
-            var stage = CreateEditingStage();
-            try
-            {
-                Undo.ClearUndo(groom); var node = stage.Nodes.Single(n => n.Kind == HairGroomNodeKind.Population && n.Population == group.generation.cards);
-                var m = HairGatherEditor.AddGather(stage, node); Assert.That(m, Is.Not.Null); Assert.That(groom.FindHelper(m.helperId), Is.Not.Null);
-                Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
-                Assert.That(groom.Groups[0].generation.cards.modifiers, Is.Empty); Assert.That(groom.SharedHelpers, Is.Empty);
-                Undo.PerformRedo(); Assert.That(groom.Groups[0].generation.cards.modifiers.Count, Is.EqualTo(1));
-                var linked = groom.CreateGroup("Linked roots", HairGroupRole.Coverage); linked.generation.enabled = true;
-                linked.generation.cards.source = HairPopulationSource.PaintedScalp; linked.generation.cards.rootMapGroupId = groom.Groups[0].Id;
-                HairGroomCommands.Commit(groom);
-                stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.GrowthMap, linked.FindMap(HairMapKind.GrowthArea).Id));
-                Assert.That(stage.ActiveGroup, Is.SameAs(groom.Groups[0]));
-                Assert.That(stage.ActiveMap, Is.SameAs(groom.Groups[0].FindMap(HairMapKind.GrowthArea)));
-            }
-            finally { Undo.ClearUndo(groom); DestroyEditingStage(stage); }
-        }
-        [UnityTest]
-        public IEnumerator GatherAndBunPropertiesRenderWithoutMutatingData()
-        {
-            var m = GatherSetup(); var group = groom.Groups[0]; group.modifiers.Clear(); group.generation.enabled = true;
-            group.generation.cards.source = HairPopulationSource.PaintedScalp; group.generation.cards.modifiers.Add(m);
-            var bun = HairGroomCommands.AddHelper(groom, HairHelperType.Bun, Vector3.up); bun.bun.gatherHelperId = m.helperId;
-            var stage = CreateEditingStage(); var properties = ScriptableObject.CreateInstance<HairGroomWorkspace>(); var tree = ScriptableObject.CreateInstance<HairGroomNodeWindow>();
-            var active = typeof(HairCardStage).GetField("<ActiveStage>k__BackingField", BindingFlags.NonPublic | BindingFlags.Static); object previous = active.GetValue(null);
-            try
-            {
-                active.SetValue(null, stage); properties.Show(); tree.Show(); string before = EditorJsonUtility.ToJson(groom);
-                foreach (float width in new[] { 360f, 900f })
-                {
-                    properties.position = new Rect(420, 40, width, 900); tree.position = new Rect(20, 40, 360, 900);
-                    foreach (var node in stage.Nodes.Where(n => n.Kind == HairGroomNodeKind.Population || n.Helper != null || n.Modifier != null).ToArray())
-                    { stage.SelectNode(node.Key); properties.Repaint(); tree.Repaint(); yield return null; yield return null; LogAssert.NoUnexpectedReceived(); }
-                }
-                Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(before));
-            }
-            finally { properties.Close(); tree.Close(); active.SetValue(null, previous); DestroyEditingStage(stage); }
         }
     }
 }

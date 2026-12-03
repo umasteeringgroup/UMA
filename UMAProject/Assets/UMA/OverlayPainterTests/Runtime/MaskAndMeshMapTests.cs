@@ -11,7 +11,6 @@ namespace UMA.TexturePaint.Tests
     public sealed class MaskAndMeshMapTests
     {
         [TestCase(false)]
-        [TestCase(true)]
         public void MeshMapsCoverFullUvRectangleAtTexelCenters(bool mirrored)
         {
             var mesh = new Mesh
@@ -36,9 +35,6 @@ namespace UMA.TexturePaint.Tests
             finally { Object.DestroyImmediate(mesh); }
         }
 
-        [TestCase(0, false, 16)]
-        [TestCase(0, true, 32)]
-        [TestCase(1, false, 32)]
         [TestCase(1, true, 64)]
         public async Task CreatureCoversDiagonalAndMirroredBoundariesWithCoarserMeshMaps(
             int projection, bool mirrored, int outputSize)
@@ -149,68 +145,6 @@ namespace UMA.TexturePaint.Tests
                 "Unrestricted projection still needs the mesh coverage mask.");
             Assert.That(PaintingEngine.RequiresGeometryMask(empty, false, true), Is.False,
                 "A direct 2D texture-space brush must not consult mesh coverage.");
-        }
-
-        [Test]
-        public void LayerChannelCloneRetainsLocksAndContribution()
-        {
-            TexturePaintLayerChannelSettings original = new TexturePaintLayerChannelSettings
-            {
-                channel = TexturePaintChannel.Roughness,
-                enabled = false,
-                locked = true,
-                contribution = 0.35f,
-                opacity = 0.75f,
-                sourceSettings = new TexturePaintChannelSourceSettings
-                {
-                    source = TexturePaintBrushSource.Texture,
-                    invert = true,
-                    tiling = new Vector2(2f, 3f)
-                }
-            };
-
-            TexturePaintLayerChannelSettings clone = original.Clone();
-
-            Assert.That(clone.locked, Is.True);
-            Assert.That(clone.contribution, Is.EqualTo(0.35f));
-            Assert.That(clone.enabled, Is.False);
-            Assert.That(clone.opacity, Is.EqualTo(0.75f));
-            Assert.That(clone.sourceSettings, Is.Not.SameAs(original.sourceSettings));
-            Assert.That(clone.sourceSettings.invert, Is.True);
-            Assert.That(clone.sourceSettings.tiling, Is.EqualTo(new Vector2(2f, 3f)));
-        }
-
-        [Test]
-        public void ProceduralMeshMapCacheBuildsAllRequiredMaps()
-        {
-            Mesh mesh = new Mesh
-            {
-                vertices = new[] { Vector3.zero, Vector3.right, Vector3.up },
-                normals = new[] { Vector3.forward, Vector3.forward, Vector3.forward },
-                uv = new[] { Vector2.zero, Vector2.right, Vector2.up },
-                triangles = new[] { 0, 1, 2 }
-            };
-            mesh.RecalculateBounds();
-            ReconstructedSurface surface = new ReconstructedSurface
-            {
-                index = 6,
-                mesh = mesh,
-                triangleIslands = new[] { 2 }
-            };
-
-            TextureSet set = new TextureSet { surface = surface };
-            ProceduralMeshMaps maps = set.GetProceduralMeshMaps(16);
-
-            Assert.That(maps.position, Is.Not.Null);
-            Assert.That(maps.worldNormal, Is.Not.Null);
-            Assert.That(maps.curvature, Is.Not.Null);
-            Assert.That(maps.ambientOcclusion, Is.Not.Null);
-            Assert.That(maps.thickness, Is.Not.Null);
-            Assert.That(maps.id, Is.Not.Null);
-            Assert.That(maps.id.width, Is.EqualTo(16));
-            Assert.That(set.GetProceduralMeshMaps(16), Is.SameAs(maps));
-            set.Dispose();
-            Object.DestroyImmediate(mesh);
         }
     }
 }

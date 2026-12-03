@@ -353,6 +353,66 @@ namespace UMA
             return true;
         }
 
+        /// <summary>
+        /// Adds wardrobe recipe assets to the Global Library on request (a tool that has just written them) and
+        /// saves the library once, writing only those items. Recipes already in the library are left alone. A
+        /// UMA 2 recipe is first brought to the UMA 3 races (<see cref="UMA.Editors.UMALegacyRecipeLibraryHook"/>),
+        /// as for any other explicit add. Works whether or not automatic registration is turned on.
+        /// </summary>
+        /// <returns>The recipes that were added.</returns>
+        public static List<UMAWardrobeRecipe> AddWardrobeRecipesAndSave(IList<UMAWardrobeRecipe> recipes)
+        {
+            var added = new List<UMAWardrobeRecipe>();
+            if (recipes == null || recipes.Count == 0) return added;
+            UMAAssetIndexer indexer = UMAAssetIndexer.Instance;
+            if (indexer == null) return added;
+
+            Type lookupType = typeof(UMAWardrobeRecipe);
+            Dictionary<string, AssetItem> dic = indexer.GetAssetDictionary(lookupType);
+            var touched = new HashSet<string>();
+            var batch = new List<Change>();
+            bool rebuild = false;
+
+            for (int i = 0; i < recipes.Count; i++)
+            {
+                UMAWardrobeRecipe recipe = recipes[i];
+                if (recipe == null || added.Contains(recipe)) continue;
+                string path = AssetDatabase.GetAssetPath(recipe);
+                if (string.IsNullOrEmpty(path)) continue; // not an asset
+                if (FindByGuid(dic, AssetDatabase.AssetPathToGUID(path)) != null) continue;
+
+                string name = AssetItem.GetEvilName(recipe);
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                if (dic.TryGetValue(name, out AssetItem sameName) && sameName != null)
+                {
+                    string otherPath = string.IsNullOrEmpty(sameName._Guid) ? string.Empty : AssetDatabase.GUIDToAssetPath(sameName._Guid);
+                    bool otherExists = !string.IsNullOrEmpty(otherPath) && AssetDatabase.GetMainAssetTypeAtPath(otherPath) != null;
+                    if (otherExists)
+                    {
+                        Debug.LogWarning($"UMA: '{path}' was not added to the Global Library because the wardrobe recipe name '{name}' is already used by '{otherPath}'. Give it a unique name, then add it from the Global Library window.", recipe);
+                        continue;
+                    }
+                    RemoveItem(indexer, lookupType, sameName, batch);
+                    rebuild = true;
+                }
+
+                if (UMA.Editors.UMALegacyRecipeLibraryHook.CanRun()) UMA.Editors.UMALegacyRecipeLibraryHook.ApplyAndReport(recipe);
+
+                var ai = new AssetItem(lookupType, recipe);
+                if (!indexer.AddAssetItem(ai, noDirty: true)) continue;
+                touched.Add(ItemKey(ai));
+                added.Add(recipe);
+            }
+
+            if (rebuild) indexer.RebuildIndex();
+            if (touched.Count > 0 || rebuild)
+            {
+                SaveIndexer(indexer, touched);
+                Changed?.Invoke();
+            }
+            return added;
+        }
+
         static bool AddOrUpdate(UMAAssetIndexer indexer, string path, List<Change> batch, List<string> outsideSearchFolders)
         {
             Type mainType = AssetDatabase.GetMainAssetTypeAtPath(path);

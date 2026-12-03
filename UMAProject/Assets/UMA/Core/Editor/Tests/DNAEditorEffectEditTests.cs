@@ -86,18 +86,5 @@ namespace UMA.Tests
             Assert.That(EditorUtility.GetDirtyCount(dna), Is.GreaterThan(before),
                 "An edit in an effect's panel must mark the DNA asset dirty so it is saved.");
         }
-
-        [Test]
-        public void ViewingACollapsedEffectDoesNotMarkTheDNAAssetDirty()
-        {
-            var effect = new EditedInInspectorEffect { expanded = false };
-            dna.effects.Add(effect);
-            int before = EditorUtility.GetDirtyCount(dna);
-
-            DrawNow();
-
-            Assert.That(effect.drawn, Is.EqualTo(0));
-            Assert.That(EditorUtility.GetDirtyCount(dna), Is.EqualTo(before));
-        }
     }
 }

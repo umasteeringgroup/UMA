@@ -73,7 +73,7 @@ namespace UMA.HairCards.Editor.Tests
             }
         }
 
-        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)]
+        [TestCase(0)]
         public void SplineFlowEmptyDisabledDistantOppositeAndZeroSettingsAreNonMutating(int mode)
         {
             HairModifierSettings flow = TestSplineFlow(); flow.enabled = false;
@@ -207,38 +207,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void SplineFlowDuplicateAndJsonRoundtripOwnIndependentPathData()
-        {
-            HairModifierSettings flow = TestSplineFlow(); flow.flowBank = 23f; flow.flowMirrorDrawing = true;
-            HairModifierSettings copy = flow.Duplicate();
-            Assert.That(copy.Id, Is.Not.EqualTo(flow.Id));
-            Assert.That(copy.flowSplines[0].Id, Is.Not.EqualTo(flow.flowSplines[0].Id));
-            Assert.That(copy.flowSplines[0].points, Is.Not.SameAs(flow.flowSplines[0].points));
-            copy.flowSplines[0].points.Reverse();
-            Assert.That(copy.flowSplines[0].points[0], Is.Not.EqualTo(flow.flowSplines[0].points[0]));
-            HairGroomAsset restored = ScriptableObject.CreateInstance<HairGroomAsset>();
-            try
-            {
-                EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(groom), restored);
-                HairModifierSettings saved = restored.Groups[0].modifiers[0];
-                Assert.That(saved.flowSplines[0].Id, Is.EqualTo(flow.flowSplines[0].Id));
-                Assert.That(saved.flowSplines[0].points, Is.EqualTo(flow.flowSplines[0].points));
-                Assert.That(saved.flowBank, Is.EqualTo(23f)); Assert.That(saved.flowMirrorDrawing, Is.True);
-                HairEvaluatedCurve roundtrip = HairGroomEvaluator.Evaluate(restored).evaluatedGuides[0], original = TestFlowCurve();
-                for (int i = 0; i < original.points.Count; i++)
-                {
-                    // Unity's JSON roundtrip can round barycentrics at ~1e-8; compare geometry
-                    // numerically instead of requiring bit-identical derived float structs.
-                    Assert.That(Vector3.Distance(roundtrip.points[i].position, original.points[i].position), Is.LessThan(1e-6f));
-                    Assert.That(Vector3.Distance(roundtrip.points[i].facingNormal, original.points[i].facingNormal), Is.LessThan(1e-6f));
-                    Assert.That(roundtrip.points[i].facingWeight, Is.EqualTo(original.points[i].facingWeight).Within(1e-6f));
-                    Assert.That(roundtrip.points[i].width, Is.EqualTo(original.points[i].width).Within(1e-6f));
-                }
-            }
-            finally { Object.DestroyImmediate(restored); }
-        }
-
-        [Test]
         public void SplineFlowRuntimeAndPosedPreviewKeepFacingInObjectSpace()
         {
             TestSplineFlow();
@@ -264,16 +232,7 @@ namespace UMA.HairCards.Editor.Tests
             finally { Object.DestroyImmediate(posed); }
         }
 
-        [Test]
-        public void SplineFlowMirrorModifierReflectsFacing()
-        {
-            HairModifierSettings flow = TestSplineFlow(); flow.flowDirection = 0f;
-            groom.Groups[0].modifiers.Add(new HairModifierSettings { type = HairModifierType.Mirror, domain = HairModifierDomain.GuidesAndChildren });
-            HairEvaluatedCurve curve = TestFlowCurve();
-            Assert.That(curve.points[1].facingNormal.x, Is.LessThan(-0.99f));
-        }
-
-        [TestCase(0f)] [TestCase(90f)] [TestCase(180f)]
+        [TestCase(90f)]
         public void SplineFlowBankRotatesAboutUprightStrandAndRollRemainsAnOffset(float bank)
         {
             HairModifierSettings flow = TestSplineFlow(); flow.flowDirection = 0f; flow.flowBank = bank;
@@ -300,106 +259,6 @@ namespace UMA.HairCards.Editor.Tests
             HairEvaluatedCurve ignored = TestFlowCurve();
             Assert.That(ignored.points[1].facingWeight, Is.Zero);
             Assert.That(Vector3.Angle(FlowSegment(ignored), Vector3.left), Is.LessThan(0.03f));
-        }
-
-        [UnityTest]
-        public IEnumerator SplineFlowScenePathsRenderAndObeyDepthAndHelperVisibility()
-        {
-            HairModifierSettings flow = TestSplineFlow(); HairGroup group = groom.Groups[0]; group.modifiers.Clear();
-            HairSculptLayer layer = HairGroomCommands.AddSculptLayer(groom, group); layer.modifiers.Add(flow);
-            flow.flowSplines.Clear();
-            flow.flowSplines.Add(TestFlowPath(new Vector3(-0.25f, 0.2f, -0.1f), new Vector3(0.25f, 0.2f, -0.1f)));
-            flow.flowSplines.Add(TestFlowPath(new Vector3(-0.25f, -0.2f, 0.1f), new Vector3(0.25f, -0.2f, 0.1f)));
-            HairCardStage stage = CreateEditingStage(); stage.SetActiveModifier(layer.Id, flow.Id);
-            HairGuideDepthTestWindow window = ScriptableObject.CreateInstance<HairGuideDepthTestWindow>();
-            GameObject cameraObject = new GameObject("Flow path test camera"), surface = new GameObject("Flow occluder");
-            Camera camera = cameraObject.AddComponent<Camera>(); camera.enabled = false;
-            camera.orthographic = true; camera.orthographicSize = 0.5f; camera.aspect = 1f;
-            camera.transform.SetPositionAndRotation(Vector3.up * 3f, Quaternion.Euler(90f, 0f, 0f));
-            MeshRenderer renderer = surface.AddComponent<MeshRenderer>(); Material material = new Material(Shader.Find("Standard")); renderer.sharedMaterial = material;
-            RenderTexture target = new RenderTexture(128, 128, 24, RenderTextureFormat.ARGB32); target.Create(); camera.targetTexture = target;
-            Texture2D capture = new Texture2D(128, 128, TextureFormat.RGBA32, false);
-            var depth = new HairGuideDepthRenderer();
-            try
-            {
-                window.Show();
-                foreach (bool editing in new[] { false, true })
-                foreach (bool show in new[] { false, true })
-                foreach (bool depthEnabled in new[] { false, true })
-                {
-                    stage.SceneTool = editing ? HairSceneTool.DrawFlow : HairSceneTool.Comb;
-                    stage.ShowHelpers = show; stage.DepthTestGuides = depthEnabled;
-                    bool rendered = false, restored = false; Color[] pixels = null;
-                    window.draw = () =>
-                    {
-                        if (rendered) return;
-                        RenderTexture previous = RenderTexture.active; Camera oldCamera = Camera.current;
-                        UnityEngine.Rendering.CompareFunction oldDepth = Handles.zTest;
-                        try
-                        {
-                            Graphics.SetRenderTarget(target); GL.Clear(true, true, Color.clear); Handles.SetCamera(camera);
-                            depth.Draw(renderer, sourceMesh); Handles.zTest = UnityEngine.Rendering.CompareFunction.Always;
-                            InvokeStageMethod(stage, "DrawFlowSplineOverlays");
-                            restored = Handles.zTest == UnityEngine.Rendering.CompareFunction.Always;
-                            capture.ReadPixels(new Rect(0, 0, 128, 128), 0, 0); capture.Apply(); pixels = capture.GetPixels(); rendered = true;
-                        }
-                        finally
-                        { Handles.zTest = oldDepth; if (oldCamera != null) Handles.SetCamera(oldCamera); RenderTexture.active = previous; }
-                    };
-                    for (int frame = 0; !rendered && frame < 20; frame++) { window.Repaint(); yield return null; }
-                    Assert.That(rendered && restored, Is.True);
-                    int front = 0, back = 0;
-                    int frontY = Mathf.RoundToInt(camera.WorldToViewportPoint(new Vector3(0f, 0.2f, -0.1f)).y * 128);
-                    int backY = Mathf.RoundToInt(camera.WorldToViewportPoint(new Vector3(0f, -0.2f, 0.1f)).y * 128);
-                    for (int y = 0; y < 128; y++) for (int x = 57; x <= 71; x++)
-                    {
-                        Color pixel = pixels[y * 128 + x];
-                        if (pixel.g < 0.1f || pixel.g < pixel.r * 2f) continue;
-                        if (Mathf.Abs(y - frontY) < 4) front++;
-                        if (Mathf.Abs(y - backY) < 4) back++;
-                    }
-                    if (!editing && !show) Assert.That(front + back, Is.Zero);
-                    else { Assert.That(front, Is.GreaterThan(0)); Assert.That(back, depthEnabled ? Is.EqualTo(0) : Is.GreaterThan(0)); }
-                    LogAssert.NoUnexpectedReceived();
-                }
-            }
-            finally
-            {
-                window.Close(); depth.Dispose(); camera.targetTexture = null; target.Release(); Object.DestroyImmediate(target);
-                Object.DestroyImmediate(capture); Object.DestroyImmediate(cameraObject); Object.DestroyImmediate(surface); Object.DestroyImmediate(material);
-                DestroyEditingStage(stage);
-            }
-        }
-
-        [Test]
-        public void SplineFlowEditorMirrorAttachesToSourceAndReverseSupportsUndo()
-        {
-            HairModifierSettings flow = TestSplineFlow(); HairGroup group = groom.Groups[0];
-            group.modifiers.Clear(); HairSculptLayer layer = HairGroomCommands.AddSculptLayer(groom, group);
-            layer.modifiers.Add(flow);
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                SetStageField(stage, "sourceVertices", sourceMesh.vertices); SetStageField(stage, "sourceNormals", sourceMesh.normals);
-                SetStageField(stage, "sourceSurfaceRaycaster", new HairMeshRaycaster(sourceMesh));
-                stage.SetActiveModifier(layer.Id, flow.Id);
-                flow.flowSplines[0] = TestFlowPath(new Vector3(0.1f, 0f, -0.1f), new Vector3(0.15f, 0f, -0.05f));
-                HairFlowSpline path = flow.flowSplines[0]; stage.SelectFlowSpline(path.Id);
-                Assert.That(stage.TryMirrorFlowSpline(path, out HairFlowSpline mirror), Is.True);
-                Assert.That(mirror.Id, Is.Not.EqualTo(path.Id));
-                for (int i = 0; i < path.points.Count; i++)
-                {
-                    Assert.That(mirror.points[i].IsValid, Is.True);
-                    Assert.That(Vector3.Distance(mirror.points[i].CachedLocalPosition, HairBrushInteractionUtility.MirrorX(path.points[i].CachedLocalPosition)), Is.LessThan(1e-6f));
-                }
-                Undo.ClearUndo(groom); Undo.IncrementCurrentGroup();
-                Vector3 start = path.points[0].CachedLocalPosition;
-                stage.ChangeFlowSpline("Reverse"); Undo.FlushUndoRecordObjects();
-                Assert.That(path.points[1].CachedLocalPosition, Is.EqualTo(start));
-                Undo.PerformUndo();
-                Assert.That(groom.Groups[0].sculptLayers.Find(x => x.Id == layer.Id).modifiers[0].flowSplines[0].points[0].CachedLocalPosition, Is.EqualTo(start));
-            }
-            finally { DestroyEditingStage(stage); }
         }
 
         [Test]

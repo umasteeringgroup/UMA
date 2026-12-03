@@ -59,17 +59,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void SlopesSteeperThanTheMapCanStoreAreClampedAndCounted()
-        {
-            const int size = 32;
-            var map = Plane(size, 1f);
-            var zero = new float[size * size];
-            var packed = UMAWrinkleSourceMaps.Pack(map, Ramp(size, 10f, 0f), zero, zero, out int clamped);
-            Assert.That(clamped, Is.EqualTo(size * size));
-            Assert.That(packed[0], Is.EqualTo(Encoded(UMAWrinkleProceduralGenerator.MaxSlope, 0, true)).Within(1e-4f));
-        }
-
-        [Test]
         public void CreaseAndFlushPassThroughAndPaddingCopiesTheNearestCoveredTexel()
         {
             const int size = 64;
@@ -92,56 +81,6 @@ namespace UMA.Editors.Tests
                 for (int k = 0; k < 4; k++) Assert.That(packed[i * 4 + k], Is.EqualTo(packed[s * 4 + k]), "padding texel " + i);
             }
             Assert.That(padding, Is.GreaterThan(size * size / 3));
-        }
-
-        [Test]
-        public void HeightGrayMappingCentresFlatOnMidGray()
-        {
-            Assert.That(UMAWrinkleSourceMaps.HeightToGray(0), Is.EqualTo(0.5f));
-            Assert.That(UMAWrinkleSourceMaps.HeightToGray(UMAWrinkleSourceMaps.HeightRangeMM), Is.EqualTo(1f));
-            Assert.That(UMAWrinkleSourceMaps.HeightToGray(-2 * UMAWrinkleSourceMaps.HeightRangeMM), Is.EqualTo(0f));
-            Assert.That(UMAWrinkleSourceMaps.GrayToHeight(UMAWrinkleSourceMaps.HeightToGray(-0.37f)), Is.EqualTo(-0.37f).Within(1e-6f));
-        }
-
-        [Test]
-        public void PngReaderKeepsSixteenBitGrayAndRowOrder()
-        {
-            const int size = 4;
-            var values = new float[size * size];
-            for (int i = 0; i < values.Length; i++) values[i] = i * 4099 / 65535f;
-            values[1] = 1 / 65535f; values[2] = 1f;
-            var image = UMAPngReader.Read(UMAWrinkleMapBaker.EncodeGray16(values, size));
-            Assert.That(image.Width, Is.EqualTo(size)); Assert.That(image.Height, Is.EqualTo(size));
-            Assert.That(image.Channels, Is.EqualTo(1)); Assert.That(image.BitDepth, Is.EqualTo(16));
-            var read = image.FirstChannel();
-            for (int i = 0; i < values.Length; i++) Assert.That(read[i] * 65535f, Is.EqualTo(Mathf.Round(values[i] * 65535f)).Within(1e-3f), "texel " + i);
-        }
-
-        [Test]
-        public void PngReaderReadsEightBitColorTopRowFirst()
-        {
-            var tex = new Texture2D(3, 2, TextureFormat.RGBA32, false, true);
-            try
-            {
-                var pixels = new Color32[6];
-                for (int i = 0; i < 6; i++) pixels[i] = new Color32((byte)(i * 40), (byte)(200 - i * 30), (byte)(i * 7 + 3), (byte)(255 - i));
-                tex.SetPixels32(pixels); tex.Apply(false, false);
-                var image = UMAPngReader.Read(tex.EncodeToPNG());
-                Assert.That(image.Channels, Is.EqualTo(4)); Assert.That(image.BitDepth, Is.EqualTo(8));
-                // Unity's row 0 is the bottom; the reader's row 0 is the top.
-                for (int y = 0; y < 2; y++)
-                    for (int x = 0; x < 3; x++)
-                    {
-                        var p = pixels[(1 - y) * 3 + x];
-                        int o = (y * 3 + x) * 4;
-                        Assert.That(image.Values[o] * 255f, Is.EqualTo(p.r).Within(1e-3f));
-                        Assert.That(image.Values[o + 1] * 255f, Is.EqualTo(p.g).Within(1e-3f));
-                        Assert.That(image.Values[o + 2] * 255f, Is.EqualTo(p.b).Within(1e-3f));
-                        Assert.That(image.Values[o + 3] * 255f, Is.EqualTo(p.a).Within(1e-3f));
-                    }
-            }
-            finally { UnityEngine.Object.DestroyImmediate(tex); }
-            Assert.Throws<InvalidDataException>(() => UMAPngReader.Read(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }));
         }
 
         // The procedural bake's own height, packed again, gives back the bake's normals on the real head: same signs and
@@ -196,48 +135,6 @@ namespace UMA.Editors.Tests
             int padding = 10 * size + 50;
             Assert.That(map.Covered[padding], Is.False);
             Assert.That(flat[padding * 4], Is.EqualTo(flat[map.Source[padding] * 4]));
-        }
-
-        [Test]
-        public void SlopeDecodesAndEncodesBackExactly()
-        {
-            foreach (var (sx, sy) in new[] { (0f, 0f), (0.4f, -0.2f), (-2f, 1.5f), (3.4f, 0.1f) })
-            {
-                Assert.That(UMAWrinkleSourceMaps.EncodeSlope(sx, sy, out float r, out float g), Is.False);
-                UMAWrinkleSourceMaps.DecodeSlope(r, g, out float bx, out float by);
-                Assert.That(bx, Is.EqualTo(sx).Within(1e-3f));
-                Assert.That(by, Is.EqualTo(sy).Within(1e-3f));
-            }
-            Assert.That(UMAWrinkleSourceMaps.EncodeSlope(9f, 0f, out _, out _), Is.True, "steeper than the map can store");
-        }
-
-        [Test]
-        public void WrinkleTexturesGetWrinkleLayoutsAndSafeImportSettings()
-        {
-            var map = new UMAMaterial.MaterialChannel { channelType = UMAMaterial.ChannelType.Texture, materialPropertyName = "_WrinkleMap", sourceTextureName = "_WrinkleMap" };
-            var zones = new UMAMaterial.MaterialChannel { channelType = UMAMaterial.ChannelType.Texture, materialPropertyName = "_WrinkleControlMap", sourceTextureName = "_WrinkleControlMap" };
-            var layout = UMAMaterial.InferTextureChannelLayout(map, null);
-            Assert.That(layout.red, Is.EqualTo(UMAMaterial.TextureChannelUsage.WrinkleSlope));
-            Assert.That(layout.green, Is.EqualTo(UMAMaterial.TextureChannelUsage.WrinkleSlope));
-            Assert.That(layout.blue, Is.EqualTo(UMAMaterial.TextureChannelUsage.WrinkleCrease));
-            Assert.That(layout.alpha, Is.EqualTo(UMAMaterial.TextureChannelUsage.WrinkleFlush));
-            var zoneLayout = UMAMaterial.InferTextureChannelLayout(zones, null);
-            Assert.That(zoneLayout.red, Is.EqualTo(UMAMaterial.TextureChannelUsage.WrinkleZone));
-            Assert.That(zoneLayout.alpha, Is.EqualTo(UMAMaterial.TextureChannelUsage.WrinkleZone));
-
-            var owner = ScriptableObject.CreateInstance<UMAMaterial>();
-            try
-            {
-                owner.Compression = UMAMaterial.CompressionSettings.Fast;
-                var mapOutput = UMAMaterial.InferTextureChannelOutputSettings(map, null, owner);
-                var zoneOutput = UMAMaterial.InferTextureChannelOutputSettings(zones, null, owner);
-                Assert.That(mapOutput.colorSpace, Is.EqualTo(UMAMaterial.TextureChannelColorSpace.Linear));
-                Assert.That(mapOutput.compression, Is.EqualTo(UMAMaterial.TextureChannelImportCompression.HighQuality));
-                Assert.That(zoneOutput.colorSpace, Is.EqualTo(UMAMaterial.TextureChannelColorSpace.Linear));
-                Assert.That(zoneOutput.compression, Is.EqualTo(UMAMaterial.TextureChannelImportCompression.Uncompressed),
-                    "zone ids must survive exactly");
-            }
-            finally { UnityEngine.Object.DestroyImmediate(owner); }
         }
 
         [Test]

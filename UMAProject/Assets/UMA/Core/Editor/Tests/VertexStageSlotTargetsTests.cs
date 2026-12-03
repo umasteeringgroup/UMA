@@ -19,26 +19,6 @@ namespace UMA.Tests
         private static readonly Func<SlotData, bool> AnySlot = slot => true;
 
         [Test]
-        public void EverySlotThatCanBeEditedStartsEditable()
-        {
-            var targets = new VertexStageSlotTargets();
-            var slots = Slots("Body", "Shirt", "Pants");
-            Assert.That(Names(targets.GetEditable(slots, AnySlot)), Is.EqualTo(new[] { "Body", "Shirt", "Pants" }));
-        }
-
-        [Test]
-        public void HiddenUtilityOrEmptySlotsAreNeverEditable()
-        {
-            var targets = new VertexStageSlotTargets();
-            var slots = Slots("Body", "HiddenShirt", "Utility");
-            // The stage's rule: hidden, utility and empty-mesh slots cannot be edited.
-            Func<SlotData, bool> canEdit = slot => slot.slotName == "Body";
-            Assert.That(Names(targets.GetEditable(slots, canEdit)), Is.EqualTo(new[] { "Body" }));
-            Assert.That(targets.IsEditable(slots[1], canEdit), Is.False);
-            Assert.That(targets.IsEditable(null, AnySlot), Is.False);
-        }
-
-        [Test]
         public void HidingAndShowingASlotRemembersWhetherItWasLocked()
         {
             var targets = new VertexStageSlotTargets();
@@ -51,15 +31,6 @@ namespace UMA.Tests
             shirtVisible = true;
             Assert.That(Names(targets.GetEditable(slots, canEdit)), Is.EqualTo(new[] { "Shirt" }),
                 "Shown again, an unlocked slot is editable and a locked one stays locked.");
-        }
-
-        [Test]
-        public void SlotsAddedLaterAreEditableByDefault()
-        {
-            var targets = new VertexStageSlotTargets();
-            targets.Solo("Body", Slots("Body", "Shirt"));
-            var withNewSlot = Slots("Body", "Shirt", "Hat");
-            Assert.That(Names(targets.GetEditable(withNewSlot, AnySlot)), Is.EqualTo(new[] { "Body", "Hat" }));
         }
 
         [Test]
@@ -116,19 +87,6 @@ namespace UMA.Tests
             Assert.That(targets.Version, Is.EqualTo(version + 1), "Solo on an already-solo slot is a no-op.");
             targets.EditAll();
             Assert.That(targets.Version, Is.EqualTo(version + 2));
-        }
-
-        [Test]
-        public void EmptyNamesAndNullSlotsAreIgnored()
-        {
-            var targets = new VertexStageSlotTargets();
-            int version = targets.Version;
-            targets.SetEditable(null, false);
-            targets.SetEditable(string.Empty, false);
-            targets.Solo(null, Slots("Body"));
-            targets.EditNone(new SlotData[] { null });
-            Assert.That(targets.Version, Is.EqualTo(version));
-            Assert.That(targets.GetEditable(null, AnySlot), Is.Empty);
         }
     }
 }

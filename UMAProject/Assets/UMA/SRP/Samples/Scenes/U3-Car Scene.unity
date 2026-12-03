@@ -4355,7 +4355,7 @@ MonoBehaviour:
     sharedColors:
     - name: Tires
       channelMask:
-      - {r: 0.07352942, g: 0.07352942, b: 0.07352942, a: 0}
+      - {r: 0.07352942, g: 0.07352942, b: 0.07352942, a: 1}
       - {r: 1, g: 1, b: 1, a: 1}
       - {r: 1, g: 1, b: 1, a: 0}
       - {r: 1, g: 1, b: 1, a: 1}
@@ -4539,7 +4539,7 @@ MonoBehaviour:
     _colors:
     - name: Tires
       channelMask:
-      - {r: 0.07352942, g: 0.07352942, b: 0.07352942, a: 0}
+      - {r: 0.07352942, g: 0.07352942, b: 0.07352942, a: 1}
       - {r: 1, g: 1, b: 1, a: 1}
       - {r: 1, g: 1, b: 1, a: 0}
       channelAdditiveMask:

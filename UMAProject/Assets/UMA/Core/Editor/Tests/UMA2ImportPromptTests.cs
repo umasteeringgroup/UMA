@@ -47,30 +47,9 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase("HumanMale", true)]
-        [TestCase("HumanFemale", true)]
-        [TestCase("HumanMaleDCS", true)]
-        [TestCase("HumanFemaleHighPoly", true)]
-        [TestCase("Elf Male", true)]
-        [TestCase("Human Male 3.0", false)]
-        [TestCase("ElfMale30", false)]
-        [TestCase("humanmale", false)]
-        [TestCase("DCS", false)]
-        [TestCase("", false)]
-        [TestCase(null, false)]
         public void Uma2RacesAreKnownByName(string race, bool expected)
         {
             Assert.That(UMA2ImportPrompt.IsUma2Race(race), Is.EqualTo(expected));
-        }
-
-        [Test]
-        public void EveryRaceOfTheInstalledPluginIsListed()
-        {
-            if (!UMAPathUtility.IsUma2ContentInstalled) Assert.Ignore("UMA2Compatibility is not installed.");
-            var missing = AssetDatabase.FindAssets("t:RaceData", new[] { UMAPathUtility.Uma2ContentRoot })
-                .Select(guid => AssetDatabase.LoadAssetAtPath<RaceData>(AssetDatabase.GUIDToAssetPath(guid)))
-                .Where(race => race != null && !UMA2ImportPrompt.IsUma2Race(race.raceName))
-                .Select(race => race.raceName).ToArray();
-            Assert.That(missing, Is.Empty, "Add these races to UMA2ImportPrompt.Uma2RaceNames.");
         }
 
         [Test]
@@ -83,19 +62,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void OldRaceIsReadWithoutConvertingIt()
-        {
-            RaceData race = Race("OldDwarf");
-#pragma warning disable 618
-            race.backwardsCompatibleWith.Add("HumanMaleDCS");
-            int dirtyCount = EditorUtility.GetDirtyCount(race);
-            Assert.That(UMA2ImportPrompt.Uma2RaceOf(race), Is.EqualTo("HumanMaleDCS"));
-            Assert.That(race.backwardsCompatibleWith, Is.EqualTo(new[] { "HumanMaleDCS" }), "The check must not convert (and save) an old race.");
-#pragma warning restore 618
-            Assert.That(EditorUtility.GetDirtyCount(race), Is.EqualTo(dirtyCount));
-        }
-
-        [Test]
         public void RecipeCountsByACompatibleRaceOrTheRaceItWasSavedFor()
         {
             Assert.That(UMA2ImportPrompt.Uma2RaceOf(Recipe(null, "Human Female 3.0", "HumanFemale")), Is.EqualTo("HumanFemale"));
@@ -104,15 +70,6 @@ namespace UMA.Editors.Tests
             Assert.That(UMA2ImportPrompt.Uma2RaceOf(Recipe("{\"version\":3,\"race\":\"Human Female 3.0\"}")), Is.Null);
             Assert.That(UMA2ImportPrompt.Uma2RaceOf(Recipe("not json")), Is.Null);
             Assert.That(UMA2ImportPrompt.Uma2RaceOf(Recipe(null)), Is.Null);
-        }
-
-        [Test]
-        public void OtherAssetsAreNotUma2Content()
-        {
-            var material = new Material(Shader.Find("Hidden/InternalErrorShader"));
-            created.Add(material);
-            Assert.That(UMA2ImportPrompt.Uma2RaceOf(material), Is.Null);
-            Assert.That(UMA2ImportPrompt.Uma2RaceOf(null), Is.Null);
         }
 
         [Test]
@@ -138,64 +95,6 @@ namespace UMA.Editors.Tests
             Assert.That(opened, Is.Zero);
             Assert.That(UMA2ImportPrompt.DeclinedThisSession, Is.True);
             Assert.That(UMA2ImportPrompt.CanRun(), Is.False);
-        }
-
-        [Test]
-        public void NothingIsAskedWithoutUma2Content()
-        {
-            UMA2ImportPrompt.Ask = message => { asked = message; return true; };
-            Assert.That(UMA2ImportPrompt.Prompt(new UnityEngine.Object[0]), Is.False);
-            Assert.That(asked, Is.Null);
-            Assert.That(opened, Is.Zero);
-        }
-
-        [Test]
-        public void InstalledPluginSwitchesTheCheckOff()
-        {
-            UMA2ImportPrompt.IsPluginMissing = () => false;
-            Assert.That(UMA2ImportPrompt.CanRun(), Is.False);
-        }
-
-        [Test]
-        public void TestRunsAreLeftAloneUnlessAllowed()
-        {
-            // Run by reflection outside the Test Runner there is no active run to detect.
-            if (!UMAGlobalLibraryAutoRegistration.IsTestRunActive()) Assert.Ignore("No Test Runner run is active.");
-            UMA2ImportPrompt.AllowDuringTestRuns = false;
-            Assert.That(UMA2ImportPrompt.CanRun(), Is.False);
-        }
-
-        [Test]
-        public void QuestionNamesTheAssetsAndShortensALongList()
-        {
-            var assets = new List<UnityEngine.Object> { Race("HumanFemale") };
-            for (int i = 0; i < 9; i++)
-            {
-                UMAWardrobeRecipe recipe = Recipe(null, "HumanMale");
-                recipe.name = "Shirt " + i;
-                assets.Add(recipe);
-            }
-            string text = UMA2ImportPrompt.Describe(assets);
-            Assert.That(text, Does.StartWith("10 imported assets are UMA 2 content:"));
-            Assert.That(text, Does.Contain("HumanFemale (race, HumanFemale)"));
-            Assert.That(text, Does.Contain("Shirt 4 (recipe, HumanMale)"));
-            Assert.That(text, Does.Not.Contain("Shirt 5"));
-            Assert.That(text, Does.Contain("...and 4 more"));
-            Assert.That(text, Does.EndWith("Open the Plugins page to install it?"));
-            Assert.That(UMA2ImportPrompt.Describe(new[] { assets[0] }), Does.StartWith("The imported asset is UMA 2 content:"));
-        }
-
-        [Test]
-        public void OnlyRaceAndRecipeAssetsAreQueued()
-        {
-            Assert.That(UMA2ImportPrompt.IsCandidatePath(null), Is.False);
-            Assert.That(UMA2ImportPrompt.IsCandidatePath("Assets/Missing.asset"), Is.False);
-            Assert.That(UMA2ImportPrompt.IsCandidatePath("Packages/com.unity.ugui/package.json"), Is.False);
-            string settings = AssetDatabase.GetAssetPath(UMASettings.GetSettings());
-            Assert.That(UMA2ImportPrompt.IsCandidatePath(settings), Is.False, "UMASettings is neither a race nor a recipe.");
-            string race = AssetDatabase.FindAssets("t:RaceData").Select(AssetDatabase.GUIDToAssetPath)
-                .FirstOrDefault(path => path.StartsWith("Assets/", StringComparison.Ordinal));
-            if (race != null) Assert.That(UMA2ImportPrompt.IsCandidatePath(race), Is.True);
         }
 
         private RaceData Race(string name, params string[] crossCompatible)

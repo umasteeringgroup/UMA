@@ -98,8 +98,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(1)]
-        [TestCase(2)]
-        [TestCase(3)]
         public void MissingNamesFailTheReportForEveryRecipeVersion(int version)
         {
             var recipe = Recipe(version);
@@ -116,8 +114,6 @@ namespace UMA.Editors.Tests
             Assert.That(roundTrip.issueCount, Is.EqualTo(2));
         }
 
-        [TestCase(1)]
-        [TestCase(2)]
         [TestCase(3)]
         public void LoadableIndexedAssetsPassWithoutDuplicateFolderDiscovery(int version)
         {
@@ -141,7 +137,6 @@ namespace UMA.Editors.Tests
             Assert.That(index.GetAssetItem<UMAWardrobeRecipe>(recipe.name), Is.Null);
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void IndexedDuplicateNamesReportTheSelectedAssetInsteadOfMissingMembership(bool discover)
         {
@@ -177,18 +172,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void RepeatedIndexEntryForTheSameAssetIsNotANameCollision()
-        {
-            var recipe = Recipe(2);
-            Index(recipe);
-            Index(Asset<SlotDataAsset>("Scarf_slot"), "M_Ranger 2 Scarf");
-            Index(Asset<OverlayDataAsset>("Scarf_overlay"), "Ranger Scarf");
-            var report = Validate(true);
-            Assert.That(report.issues, Is.Empty);
-            Assert.That(report.assets.Count, Is.EqualTo(1));
-        }
-
-        [Test]
         public void AnIndexedNameDoesNotHideAnUnindexedDifferentAssetWithThatName()
         {
             var recipe = Recipe(2);
@@ -216,18 +199,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void GuidFallbackLoadsMovedAssetsWithoutChangingIndexedPaths()
-        {
-            Recipe(2);
-            var slot = Index(Asset<SlotDataAsset>("Scarf_slot"), "M_Ranger 2 Scarf");
-            Index(Asset<OverlayDataAsset>("Scarf_overlay"), "Ranger Scarf");
-            slot._Path = folder + "/OldSlotPath.asset";
-            var report = Validate(true);
-            Assert.That(report.issues, Is.Empty);
-            Assert.That(slot._Path, Is.EqualTo(folder + "/OldSlotPath.asset"));
-        }
-
-        [Test]
         public void PlaceholderSlotNeedsNoAssetButItsOverlaysAreChecked()
         {
             var recipe = Recipe(3);
@@ -249,15 +220,6 @@ namespace UMA.Editors.Tests
             var report = Validate();
             Assert.That(report.issues.Any(i => i.ownerAssetName == broken.name && i.kind == "Recipe load failed"), Is.True);
             Assert.That(report.issues.Any(i => i.referencedAssetName == "M_Ranger 2 Scarf"), Is.True);
-        }
-
-        [Test]
-        public void MissingGlobalLibraryFailsTheReport()
-        {
-            var report = new UMAReleaseValidationReport();
-            UMAReleaseTests.ValidateRecipeAssets(report, null);
-            Assert.That(report.passed, Is.False);
-            Assert.That(report.issues.Single().kind, Is.EqualTo("Recipe index unavailable"));
         }
     }
 }

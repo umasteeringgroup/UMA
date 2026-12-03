@@ -596,32 +596,32 @@
         {
             "path": "Assets/UMA/HairCards/Documentation/Images/LayeredStyles.png",
             "guid": "78e2571c161c2ac45b2e5616ecdc2011",
-            "bytes": 742581,
-            "sha256": "0538fcaaa049a474a36394f23538fae2a1c3b839ed5a0bc0a076d79c1184f4f9",
+            "bytes": 602369,
+            "sha256": "5a3a5a3e61e328afa5ca2503f8bc129245c6f4cca8ee981addcf37902765f10d",
             "metaBytes": 3364,
             "metaSha256": "75f1c1cbdaa9536d757192258616bb4f81d678b865b84bcfbfebad16fe9ff7c3"
         },
         {
             "path": "Assets/UMA/HairCards/Documentation/Images/LookPresets.png",
             "guid": "350ad43c5194f3a438bcfe176e00164c",
-            "bytes": 273518,
-            "sha256": "f018c35a3405a8f45ba60c970dbd6888bf82251afad3f9672fbd464e4f617083",
+            "bytes": 230668,
+            "sha256": "d03bc6ca73be6572f008162c099fa2eaa45053c6499de1fdb386ec0f51447800",
             "metaBytes": 3364,
             "metaSha256": "ea5e87c6aa0bb646c0a4a5f42f4b1aa6286f85898c85610a7f5ac42ff0acd526"
         },
         {
             "path": "Assets/UMA/HairCards/Documentation/Images/NewHairstyle.png",
             "guid": "c64f8b47538106f4bafaeef68acf4b52",
-            "bytes": 623439,
-            "sha256": "9138a5955b938bf77abdaba4064bfef03d5106ba95777c9e1659dfb32bd4fa3e",
+            "bytes": 501529,
+            "sha256": "de6daba454bb7a1a5bde6a8656cdf2daf9e83570cb54adf6acdb78fc9c9c1689",
             "metaBytes": 3364,
             "metaSha256": "8f0f23decd4bb06e176e346825bad61caf0208b27ee1d4ba186bea1dc76ca447"
         },
         {
             "path": "Assets/UMA/HairCards/Documentation/Images/StrandStrips.png",
             "guid": "137b80de5c0aa8549ab1ffeed45c54bf",
-            "bytes": 872768,
-            "sha256": "5dd6469acbc44c13e32fbad3b0df78939dbab1aa5840f523019e77a0352baccd",
+            "bytes": 719798,
+            "sha256": "4068b69ce0d367a8ac1b39cfae4108c22860e378b37637a461c10fd799c7ce02",
             "metaBytes": 3364,
             "metaSha256": "2102dbe14c919cbe9da32a44070955f2c4043f1ed306cdc66f686880627c488c"
         },

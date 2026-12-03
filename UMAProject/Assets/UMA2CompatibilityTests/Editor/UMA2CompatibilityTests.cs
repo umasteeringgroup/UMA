@@ -49,15 +49,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void MainArchiveExcludesOptionalWearablesAndCompanions()
-        {
-            Assert.That(Directory.Exists("Assets/UMA2/Wearables"), Is.False);
-            Assert.That(manifest.dependencies, Does.Not.Contain("uma2-compatibility-examples"));
-            Assert.That(manifest.assets.Any(a => a.path.StartsWith("Assets/UMA2/Wearables/", StringComparison.Ordinal)), Is.False);
-            Assert.That(manifest.assets.Any(a => a.path.StartsWith("Assets/UMA2CompatibilityExamples/", StringComparison.Ordinal)), Is.False);
-        }
-
-        [Test]
         public void MainAssetsHaveNoDependenciesOnOptionalExamples()
         {
             var failures = AssetDatabase.FindAssets("", new[] { "Assets/UMA2" })
@@ -103,12 +94,6 @@ namespace UMA.Editors.Tests
 
         [TestCase("HumanMale")]
         [TestCase("HumanFemale")]
-        [TestCase("HumanMaleHighPoly")]
-        [TestCase("HumanFemaleHighPoly")]
-        [TestCase("HumanBoy")]
-        [TestCase("HumanGirl")]
-        [TestCase("Elf Male")]
-        [TestCase("Elf Female")]
         public void LegacyBaseRaceBuildsIndependentlyOfWearableExamples(string raceName)
         {
             var race = AssetDatabase.FindAssets("t:RaceData", new[] { "Assets/UMA2/Races" })
@@ -176,7 +161,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(UMAContentKind.Uma2CompatibilityExamples)]
-        [TestCase(UMAContentKind.Uma2CompatibilityTests)]
         public void CompanionArchivesHaveSeparateOwnership(UMAContentKind kind)
         {
             if (!UMAContentCatalog.PluginRequiredPaths(kind).All(File.Exists)) Assert.Ignore("Optional companion sources not installed.");

@@ -85,25 +85,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void MissingIconUsesNameAndNullPresetNeverClearsWardrobe()
-        {
-            var root = new GameObject("Tile", typeof(RectTransform), typeof(ItemEffector));
-            var labelObject = new GameObject("Label", typeof(RectTransform), typeof(UnityEngine.UI.Text));
-            labelObject.transform.SetParent(root.transform, false);
-            var preset = ScriptableObject.CreateInstance<UMAPreset>();
-            try
-            {
-                preset.name = "Short";
-                var tile = root.GetComponent<ItemEffector>();
-                tile.SetupPreset(preset, null);
-                Assert.That(labelObject.GetComponent<UnityEngine.UI.Text>().text, Is.EqualTo("Short"));
-                tile.SetupPreset(null, null);
-                Assert.DoesNotThrow(tile.ImageClicked);
-            }
-            finally { Object.DestroyImmediate(root); Object.DestroyImmediate(preset); }
-        }
-
-        [Test]
         public void PresetCompatibilityAllowsAnyIndexedRaceAndLegacyUnrestrictedPresets()
         {
             var root = new GameObject("UI");

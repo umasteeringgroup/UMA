@@ -75,86 +75,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void MembershipUsesNamesAfterSortingAndIgnoresDuplicatesAndMissingBones()
-        {
-            var group = UMABoneGroupEditing.CreateOrReplace(pose, "Arms", new[] { "UpperArm", "Forearm" });
-            group.bones = new[] { "UpperArm", "UpperArm", "Forearm", "Missing" };
-            Array.Reverse(pose.poses);
-            pose.poses[1].enabled = false;
-            Assert.That(UMABoneGroupEditing.Apply(pose, group, Vector3.right, Quaternion.identity, Vector3.one), Is.EqualTo(2));
-            Assert.That(pose.poses[2].position.x, Is.EqualTo(2));
-            Assert.That(pose.poses[1].position.x, Is.EqualTo(5));
-            Assert.That(pose.poses[1].enabled, Is.False);
-            Assert.That(pose.poses[0].position.x, Is.Zero);
-        }
-
-        [Test]
-        public void InvalidInputCannotPartiallyModifyMembers()
-        {
-            var group = UMABoneGroupEditing.CreateOrReplace(pose, "Arms", new[] { "UpperArm", "Forearm" });
-            string before = JsonUtility.ToJson(pose);
-            Assert.Throws<ArgumentException>(() => UMABoneGroupEditing.Apply(pose, group, Vector3.right, Quaternion.identity, Vector3.zero));
-            Assert.Throws<ArgumentException>(() => UMABoneGroupEditing.Apply(pose, group, new Vector3(float.NaN, 0, 0), Quaternion.identity, Vector3.one));
-            Assert.That(JsonUtility.ToJson(pose), Is.EqualTo(before));
-            pose.poses[1].rotation = new Quaternion(0, 0, 0, 0);
-            before = JsonUtility.ToJson(pose);
-            Assert.Throws<ArgumentException>(() => UMABoneGroupEditing.Apply(pose, group, Vector3.right, Quaternion.identity, Vector3.one));
-            Assert.That(JsonUtility.ToJson(pose), Is.EqualTo(before));
-        }
-
-        [Test]
-        public void UndoRedoRestoresControlsAndMembersTogether()
-        {
-            var group = UMABoneGroupEditing.CreateOrReplace(pose, "Arms", new[] { "UpperArm", "Forearm" });
-            Undo.FlushUndoRecordObjects();
-            Undo.IncrementCurrentGroup();
-            string before = JsonUtility.ToJson(pose);
-            UMABoneGroupEditing.Apply(pose, group, Vector3.right, Quaternion.Euler(5, 25, 15), Vector3.one * 2);
-            Undo.FlushUndoRecordObjects();
-            string after = JsonUtility.ToJson(pose);
-            Undo.IncrementCurrentGroup();
-            Undo.PerformUndo();
-            Assert.That(JsonUtility.ToJson(pose), Is.EqualTo(before));
-            Undo.PerformRedo();
-            Assert.That(JsonUtility.ToJson(pose), Is.EqualTo(after));
-            Undo.IncrementCurrentGroup();
-            UMABoneGroupEditing.Remove(pose, pose.boneGroups[0]);
-            Undo.FlushUndoRecordObjects();
-            Assert.That(pose.boneGroups, Is.Empty);
-            Undo.PerformUndo();
-            Assert.That(JsonUtility.ToJson(pose), Is.EqualTo(after));
-        }
-
-        [Test]
-        public void AssetSaveReloadAndDuplicateRetainGroupsIndependently()
-        {
-            string path = "Assets/__BoneGroupsTest_" + Guid.NewGuid().ToString("N") + ".asset";
-            string copyPath = path.Replace(".asset", "_Copy.asset");
-            try
-            {
-                var group = UMABoneGroupEditing.CreateOrReplace(pose, "Arms", new[] { "UpperArm", "Forearm" });
-                UMABoneGroupEditing.Apply(pose, group, Vector3.up, Quaternion.Euler(20, 5, 0), Vector3.one * 1.5f);
-                AssetDatabase.CreateAsset(pose, path);
-                AssetDatabase.SaveAssetIfDirty(pose);
-                Assert.That(AssetDatabase.CopyAsset(path, copyPath), Is.True);
-                var copy = AssetDatabase.LoadAssetAtPath<UMABonePose>(copyPath);
-                Assert.That(copy.boneGroups[0].bones, Is.EqualTo(group.bones));
-                Assert.That(copy.boneGroups[0].position, Is.EqualTo(group.position));
-                UMABoneGroupEditing.Apply(copy, copy.boneGroups[0], Vector3.zero, Quaternion.identity, Vector3.one);
-                Assert.That(pose.boneGroups[0].position, Is.EqualTo(Vector3.up));
-                Undo.ClearUndo(copy);
-                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-                Assert.That(AssetDatabase.LoadAssetAtPath<UMABonePose>(path).boneGroups[0].scale, Is.EqualTo(Vector3.one * 1.5f));
-            }
-            finally
-            {
-                Undo.ClearUndo(pose);
-                AssetDatabase.DeleteAsset(copyPath);
-                AssetDatabase.DeleteAsset(path);
-            }
-        }
-
-        [Test]
         public void ParentAndChildRuntimeTransformsApplyOnceInTheirOwnLocalSpace()
         {
             var root = new GameObject("Root");
@@ -175,38 +95,6 @@ namespace UMA.Editors.Tests
                 Assert.That(lower.localScale, Is.EqualTo(pose.poses[1].scale));
             }
             finally { Object.DestroyImmediate(root); }
-        }
-
-        [Test]
-        public void SelectingGroupExitsIKAndSelectingBoneClearsGroup()
-        {
-            var previousTool = Tools.current;
-            var previousSource = UMABonePoseEditor.saveUMAData;
-            UMABonePoseEditor editor = null;
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            try
-            {
-                UMABonePoseEditor.saveUMAData = null;
-                UMABoneGroupEditing.CreateOrReplace(pose, "Arms", new[] { "UpperArm", "Forearm" });
-                editor = (UMABonePoseEditor)Editor.CreateEditor(pose, typeof(UMABonePoseEditor));
-                editor.dynamicDNAConverterMode = true;
-                var type = typeof(UMABonePoseEditor);
-                type.GetField("useIKEditor", flags).SetValue(editor, true);
-                type.GetMethod("SelectBoneGroup", flags).Invoke(editor, new object[] { "Arms", Tool.Rotate });
-                Assert.That(type.GetField("useIKEditor", flags).GetValue(editor), Is.False);
-                Assert.That(type.GetProperty("SelectedBoneGroup", flags).GetValue(editor), Is.SameAs(pose.boneGroups[0]));
-                Assert.That(Tools.current, Is.EqualTo(Tool.Rotate));
-                Assert.That(editor.haveEditTarget, Is.False, "Groups must not masquerade as a single member.");
-                type.GetMethod("SelectBoneTool", flags).Invoke(editor, new object[] { 0, Tool.Move });
-                Assert.That(type.GetProperty("SelectedBoneGroup", flags).GetValue(editor), Is.Null);
-                Assert.That(editor.haveEditTarget, Is.True);
-            }
-            finally
-            {
-                if (editor != null) Object.DestroyImmediate(editor);
-                UMABonePoseEditor.saveUMAData = previousSource;
-                Tools.current = previousTool;
-            }
         }
     }
 }

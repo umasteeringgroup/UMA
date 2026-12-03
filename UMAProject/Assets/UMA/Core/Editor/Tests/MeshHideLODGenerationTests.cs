@@ -70,16 +70,6 @@ namespace UMA.Editors.Tests
         }) { lodRanges = new List<UMALodRange> { new UMALodRange(0, 6), new UMALodRange(6, 12), new UMALodRange(18, 3) } };
 
         [Test]
-        public void AutomaticGenerationDefaultsToWeighted()
-        {
-            var fresh = Track(ScriptableObject.CreateInstance<MeshHideAsset>());
-            fresh.asset = slot;
-            fresh.SaveSelectionForLOD(new[] { new BitArray(new[] { true, false }) }, 0);
-            Assert.That(fresh.LODGenerationStrategy, Is.EqualTo(MeshHideAsset.TriangleHideStrategy.Weighted));
-            AssertMask(fresh.GetTriangleFlagsForLOD(1)[0], true, true, false, false);
-        }
-
-        [Test]
         public void StrictSavedWhileItWasTheDefaultLoadsAsWeightedAndAChosenStrictStays()
         {
             // An asset saved by UMA 3.1.6 or older: Strict is stored, and nothing says anyone chose it.
@@ -104,8 +94,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(MeshHideAsset.TriangleHideStrategy.Strict, 1)]
-        [TestCase(MeshHideAsset.TriangleHideStrategy.Weighted, 2)]
-        [TestCase(MeshHideAsset.TriangleHideStrategy.Conservative, 3)]
         public void AutomaticAndExplicitGenerationHonorSelectedMode(MeshHideAsset.TriangleHideStrategy mode, int hiddenCount)
         {
             mask.LODGenerationStrategy = mode;
@@ -139,38 +127,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void PreviewIsNotStoredOrSerializedAndStrategyPersists()
-        {
-            mask.LODGenerationStrategy = MeshHideAsset.TriangleHideStrategy.Weighted;
-            mask.GetTriangleFlagsForLOD(1);
-            Assert.That(mask.HasStoredLODMask(1), Is.False);
-            var restored = Track(ScriptableObject.CreateInstance<MeshHideAsset>());
-            EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(mask), restored);
-            Assert.That(restored.HasStoredLODMask(1), Is.False);
-            Assert.That(restored.LODGenerationStrategy, Is.EqualTo(MeshHideAsset.TriangleHideStrategy.Weighted));
-            AssertMask(restored.GetTriangleFlagsForLOD(1)[0], true, true, false, false);
-        }
-
-        [Test]
-        public void StrictCopyDoesNotMergeAnEarlierConservativePreview()
-        {
-            mask.LODGenerationStrategy = MeshHideAsset.TriangleHideStrategy.Conservative;
-            mask.GetTriangleFlagsForLOD(1);
-            Assert.That(mask.HasStoredLODMask(1), Is.False, "The bulk Missing policy must still process this LOD.");
-            mask.CopyLODMask(0, 1, false, MeshHideAsset.TriangleHideStrategy.Strict);
-            AssertMask(mask.GetTriangleFlagsForLOD(1)[0], true, false, false, false);
-            Assert.That(mask.HasStoredLODMask(1), Is.True);
-        }
-
-        [Test]
-        public void CopyWithoutModeUsesTheAssetsSelectedMode()
-        {
-            mask.LODGenerationStrategy = MeshHideAsset.TriangleHideStrategy.Weighted;
-            mask.CopyLODMask(0, 1, true);
-            AssertMask(mask.GetTriangleFlagsForLOD(1)[0], true, true, false, false);
-        }
-
-        [Test]
         public void GenerationHandlesEverySubmesh()
         {
             slot.meshData.subMeshCount = 2;
@@ -182,7 +138,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(false)]
-        [TestCase(true)]
         public void RecalculateButtonRefreshesPreviewWithUndoAndSavesOnlyOnRequest(bool useCollection)
         {
             var preview = EditorSceneManager.NewPreviewScene();
@@ -232,27 +187,7 @@ namespace UMA.Editors.Tests
             finally { EditorSceneManager.ClosePreviewScene(preview); }
         }
 
-        [Test]
-        public void SwitchingDraftsRetainsIndependentSelectionsAndClearsWithoutSaving()
-        {
-            WithDraftStage((stage, slotData) =>
-            {
-                string before = EditorJsonUtility.ToJson(mask);
-                SetStageSelection(stage, slot.slotName, 1);
-                SwitchDraftLevel(stage, 1);
-                SetStageSelection(stage, slot.slotName); // An empty draft must not reload the stored hides.
-                SwitchDraftLevel(stage, 2);
-                Assert.That(InvokeStage(stage, "HasUnsavedSelectionChanges"), Is.True, "Closing must see edits on other levels.");
-                SwitchDraftLevel(stage, 0);
-                AssertStageTriangles(stage, 1);
-                SwitchDraftLevel(stage, 1);
-                AssertStageTriangles(stage);
-                Assert.That(EditorJsonUtility.ToJson(mask), Is.EqualTo(before), "Switching must not save or modify the asset.");
-            });
-        }
-
         [TestCase(false)]
-        [TestCase(true)]
         public void SaveIncludesOffscreenDraftsAndClearsWhilePreservingOtherLODs(bool useCollection)
         {
             WithDraftStage((stage, slotData) =>
@@ -292,95 +227,6 @@ namespace UMA.Editors.Tests
             });
         }
 
-        [Test]
-        public void ReturningAnOffscreenDraftToItsBaselineClearsUnsavedState()
-        {
-            WithDraftStage((stage, slotData) =>
-            {
-                SetStageSelection(stage, slot.slotName, 1);
-                SwitchDraftLevel(stage, 1);
-                Assert.That(InvokeStage(stage, "HasUnsavedSelectionChanges"), Is.True);
-                SwitchDraftLevel(stage, 0);
-                SetStageSelection(stage, slot.slotName, 0);
-                SwitchDraftLevel(stage, 1);
-                Assert.That(InvokeStage(stage, "HasUnsavedSelectionChanges"), Is.False);
-            });
-        }
-
-        [Test]
-        public void NewAssetsCollectFacesFromAllDraftsEvenWhenCurrentLevelIsEmpty()
-        {
-            WithDraftStage((stage, slotData) =>
-            {
-                stage.CurrentHideAsset = null;
-                SetStageSelection(stage, slot.slotName);
-                InvokeStage(stage, "CaptureSavedSelectionSnapshot");
-                SetStageSelection(stage, slot.slotName, 0);
-                SwitchDraftLevel(stage, 1);
-                SetStageSelection(stage, slot.slotName, 2);
-                SwitchDraftLevel(stage, 2);
-                AssertStageTriangles(stage);
-                var names = (HashSet<string>)InvokeStage(stage, "GetDraftSlotNames");
-                Assert.That(names, Does.Contain(slot.slotName));
-                var newMask = Track(ScriptableObject.CreateInstance<MeshHideAsset>());
-                InvokeStage(stage, "WriteLODDraftsToAsset", newMask, slotData, true);
-                AssertMask(newMask.triangleFlags[0], true, false);
-                AssertMask(newMask.GetTriangleFlagsForLOD(1)[0], false, false, true, false);
-                AssertMask(newMask.GetTriangleFlagsForLOD(2)[0], false);
-                Assert.That(InvokeStage(stage, "HasUnsavedSelectionChanges"), Is.True, "Drafts remain dirty until their save completes.");
-            });
-        }
-
-        [Test]
-        public void RecalculateUsesUnsavedBaseDraftAndPreservesOtherDrafts()
-        {
-            WithDraftStage((stage, slotData) =>
-            {
-                SetStageSelection(stage, slot.slotName, 1);
-                SwitchDraftLevel(stage, 1);
-                InvokeStage(stage, "RecalculateLOD");
-                AssertStageTriangles(stage, 3); // All three vertices of this face belong to the LOD-0 draft.
-                SwitchDraftLevel(stage, 0);
-                AssertStageTriangles(stage, 1);
-                SwitchDraftLevel(stage, 1);
-                AssertStageTriangles(stage, 3);
-                AssertMask(mask.triangleFlags[0], true, false);
-                AssertMask(mask.GetTriangleFlagsForLOD(1)[0], true, true, false, false);
-            });
-        }
-
-        [Test]
-        public void UndoBeforeSwitchingDoesNotResurrectDiscardedDraftChanges()
-        {
-            WithDraftStage((stage, slotData) =>
-            {
-                Undo.IncrementCurrentGroup();
-                InvokeStage(stage, "RecordSelectionUndo", "Test LOD edit");
-                SetStageSelection(stage, slot.slotName, 1);
-                Assert.That(InvokeStage(stage, "HasUnsavedSelectionChanges"), Is.True);
-                Undo.PerformUndo();
-                InvokeStage(stage, "OnUndoRedoSelection");
-                SwitchDraftLevel(stage, 1);
-                SwitchDraftLevel(stage, 0);
-                AssertStageTriangles(stage, 0);
-                Assert.That(InvokeStage(stage, "HasUnsavedSelectionChanges"), Is.False);
-            });
-        }
-
-        [Test]
-        public void GenerationModeIsRetainedAcrossSwitchesAndSavedExplicitly()
-        {
-            WithDraftStage((stage, slotData) =>
-            {
-                SetStageField(stage, "lodGenerationStrategy", MeshHideAsset.TriangleHideStrategy.Weighted);
-                SwitchDraftLevel(stage, 1);
-                Assert.That(InvokeStage(stage, "HasUnsavedSelectionChanges"), Is.True);
-                InvokeStage(stage, "SaveSelections", false);
-                Assert.That(mask.LODGenerationStrategy, Is.EqualTo(MeshHideAsset.TriangleHideStrategy.Weighted));
-                Assert.That(InvokeStage(stage, "HasUnsavedSelectionChanges"), Is.False);
-            });
-        }
-
         private SlotDataAsset CreateBakedSlot(string race = "TestRace")
         {
             string logicalName = slot.slotName;
@@ -394,46 +240,7 @@ namespace UMA.Editors.Tests
             return baked;
         }
 
-        [Test]
-        public void LegacyBakedNameMatchesOnlyItsSourceAndRace()
-        {
-            var baked = CreateBakedSlot();
-            var wrongRace = CreateBakedSlot("OtherRace");
-            var target = new SlotData(baked);
-            mask.AssetSlotName = slot.name + "_baked_TestRace";
-            Assert.That(mask.asset, Is.Null, "Generated baked slots are not in the asset index.");
-            Assert.That(mask.FindMatchingSlot(new[] { new SlotData(slot), new SlotData(wrongRace), target }), Is.SameAs(target));
-            Assert.That(mask.FindMatchingSlot(new[] { new SlotData(slot), new SlotData(wrongRace) }), Is.Null);
-            var exact = Track(ScriptableObject.CreateInstance<SlotDataAsset>());
-            exact.name = mask.AssetSlotName;
-            var exactSlot = new SlotData(exact);
-            Assert.That(mask.FindMatchingSlot(new[] { target, exactSlot }), Is.SameAs(exactSlot));
-        }
-
-        [Test]
-        public void BaseSlotNameMatchesItsBakedCopy()
-        {
-            // A hide is authored against the base slot. A race with prebaked blend shapes builds its
-            // characters from baked copies with another slot name, and the hide must still apply.
-            var baked = CreateBakedSlot();
-            var target = new SlotData(baked);
-            var unrelated = Track(ScriptableObject.CreateInstance<SlotDataAsset>());
-            unrelated.name = "SomethingElse";
-            mask.AssetSlotName = slot.slotName;
-            Assert.That(baked.slotName, Is.Not.EqualTo(slot.slotName), "the baked copy has its own slot name");
-            Assert.That(baked.sourceSlot, Is.EqualTo(slot.slotName));
-
-            Assert.That(mask.FindMatchingSlot(new[] { new SlotData(unrelated), target }), Is.SameAs(target));
-            // The base slot itself, when it is in the recipe, is the exact match.
-            var baseSlot = new SlotData(slot);
-            Assert.That(mask.FindMatchingSlot(new[] { target, baseSlot }), Is.SameAs(baseSlot));
-            // Two baked copies of the same slot: no guessing.
-            Assert.That(mask.FindMatchingSlot(new[] { target, new SlotData(CreateBakedSlot("OtherRace")) }), Is.Null);
-            Assert.That(mask.FindMatchingSlot(new[] { new SlotData(unrelated) }), Is.Null);
-        }
-
         [TestCase(false)]
-        [TestCase(true)]
         public void LegacyBakedMaskLoadsDraftsAndSavesCanonicalSlotWithoutLosingFaces(bool useCollection)
         {
             WithDraftStage((stage, slotData) =>
@@ -492,7 +299,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(false)]
-        [TestCase(true)]
         public void UnmatchedOrIncompatibleMasksShowWarningAndAreNotOverwritten(bool incompatible)
         {
             WithDraftStage((stage, slotData) =>

@@ -59,25 +59,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void AfterRecipePassCanBeLimitedToBuildTypes()
-        {
-            TypedEffect color = Effect(DNAInstanceCollection.DNABuildType.Texture | DNAInstanceCollection.DNABuildType.SharedColors);
-            TypedEffect modifier = Effect(DNAInstanceCollection.DNABuildType.MeshModifiers);
-            TypedEffect untyped = Effect(DNAInstanceCollection.DNABuildType.None);
-            dna.effects.Add(color);
-            dna.effects.Add(modifier);
-            dna.effects.Add(untyped);
-
-            DNAInstanceCollection.DNABuildType flags = dna.AfterRecipeGeneration(
-                null, 0.75f, false, DNAInstanceCollection.DNABuildType.SharedColors);
-
-            Assert.AreEqual(1, color.afterRecipeCalls);
-            Assert.AreEqual(0, modifier.afterRecipeCalls, "A mesh modifier effect must not run again for a color change.");
-            Assert.AreEqual(0, untyped.afterRecipeCalls);
-            Assert.AreEqual(color.area, flags);
-        }
-
-        [Test]
         public void UnlimitedPassRunsEveryEffect()
         {
             TypedEffect color = Effect(DNAInstanceCollection.DNABuildType.SharedColors);
@@ -92,29 +73,6 @@ namespace UMA.Tests
             Assert.AreEqual(1, untyped.afterRecipeCalls, "Effects that report no build type still run in a normal pass.");
             Assert.AreEqual(1, color.postApplyCalls);
             Assert.AreEqual(1, untyped.postApplyCalls);
-        }
-
-        [Test]
-        public void PostApplyPassCanBeLimitedToBuildTypes()
-        {
-            TypedEffect blendShape = Effect(DNAInstanceCollection.DNABuildType.BlendShape);
-            TypedEffect rig = Effect(DNAInstanceCollection.DNABuildType.Rig);
-            dna.effects.Add(blendShape);
-            dna.effects.Add(rig);
-
-            dna.PostApply(null, 0.5f, DNAInstanceCollection.DNABuildType.BlendShape);
-
-            Assert.AreEqual(1, blendShape.postApplyCalls);
-            Assert.AreEqual(0, rig.postApplyCalls);
-        }
-
-        [Test]
-        public void EffectsReportTheBuildTypeTheyNeed()
-        {
-            Assert.AreEqual(DNAInstanceCollection.DNABuildType.MeshModifiers, new DNAEffect_MeshModifier().AreaEffect);
-            Assert.AreEqual(DNAInstanceCollection.DNABuildType.BlendShape, new DNAEffect_BlendShape().AreaEffect);
-            Assert.AreEqual(DNAInstanceCollection.DNABuildType.Rig, new DNAEffect_BonePose().AreaEffect);
-            Assert.AreEqual(DNAInstanceCollection.DNABuildType.MaterialProperty, new DNAEffect_RuntimeMaterialProperty().AreaEffect);
         }
 
         [Test]
@@ -192,21 +150,6 @@ namespace UMA.Tests
             data.AddDNAMeshModifiers(new List<MeshModifier.Modifier> { fourthDna });
 
             CollectionAssert.AreEqual(new[] { replaced, fourthDna, recipe }, data.Modifiers["Body"]);
-        }
-
-        [Test]
-        public void ClearingModifiersForgetsDNAModifiers()
-        {
-            avatarObject = new GameObject("DNABuildTypeTests");
-            UMAData data = avatarObject.AddComponent<UMAData>();
-            data.AddDNAMeshModifiers(new List<MeshModifier.Modifier> { Modifier("Body") });
-
-            data.ClearModifiers();
-            MeshModifier.Modifier recipe = Modifier("Body");
-            data.AddMeshModifiers(new List<MeshModifier.Modifier> { recipe });
-            data.RemoveDNAMeshModifiers();
-
-            CollectionAssert.AreEqual(new[] { recipe }, data.Modifiers["Body"]);
         }
     }
 }

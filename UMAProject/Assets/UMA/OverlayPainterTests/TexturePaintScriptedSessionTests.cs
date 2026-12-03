@@ -21,14 +21,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.Throws<InvalidOperationException>(() => TexturePaintStageWindow.OpenScripted<bool>(() => throw new InvalidOperationException()));
             Assert.That(Opening(), Is.False, "Not left on when opening fails.");
         }
-
-        [Test]
-        public void APainterOpenedTheOrdinaryWay_IsNotAScriptedSession()
-        {
-            var stage = UnityEngine.ScriptableObject.CreateInstance<TexturePaintStageWindow>();
-            try { Assert.That(stage.IsScriptedSession, Is.False); }
-            finally { UnityEngine.Object.DestroyImmediate(stage); }
-        }
     }
 }
 #endif

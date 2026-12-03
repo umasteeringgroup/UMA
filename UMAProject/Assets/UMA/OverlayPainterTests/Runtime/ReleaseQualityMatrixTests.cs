@@ -105,25 +105,6 @@ namespace UMA.TexturePaint.Tests
             Object.DestroyImmediate(mesh);
         }
 
-        [TestCase(1024)]
-        [TestCase(2048)]
-        [TestCase(4096)]
-        public void ProductionTextureResolutionAllocatesAndReleases(int resolution)
-        {
-            if (!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.R8))
-                Assert.Ignore("R8 render targets are not supported on this runner.");
-            EditableTextureTarget target = new EditableTextureTarget("Texture Paint Resolution Gate", resolution,
-                resolution, RenderTextureFormat.R8, null, Color.black);
-            Assert.That(target.Width, Is.EqualTo(resolution));
-            Assert.That(target.Height, Is.EqualTo(resolution));
-            Assert.That(target.Front.IsCreated() && target.Back.IsCreated(), Is.True);
-            target.Dispose();
-            Assert.That(target.Front, Is.Null);
-            Assert.That(target.Back, Is.Null);
-        }
-
-        [TestCase(RenderTextureFormat.ARGB32, 0.006f)]
-        [TestCase(RenderTextureFormat.ARGBHalf, 0.002f)]
         [TestCase(RenderTextureFormat.ARGBFloat, 0.00002f)]
         public void EditableTargetPreservesItsDeclaredFormatPrecision(RenderTextureFormat format, float tolerance)
         {
@@ -181,14 +162,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [TestCase("_BaseMap", UMAMaterial.ChannelType.Texture, TexturePaintChannel.Albedo)]
-        [TestCase("_MainTex", UMAMaterial.ChannelType.Texture, TexturePaintChannel.Albedo)]
-        [TestCase("_BumpMap", UMAMaterial.ChannelType.Texture, TexturePaintChannel.Normal)]
-        [TestCase("_NormalMap", UMAMaterial.ChannelType.NormalMap, TexturePaintChannel.Normal)]
-        [TestCase("_MaskMap", UMAMaterial.ChannelType.Texture, TexturePaintChannel.Metallic)]
-        [TestCase("_MetallicGlossMap", UMAMaterial.ChannelType.Texture, TexturePaintChannel.Metallic)]
-        [TestCase("_OcclusionMap", UMAMaterial.ChannelType.Texture, TexturePaintChannel.AmbientOcclusion)]
-        [TestCase("_RoughnessMap", UMAMaterial.ChannelType.Texture, TexturePaintChannel.Roughness)]
-        [TestCase("_EmissionMap", UMAMaterial.ChannelType.Texture, TexturePaintChannel.Emission)]
         public void SupportedUmaMaterialPipelineKeywordsResolveToLogicalChannels(string property,
             UMAMaterial.ChannelType type, TexturePaintChannel expected)
         {

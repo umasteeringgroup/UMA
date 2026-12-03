@@ -136,7 +136,7 @@ Material:
     - _AmbientColor: {r: 0.11999995, g: 0.11999995, b: 0.13999996, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
-    - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _InkColor: {r: 0.025, g: 0.025, b: 0.04, a: 1}
     - _MidColor: {r: 0.65, g: 0.67, b: 0.75, a: 1}
     - _ShadowColor: {r: 0.17999998, g: 0.19999996, b: 0.27999997, a: 1}

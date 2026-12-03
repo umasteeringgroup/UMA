@@ -39,7 +39,15 @@ namespace UMA.Editors
             public bool StripMetadata = true;
             /// <summary>Longest time one file may take before Oxipng is stopped.</summary>
             public int TimeoutSeconds = 900;
+            /// <summary>
+            /// How many Oxipng processes run at once (1 to <see cref="MaxParallel"/>). With more than one,
+            /// each process is limited to its share of the CPU threads.
+            /// </summary>
+            public int Parallel = 1;
         }
+
+        /// <summary>Most Oxipng processes that run at the same time.</summary>
+        public const int MaxParallel = 32;
 
         public sealed class Result
         {
@@ -152,88 +160,135 @@ namespace UMA.Editors
             arguments.Append("-o ").Append(level == MaxLevel ? "max" : level.ToString());
             if (options.Zopfli) arguments.Append(" --zopfli");
             if (options.StripMetadata) arguments.Append(" --strip safe");
+            int parallel = Mathf.Clamp(options.Parallel, 1, MaxParallel);
+            // One process uses every thread by default; several share the threads instead of fighting over them.
+            if (parallel > 1) arguments.Append(" -t ").Append(Math.Max(1, Environment.ProcessorCount / parallel));
             // No "--alpha": it changes the color of fully transparent pixels, and UMA can keep data
             // under zero alpha. "--out" leaves the original untouched until the result is checked.
             arguments.Append(" --out ").Append(Quote(output)).Append(' ').Append(Quote(input));
             return arguments.ToString();
         }
 
+        /// <summary>One Oxipng process working on one file.</summary>
+        private sealed class Job
+        {
+            public Result Result;
+            public string Temporary;
+            public RunningProcess Process;
+        }
+
         /// <summary>
-        /// Recompresses each PNG with Oxipng, then reimports the replaced files as one batch.
-        /// <paramref name="progress"/> is called while Oxipng runs; returning true cancels.
+        /// Recompresses each PNG with Oxipng, running up to <see cref="Options.Parallel"/> processes at
+        /// once, then reimports the replaced files as one batch. Everything that touches Unity (paths,
+        /// pixel checks, replacing files) happens on the calling thread; only Oxipng runs alongside.
+        /// <paramref name="progress"/> is called while Oxipng runs; returning true cancels, and the
+        /// files still being worked on are left unchanged.
         /// </summary>
         public static List<Result> Recompress(IList<string> guids, Options options, Func<float, string, bool> progress = null)
         {
             options ??= new Options();
+            int parallel = Mathf.Clamp(options.Parallel, 1, MaxParallel);
             var results = new List<Result>();
             var toImport = new List<string>();
+            var running = new List<Job>();
             Status status = GetStatus();
             bool cancelled = false;
-            for (int i = 0; i < guids.Count; i++)
+            int next = 0, finished = 0;
+            try
             {
-                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
-                var result = new Result { Guid = guids[i], Path = path, BytesBefore = FileSize(path) };
-                results.Add(result);
-                float fraction = (float)i / Math.Max(1, guids.Count);
-                if (cancelled || (progress != null && progress(fraction, path)))
+                while (next < guids.Count || running.Count > 0)
                 {
-                    cancelled = true;
-                    result.Message = "Not processed (cancelled).";
-                    continue;
-                }
-                if (!status.Available)
-                {
-                    result.Failed = true;
-                    result.Message = "Failed: " + status.Problem;
-                    continue;
-                }
-                string skip = GetSkipReason(path);
-                if (skip != null) { result.Message = "Skipped: " + skip; continue; }
+                    // Start new files while there is room.
+                    while (!cancelled && running.Count < parallel && next < guids.Count)
+                    {
+                        string path = AssetDatabase.GUIDToAssetPath(guids[next]);
+                        var result = new Result { Guid = guids[next], Path = path, BytesBefore = FileSize(path) };
+                        results.Add(result);
+                        next++;
+                        if (!status.Available)
+                        {
+                            result.Failed = true;
+                            result.Message = "Failed: " + status.Problem;
+                            finished++;
+                            continue;
+                        }
+                        string skip = GetSkipReason(path);
+                        if (skip != null) { result.Message = "Skipped: " + skip; finished++; continue; }
 
-                string temporary = Path.Combine(Path.GetTempPath(), "uma-oxipng-" + System.Guid.NewGuid().ToString("N") + ".png");
-                try
-                {
-                    ProcessOutput output = Run(status.ExecutablePath, BuildArguments(options, Path.GetFullPath(path), temporary),
-                        options.TimeoutSeconds, () => progress != null && progress(fraction, path + " (Oxipng)"));
-                    if (output.Cancelled)
+                        string temporary = Path.Combine(Path.GetTempPath(), "uma-oxipng-" + System.Guid.NewGuid().ToString("N") + ".png");
+                        RunningProcess process = RunningProcess.Start(status.ExecutablePath, BuildArguments(options, Path.GetFullPath(path), temporary));
+                        if (process.Error != null)
+                        {
+                            result.Failed = true;
+                            result.Message = "Failed: " + process.Error;
+                            finished++;
+                            process.Dispose();
+                            continue;
+                        }
+                        running.Add(new Job { Result = result, Temporary = temporary, Process = process });
+                    }
+
+                    if (cancelled && next < guids.Count)
+                    {
+                        // Files not started yet.
+                        for (; next < guids.Count; next++)
+                        {
+                            string path = AssetDatabase.GUIDToAssetPath(guids[next]);
+                            results.Add(new Result { Guid = guids[next], Path = path, BytesBefore = FileSize(path), Message = "Not processed (cancelled)." });
+                        }
+                    }
+
+                    // Finish the files whose Oxipng has exited.
+                    bool anyDone = false;
+                    for (int j = running.Count - 1; j >= 0; j--)
+                    {
+                        Job job = running[j];
+                        bool timedOut = job.Process.Elapsed.TotalSeconds > options.TimeoutSeconds;
+                        if (!job.Process.HasExited && !timedOut) continue;
+                        running.RemoveAt(j);
+                        anyDone = true;
+                        finished++;
+                        if (timedOut && !job.Process.HasExited)
+                        {
+                            job.Process.Kill();
+                            job.Result.Failed = true;
+                            job.Result.Message = $"Failed: Oxipng took longer than {options.TimeoutSeconds} seconds and was stopped.";
+                        }
+                        else
+                        {
+                            FinishJob(job, toImport);
+                        }
+                        job.Process.Dispose();
+                        DeleteTemporary(job.Temporary);
+                    }
+
+                    string label = running.Count == 0 ? string.Empty
+                        : running.Count == 1 ? running[0].Result.Path + " (Oxipng)"
+                        : $"{running.Count} files in Oxipng: " + string.Join(", ", running.Select(r => Path.GetFileName(r.Result.Path)));
+                    if (!cancelled && progress != null && progress((float)finished / Math.Max(1, guids.Count), label))
                     {
                         cancelled = true;
-                        result.Message = "Not processed (cancelled); the file was not changed.";
+                        foreach (Job job in running)
+                        {
+                            job.Process.Kill();
+                            job.Result.Message = "Not processed (cancelled); the file was not changed.";
+                            job.Process.Dispose();
+                            DeleteTemporary(job.Temporary);
+                        }
+                        running.Clear();
                         continue;
                     }
-                    if (output.Error != null || output.ExitCode != 0)
-                    {
-                        result.Failed = true;
-                        result.Message = "Failed: " + (output.Error ?? $"Oxipng exit code {output.ExitCode}: {Shorten(output.StandardError)}");
-                        continue;
-                    }
-                    long after = FileSize(temporary);
-                    if (after == 0 || after >= result.BytesBefore)
-                    {
-                        result.Message = "Unchanged: Oxipng found no smaller encoding.";
-                        continue;
-                    }
-                    string difference = ComparePixels(File.ReadAllBytes(path), File.ReadAllBytes(temporary));
-                    if (difference != null)
-                    {
-                        result.Failed = true;
-                        result.Message = "Failed: the recompressed file decodes differently (" + difference + "), so the original was kept.";
-                        continue;
-                    }
-                    File.Copy(temporary, path, true);
-                    toImport.Add(path);
-                    result.Recompressed = true;
-                    result.BytesAfter = after;
-                    result.Message = $"Recompressed: {Percent(result.BytesBefore, after)} smaller; pixels, GUID and import settings unchanged.";
+                    if (!anyDone && running.Count > 0) System.Threading.Thread.Sleep(50);
                 }
-                catch (Exception exception)
+            }
+            finally
+            {
+                // An exception above must not leave Oxipng running or temporary files behind.
+                foreach (Job job in running)
                 {
-                    result.Failed = true;
-                    result.Message = "Failed: " + exception.Message;
-                }
-                finally
-                {
-                    try { if (File.Exists(temporary)) File.Delete(temporary); } catch (IOException) { }
+                    job.Process.Kill();
+                    job.Process.Dispose();
+                    DeleteTemporary(job.Temporary);
                 }
             }
 
@@ -278,6 +333,123 @@ namespace UMA.Editors
             {
                 UnityEngine.Object.DestroyImmediate(a);
                 UnityEngine.Object.DestroyImmediate(b);
+            }
+        }
+
+        /// <summary>Checks one finished Oxipng run and replaces the file when the result is smaller and decodes the same.</summary>
+        private static void FinishJob(Job job, List<string> toImport)
+        {
+            Result result = job.Result;
+            try
+            {
+                if (job.Process.ExitCode != 0)
+                {
+                    result.Failed = true;
+                    result.Message = $"Failed: Oxipng exit code {job.Process.ExitCode}: {Shorten(job.Process.StandardError)}";
+                    return;
+                }
+                long after = FileSize(job.Temporary);
+                if (after == 0 || after >= result.BytesBefore)
+                {
+                    result.Message = "Unchanged: Oxipng found no smaller encoding.";
+                    return;
+                }
+                string difference = ComparePixels(File.ReadAllBytes(result.Path), File.ReadAllBytes(job.Temporary));
+                if (difference != null)
+                {
+                    result.Failed = true;
+                    result.Message = "Failed: the recompressed file decodes differently (" + difference + "), so the original was kept.";
+                    return;
+                }
+                File.Copy(job.Temporary, result.Path, true);
+                toImport.Add(result.Path);
+                result.Recompressed = true;
+                result.BytesAfter = after;
+                result.Message = $"Recompressed: {Percent(result.BytesBefore, after)} smaller; pixels, GUID and import settings unchanged.";
+            }
+            catch (Exception exception)
+            {
+                result.Failed = true;
+                result.Message = "Failed: " + exception.Message;
+            }
+        }
+
+        private static void DeleteTemporary(string path)
+        {
+            try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+
+        /// <summary>An Oxipng process started without waiting for it; its output is collected as it runs.</summary>
+        private sealed class RunningProcess : IDisposable
+        {
+            private Process process;
+            private readonly StringBuilder standardError = new StringBuilder();
+            private readonly Stopwatch timer = new Stopwatch();
+            private int exitCode = -1;
+            private bool exited;
+
+            public string Error { get; private set; }
+            public TimeSpan Elapsed => timer.Elapsed;
+
+            public static RunningProcess Start(string executable, string arguments)
+            {
+                var running = new RunningProcess();
+                var info = new ProcessStartInfo(executable, arguments)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    WorkingDirectory = Path.GetTempPath()
+                };
+                try
+                {
+                    running.process = new Process { StartInfo = info };
+                    running.process.OutputDataReceived += (_, e) => { };
+                    running.process.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (running.standardError) running.standardError.AppendLine(e.Data); };
+                    running.process.Start();
+                    running.process.BeginOutputReadLine();
+                    running.process.BeginErrorReadLine();
+                    running.timer.Start();
+                }
+                catch (Exception exception)
+                {
+                    running.Error = exception.Message;
+                }
+                return running;
+            }
+
+            public bool HasExited
+            {
+                get
+                {
+                    if (exited) return true;
+                    if (process == null || !process.WaitForExit(0)) return false;
+                    process.WaitForExit(); // Flushes the redirected output.
+                    exitCode = process.ExitCode;
+                    exited = true;
+                    return true;
+                }
+            }
+
+            public int ExitCode => HasExited ? exitCode : -1;
+
+            public string StandardError
+            {
+                get { lock (standardError) return standardError.ToString(); }
+            }
+
+            public void Kill()
+            {
+                if (process == null || exited) return;
+                try { if (!process.HasExited) process.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+                try { process.WaitForExit(5000); } catch (InvalidOperationException) { }
+            }
+
+            public void Dispose()
+            {
+                process?.Dispose();
+                process = null;
             }
         }
 

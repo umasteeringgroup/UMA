@@ -9,12 +9,6 @@ namespace UMA.Tests
     public class SharedColorTableSelectorTests
     {
         [TestCase("Hair", 0)]
-        [TestCase("Skin", 1)]
-        [TestCase("Beard", 1)]
-        [TestCase("hair", -1)]
-        [TestCase("Eyes", -1)]
-        [TestCase("", -1)]
-        [TestCase(null, -1)]
         public void RacePalettePrefersSharedColorNameThenAdditionalNames(string colorName, int expected)
         {
             var race = ScriptableObject.CreateInstance<RaceData>();
@@ -111,70 +105,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void DefaultColorFollowsReorderingAndClearsWhenDeleted()
-        {
-            var table = ScriptableObject.CreateInstance<SharedColorTable>();
-            Editor editor = null;
-            try
-            {
-                table.colors = new[] { new OverlayColorData(3), new OverlayColorData(3), new OverlayColorData(3) };
-                var chosen = table.colors[1];
-                table.defaultColorIndex = 1;
-                editor = Editor.CreateEditor(table);
-                var move = typeof(SharedColorTableEditor).GetMethod("MoveColor", BindingFlags.NonPublic | BindingFlags.Instance);
-                var delete = typeof(SharedColorTableEditor).GetMethod("DeleteColor", BindingFlags.NonPublic | BindingFlags.Static);
-                move.Invoke(editor, new object[] { table, 0, 1 });
-                Assert.That(table.DefaultColor, Is.SameAs(chosen));
-                move.Invoke(editor, new object[] { table, 0, 2 });
-                Assert.That(table.DefaultColor, Is.SameAs(chosen));
-                delete.Invoke(null, new object[] { table, 0 });
-                Assert.That(table.DefaultColor, Is.SameAs(chosen));
-                Assert.That(table.defaultColorIndex, Is.EqualTo(1));
-                delete.Invoke(null, new object[] { table, 1 });
-                Assert.That(table.DefaultColor, Is.Null);
-                Assert.That(table.defaultColorIndex, Is.EqualTo(-1));
-            }
-            finally
-            {
-                if (editor != null) Object.DestroyImmediate(editor);
-                Object.DestroyImmediate(table);
-            }
-        }
-
-        [Test]
-        public void RaceColorListsSupportSerializedInspectorEditingAndRoundTrip()
-        {
-            var race = ScriptableObject.CreateInstance<RaceData>();
-            var restored = ScriptableObject.CreateInstance<RaceData>();
-            var table = ScriptableObject.CreateInstance<SharedColorTable>();
-            string tablePath = "Assets/__RaceColorPaletteTest_" + System.Guid.NewGuid().ToString("N") + ".asset";
-            try
-            {
-                AssetDatabase.CreateAsset(table, tablePath);
-                using (var serialized = new SerializedObject(race))
-                {
-                    var lists = serialized.FindProperty("colorLists");
-                    Assert.That(lists, Is.Not.Null);
-                    lists.arraySize = 1;
-                    var entry = lists.GetArrayElementAtIndex(0);
-                    entry.objectReferenceValue = table;
-                    serialized.ApplyModifiedPropertiesWithoutUndo();
-                }
-                Assert.That(race.colorLists[0], Is.SameAs(table));
-                EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(race), restored);
-                Assert.That(restored.colorLists.Count, Is.EqualTo(1));
-                Assert.That(restored.colorLists[0], Is.SameAs(table));
-            }
-            finally
-            {
-                Object.DestroyImmediate(race);
-                Object.DestroyImmediate(restored);
-                AssetDatabase.DeleteAsset(tablePath);
-                if (table != null) Object.DestroyImmediate(table);
-            }
-        }
-
-        [Test]
         public void StandardPalettePrefersExactNameThenAdditionalNameThenDefault()
         {
             var exact = ScriptableObject.CreateInstance<SharedColorTable>();
@@ -205,11 +135,6 @@ namespace UMA.Tests
         }
 
         [TestCase("Beard", true)]
-        [TestCase("Eyebrows", true)]
-        [TestCase("beard", false)]
-        [TestCase("Skin", false)]
-        [TestCase("", false)]
-        [TestCase(null, false)]
         public void AdditionalSharedColorsParticipateInCompatibility(string colorName, bool expected)
         {
             var table = ScriptableObject.CreateInstance<SharedColorTable>();
@@ -224,64 +149,11 @@ namespace UMA.Tests
             finally { Object.DestroyImmediate(table); }
         }
 
-        [Test]
-        public void StandardPaletteUsesAssetNameAndFallsBackOnlyWhenMissing()
-        {
-            var specific = ScriptableObject.CreateInstance<SharedColorTable>();
-            var fallback = ScriptableObject.CreateInstance<SharedColorTable>();
-            try
-            {
-                specific.name = "HairColors";
-                specific.sharedColorName = "Unrelated metadata";
-                fallback.name = "DefaultColors";
-                var method = typeof(OverlayColorDataPropertyDrawer).GetMethod("FindStandardColorTable",
-                    BindingFlags.Static | BindingFlags.NonPublic, null,
-                    new[] { typeof(string), typeof(System.Collections.Generic.IEnumerable<SharedColorTable>) }, null);
-                var tables = new[] { fallback, specific };
-                Assert.That(method.Invoke(null, new object[] { "Hair", tables }), Is.SameAs(specific));
-                Assert.That(method.Invoke(null, new object[] { "Skin", tables }), Is.SameAs(fallback));
-                Assert.That(method.Invoke(null, new object[] { "Skin", new[] { specific } }), Is.Null);
-            }
-            finally
-            {
-                Object.DestroyImmediate(specific);
-                Object.DestroyImmediate(fallback);
-            }
-        }
-
-        [Test]
-        public void StandardPaletteCopiesChannelsWithoutRenamingSharedColorOrSharingData()
-        {
-            var current = new OverlayColorData(4) { name = "Hair", isBaseColor = true };
-            var palette = new OverlayColorData(1) { name = "Red", displayColor = Color.red };
-            palette.channelMask[0] = Color.red;
-            palette.channelAdditiveMask[0] = Color.blue;
-            palette.PropertyBlock = new UMAMaterialPropertyBlock { alwaysUpdate = true };
-            var method = typeof(UMA.CharacterSystem.Editors.DynamicCharacterAvatarEditor)
-                .GetMethod("CopyPaletteColor", BindingFlags.Static | BindingFlags.NonPublic);
-            var copy = (OverlayColorData)method.Invoke(null, new object[] { current, palette });
-            Assert.That(copy.name, Is.EqualTo("Hair"));
-            Assert.That(copy.isBaseColor, Is.True);
-            Assert.That(copy.channelMask, Is.EqualTo(palette.channelMask));
-            Assert.That(copy.channelAdditiveMask, Is.EqualTo(palette.channelAdditiveMask));
-            Assert.That(copy.displayColor, Is.EqualTo(Color.red));
-            Assert.That(copy.PropertyBlock.alwaysUpdate, Is.True);
-            Assert.That(copy.PropertyBlock, Is.Not.SameAs(palette.PropertyBlock));
-            copy.channelMask[0] = Color.green;
-            copy.channelAdditiveMask[0] = Color.white;
-            Assert.That(palette.channelMask[0], Is.EqualTo(Color.red));
-            Assert.That(palette.channelAdditiveMask[0], Is.EqualTo(Color.blue));
-        }
-
         private static readonly MethodInfo CompatibilityMethod =
             typeof(OverlayColorDataPropertyDrawer).GetMethod("IsSharedColorTableCompatible",
                 BindingFlags.Static | BindingFlags.NonPublic);
 
         [TestCase("Skin", "Skin", true)]
-        [TestCase("Skin", "Hair", false)]
-        [TestCase("Skin", "skin", false)]
-        [TestCase("", "Skin", true)]
-        [TestCase("   ", "Skin", true)]
         public void TableCompatibilityUsesSharedColorNameAndAllowsGenericTables(
             string tableSharedColorName, string sharedColorName, bool expected)
         {

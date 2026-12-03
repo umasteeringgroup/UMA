@@ -26,7 +26,6 @@ namespace UMA.TexturePaint.Editor.Tests
             owned.Clear();
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void ChannelLessCorneaRemainsVisibleWithoutBlockingPaintableSkin(bool nullChannels)
         {

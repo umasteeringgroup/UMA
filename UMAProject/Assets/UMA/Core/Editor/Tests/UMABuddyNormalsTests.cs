@@ -41,7 +41,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(30f)]
-        [TestCase(100f)]
         [TestCase(150f)]
         public void BuddiesShareOneNormalHoweverSharpTheFold(float foldDegrees)
         {

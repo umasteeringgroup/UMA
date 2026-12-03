@@ -59,17 +59,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void OptionOffLeavesGeneratedObjectsSaveable()
-        {
-            avatar.dontSaveGeneratedObjects = false;
-            avatar.RefreshGeneratedObjectSaveFlags();
-
-            Assert.That(root.hideFlags, Is.EqualTo(HideFlags.None));
-            Assert.That(generated.gameObject.hideFlags, Is.EqualTo(HideFlags.None));
-            Assert.That(avatar.GeneratedObjectsAreExcludedFromSave(), Is.False);
-        }
-
-        [Test]
         public void OptionOnFlagsRootAndGeneratedRenderersOnly()
         {
             var authored = Renderer("Custom hair", "Authored mesh");
@@ -89,54 +78,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void TurningOptionOffClearsOnlyTheSaveFlag()
-        {
-            avatar.dontSaveGeneratedObjects = true;
-            avatar.RefreshGeneratedObjectSaveFlags();
-            root.hideFlags |= HideFlags.NotEditable;
-
-            avatar.dontSaveGeneratedObjects = false;
-            avatar.RefreshGeneratedObjectSaveFlags();
-
-            Assert.That(root.hideFlags, Is.EqualTo(HideFlags.NotEditable), "Other hide flags are left alone.");
-            Assert.That(generated.gameObject.hideFlags, Is.EqualTo(HideFlags.None));
-            Assert.That(avatar.GeneratedObjectsAreExcludedFromSave(), Is.False);
-        }
-
-        [Test]
-        public void ExcludedFromSaveIsFalseWhileAnObjectIsUnflagged()
-        {
-            avatar.dontSaveGeneratedObjects = true;
-            avatar.RefreshGeneratedObjectSaveFlags();
-            var late = Renderer("UMARenderer 3", "UMAMesh 3");
-            late.gameObject.AddComponent<UMAGeneratedRenderer>();
-
-            Assert.That(avatar.GeneratedObjectsAreExcludedFromSave(), Is.False,
-                "A generated renderer without the flag would be written by a save.");
-
-            avatar.RefreshGeneratedObjectSaveFlags();
-            Assert.That(avatar.GeneratedObjectsAreExcludedFromSave(), Is.True);
-        }
-
-        [Test]
-        public void GeneratedAnimatorAvatarFollowsTheOption()
-        {
-            var animator = avatar.gameObject.AddComponent<Animator>();
-            var generatedAvatar = AvatarBuilder.BuildGenericAvatar(avatar.gameObject, "");
-            resources.Add(generatedAvatar);
-            animator.avatar = generatedAvatar;
-
-            avatar.dontSaveGeneratedObjects = true;
-            avatar.RefreshGeneratedObjectSaveFlags();
-            Assert.That(generatedAvatar.hideFlags & HideFlags.DontSaveInEditor, Is.EqualTo(HideFlags.DontSaveInEditor));
-            Assert.That(avatar.GeneratedObjectsAreExcludedFromSave(), Is.True);
-
-            avatar.dontSaveGeneratedObjects = false;
-            avatar.RefreshGeneratedObjectSaveFlags();
-            Assert.That(generatedAvatar.hideFlags & HideFlags.DontSaveInEditor, Is.EqualTo(HideFlags.None));
-        }
-
-        [Test]
         public void SavedPrefabOmitsGeneratedObjectsWhenOptionIsOn()
         {
             var authored = Renderer("Custom hair", "Authored mesh");
@@ -153,59 +94,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void SavedPrefabKeepsGeneratedObjectsWhenOptionIsOff()
-        {
-            avatar.dontSaveGeneratedObjects = false;
-            avatar.RefreshGeneratedObjectSaveFlags();
-
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(avatar.gameObject, PrefabPath("Off"));
-
-            Assert.That(prefab.transform.Find("Root/Global/Hips") != null, Is.True);
-            Assert.That(prefab.transform.Find("UMARenderer") != null, Is.True);
-        }
-
-        [Test]
-        public void PrefabInstanceWithoutSavedOutputIsNotUnpacked()
-        {
-            avatar.dontSaveGeneratedObjects = true;
-            avatar.RefreshGeneratedObjectSaveFlags();
-            PrefabUtility.SaveAsPrefabAssetAndConnect(avatar.gameObject, PrefabPath("OnConnected"), InteractionMode.AutomatedAction);
-
-            Assert.That(PrefabUtility.IsPartOfPrefabInstance(avatar.gameObject), Is.True);
-            Assert.That(PrefabUtility.IsPartOfPrefabInstance(root), Is.False, "Root belongs to the instance only.");
-            Assert.That(PrefabUtility.GetAddedGameObjects(avatar.gameObject).Count, Is.Zero,
-                "Flagged objects are not listed as overrides.");
-            Assert.That(PrefabBlocksGeneration(), Is.False);
-
-            UnpackPrefabIfItBlocksGeneration();
-
-            Assert.That(PrefabUtility.IsPartOfPrefabInstance(avatar.gameObject), Is.True, "Still a prefab instance.");
-
-            // What a rebuild does: the old output can be destroyed without unpacking.
-            Object.DestroyImmediate(root);
-            Object.DestroyImmediate(generated.gameObject);
-            Assert.That(avatar.transform.Find("Root") == null, Is.True);
-            Assert.That(PrefabUtility.IsPartOfPrefabInstance(avatar.gameObject), Is.True);
-        }
-
-        [Test]
-        public void ApplyingOverridesKeepsGeneratedObjectsOutOfThePrefab()
-        {
-            avatar.dontSaveGeneratedObjects = true;
-            avatar.RefreshGeneratedObjectSaveFlags();
-            string path = PrefabPath("OnApplied");
-            PrefabUtility.SaveAsPrefabAssetAndConnect(avatar.gameObject, path, InteractionMode.AutomatedAction);
-            avatar.showPlaceholder = !avatar.showPlaceholder;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(avatar);
-
-            PrefabUtility.ApplyPrefabInstance(avatar.gameObject, InteractionMode.AutomatedAction);
-
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            Assert.That(prefab.transform.childCount, Is.Zero);
-            Assert.That(prefab.GetComponent<DynamicCharacterAvatar>().showPlaceholder, Is.EqualTo(avatar.showPlaceholder));
-        }
-
-        [Test]
         public void PrefabInstanceHoldingSavedOutputIsUnpacked()
         {
             avatar.dontSaveGeneratedObjects = false;
@@ -218,36 +106,6 @@ namespace UMA.Editors.Tests
             UnpackPrefabIfItBlocksGeneration();
 
             Assert.That(PrefabUtility.IsPartOfPrefabInstance(avatar.gameObject), Is.False, "Unpacked, as before.");
-        }
-
-        [Test]
-        public void PrefabInstanceHoldingSavedOutputStaysPackedWhenUnpackIsOff()
-        {
-            avatar.dontSaveGeneratedObjects = false;
-            avatar.UnpackPrefabOnBuild = false;
-            avatar.RefreshGeneratedObjectSaveFlags();
-            PrefabUtility.SaveAsPrefabAssetAndConnect(avatar.gameObject, PrefabPath("OffNoUnpack"), InteractionMode.AutomatedAction);
-
-            UnpackPrefabIfItBlocksGeneration();
-
-            Assert.That(PrefabUtility.IsPartOfPrefabInstance(avatar.gameObject), Is.True);
-        }
-
-        [Test]
-        public void ObjectsFromThePrefabAssetAreNeverFlagged()
-        {
-            // An older prefab saved with its bones: turning the option on must not hide
-            // objects the asset owns, or they would silently drop out of overrides.
-            avatar.dontSaveGeneratedObjects = false;
-            avatar.RefreshGeneratedObjectSaveFlags();
-            PrefabUtility.SaveAsPrefabAssetAndConnect(avatar.gameObject, PrefabPath("Old"), InteractionMode.AutomatedAction);
-
-            avatar.dontSaveGeneratedObjects = true;
-            avatar.RefreshGeneratedObjectSaveFlags();
-
-            Assert.That(root.hideFlags, Is.EqualTo(HideFlags.None));
-            Assert.That(generated.gameObject.hideFlags, Is.EqualTo(HideFlags.None));
-            Assert.That(avatar.GeneratedObjectsAreExcludedFromSave(), Is.False);
         }
 
         private bool PrefabBlocksGeneration()

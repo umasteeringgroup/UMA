@@ -187,7 +187,7 @@ namespace UMA
                     continue;
                 }
                 // In order around the vertex, so that opposite neighbours are half the ring apart.
-                Vector3 normal = normals[i].sqrMagnitude > 1e-24f ? normals[i].normalized : Vector3.up;
+                Vector3 normal = normals[i].sqrMagnitude > 1e-24f ? UMAPreciseNormalize.Normalize(normals[i]) : Vector3.up;
                 Vector3 axisX = Vector3.Cross(normal, Mathf.Abs(normal.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
                 Vector3 axisY = Vector3.Cross(normal, axisX);
                 Vector3 centre = positions[start + i];
@@ -286,7 +286,7 @@ namespace UMA
                     sum += Vector3.Dot(normal, sum) < 0f ? -normal : normal;
                 }
             }
-            return sum.sqrMagnitude > 1e-24f ? sum.normalized : Vector3.zero;
+            return sum.sqrMagnitude > 1e-24f ? UMAPreciseNormalize.Normalize(sum) : Vector3.zero;
         }
 
         /// <summary>

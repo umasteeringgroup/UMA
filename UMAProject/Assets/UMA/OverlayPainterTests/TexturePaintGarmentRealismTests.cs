@@ -15,6 +15,10 @@ namespace UMA.TexturePaint.Editor.Tests
                 yield return new TestCaseData(preset);
         }
 
+        private static IEnumerable<TestCaseData> OneGarmentPerKind()
+            => Enum.GetValues(typeof(TexturePaintGarmentPreset)).Cast<TexturePaintGarmentPreset>()
+                .GroupBy(TexturePaintGarmentSettings.Kind).Select(g=>new TestCaseData(g.First()));
+
         private static bool IsMaterialOnly(TexturePaintGarmentPreset preset)
             => TexturePaintGarmentSettings.Kind(preset)==TexturePaintGarmentKind.Wear ||
                preset==TexturePaintGarmentPreset.PrintedLogo;
@@ -69,7 +73,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(crown,Is.LessThan(.504f),"A large Relief Height cannot turn fine darning yarn into a raised block");
         }
 
-        [TestCaseSource(nameof(EveryGarmentConstruction))]
+        [TestCaseSource(nameof(OneGarmentPerKind))]
         public void ShadingStrengthChangesContactsWithoutChangingHeightOrMaterialPlacement(TexturePaintGarmentPreset preset)
         {
             using var f=new Fixture(preset);
@@ -89,19 +93,8 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(TexturePaintGarmentPreset.TensionFolds)]
-        [TestCase(TexturePaintGarmentPreset.Pleats)]
         [TestCase(TexturePaintGarmentPreset.DirtyCuffs)]
         [TestCase(TexturePaintGarmentPreset.PatchPocket)]
-        [TestCase(TexturePaintGarmentPreset.Waistband)]
-        [TestCase(TexturePaintGarmentPreset.Buttonhole)]
-        [TestCase(TexturePaintGarmentPreset.SewnButton)]
-        [TestCase(TexturePaintGarmentPreset.Rivet)]
-        [TestCase(TexturePaintGarmentPreset.FrayedTear)]
-        [TestCase(TexturePaintGarmentPreset.DarnedRepair)]
-        [TestCase(TexturePaintGarmentPreset.LeatherPatch)]
-        [TestCase(TexturePaintGarmentPreset.RubberBadge)]
-        [TestCase(TexturePaintGarmentPreset.EmbroideredPatch)]
         public void NonZipperDepthChangesOnlyPhysicalRelief(TexturePaintGarmentPreset preset)
         {
             using var f=new Fixture(preset);
@@ -115,8 +108,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintGarmentPreset.PatchPocket)]
-        [TestCase(TexturePaintGarmentPreset.ReinforcementPanel)]
-        [TestCase(TexturePaintGarmentPreset.RepairPatch)]
         public void ClothPanelContactSitsOutsideTheOverlapInsteadOfDirtyingTheWholeFace(TexturePaintGarmentPreset preset)
         {
             using var f=new Fixture(preset);

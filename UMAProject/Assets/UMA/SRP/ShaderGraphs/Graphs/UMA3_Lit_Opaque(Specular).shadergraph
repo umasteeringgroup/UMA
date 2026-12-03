@@ -1242,20 +1242,6 @@
                     {
                         "m_OutputSlot":  {
                                              "m_Node":  {
-                                                            "m_Id":  "d70df8e89baf4016bd6d2263c20ce042"
-                                                        },
-                                             "m_SlotId":  0
-                                         },
-                        "m_InputSlot":  {
-                                            "m_Node":  {
-                                                           "m_Id":  "839a0904d1954b1393529bce2807fc48"
-                                                       },
-                                            "m_SlotId":  2
-                                        }
-                    },
-                    {
-                        "m_OutputSlot":  {
-                                             "m_Node":  {
                                                             "m_Id":  "d9e73f6c3b8146c4a13d1cbe7f33f776"
                                                         },
                                              "m_SlotId":  0
@@ -6317,7 +6303,7 @@
     "m_DefaultRefNameVersion": 1,
     "m_RefNameGeneratedByDisplayName": "Emission Color",
     "m_DefaultReferenceName": "_Emission_Color",
-    "m_OverrideReferenceName": "_EmissionColor",
+    "m_OverrideReferenceName": "_UMAEmissionColor",
     "m_GeneratePropertyBlock": true,
     "m_UseCustomSlotLabel": false,
     "m_CustomSlotLabel": "",
@@ -6329,9 +6315,9 @@
     "m_PerRendererData": false,
     "m_customAttributes": [],
     "m_Value": {
-        "r": 0.0,
-        "g": 0.0,
-        "b": 0.0,
+        "r": 1.0,
+        "g": 1.0,
+        "b": 1.0,
         "a": 1.0
     },
     "isMainColor": false,

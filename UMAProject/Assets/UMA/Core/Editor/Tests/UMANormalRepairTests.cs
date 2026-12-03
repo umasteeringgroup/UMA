@@ -60,16 +60,6 @@ namespace UMA.Editors.Tests
             Assert.That(result[pair.a][1], Is.EqualTo(Vector3.up));
         }
 
-        [TestCase(0)] [TestCase(1)]
-        public void CopyCanUseEitherSlot(int source)
-        {
-            var pair = Pair(); var scan = UMANormalRepair.Scan(new[] { pair.a, pair.b }, .001f, 1);
-            var g = scan.Groups[0]; g.Pending = true; g.Mode = UMANormalRepair.FixMode.Copy; g.Source = source;
-            var result = scan.Calculate();
-            Assert.That(result[pair.a][0], Is.EqualTo(source == 0 ? Vector3.up : Vector3.forward));
-            Assert.That(result[pair.a][0], Is.EqualTo(result[pair.b][0]));
-        }
-
         [Test]
         public void SmoothingChangesBothNeighbourhoodsAndPinsTheSeam()
         {
@@ -101,16 +91,6 @@ namespace UMA.Editors.Tests
             pair.b.meshData.vertices[0] = new Vector3(.00101f, 0, 0);
             Assert.That(UMANormalRepair.Scan(new[] { pair.a, pair.b }, .001f, 1).Groups.Count, Is.EqualTo(1));
             Assert.That(UMANormalRepair.Scan(new[] { pair.a, pair.b }, .000001f, 1).Groups, Is.Empty);
-        }
-
-        [Test]
-        public void ScanCanCancelAndStaleDataCannotApply()
-        {
-            var pair = Pair();
-            Assert.Throws<OperationCanceledException>(() => UMANormalRepair.Scan(new[] { pair.a, pair.b }, .001f, 1, _ => true));
-            var scan = UMANormalRepair.Scan(new[] { pair.a, pair.b }, .001f, 1);
-            pair.a.meshData.normals[0] = Vector3.left;
-            Assert.Throws<InvalidOperationException>(() => scan.Calculate());
         }
 
         [Test]

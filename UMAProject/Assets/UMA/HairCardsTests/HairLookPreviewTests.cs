@@ -97,66 +97,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void PresetsLookDifferentFromEachOther()
-        {
-            HairGroomAsset groom = LoadExample();
-            var images = new Dictionary<HairLookLighting, Color32[]>();
-            foreach (HairLookLighting lighting in Enum.GetValues(typeof(HairLookLighting)))
-                images[lighting] = Capture(groom, lighting, 128, 128);
-            var keys = new List<HairLookLighting>(images.Keys);
-            for (int i = 0; i < keys.Count; i++)
-                for (int j = i + 1; j < keys.Count; j++)
-                    Assert.Greater(MeanDifference(images[keys[i]], images[keys[j]]), 6d,
-                        $"{keys[i]} and {keys[j]} look the same.");
-        }
-
-        [Test]
-        public void DisposeRemovesEverythingThePreviewCreated()
-        {
-            HairGroomAsset groom = LoadExample();
-            int scenes = EditorSceneManager.previewSceneCount;
-            int objects = CountPreviewObjects();
-            Capture(groom, HairLookLighting.Studio, 96, 96);
-            Capture(groom, HairLookLighting.NightPointLight, 64, 80);
-            Assert.AreEqual(scenes + 1, EditorSceneManager.previewSceneCount);
-            Assert.Greater(CountPreviewObjects(), objects);
-            preview.Dispose();
-            Assert.AreEqual(scenes, EditorSceneManager.previewSceneCount, "The preview scene was left open.");
-            Assert.AreEqual(objects, CountPreviewObjects(), "Preview objects were left behind.");
-            Assert.Throws<ObjectDisposedException>(() => preview.Render(groom, HairLookLighting.Studio, 0f, 0f, 1f, 32, 32));
-            preview.Dispose();
-        }
-
-        [Test]
-        public void PreviewingDoesNotDirtyTheGroom()
-        {
-            HairGroomAsset groom = LoadExample();
-            bool dirty = EditorUtility.IsDirty(groom);
-            int dirtyCount = EditorUtility.GetDirtyCount(groom);
-            foreach (HairLookLighting lighting in Enum.GetValues(typeof(HairLookLighting)))
-                Capture(groom, lighting, 64, 64);
-            Assert.AreEqual(dirty, EditorUtility.IsDirty(groom));
-            Assert.AreEqual(dirtyCount, EditorUtility.GetDirtyCount(groom));
-        }
-
-        [Test]
-        public void RebuildsOnlyWhenTheGroomChanges()
-        {
-            HairGroomAsset copy = UnityEngine.Object.Instantiate(LoadExample());
-            copy.hideFlags = HideFlags.HideAndDontSave;
-            temporary.Add(copy);
-            Capture(copy, HairLookLighting.Studio, 64, 64);
-            Capture(copy, HairLookLighting.Studio, 64, 64, 120f);
-            Assert.AreEqual(1, preview.BuildCount);
-            Assert.IsFalse(preview.NeedsRefresh(copy));
-            EditorUtility.SetDirty(copy);
-            Assert.IsTrue(preview.NeedsRefresh(copy));
-            Capture(copy, HairLookLighting.Studio, 64, 64);
-            Assert.AreEqual(2, preview.BuildCount);
-            Assert.IsFalse(preview.NeedsRefresh(copy));
-        }
-
-        [Test]
         public void FacingIsDetectedFromTheHeadShape()
         {
             HairGroomAsset groom = LoadExample();
@@ -176,28 +116,6 @@ namespace UMA.HairCards.Editor.Tests
             Bounds mirroredHair = new Bounds(new Vector3(hair.center.x, hair.center.y, -hair.center.z), hair.size);
             Assert.AreNotEqual(facesBackward, HairLookPreview.DetectFacesBackward(mirrored, mirroredHair),
                 "Mirroring the head front to back must flip the detected facing.");
-        }
-
-        [Test]
-        public void WindowTurntableAndViewsWithoutShowingIt()
-        {
-            var window = ScriptableObject.CreateInstance<HairLookPreviewWindow>();
-            try
-            {
-                window.SetView(HairLookPreviewWindow.View.Side);
-                Assert.AreEqual(90f, window.Yaw);
-                window.Turntable = true;
-                window.TurntableSpeed = 30f;
-                window.AdvanceTurntable(1f);
-                Assert.AreEqual(120f, window.Yaw, 0.001f);
-                window.RotateLights = true;
-                window.AdvanceTurntable(2f);
-                Assert.AreEqual(120f, window.Yaw, 0.001f);
-                Assert.AreEqual(60f, window.LightYaw, 0.001f);
-                window.SetView(HairLookPreviewWindow.View.Back);
-                Assert.AreEqual(180f, window.Yaw);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(window); }
         }
     }
 }

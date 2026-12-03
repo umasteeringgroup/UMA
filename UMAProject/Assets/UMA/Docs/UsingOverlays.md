@@ -144,6 +144,11 @@ The base overlay always fills the whole texture. Positioning applies to the laye
 | **Close** | Keeps what you changed and closes the window. |
 | **Cancel** | Puts back the position the window opened with. |
 
+> Note: an older overlay may store its rectangle in pixels of the base texture. When the positioner has a base
+> overlay to measure against, it converts such a rectangle to the 0 to 1 form straight away and says so in a
+> note. The layer stays where it was, and **Cancel** puts the pixel values back. A rectangle that does not lie
+> inside the base is left in pixels.
+
 > Note: a turned, scaled or moved layer can be drawn past the edge of the slot's texture. On a character whose slots share one large texture, that paints onto a neighboring slot. Keep transformed layers well inside the texture.
 
 > Tip: DNA can drive the same transform, to slide or scale a tattoo or makeup layer with a slider. See `DNAEffect_OverlayUVTransform` in [New DNA System](NewDNASystem.md).
@@ -241,6 +246,8 @@ You can set the color in two ways:
 Stacking is how one mesh gets more than one player-controlled color. Paint each recolorable part as its own white or grey layer, and give each layer its own shared color. The eyes work this way: one layer for the eyeball, one for the iris.
 
 A layer on skin often follows the **Skin** color so that it shifts with the character's skin tone. A tattoo that should keep its own colors on every skin tone should not.
+
+A shared color can also carry shader parameters, and it always applies both: the multiplier tints your layer and the parameters go to the material. This matters for hair. The hair shader takes its color from a parameter, while brows, stubble and hair painted into the skin can only be tinted by the multiplier. Give all of them the **Hair** color and each is colored the way it can be: you do not choose a mode on the layer. If a layer that follows a color stays untinted, or comes out much too dark, see [A color with both a multiplier and shader parameters](UMAMaterial.md#a-color-with-both-a-multiplier-and-shader-parameters).
 
 See [Shared Colors And Properties](WardrobeRecipeEditor.md#shared-colors-and-properties) for the color fields.
 

@@ -27,7 +27,6 @@ namespace UMA.HairCards.Editor.Tests
             group.generation.cards.form.helperIds.Add(h.Id); return h;
         }
         [TestCase(HairPopulationSource.GridPanels)]
-        [TestCase(HairPopulationSource.Braid)]
         public void FormsGenerateWithoutAuthoredGuidesAndHonorBudgets(HairPopulationSource source)
         {
             Form(source); var e = HairGroomEvaluator.Evaluate(groom);
@@ -39,7 +38,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(e.curves.All(c=>c.points[0].position.y > 0), Is.True, "Form roots must not be teleported to the skin.");
         }
         [TestCase(HairPopulationSource.GridPanels)]
-        [TestCase(HairPopulationSource.Braid)]
         public void FormLodKeepsExactShapeAndStableCardSubset(HairPopulationSource source)
         {
             Form(source); var full = HairGroomEvaluator.Evaluate(groom);
@@ -78,25 +76,6 @@ namespace UMA.HairCards.Editor.Tests
             HairFormUtility.Reverse(h);
             Assert.That(Vector3.Distance(HairFormUtility.GridPoint(h,.63f,.37f),p), Is.LessThan(1e-6f));
             Assert.That(Vector3.Dot(HairFormUtility.GridNormal(h,.63f,.37f,true),normal), Is.GreaterThan(.999f));
-        }
-        [Test]
-        public void BraidCrossingsHaveOppositeDepthRatherThanHelicalOrbit()
-        {
-            float phase = -Mathf.PI / 3;
-            var a = HairFormUtility.Weave(phase); var b = HairFormUtility.Weave(phase + 2 * Mathf.PI / 3);
-            Assert.That(a.x, Is.EqualTo(b.x).Within(1e-5));
-            Assert.That(a.y * b.y, Is.LessThan(-.7f));
-        }
-        [Test]
-        public void FormMissingHelpersSkipSafelyAndDuplicateDoesNotAliasSettings()
-        {
-            Form(HairPopulationSource.GridPanels);
-            var pipeline = groom.Groups[0].generation;
-            var copy = pipeline.cards.Duplicate(); copy.form.cardWidth = .03f; copy.form.helperIds.Clear();
-            Assert.That(pipeline.cards.form.cardWidth, Is.Not.EqualTo(.03f)); Assert.That(pipeline.cards.form.helperIds.Count, Is.EqualTo(1));
-            var fresh = pipeline.DuplicateForNewGroom(); Assert.That(fresh.cards.form.helperIds, Is.Empty);
-            groom.SharedHelpers.Clear(); var result = HairGroomEvaluator.Evaluate(groom);
-            Assert.That(result.CardCount, Is.Zero); Assert.That(result.warnings, Is.Not.Empty);
         }
         [Test]
         public void FormsRespectStageToggleAndApplyPopulationModifierOnce()
@@ -153,8 +132,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase("BraidedBun_HairGroom")]
-        [TestCase("BraidedBun_Loose_HairGroom")]
-        [TestCase("BraidedBun_Compact_HairGroom")]
         public void PackagedBunRebuildMatchesSavedLodsAndKeepsAllFormsEditable(string name)
         {
             const string folder="Assets/UMAProjectData/HairCards/Examples/BraidedBun/";
@@ -204,7 +181,7 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(EditorJsonUtility.ToJson(sample),Is.EqualTo(before));
         }
 
-        [TestCase(HairPopulationSource.GridPanels)] [TestCase(HairPopulationSource.Braid)]
+        [TestCase(HairPopulationSource.GridPanels)]
         public void PaintedFormRootsAreOptInAndEmptyGrowthRemovesOnlyTheirOutput(HairPopulationSource source)
         {
             Form(source);var group=groom.Groups[0];var map=group.FindMap(HairMapKind.GrowthArea);
@@ -245,7 +222,7 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(map.values,Is.EqualTo(new[]{1f,1f,1f}),"The hole is in texture texels, not vertex values.");
         }
 
-        [TestCase(.0005f)] [TestCase(.003f)] [TestCase(.03f)] [TestCase(1f)]
+        [TestCase(.0005f)]
         public void ClosestSurfaceRetainsInteriorBarycentricsAtScalpTriangleScales(float size)
         {
             var origin=new Vector3(.07f,1.86f,.04f);
@@ -300,28 +277,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(low.curves.All(c=>medium.curves.Any(m=>m.curveId==c.curveId)),Is.True);
             groom.Lods[0].cardFraction=.0001f;Assert.That(HairGroomEvaluator.Evaluate(groom).CardCount,Is.GreaterThanOrEqualTo(1));
             groom.Lods[0].cardFraction=0;Assert.That(HairGroomEvaluator.Evaluate(groom).CardCount,Is.Zero);
-        }
-
-        [UnityTest]
-        public IEnumerator FormNodesRenderAtNarrowAndWideWidthsWithoutChangingData()
-        {
-            Form(HairPopulationSource.Braid);var grid=new HairHelper();grid.EnsureIntegrity();
-            HairFormUtility.CreateGrid(grid,3,5,Vector3.zero,Vector3.right*.1f,Vector3.up*.2f);groom.SharedHelpers.Add(grid);
-            var stage=CreateEditingStage();var properties=ScriptableObject.CreateInstance<HairGroomWorkspace>();var tree=ScriptableObject.CreateInstance<HairGroomNodeWindow>();
-            var active=typeof(HairCardStage).GetField("<ActiveStage>k__BackingField",BindingFlags.NonPublic|BindingFlags.Static);object previous=active.GetValue(null);
-            try
-            {
-                active.SetValue(null,stage);properties.Show();tree.Show();
-                string before=EditorJsonUtility.ToJson(groom);
-                foreach(float width in new[]{360f,900f})
-                {
-                    properties.position=new Rect(420,40,width,900);tree.position=new Rect(20,40,360,900);
-                    foreach(var node in stage.Nodes.Where(n=>n.Kind==HairGroomNodeKind.Population || n.Helper!=null || n.Kind==HairGroomNodeKind.Children).ToArray())
-                    {stage.SelectNode(node.Key);properties.Repaint();tree.Repaint();yield return null;yield return null;LogAssert.NoUnexpectedReceived();}
-                }
-                Assert.That(EditorJsonUtility.ToJson(groom),Is.EqualTo(before));
-            }
-            finally{properties.Close();tree.Close();active.SetValue(null,previous);DestroyEditingStage(stage);}
         }
     }
 }

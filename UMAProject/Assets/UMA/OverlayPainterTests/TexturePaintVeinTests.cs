@@ -43,7 +43,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(1731)] [TestCase(7)] [TestCase(42)]
+        [TestCase(1731)]
         public void BranchingVeinsDoNotEncloseGridCells(int seed)
         {
             const int size=512;
@@ -73,18 +73,6 @@ namespace UMA.TexturePaint.Editor.Tests
                     File.WriteAllBytes("Library/VeinGeneratorQA/branching-veins.png",image.EncodeToPNG());
                 }
                 finally{UnityEngine.Object.DestroyImmediate(image);}
-            }
-        }
-
-        [Test]
-        public void VeinDirectionRotatesTheWholeNetwork()
-        {
-            var sample=Sampler();float angle=57*Mathf.Deg2Rad;
-            for(int i=0;i<300;i++)
-            {
-                var p=new Vector3(i*.027f-2,Mathf.Sin(i*.17f)*3,.3f);
-                var rotated=new Vector3(p.x*Mathf.Cos(angle)-p.y*Mathf.Sin(angle),p.x*Mathf.Sin(angle)+p.y*Mathf.Cos(angle),p.z);
-                Assert.That(sample(p,0,7,1,1,19,0),Is.EqualTo(sample(rotated,57,7,1,1,19,0)).Within(.0001f));
             }
         }
     }

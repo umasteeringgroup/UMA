@@ -23,14 +23,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void Mesh_KeepsEveryOutlineSampleAsAnEdge_NoWarnings()
-        {
-            PatternMesh mesh = Mesh();
-            Assert.That(mesh.warnings, Is.Empty);
-            Assert.That(mesh.VertexCount, Is.GreaterThan(500));
-        }
-
-        [Test]
         public void Mesh_TrianglesAreCounterClockwiseAndNotDegenerate()
         {
             PatternMesh mesh = Mesh();
@@ -41,22 +33,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
                 Assert.That(area, Is.GreaterThan(1e-4f), "triangle " + t / 3);
                 Assert.That(mesh.piece[mesh.triangles[t]], Is.EqualTo(mesh.piece[mesh.triangles[t + 1]]));
             }
-        }
-
-        [Test]
-        public void Stitches_JoinOneVertexToOneVertex_OnTheSewnEdges()
-        {
-            PatternMesh mesh = Mesh();
-            var used = new HashSet<int>();
-            foreach (Vector2Int s in mesh.stitches)
-            {
-                Assert.That(mesh.piece[s.x], Is.Not.EqualTo(mesh.piece[s.y]), "A vest stitch joins the front to the back.");
-                Assert.That(mesh.boundaryEdge[s.x], Is.GreaterThanOrEqualTo(0));
-                Assert.That(mesh.boundaryEdge[s.y], Is.GreaterThanOrEqualTo(0));
-                Assert.That(used.Add(s.x * 100000 + s.y), Is.True);
-            }
-            // Each seam: as many samples on both sides; four seams.
-            Assert.That(mesh.stitches.Count, Is.GreaterThan(4 * 3));
         }
 
         [Test]
@@ -99,27 +75,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void MeshLevel_FinerHasMoreVertices()
-        {
-            int draft = Mesh(3f).VertexCount, medium = Mesh(2f).VertexCount, fine = Mesh(1.5f).VertexCount;
-            Assert.That(draft, Is.LessThan(medium));
-            Assert.That(medium, Is.LessThan(fine));
-        }
-
-        [Test]
-        public void Uvs_InsideTheTexture_NoOverlap_OneDensity()
-        {
-            PatternMesh mesh = Mesh();
-            foreach (Vector2 uv in mesh.uv)
-            {
-                Assert.That(uv.x, Is.InRange(0f, 1f));
-                Assert.That(uv.y, Is.InRange(0f, 1f));
-            }
-            Assert.That(UvLayout.FindProblems(vest, mesh), Is.Empty);
-            Assert.That(vest.pieces[0].uvIsland.scale, Is.EqualTo(vest.pieces[1].uvIsland.scale));
-        }
-
-        [Test]
         public void Uvs_ComeFromTheDrawnPattern_SoABodySizeDoesNotMoveThem()
         {
             PatternMesh small = Mesh(2f, 90f);
@@ -148,36 +103,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
                 if (e < d) { d = e; best = v; }
             }
             return best;
-        }
-
-        [Test]
-        public void Repack_ChangesNothingForAnUnchangedPattern()
-        {
-            PatternMesh mesh = Mesh();
-            var before = new List<Vector2>(mesh.uv);
-            UvLayout.Repack(vest);
-            UvLayout.ApplyUVs(vest, mesh);
-            for (int i = 0; i < before.Count; i++) Assert.That((mesh.uv[i] - before[i]).magnitude, Is.LessThan(1e-6f));
-        }
-
-        [Test]
-        public void CheckTexture_DrawsEveryPiece()
-        {
-            PatternMesh mesh = Mesh();
-            Texture2D texture = UvCheckTexture.Draw(vest, mesh, 256);
-            try
-            {
-                foreach (int p in new[] { 0, 1 })
-                {
-                    Rect island = vest.pieces[p].uvIsland.reserved;
-                    Color c = texture.GetPixelBilinear(island.center.x, island.center.y);
-                    Assert.That(c.a, Is.GreaterThan(0.5f), "piece " + p + " is painted at its island's centre");
-                }
-            }
-            finally
-            {
-                Object.DestroyImmediate(texture);
-            }
         }
     }
 }

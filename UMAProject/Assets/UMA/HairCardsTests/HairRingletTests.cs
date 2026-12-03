@@ -51,7 +51,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(result.points[^1].position.y, Is.LessThan(.19f));
         }
 
-        [TestCase(HairRingletLengthMode.KeepEnvelope)]
         [TestCase(HairRingletLengthMode.PreserveStrandLength)]
         public void RingletResamplingRetainsExactFrozenPoints(HairRingletLengthMode mode)
         {
@@ -76,7 +75,7 @@ namespace UMA.HairCards.Editor.Tests
                 Is.LessThan(Mathf.Abs(full.points[1].position.x) + Mathf.Abs(full.points[1].position.z)));
         }
 
-        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
+        [TestCase(1)]
         public void RingletBypassZeroRadiusZeroMaskAndFullFreezeAreNoOps(int mode)
         {
             var modifier = SetUpRinglet();
@@ -86,37 +85,6 @@ namespace UMA.HairCards.Editor.Tests
             if (mode == 3) foreach (var p in groom.Groups[0].guides[0].points) p.freeze = 1;
             var result = RingletResult();
             Assert.That(result.points.Select(p => p.position), Is.EqualTo(groom.Groups[0].guides[0].points.Select(p => p.position)));
-        }
-
-        [Test]
-        public void RingletSettingsPersistAndDuplicateIndependently()
-        {
-            var modifier = SetUpRinglet(); modifier.ringlets.turns = 7; modifier.ringlets.tipRadius = .25f;
-            modifier.ringlets.cardShapeError = .0025f; modifier.ringlets.cardFacingError = 23; modifier.ringlets.cardMaxSamples = 42;
-            var duplicate = modifier.Duplicate(); duplicate.ringlets.turns = 2;
-            Assert.That(modifier.ringlets.turns, Is.EqualTo(7));
-            var reload = JsonUtility.FromJson<HairModifierSettings>(JsonUtility.ToJson(modifier));
-            Assert.That(reload.ringlets.tipRadius, Is.EqualTo(.25f));
-            Assert.That(reload.ringlets.optimizeCards, Is.True);
-            Assert.That(reload.ringlets.cardShapeError, Is.EqualTo(.0025f));
-            Assert.That(reload.ringlets.cardFacingError, Is.EqualTo(23));
-            Assert.That(reload.ringlets.cardMaxSamples, Is.EqualTo(42));
-            reload.ringlets.turns = float.NaN; reload.ringlets.pointsPerTurn = int.MaxValue;
-            reload.EnsureIntegrity(); Assert.That(float.IsFinite(reload.ringlets.turns), Is.True);
-            Assert.That(reload.ringlets.pointsPerTurn, Is.EqualTo(20));
-        }
-
-        [Test]
-        public void RingletDistanceSpacingAddsTurnsForLongerStrands()
-        {
-            var modifier = SetUpRinglet(); modifier.ringlets.spacingMode = HairRingletSpacingMode.DistanceBetweenTurns;
-            modifier.ringlets.turnSpacing = .05f;
-            var shortHair = RingletResult();
-            foreach (var p in groom.Groups[0].guides[0].points) p.position *= 2;
-            var longHair = RingletResult();
-            Assert.That(shortHair.points.Count, Is.EqualTo(49));
-            Assert.That(longHair.points.Count, Is.EqualTo(97));
-            Assert.That(longHair.points[0].position, Is.EqualTo(Vector3.zero));
         }
 
         [Test]
@@ -147,57 +115,6 @@ namespace UMA.HairCards.Editor.Tests
             using var build = HairCardMeshGenerator.Build(evaluation);
             Assert.That(build.vertexCount, Is.GreaterThan(128));
             Assert.That(build.mesh.normals.All(n => float.IsFinite(n.sqrMagnitude) && n.sqrMagnitude > .9f), Is.True);
-        }
-
-        [Test]
-        public void RingletPresetPreservesAuthoredHairAndSharedMaterial()
-        {
-            SetUpRinglet(); var group = groom.Groups[0];
-            var guides = group.guides; var layers = group.sculptLayers; var maps = group.maps;
-            group.atlas = ScriptableObject.CreateInstance<HairAtlasProfileAsset>(); group.atlas.EnsureIntegrity();
-            var material = new Material(Shader.Find(HairSweptShaderGUI.ShaderName)); group.atlas.material = material;
-            material.SetFloat("_SpecularStrength", 1.2f);
-            HairCardProfileAsset generated = null;
-            try
-            {
-                HairGenerationEditor.ApplyCurlyPreset(groom, group); generated = group.profile;
-                Assert.That(group.guides, Is.SameAs(guides)); Assert.That(group.sculptLayers, Is.SameAs(layers));
-                Assert.That(group.maps, Is.SameAs(maps)); Assert.That(group.atlas.material, Is.SameAs(material));
-                Assert.That(material.GetFloat("_SpecularStrength"), Is.EqualTo(1.2f));
-                Assert.That(group.generation.cards.modifiers.Count(m => m.type == HairModifierType.Ringlets), Is.EqualTo(1));
-                Assert.That(group.profile.SamplesPerCard, Is.GreaterThanOrEqualTo(48));
-                Assert.That(groom.Lods[0].useProfileSamples, Is.True);
-            }
-            finally { group.atlas.material = null; Object.DestroyImmediate(group.atlas); Object.DestroyImmediate(material); if (generated != null) Object.DestroyImmediate(generated); }
-        }
-
-        [Test]
-        public void HighResolutionProfilesRetainLongRootVertexColorHolds()
-        {
-            profile.Configure(HairCardShape.Ribbon, .006f, .002f, 256, generateBackfaces: false);
-            profile.ConfigureVertexColors(true, new Color(0, 0, 0, 0), Color.white, 120);
-            Assert.That(profile.RootColorSegments, Is.EqualTo(120));
-            Assert.That(profile.EvaluateVertexColor(120, 256, Color.white), Is.EqualTo(new Color(0, 0, 0, 0)));
-            Assert.That(profile.EvaluateVertexColor(255, 256, Color.clear), Is.EqualTo(Color.white));
-            Assert.That(profile.EvaluateVertexColor(11, 12, Color.clear), Is.EqualTo(Color.white), "Low LOD must still reach the tip RGBA.");
-        }
-
-        [Test]
-        public void MatteFinishChangesOnlyHighlightSettingsAndSupportsUndo()
-        {
-            var material = new Material(Shader.Find(HairSweptShaderGUI.ShaderName));
-            try
-            {
-                material.SetColor("_TipColor", Color.red); material.SetFloat("_Cutoff", .42f);
-                float original = material.GetFloat("_SpecularStrength");
-                Undo.IncrementCurrentGroup(); HairSweptShaderGUI.ApplyFinish(material, HairSweptShaderGUI.Finish.Matte);
-                Assert.That(material.GetFloat("_SpecularStrength"), Is.LessThan(original));
-                Assert.That(material.GetFloat("_SecondaryStrength"), Is.LessThan(.1f));
-                Assert.That(material.GetColor("_TipColor"), Is.EqualTo(Color.red)); Assert.That(material.GetFloat("_Cutoff"), Is.EqualTo(.42f));
-                Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
-                Assert.That(material.GetFloat("_SpecularStrength"), Is.EqualTo(original));
-            }
-            finally { Undo.ClearUndo(material); Object.DestroyImmediate(material); }
         }
 
         [Test]

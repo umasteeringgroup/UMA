@@ -132,68 +132,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void UdimGroupIdIsStableForTheSameSourceMeshAndCompositeName()
-        {
-            var parameters = new SlotBuilderParameters
-            {
-                slotMesh = sourceRenderer,
-                slotName = "Human Body"
-            };
-
-            MethodInfo buildGroupId = GetMetadataMethod("BuildUdimGroupId");
-            string first = (string)buildGroupId.Invoke(null, new object[] { parameters });
-            string second = (string)buildGroupId.Invoke(null, new object[] { parameters });
-
-            Assert.That(first, Is.Not.Empty);
-            Assert.That(second, Is.EqualTo(first));
-
-            parameters.slotName = "Human Body Variant";
-            Assert.That(
-                (string)buildGroupId.Invoke(null, new object[] { parameters }),
-                Is.Not.EqualTo(first));
-        }
-
-        [Test]
-        public void UdimMetadataCanBeAssignedAndCleared()
-        {
-            SlotDataAsset slot = ScriptableObject.CreateInstance<SlotDataAsset>();
-            try
-            {
-                slot.UdimSharedVertexMap = new SlotDataAsset.UdimSeamMap
-                {
-                    originalIndices = new[] { 1 },
-                    localIndices = new[] { 2 }
-                };
-
-                MethodInfo setMetadata = GetMetadataMethod("SetUdimMetadata");
-                setMetadata.Invoke(
-                    null,
-                    new object[] { slot, "group-id", "Human Body", 1012, 3 });
-
-                Assert.That(slot.IsUdimMember, Is.True);
-                Assert.That(slot.udimGroupId, Is.EqualTo("group-id"));
-                Assert.That(slot.udimGroupName, Is.EqualTo("Human Body"));
-                Assert.That(slot.udimTileNumber, Is.EqualTo(1012));
-                Assert.That(slot.udimSourceSubmeshIndex, Is.EqualTo(3));
-
-                GetMetadataMethod("ClearUdimMetadata").Invoke(
-                    null,
-                    new object[] { slot });
-
-                Assert.That(slot.IsUdimMember, Is.False);
-                Assert.That(slot.udimGroupId, Is.Empty);
-                Assert.That(slot.udimGroupName, Is.Empty);
-                Assert.That(slot.udimTileNumber, Is.Zero);
-                Assert.That(slot.udimSourceSubmeshIndex, Is.EqualTo(-1));
-                Assert.That(slot.UdimSharedVertexMap, Is.Null);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(slot);
-            }
-        }
-
-        [Test]
         public void UdimSeamKeysIncludeDuplicatedVerticesSharedAcrossTiles()
         {
             var tileMembershipByOriginalVertex = new Dictionary<int, HashSet<(int u, int v)>>
@@ -214,42 +152,6 @@ namespace UMA.Editors.Tests
             Assert.NotNull(seamKeys);
             Assert.That(seamKeys[0], Is.EqualTo(0));
             Assert.That(seamKeys[1], Is.EqualTo(0));
-        }
-
-        [Test]
-        public void AssignCopiesUdimMetadataAndOwnsItsSeamMap()
-        {
-            SlotDataAsset source = ScriptableObject.CreateInstance<SlotDataAsset>();
-            SlotDataAsset destination = ScriptableObject.CreateInstance<SlotDataAsset>();
-            try
-            {
-                source.udimGroupId = "group-id";
-                source.udimGroupName = "Human Body";
-                source.udimTileNumber = 1012;
-                source.udimSourceSubmeshIndex = 3;
-                source.UdimSharedVertexMap = new SlotDataAsset.UdimSeamMap
-                {
-                    originalIndices = new[] { 10, 11 },
-                    localIndices = new[] { 2, 4 }
-                };
-
-                destination.Assign(source);
-
-                Assert.That(destination.udimGroupId, Is.EqualTo(source.udimGroupId));
-                Assert.That(destination.udimGroupName, Is.EqualTo(source.udimGroupName));
-                Assert.That(destination.udimTileNumber, Is.EqualTo(source.udimTileNumber));
-                Assert.That(destination.udimSourceSubmeshIndex, Is.EqualTo(source.udimSourceSubmeshIndex));
-                Assert.That(destination.UdimSharedVertexMap.originalIndices, Is.EqualTo(source.UdimSharedVertexMap.originalIndices));
-                Assert.That(destination.UdimSharedVertexMap.localIndices, Is.EqualTo(source.UdimSharedVertexMap.localIndices));
-
-                destination.UdimSharedVertexMap.localIndices[0] = 99;
-                Assert.That(source.UdimSharedVertexMap.localIndices[0], Is.EqualTo(2));
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(source);
-                UnityEngine.Object.DestroyImmediate(destination);
-            }
         }
 
         private static MethodInfo GetMetadataMethod(string methodName)

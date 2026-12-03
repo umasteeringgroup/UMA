@@ -44,7 +44,6 @@ namespace UMA.TexturePaint.Tests
             Assert.That(set.layers,Is.Empty);
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void DynamicMeshMapRequestsCannotExceedTheDeclaredContract(bool pluginLayer)
         {

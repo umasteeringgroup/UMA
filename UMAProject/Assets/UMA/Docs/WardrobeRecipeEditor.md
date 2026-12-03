@@ -555,6 +555,8 @@ Example:
 - The DCA or UI sets `Hair` to black.
 - Hair, eyebrows, and beard update together.
 
+A shared color applies both its multiplier and its shader parameters. Hair on a hair shader is colored by the parameters, and eyebrows or stubble painted into the skin texture are colored by the multiplier, so a `Hair` color should carry both. A material that takes its color from a parameter skips the multiplier, so nothing is tinted twice. See [A color with both a multiplier and shader parameters](UMAMaterial.md#a-color-with-both-a-multiplier-and-shader-parameters).
+
 ### Add Shared Color
 
 `Add Shared Color` creates a named `OverlayColorData` with color channels.

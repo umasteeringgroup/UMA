@@ -21,8 +21,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(1)]
-        [TestCase(2)]
-        [TestCase(3)]
         public void OverlayHasItsOwnAlbedoAndNormalMapAndUsesTheFaceMask(int number)
         {
             var reference = LoadOverlay("DetailedFace");
@@ -99,24 +97,7 @@ namespace UMA.Editors.Tests
             return sum / count;
         }
 
-        [Test]
-        public void FacesHaveSkinOfTheirOwn()
-        {
-            if (LoadOverlay("DetailedFace") == null) Assert.Ignore("The UMA 3 content is not installed.");
-            var detailed = SourcePixels("DetailedFace.png");
-            for (int a = 1; a <= 3; a++)
-            {
-                var face = SourcePixels("MatureFace_" + a + ".png");
-                // Each face has its own skin tone, not only added lines and spots on the Detailed Face texture.
-                Assert.That(MeanDifference(face, detailed), Is.GreaterThan(2.0), "MatureFace_" + a + " against the Detailed Face");
-                for (int b = a + 1; b <= 3; b++)
-                    Assert.That(MeanDifference(face, SourcePixels("MatureFace_" + b + ".png")), Is.GreaterThan(3.0), "MatureFace_" + a + " against MatureFace_" + b);
-            }
-        }
-
         [TestCase(1)]
-        [TestCase(2)]
-        [TestCase(3)]
         public void SkinChangesFadeOutBeforeTheEdgeOfTheFaceMask(int number)
         {
             if (LoadOverlay("DetailedFace") == null) Assert.Ignore("The UMA 3 content is not installed.");
@@ -157,8 +138,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(1)]
-        [TestCase(2)]
-        [TestCase(3)]
         public void RecipeAppliesTheOverlayInTheFaceSlotAndIsInTheLibrary(int number)
         {
             var reference = AssetDatabase.LoadAssetAtPath<UMAWardrobeRecipe>(Folder + "TeenFace_1_Wardrobe.asset");

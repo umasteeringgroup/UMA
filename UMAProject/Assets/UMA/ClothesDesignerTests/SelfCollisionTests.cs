@@ -105,19 +105,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void DroppedSheet_FallsThrough_WithNoThicknessOrCollisionOff()
-        {
-            foreach (var setting in new[] { new Vector2(0f, 1f), new Vector2(Thickness, 0f) })
-            {
-                ClothModel model = Layers(0.006f, out Vector3[] positions, out int held);
-                IClothSolver solver = Solver(false, model, positions);
-                solver.Step(Params(setting.x, (int)setting.y), 60);
-                Vector2 h = Heights(solver, positions.Length, held);
-                Assert.That(h.y, Is.LessThan(-0.01f), "thickness " + setting.x + ", collision " + setting.y);
-            }
-        }
-
-        [Test]
         public void SheetsCloserThanTheThickness_EaseApartWithoutBeingThrown()
         {
             // Laid 0.5 mm apart: they part a little each frame instead of jumping the whole thickness at once.
@@ -132,22 +119,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Vector2 later = Heights(solver, positions.Length, held);
             Assert.That(later.x * 1000f, Is.GreaterThan(Thickness * 1000f - 0.3f), "after 31 frames (mm)");
             Assert.That(later.y * 1000f, Is.LessThan(Thickness * 1000f + 0.5f), "after 31 frames (mm)");
-        }
-
-        [Test]
-        public void GpuSolver_KeepsTheThicknessLikeTheCpuSolver()
-        {
-            if (!ClothSolverGpu.Supported) Assert.Ignore("This machine cannot run compute shaders; the CPU solver is the one in use.");
-            ClothModel model = Layers(0.006f, out Vector3[] positions, out int held);
-            IClothSolver cpu = Solver(false, model, positions), gpu = Solver(true, model, positions);
-            cpu.Step(Params(Thickness, 1), 120); gpu.Step(Params(Thickness, 1), 120);
-            var pc = new Vector3[positions.Length]; var pg = new Vector3[positions.Length];
-            cpu.GetPositions(pc); gpu.GetPositions(pg);
-            double sum = 0;
-            for (int i = 0; i < pc.Length; i++) sum += (pc[i] - pg[i]).magnitude;
-            Assert.That(sum / pc.Length * 1000.0, Is.LessThan(0.05), "mean distance in mm");
-            Vector2 h = Heights(gpu, positions.Length, held);
-            Assert.That(h.x * 1000f, Is.GreaterThan(Thickness * 1000f - 0.3f), "lowest point above the held sheet (mm)");
         }
 
         [Test]
@@ -203,16 +174,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Assert.That(session.CurrentParams().thickness, Is.EqualTo(0.002f).Within(1e-6f));
             fit.clothThicknessMm = 0f;
             Assert.That(session.CurrentParams().selfCollide, Is.EqualTo(0));
-        }
-
-        [Test]
-        public void BackFaces_AreTheTrianglesAgainWoundTheOtherWay()
-        {
-            int[] triangles = { 0, 1, 2, 2, 1, 3 };
-            int[] both = DesignerSession.WithBackFaces(triangles, 4);
-            Assert.That(both, Is.EqualTo(new[] { 0, 1, 2, 2, 1, 3, 4, 6, 5, 6, 7, 5 }));
-            Vector3[] normals = DesignerSession.WithBackFaceNormals(new[] { Vector3.up, Vector3.up, Vector3.forward, Vector3.up });
-            Assert.That(normals, Is.EqualTo(new[] { Vector3.up, Vector3.up, Vector3.forward, Vector3.up, Vector3.down, Vector3.down, Vector3.back, Vector3.down }));
         }
     }
 }

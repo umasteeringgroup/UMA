@@ -86,9 +86,41 @@ namespace UMA.Editors
 
         }
 
+        /// <summary>
+        /// Gives an overlay's color a channel for each of its textures when it has fewer (three channels for
+        /// three textures), so the recipe editor shows a multiplier and an additive color for every texture.
+        /// A recipe built with <c>new OverlayData(asset)</c> starts with a single channel whatever the overlay
+        /// has. The channels already there keep their values; new ones are white with no additive color, which
+        /// changes nothing in the built character. A shared color grows for every overlay that uses it.
+        /// Left alone: an overlay with at least as many channels as textures, a placeholder (empty) overlay,
+        /// and a color with no channels at all, which carries shader properties only.
+        /// </summary>
+        /// <returns>True when channels were added.</returns>
+        internal static bool ExpandColorChannelsToTextures(OverlayData overlay)
+        {
+            if (overlay == null || overlay.asset == null || overlay.isEmpty)
+            {
+                return false;
+            }
+            OverlayColorData color = overlay.colorData;
+            if (color == null || color.channelMask == null || color.channelMask.Length == 0)
+            {
+                return false;
+            }
+            int textures = overlay.asset.textureCount;
+            int additive = color.channelAdditiveMask != null ? color.channelAdditiveMask.Length : 0;
+            if (color.channelMask.Length >= textures && additive >= color.channelMask.Length)
+            {
+                return false;
+            }
+            color.EnsureChannels(Mathf.Max(textures, color.channelMask.Length));
+            return true;
+        }
+
         private void BuildColorEditors()
         {
             _overlayData.Validate();
+            ExpandColorChannelsToTextures(_overlayData);
 
             if (_overlayData.colorData == null || _overlayData.colorData.channelMask == null)
             {
@@ -218,9 +250,49 @@ namespace UMA.Editors
             OverlayRectPositionWindow.Open(this, _slotData, _overlayData, _baseOverlayData);
         }
 
+        /// <summary>
+        /// Writes a pixel rect as UV coordinates (0..1) of a base texture of the given size. False when there is
+        /// nothing to convert: the rect is already in UV coordinates or empty, the base size is not known, or the
+        /// rect does not lie inside the base (such a rect has no UV form the generator would read as UV).
+        /// </summary>
+        internal static bool TryConvertRectToUv(Rect rect, float baseWidth, float baseHeight, out Rect uv)
+        {
+            uv = rect;
+            if (baseWidth < 1f || baseHeight < 1f || rect.width <= 0f || rect.height <= 0f || RectLooksLikeUv(rect))
+            {
+                return false;
+            }
+            var converted = new Rect(rect.x / baseWidth, rect.y / baseHeight, rect.width / baseWidth, rect.height / baseHeight);
+            const float tolerance = 0.0001f;
+            if (converted.xMin < -tolerance || converted.yMin < -tolerance || converted.xMax > 1f + tolerance || converted.yMax > 1f + tolerance)
+            {
+                return false;
+            }
+            uv = converted;
+            return true;
+        }
+
+        /// <summary>
+        /// As <see cref="TryConvertRectToUv(Rect, float, float, out Rect)"/>, for the base overlay texture the positioner
+        /// shows. The overlay's own texture is not a base: its size says nothing about where the overlay sits.
+        /// </summary>
+        internal static bool TryConvertRectToUv(Rect rect, Texture baseTexture, Texture overlayTexture, out Rect uv)
+        {
+            uv = rect;
+            return baseTexture != null && baseTexture != overlayTexture &&
+                TryConvertRectToUv(rect, baseTexture.width, baseTexture.height, out uv);
+        }
+
+        internal static bool RectLooksLikeUv(Rect rect)
+        {
+            return Mathf.Abs(rect.x) <= 1f && Mathf.Abs(rect.y) <= 1f && rect.width <= 1f && rect.height <= 1f;
+        }
+
         internal void ApplyPopupRect(Rect rect, bool updateAsset)
         {
             _overlayData.rect = rect;
+            // The positioner converts a pixel rect to UV coordinates; the warning below must follow.
+            isUV = rect.x <= 1.0f && rect.y <= 1.0f && rect.width <= 1.0f && rect.height <= 1.0f;
             _popupRectChanged = true;
             if (_overlayData.asset != null)
             {
@@ -892,6 +964,8 @@ namespace UMA.Editors
             private Vector2 _originalScale;
             private Vector2 _originalTranslate;
             private bool _useUvRect;
+            // Set when a pixel rect was converted to UV coordinates on the base overlay, for the note in the window.
+            private string _uvConversionNote;
             private List<BaseOverlayChoice> _slotBaseChoices = new List<BaseOverlayChoice>();
             private string[] _slotBaseChoiceNames = Array.Empty<string>();
             private int _selectedSlotBaseChoice;
@@ -1439,6 +1513,21 @@ namespace UMA.Editors
 
                 _owner._baseOverlayData = SelectedBaseOverlay != null ? SelectedBaseOverlay.asset : null;
 
+                // A rect in pixels becomes UV coordinates as soon as there is a base overlay to measure it against,
+                // here on opening or when a base is chosen later. Cancel puts the pixel values back.
+                if (ConvertWorkingRectToUv())
+                {
+                    _owner.ApplyPopupRect(_workingRect, false);
+                }
+                if (!string.IsNullOrEmpty(_uvConversionNote))
+                {
+                    EditorGUILayout.HelpBox(_uvConversionNote, MessageType.Info);
+                }
+                else if (!_useUvRect)
+                {
+                    EditorGUILayout.HelpBox("This overlay's rect is in pixels. Choose a base overlay it fits inside and it is converted to UV coordinates (0 to 1).", MessageType.Warning);
+                }
+
                 bool delayedRectCommitted = false;
                 bool delayedTransformCommitted = false;
 
@@ -1756,6 +1845,11 @@ namespace UMA.Editors
                     ref rects[1],
                     _overlayData,
                     overlayMultiply);
+
+                // As the generator draws them: the base overlay is copied in, the overlay is blended onto it.
+                UMAMaterial baseMaterial = SelectedBaseOverlay != null && SelectedBaseOverlay.asset != null ? SelectedBaseOverlay.asset.material : null;
+                rects[0].baseCopy = TextureMerge.BaseOverlayIsCopied(baseMaterial, rects[0].channelType, rects[0].transparentPrefill);
+                rects[1].baseCopy = false;
 
                 PreparePreviewMaterial(rects[0].mat, rects[0].tex, baseAlpha, baseMultiply, baseAdditive);
                 PreparePreviewMaterial(rects[1].mat, rects[1].tex, overlayAlpha, overlayMultiply, overlayAdditive);
@@ -2157,6 +2251,30 @@ namespace UMA.Editors
 
                 uvRect = SanitizeUvRect(uvRect);
                 return FromUvRect(uvRect);
+            }
+
+            /// <summary>
+            /// Converts a working rect in pixels to UV coordinates on the base overlay in use. Returns true when it
+            /// converted; nothing happens when the rect is already UV, no base overlay is loaded, or the rect does
+            /// not fit inside the base.
+            /// </summary>
+            private bool ConvertWorkingRectToUv()
+            {
+                if (_useUvRect)
+                {
+                    return false;
+                }
+                Texture baseTexture = GetEffectiveBasePreviewTexture();
+                if (!TryConvertRectToUv(_workingRect, baseTexture, GetPreviewTexture(_overlayData), out Rect uv))
+                {
+                    return false;
+                }
+                _uvConversionNote = "Converted from pixels (" + _workingRect.x.ToString("0.##") + ", " + _workingRect.y.ToString("0.##") + ", " +
+                    _workingRect.width.ToString("0.##") + ", " + _workingRect.height.ToString("0.##") + ") to UV coordinates on base '" +
+                    baseTexture.name + "' (" + baseTexture.width + " x " + baseTexture.height + "). Cancel puts the pixel values back.";
+                _workingRect = uv;
+                _useUvRect = true;
+                return true;
             }
 
             private Rect GetWorkingUvRect()
@@ -2641,7 +2759,7 @@ namespace UMA.Editors
 
             private static bool LooksLikeUvRect(Rect rect)
             {
-                return Mathf.Abs(rect.x) <= 1f && Mathf.Abs(rect.y) <= 1f && rect.width <= 1f && rect.height <= 1f;
+                return RectLooksLikeUv(rect);
             }
 
             private static Texture GetPreviewTexture(OverlayData overlayData)

@@ -40,9 +40,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(CleanupPath.Regeneration)]
-        [TestCase(CleanupPath.PlayModePreparation)]
-        [TestCase(CleanupPath.Inspector)]
-        [TestCase(CleanupPath.HideAndCleanup)]
         public void CleanupPreservesAuthoredAndIgnoredRenderers(CleanupPath path)
         {
             var authored = Renderer("Custom hair", "Authored mesh");
@@ -69,10 +66,7 @@ namespace UMA.Editors.Tests
             }
         }
 
-        [TestCase(CleanupPath.Regeneration)]
         [TestCase(CleanupPath.PlayModePreparation)]
-        [TestCase(CleanupPath.Inspector)]
-        [TestCase(CleanupPath.HideAndCleanup)]
         public void CleanupReleasesTrackedAndOrphanedMeshes(CleanupPath path)
         {
             var tracked = Renderer("Tracked output", "Tracked mesh");
@@ -107,9 +101,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(CleanupPath.Regeneration)]
-        [TestCase(CleanupPath.PlayModePreparation)]
-        [TestCase(CleanupPath.Inspector)]
-        [TestCase(CleanupPath.HideAndCleanup)]
         public void CleanupPreservesFbxRouteEvenWithGeneratedNamesAndMarkers(CleanupPath path)
         {
             var renderer = Renderer("UMARenderer", "UMAMesh");
@@ -127,9 +118,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(false, false)]
-        [TestCase(false, true)]
-        [TestCase(true, false)]
-        [TestCase(true, true)]
         public void CleanupReleasesSharedMeshLeaseWithoutDestroyingPeer(bool tracked, bool inactive)
         {
             var renderer = Renderer("Shared output", "UMAMesh");

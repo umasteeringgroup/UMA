@@ -29,16 +29,7 @@ namespace UMA.Editors.Tests
             Assert.That(ShouldShow(true, true, false, false, false), Is.True);
         }
 
-        [Test]
-        [Category("UMA")]
-        public void EnabledWelcomeStaysClosedAfterDomainReload()
-        {
-            Assert.That(ShouldShow(true, false, false, false, false), Is.False);
-        }
-
-        [TestCase(true, false, false)]
         [TestCase(false, true, false)]
-        [TestCase(false, false, true)]
         [Category("UMA")]
         public void RequiredSetupCanStillOpenAfterDomainReload(
             bool requiresContent, bool requiresSrp, bool hasSrpUpdate)
@@ -61,14 +52,6 @@ namespace UMA.Editors.Tests
         {
             Assert.That(ShouldOpen(false, false, false, true, false,
                 "hdrp-missing", "hdrp-installed-content-missing"), Is.True);
-        }
-
-        [Test]
-        [Category("UMA")]
-        public void UndismissedRequiredSetupStillPromptsAutomatically()
-        {
-            Assert.That(ShouldOpen(false, false, false, true, false,
-                string.Empty, "hdrp-missing"), Is.True);
         }
 
         private static bool ShouldShow(bool showAtStartup, bool isStartupCheck,

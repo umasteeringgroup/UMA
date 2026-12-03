@@ -308,6 +308,26 @@ namespace UMA
 		/// <summary>
 		/// Deep copy of the OverlayData.
 		/// </summary>
+		/// <summary>
+		/// The channel multipliers the generator tints this overlay's textures with on <paramref name="target"/>: the
+		/// shared color's own, except on a material that takes the color from a shader parameter
+		/// (<see cref="UMAMaterial.TakesColorFromParameters"/>). There the first channel's color is left white, so the
+		/// color is not applied once to the texture and again by the shader. Its alpha, the additive colors and the
+		/// other channels are unchanged.
+		/// </summary>
+		public Color[] GetMergeChannelMask(UMAMaterial target)
+		{
+			Color[] mask = colorData != null ? colorData.channelMask : null;
+			if (mask == null || mask.Length == 0 || colorData.HasWhiteMultiplier || target == null || !target.TakesColorFromParameters(colorData))
+			{
+				return mask;
+			}
+			// A new array each time: the generator keeps it until the textures are processed.
+			Color[] merged = (Color[])mask.Clone();
+			merged[0] = new Color(1f, 1f, 1f, mask[0].a);
+			return merged;
+		}
+
 		public OverlayData Duplicate()
 		{
 			var res = new OverlayData(asset);

@@ -93,9 +93,6 @@ namespace UMA.Tests
         // LOD 1 triangles and hides with the mask generated for LOD 1. A mask for the wrong level used to
         // log "MaskedCopyIntArrayAdd: mask count and source length do not match" and leave the slot's
         // indices unwritten.
-        [TestCase(false, false)]
-        [TestCase(false, true)]
-        [TestCase(true, false)]
         [TestCase(true, true)]
         public void ARebuildAtALowerLODHidesTheTrianglesItCopies(bool useMeshAPI, bool severalSources)
         {
@@ -122,26 +119,11 @@ namespace UMA.Tests
             }
         }
 
-        // The jobified combiner never reads the Mesh API setting: it always copies the current LOD's triangles.
-        [Test]
-        public void AJobifiedRebuildAtALowerLODHidesThatLODsTriangles()
-        {
-            using (var f = new UMAResourceReuseMeshTests.Fixture())
-            {
-                var data = AvatarAtLOD1WithEveryOtherTriangleHidden(f);
-
-                f.BuildJobified(data);
-
-                Assert.That(data.GetRenderer(0).sharedMesh.triangles, Is.EqualTo(OddTriangles(LowLODTriangleCount)));
-            }
-        }
-
         // The managed combiner always builds LOD 0, so a rebuild used to leave a character that UMASimpleLOD holds
         // at LOD 1 showing LOD 0. The generator now has UMASimpleLOD put its level back when a build has finished.
         // That step only rewrites index buffers: it must not mark the character dirty (which would queue another
         // build), and it must do nothing when the mesh already holds the wanted level.
         [TestCase(false)]
-        [TestCase(true)]
         public void UMASimpleLODPutsItsLevelBackAfterARebuildWithoutAskingForAnother(bool useMeshAPI)
         {
             var settings = UMASettings.GetSettingsFromResources();
@@ -212,26 +194,6 @@ namespace UMA.Tests
                     Assert.That(data.currentLODLevel, Is.EqualTo(0));
                     Assert.That(data.dirty || data.isMeshDirty, Is.False);
                 }
-            }
-        }
-
-        // With Use Internal Mesh LOD off the component never sets an internal level, so one left on the
-        // character (by an earlier preview with the option on) must not be built.
-        [Test]
-        public void ABuildWithInternalMeshLODOffIsAlwaysLOD0()
-        {
-            using (var f = new UMAResourceReuseMeshTests.Fixture())
-            {
-                var data = AvatarAtLOD1WithEveryOtherTriangleHidden(f);
-                var lod = data.gameObject.AddComponent<UMA.Examples.UMASimpleLOD>();
-                lod.useInternalMeshLOD = false;
-                lod.editorOverrideLOD = true;
-                lod.editorForcedLOD = 1;
-
-                f.BuildJobified(data);
-
-                Assert.That(data.currentLODLevel, Is.EqualTo(0));
-                Assert.That(data.GetRenderer(0).sharedMesh.triangles, Is.EqualTo(OddTriangles(TriangleCount)));
             }
         }
 

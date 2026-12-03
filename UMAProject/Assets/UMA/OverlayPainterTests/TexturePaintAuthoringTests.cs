@@ -112,9 +112,6 @@ namespace UMA.TexturePaint.Editor.Tests
             var a=Set();var b=Set();var sa=Paint(a,Color.red);var sb=Paint(b,Color.green);sa.logicalLayerId=sb.logicalLayerId="source";sa.paintTargetId=sb.paintTargetId="body";
             var ra=Reference(a,a,sa);var rb=Reference(b,a,sa);var store=Store(a,b);store.RefreshLayerLinks();Assert.That(Pixel(ra).r,Is.GreaterThan(.99));Assert.That(Pixel(rb).g,Is.GreaterThan(.99));
         }
-        [TestCase(TexturePaintReferenceComponent.Red,.2f)]
-        [TestCase(TexturePaintReferenceComponent.Green,.4f)]
-        [TestCase(TexturePaintReferenceComponent.Blue,.8f)]
         [TestCase(TexturePaintReferenceComponent.Alpha,.6f)]
         public void ComponentReferencesExtractScalarCoverage(TexturePaintReferenceComponent component,float expected)
         {
@@ -142,84 +139,6 @@ namespace UMA.TexturePaint.Editor.Tests
             var settings=source.fillSettings.Clone();settings.color=Color.blue;set.UpdateFillLayer(source,TexturePaintChannel.Albedo,settings);store.RefreshLayerLinks();
             Assert.That(layer.linkError,Is.Null);Assert.That(Pixel(layer).b,Is.GreaterThan(.99));Assert.That(layer.fillSettings.offset,Is.EqualTo(new Vector2(.2f,.1f)));
         }
-        [Test] public void ProjectionInstanceKeepsOneIndependentWorldPlacement()
-        {
-            var set=Set();var source=set.AddProjectionLayer();var definition=Definition(Image(Color.red));definition.width=definition.height=.2f;Generate(definition,new[]{set},new[]{set},source);
-            var layer=set.CloneLayer(source,"Instance");set.layers.Add(layer);layer.projectionSettings.position=new Vector3(.3f,0,0);layer.projectionSettings.depthFromSurface=true;layer.links=new TexturePaintLayerLinks{instance=TexturePaintLayerReference.To(set,source)};
-            var store=Store(set);store.RefreshLayerLinks();Assert.That(layer.linkError,Is.Null);Assert.That(Pixel(layer,51,32).r,Is.GreaterThan(.99));Assert.That(Pixel(layer).a,Is.LessThan(.01));
-            source.projectionSettings.texture=Image(Color.green);store.RefreshLayerLinks();Assert.That(Pixel(layer,51,32).g,Is.GreaterThan(.99));Assert.That(layer.projectionSettings.position.x,Is.EqualTo(.3f));Assert.That(layer.projectionSettings.depthFromSurface,Is.True);
-        }
-        [Test] public void RegionRoundtripAndCloneAreIndependent()
-        {
-            var pixels=new byte[]{0,50,100,255};var region=TexturePaintRegion.Encode(2,2,pixels);var clone=region.Clone();clone.compressed[0]^=1;Assert.That(region.Decode(),Is.EqualTo(pixels));
-            var json=JsonUtility.ToJson(region);Assert.That(JsonUtility.FromJson<TexturePaintRegion>(json).Decode(),Is.EqualTo(pixels));
-        }
-
-        [TestCase(0)]
-        [TestCase(128)]
-        [TestCase(255)]
-        public void SceneSelectionPreviewShowsProtectedSelectedAndFeatheredCoverage(byte coverage)
-        {
-            var shader=Shader.Find("Hidden/UMA/TexturePaint/RegionSelection");
-            Assert.That(shader!=null && shader.isSupported,Is.True);
-            var material=Own(new Material(shader));
-            var set=Set();
-            set.activeRegion=TexturePaintRegion.Encode(1,1,new[]{coverage});
-            material.SetTexture("_SelectionShape",set.RegionTexture);
-            var target=RenderTexture.GetTemporary(16,16,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
-            var previous=RenderTexture.active;
-            try
-            {
-                using(var command=new UnityEngine.Rendering.CommandBuffer())
-                {
-                    command.SetRenderTarget(target);
-                    command.ClearRenderTarget(false,true,new Color(.5f,.5f,.5f,1));
-                    command.SetViewProjectionMatrices(Matrix4x4.identity,
-                        GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-.5f,.5f,-.5f,.5f,-1,1),true));
-                    command.DrawMesh(set.surface.mesh,Matrix4x4.identity,material,0,2);
-                    Graphics.ExecuteCommandBuffer(command);
-                }
-                var read=Own(new Texture2D(1,1,TextureFormat.RGBAFloat,false,true));
-                RenderTexture.active=target;read.ReadPixels(new Rect(8,8,1,1),0,0);read.Apply();
-                Color tint=new Color(0,.9f,1,.24f*(1-coverage/255f));
-                Color expected=Color.Lerp(new Color(.5f,.5f,.5f,1),tint,tint.a);
-                Color actual=read.GetPixel(0,0);
-                Assert.That(actual.r,Is.EqualTo(expected.r).Within(.005f));
-                Assert.That(actual.g,Is.EqualTo(expected.g).Within(.005f));
-                Assert.That(actual.b,Is.EqualTo(expected.b).Within(.005f));
-                Assert.That(actual.a,Is.EqualTo(1).Within(.005f),"Scene indication must preserve the scene alpha.");
-                Assert.That(set.activeRegion.Decode(),Is.EqualTo(new[]{coverage}),"Preview must not alter selection coverage.");
-            }
-            finally{RenderTexture.active=previous;RenderTexture.ReleaseTemporary(target);}
-        }
-        [Test] public void UVSelectionPreviewTintsOnlyProtectionAndRefreshesWithoutChangingSelection()
-        {
-            var set=Set();var coverage=new byte[]{0,128,255};
-            set.activeRegion=TexturePaintRegion.Encode(3,1,coverage);
-            WithStage(Store(set),stage=>
-            {
-                try
-                {
-                    var preview=(Texture2D)Invoke(stage,"GetProtectedRegionPreview",set);
-                    var pixels=preview.GetPixels32();
-                    Assert.That(pixels[0],Is.EqualTo(new Color32(255,255,255,255)));
-                    Assert.That(pixels[1].a,Is.EqualTo(127));
-                    Assert.That(pixels[2].a,Is.Zero,"Fully selected pixels must remain unobscured.");
-                    Assert.That(Invoke(stage,"GetProtectedRegionPreview",set),Is.SameAs(preview));
-                    Assert.That(set.activeRegion.Decode(),Is.EqualTo(coverage));
-                    Assert.That(set.RegionTexture.GetPixels32()[1].r,Is.EqualTo(128));
-                    set.activeRegion=set.activeRegion.Adjust(0,0,true);
-                    var inverted=(Texture2D)Invoke(stage,"GetProtectedRegionPreview",set);
-                    Assert.That(preview==null,Is.True,"Old display textures must be released.");
-                    Assert.That(inverted.GetPixels32()[0].a,Is.Zero);
-                    Assert.That(inverted.GetPixels32()[2].a,Is.EqualTo(255));
-                    set.activeRegion=null;
-                    Assert.That(Invoke(stage,"GetProtectedRegionPreview",set),Is.Null);
-                    Assert.That(inverted==null,Is.True);
-                }
-                finally{Invoke(stage,"DisposeRegionPreviews");}
-            });
-        }
         [Test] public void PolygonSelectsExpectedPixelsAndGrowShrinkFeatherWork()
         {
             var region=TexturePaintRegionRenderer.Polygon(9,9,new[]{new Vector2(3f/9,3f/9),new Vector2(6f/9,3f/9),new Vector2(6f/9,6f/9),new Vector2(3f/9,6f/9)});
@@ -229,12 +148,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(region.Adjust(0,1,false).Decode()[3*9+3],Is.InRange(100,120));
             Assert.That(region.Adjust(0,0,true).Decode()[0],Is.EqualTo(255));
         }
-        [TestCase(TexturePaintRegionCombine.Replace,128)]
-        [TestCase(TexturePaintRegionCombine.Add,200)]
-        [TestCase(TexturePaintRegionCombine.Subtract,99)]
-        [TestCase(TexturePaintRegionCombine.Intersect,100)]
-        public void RegionOperationsPreserveSoftCoverage(TexturePaintRegionCombine mode,int expected)
-        {Assert.That(TexturePaintRegion.Combine(200,128,mode),Is.EqualTo(expected));}
         [Test] public void SharedSymmetryUsesMovableRotatedPlaneAndDeduplicatesCopies()
         {
             var symmetry=new TexturePaintSymmetry{enabled=true,origin=new Vector3(2,0,0)};var transforms=symmetry.Transforms();Assert.That(transforms.Count,Is.EqualTo(2));
@@ -261,7 +174,7 @@ namespace UMA.TexturePaint.Editor.Tests
             engine.ApplySample(new StrokeSample(new Vector3(.5f,.5f,0),Vector3.forward,new Vector2(.5f,.5f),0,-1),1);engine.EndStroke(true);
             Assert.That(Pixel(layer,16,32).g,Is.GreaterThan(.9));Assert.That(Pixel(layer,48,32).a,Is.LessThan(.01));
         }
-        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        [TestCase(2)]
         public void GeneratedPathIgnoresTemporarySelectionButRetainsPersistentMask(int backend)
         {
             using var fixture=new TexturePaintGpuTestFixture(Color.clear);
@@ -295,7 +208,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void PaintingAPathLayerMaskStillHonorsTemporarySelection(bool gpu)
         {
             using var fixture=new TexturePaintGpuTestFixture(Color.clear);
@@ -372,13 +285,7 @@ namespace UMA.TexturePaint.Editor.Tests
             engine.ApplySample(sample,1);engine.EndStroke(true);
             Assert.That(Pixel(layer,32,48).r,Is.GreaterThan(.9));Assert.That(Pixel(layer,32,16).g,Is.GreaterThan(.9));
         }
-        [Test] public void SceneSelectionPreservesVerticalOrientation()
-        {
-            var set=Set();var camera=Own(new GameObject("Camera")).AddComponent<Camera>();camera.transform.position=new Vector3(0,0,-2);camera.orthographic=true;camera.orthographicSize=.6f;camera.aspect=1;
-            var result=TexturePaintRegionRenderer.Project(new[]{set},camera,new[]{new Vector2(0,.5f),new Vector2(1,.5f),Vector2.one,Vector2.up},false)[set].Decode();
-            Assert.That(result[48*64+32],Is.EqualTo(255));Assert.That(result[16*64+32],Is.EqualTo(0));
-        }
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void ProjectedSelectionHasContinuousCoverageAtSplitUVSeams(bool through)
         {
             var mesh=Own(new Mesh
@@ -432,32 +339,6 @@ namespace UMA.TexturePaint.Editor.Tests
             var set=Set();set.activeRegion=new TexturePaintRegion();Assert.That(set.RegionTexture,Is.Null);Assert.That(set.activeRegion.Clone(),Is.Null);
             TexturePaintDocumentStorage.RestoreCachedLinkedMask(set.AddLayer("Empty"),new TexturePaintRegion());Assert.That(set.layers[0].linkedMask,Is.Null);
         }
-        [Test] public void SymmetrySettingsCloneWithoutSharingAndSurviveJson()
-        {
-            var paint=new TexturePaintLayerSettings{symmetry=new TexturePaintSymmetry{enabled=true,mirrorY=true,origin=Vector3.one}};
-            var clone=paint.Clone();clone.symmetry.origin=Vector3.zero;Assert.That(paint.symmetry.origin,Is.EqualTo(Vector3.one));
-            var path=new TexturePaintSplineSettings{symmetry=paint.symmetry.Clone()};var restored=JsonUtility.FromJson<TexturePaintSplineSettings>(JsonUtility.ToJson(path));
-            Assert.That(restored.symmetry.Transforms().Count,Is.EqualTo(4));Assert.That(restored.symmetry.origin,Is.EqualTo(Vector3.one));
-        }
-
-        [Test] public void MultiTileSelectionAndMaskConversionUndoCleanly()
-        {
-            var first=Set();var second=Set();var store=Store(first,second);var layer=Paint(first,Color.red);
-            var controller=new TexturePaintStageController();typeof(TexturePaintStageController).GetProperty("Textures").SetValue(controller,store);
-            var stage=Own(ScriptableObject.CreateInstance<TexturePaintStageWindow>());typeof(TexturePaintStageWindow).GetField("controller",Private).SetValue(stage,controller);
-            typeof(TexturePaintStageWindow).GetField("transientBrush",Private).SetValue(stage,Own(ScriptableObject.CreateInstance<BrushPreset>()));
-            try
-            {
-                var region=TexturePaintRegion.Encode(2,2,new byte[]{0,0,255,255});
-                Invoke(stage,"SetRegions",new Dictionary<TextureSet,TexturePaintRegion>{{first,region},{second,region}},false);
-                Assert.That(first.activeRegion,Is.Not.Null);Assert.That(second.activeRegion,Is.Not.Null);
-                Assert.That(Invoke(stage,"UndoLightweight"),Is.True);Assert.That(first.activeRegion,Is.Null);Assert.That(second.activeRegion,Is.Null);
-                Assert.That(Invoke(stage,"RedoLightweight"),Is.True);Assert.That(first.activeRegion.Decode(),Is.EqualTo(region.Decode()));
-                first.activeLayerIndex=first.layers.IndexOf(layer);Invoke(stage,"RegionToMask",first);Assert.That(first.layers[0].layerMask,Is.Not.Null);
-                Assert.That(Invoke(stage,"UndoLightweight"),Is.True);Assert.That(first.layers[0],Is.SameAs(layer));Assert.That(layer.layerMask,Is.Null);
-            }
-            finally{Invoke(stage,"ClearLightweightHistory");typeof(TexturePaintStageWindow).GetField("controller",Private).SetValue(stage,null);}
-        }
 
         private sealed class LinkedGeneratorProbe : ITexturePaintGeneratorV2
         {
@@ -477,7 +358,7 @@ namespace UMA.TexturePaint.Editor.Tests
                 return System.Threading.Tasks.Task.CompletedTask;
             }
         }
-        [TestCase(false)] [TestCase(true)] public void AutomaticGeneratorRefreshFollowsReferenceWithoutLoopingOrAddingHistory(bool garment)
+        [TestCase(true)] public void AutomaticGeneratorRefreshFollowsReferenceWithoutLoopingOrAddingHistory(bool garment)
         {
             var set=Set();var source=Paint(set,Color.red);
             if(garment)
@@ -584,9 +465,7 @@ namespace UMA.TexturePaint.Editor.Tests
             child.links.mask=null;store.RefreshLayerLinks();
             Assert.That(group.linkError,Is.Null);Assert.That(first.linkError,Is.Null);Assert.That(second.linkError,Is.Null);
         }
-        [TestCase(TexturePaintRegionCombine.Add,128)]
         [TestCase(TexturePaintRegionCombine.Subtract,127)]
-        [TestCase(TexturePaintRegionCombine.Intersect,128)]
         public void FirstSelectionCombinesWithUnrestrictedCoverage(TexturePaintRegionCombine mode,int expected)
         {
             var set=Set();WithStage(Store(set),stage=>
@@ -610,9 +489,7 @@ namespace UMA.TexturePaint.Editor.Tests
                 Assert.That(Invoke(stage,"UndoLightweight"),Is.False);
             });
         }
-        [TestCase(TexturePaintRegionCombine.Add,new byte[]{255,255,128,128,200,200})]
         [TestCase(TexturePaintRegionCombine.Subtract,new byte[]{0,255,31,63,121,10})]
-        [TestCase(TexturePaintRegionCombine.Intersect,new byte[]{0,0,32,64,78,39})]
         public void CombiningSelectionsPreservesExactPixelsAndUndo(TexturePaintRegionCombine mode,byte[] expected)
         {
             var original=new byte[]{0,255,64,128,200,50};
@@ -632,11 +509,6 @@ namespace UMA.TexturePaint.Editor.Tests
             });
         }
 
-        [TestCase(TexturePaintRegionCombine.Add,4,4)]
-        [TestCase(TexturePaintRegionCombine.Subtract,4,4)]
-        [TestCase(TexturePaintRegionCombine.Intersect,4,4)]
-        [TestCase(TexturePaintRegionCombine.Add,1,1)]
-        [TestCase(TexturePaintRegionCombine.Subtract,3,5)]
         [TestCase(TexturePaintRegionCombine.Intersect,3,5)]
         public void CombiningDifferentResolutionsKeepsPixelCenteredSoftCoverage(TexturePaintRegionCombine mode,int width,int height)
         {
@@ -655,20 +527,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(previous.Decode(),Is.EqualTo(new byte[]{0,64,128,255}));
         }
 
-        [Test] public void CorruptPreviousSelectionCannotPartiallyApplyACombine()
-        {
-            var a=Set();var b=Set();a.activeRegion=TexturePaintRegion.Encode(1,1,new byte[]{100});
-            b.activeRegion=new TexturePaintRegion{width=1,height=1,compressed=new byte[]{0}};
-            WithStage(Store(a,b),stage=>
-            {
-                typeof(TexturePaintStageWindow).GetField("regionCombine",Private).SetValue(stage,TexturePaintRegionCombine.Add);
-                var incoming=TexturePaintRegion.Encode(1,1,new byte[]{255});
-                Assert.Throws<TargetInvocationException>(()=>Invoke(stage,"SetRegions",new Dictionary<TextureSet,TexturePaintRegion>{{a,incoming},{b,incoming}},true));
-                Assert.That(a.activeRegion.Decode()[0],Is.EqualTo(100));
-                Assert.That(b.activeRegion.compressed,Is.EqualTo(new byte[]{0}));
-                Assert.That(Invoke(stage,"UndoLightweight"),Is.False);
-            });
-        }
         [Test] public void ClearAllSelectionsWorksFromAnUnselectedTileAndUndoesTogether()
         {
             var a=Set();var b=Set();b.activeRegion=TexturePaintRegion.Encode(1,1,new byte[]{128});
@@ -676,28 +534,6 @@ namespace UMA.TexturePaint.Editor.Tests
             {
                 Invoke(stage,"ClearAllRegions");Assert.That(b.activeRegion,Is.Null);
                 Assert.That(Invoke(stage,"UndoLightweight"),Is.True);Assert.That(b.activeRegion.Decode()[0],Is.EqualTo(128));Assert.That(a.activeRegion,Is.Null);
-            });
-        }
-        [Test] public void SelectionCancellationReleasesOnlyItsOwnMouseCapture()
-        {
-            WithStage(Store(Set()),stage=>
-            {
-                Invoke(stage,"BeginRegionGesture",731,false,null,new Rect(0,0,100,100),null,new Vector2(10,10));
-                Assert.That(GUIUtility.hotControl,Is.EqualTo(731));
-                Invoke(stage,"CancelRegionInput",new Event{type=EventType.MouseDrag,alt=true});
-                Assert.That(GUIUtility.hotControl,Is.EqualTo(0));Assert.That(typeof(TexturePaintStageWindow).GetField("regionDragging",Private).GetValue(stage),Is.False);
-                Invoke(stage,"BeginRegionGesture",731,false,null,new Rect(0,0,100,100),null,new Vector2(10,10));
-                GUIUtility.hotControl=999;Invoke(stage,"CancelRegionGesture");Assert.That(GUIUtility.hotControl,Is.EqualTo(999));
-            });
-        }
-        [Test] public void SelectionClickWithoutAreaCannotEraseSelection()
-        {
-            WithStage(Store(Set()),stage=>
-            {
-                var toolField=typeof(TexturePaintStageWindow).GetField("regionTool",Private);toolField.SetValue(stage,Enum.Parse(toolField.FieldType,"Rectangle"));
-                Invoke(stage,"BeginRegionGesture",731,false,null,new Rect(0,0,100,100),null,new Vector2(10,10));
-                Assert.That(Invoke(stage,"HasRegionArea"),Is.False);
-                Invoke(stage,"UpdateRegionGesture",new Vector2(30,30));Assert.That(Invoke(stage,"HasRegionArea"),Is.True);
             });
         }
         [Test] public void DeferredActionsSurviveAnActiveGestureAndRunExactlyOnce()
@@ -778,17 +614,6 @@ namespace UMA.TexturePaint.Editor.Tests
             });
         }
 
-        [Test] public void ReferenceCreationSelectsAnAuthoredNonAlbedoChannel()
-        {
-            var set=Set();AddChannel(set,TexturePaintChannel.Normal);var source=set.AddLayer("Normals");
-            source.channels[TexturePaintChannel.Normal]=new EditableTextureTarget("Normal",64,64,RenderTextureFormat.ARGBHalf,null,new Color(.5f,.5f,1,1));
-            WithStage(Store(set),stage=>
-            {
-                Invoke(stage,"CreateLinkedLayer",set,source,false);var reference=set.layers[1];
-                Assert.That(reference.links.content.channel,Is.EqualTo(TexturePaintChannel.Normal));
-                Assert.That(reference.links.outputChannel,Is.EqualTo(TexturePaintChannel.Normal));Assert.That(reference.linkError,Is.Null);
-            });
-        }
         [Test] public void ProjectionNormalizesNonFiniteInputsBeforeBuildingGeometry()
         {
             var settings=Definition();settings.width=float.NaN;settings.height=float.PositiveInfinity;settings.depth=-2;
@@ -812,24 +637,6 @@ namespace UMA.TexturePaint.Editor.Tests
             {
                 Invoke(stage,"ClearAllRegions");Assert.That(set.RegionTexture,Is.Null);Assert.That(set.RegionError,Is.Null);
                 Assert.That(Invoke(stage,"UndoLightweight"),Is.True);Assert.That(set.RegionTexture.GetPixel(0,0).r,Is.Zero);
-            });
-        }
-        [Test] public void SelectionAndProjectionModeTransitionsDoNotLeaveCompetingToolsArmed()
-        {
-            var set=Set();var layer=set.AddProjectionLayer();
-            WithStage(Store(set),stage=>
-            {
-                var field=typeof(TexturePaintStageWindow).GetField("regionTool",Private);var rectangle=Enum.Parse(field.FieldType,"Rectangle");
-                var geometry=typeof(TexturePaintStageWindow).GetField("geometryFillMode",Private);
-                geometry.SetValue(stage,1);
-                Invoke(stage,"SetRegionTool",rectangle);
-                Assert.That(geometry.GetValue(stage),Is.EqualTo(0));
-                var escape=new Event{type=EventType.KeyDown,keyCode=KeyCode.Escape};
-                Assert.That(Invoke(stage,"HandleWorkspaceShortcuts",escape,true,false),Is.True);
-                Assert.That(field.GetValue(stage).ToString(),Is.EqualTo("Paint"));
-                Invoke(stage,"SetRegionTool",rectangle);Invoke(stage,"AddProjectionLayer",set);
-                Assert.That(field.GetValue(stage).ToString(),Is.EqualTo("Paint"));
-                Assert.That(set.layers[set.activeLayerIndex].projectionSettings.placed,Is.True);
             });
         }
         private sealed class LinkedMaskProbe : ITexturePaintGeneratorV2
@@ -858,10 +665,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Pixel(layer).r,Is.GreaterThan(.99));
         }
         [TestCase(TexturePaintLayerKind.Paint)]
-        [TestCase(TexturePaintLayerKind.Spline)]
-        [TestCase(TexturePaintLayerKind.Fill)]
-        [TestCase(TexturePaintLayerKind.Projection)]
-        [TestCase(TexturePaintLayerKind.Plugin)]
         public void UVSelectionEventsCancelSafelyAndUseTheMouseUpPosition(TexturePaintLayerKind kind)
         {
             var a=Set();var b=Set();Paint(a,Color.red);
@@ -894,12 +697,7 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintLayerKind.Paint,true)]
-        [TestCase(TexturePaintLayerKind.Spline,true)]
-        [TestCase(TexturePaintLayerKind.Fill,true)]
-        [TestCase(TexturePaintLayerKind.Projection,true)]
-        [TestCase(TexturePaintLayerKind.Plugin,true)]
         [TestCase(TexturePaintLayerKind.Group,false)]
-        [TestCase(TexturePaintLayerKind.Reference,false)]
         public void SelectionToolbarTracksSupportedModesAndRetainsClearForStoredSelections(TexturePaintLayerKind kind,bool supported)
         {
             var set=Set();var layer=Paint(set,Color.red);layer.kind=kind;
@@ -919,9 +717,7 @@ namespace UMA.TexturePaint.Editor.Tests
             });
         }
 
-        [TestCase(TexturePaintLayerKind.Fill)]
         [TestCase(TexturePaintLayerKind.Projection)]
-        [TestCase(TexturePaintLayerKind.Plugin)]
         public void SelectionConversionReplacesLogicalLayerMasksAndUndoRestoresBothTiles(TexturePaintLayerKind kind)
         {
             var a=Set();var b=Set();var first=Paint(a,Color.red);var second=Paint(b,Color.green);

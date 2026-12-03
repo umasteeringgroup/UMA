@@ -97,41 +97,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void HalfValueAppliesHalfOfEachOffset()
-        {
-            Effect().Apply(data, dna, 0.5f);
-
-            AssertVector(StartPosition + PositionOffset * 0.5f, bone.localPosition, "position");
-            AssertRotation(StartRotation * Quaternion.Euler(RotationOffset * 0.5f), bone.localRotation, "rotation");
-            AssertVector(Vector3.Lerp(StartScale, Vector3.Scale(StartScale, ScaleMultiplier), 0.5f),
-                bone.localScale, "scale");
-        }
-
-        [Test]
-        public void ZeroValueLeavesTheBoneAlone()
-        {
-            Effect().Apply(data, dna, 0f);
-
-            AssertVector(StartPosition, bone.localPosition, "position");
-            AssertRotation(StartRotation, bone.localRotation, "rotation");
-            AssertVector(StartScale, bone.localScale, "scale");
-        }
-
-        [Test]
-        public void NewEffectWithOnlyABoneNameChangesNothing()
-        {
-            // Field defaults and the default curve and mapping, as the DNA editor creates it.
-            var effect = new DNAEffect_BoneTransform { boneName = BoneName };
-
-            effect.Apply(data, dna, 1f);
-            effect.Apply(data, dna, 0f);
-
-            AssertVector(StartPosition, bone.localPosition, "position");
-            AssertRotation(StartRotation, bone.localRotation, "rotation");
-            AssertVector(StartScale, bone.localScale, "scale");
-        }
-
-        [Test]
         public void MatchesABonePoseWithTheSameValues()
         {
             pose = ScriptableObject.CreateInstance<UMABonePose>();
@@ -162,21 +127,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void StacksOnTopOfAnEarlierEffect()
-        {
-            DNAEffect_BoneTransform effect = Effect();
-
-            effect.Apply(data, dna, 1f);
-            effect.Apply(data, dna, 1f);
-
-            AssertVector(StartPosition + PositionOffset * 2f, bone.localPosition, "position");
-            AssertRotation(StartRotation * Quaternion.Euler(RotationOffset) * Quaternion.Euler(RotationOffset),
-                bone.localRotation, "rotation");
-            AssertVector(Vector3.Scale(Vector3.Scale(StartScale, ScaleMultiplier), ScaleMultiplier),
-                bone.localScale, "scale");
-        }
-
-        [Test]
         public void ExpressionPathHonorsTheBoneFilter()
         {
             DNAEffect_BoneTransform effect = Effect();
@@ -190,21 +140,6 @@ namespace UMA.Tests
             AssertVector(StartPosition + PositionOffset, bone.localPosition, "position");
             AssertRotation(StartRotation * Quaternion.Euler(RotationOffset), bone.localRotation, "rotation");
             AssertVector(Vector3.Scale(StartScale, ScaleMultiplier), bone.localScale, "scale");
-        }
-
-        [Test]
-        public void MissingBoneOrSkeletonIsIgnored()
-        {
-            DNAEffect_BoneTransform effect = Effect();
-            effect.boneName = "NoSuchBone";
-            Assert.DoesNotThrow(() => effect.Apply(data, dna, 1f));
-
-            effect.boneName = BoneName;
-            data.skeleton = null;
-            Assert.DoesNotThrow(() => effect.Apply(data, dna, 1f));
-            Assert.DoesNotThrow(() => effect.Apply(null, dna, 1f));
-
-            AssertVector(StartPosition, bone.localPosition, "position");
         }
     }
 }

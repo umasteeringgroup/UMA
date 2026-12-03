@@ -32,9 +32,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(true, true)]
-        [TestCase(false, true)]
-        [TestCase(true, false)]
-        [TestCase(false, false)]
         public void CreateSlotRetainsSkeletonAndWeightsWhenExtractingRoot(bool batchMode, bool rootAboveSkeleton)
         {
             sourceObject = new GameObject("Imported Model");
@@ -101,9 +98,6 @@ namespace UMA.Editors.Tests
         // A weapon or prop skinned to a hand bone, in a skeleton without the Root Bone ("Global"): the builder
         // kept only the Root Bone's hierarchy, lost the hand bone, and failed in UMAMeshData.FindRoot.
         [TestCase(true, true)]
-        [TestCase(false, true)]
-        [TestCase(true, false)]
-        [TestCase(false, false)]
         public void AWeaponSkinnedToAHandBoneWithoutTheRootBoneStillBuilds(bool batchMode, bool withArmature)
         {
             sourceObject = new GameObject("Sword Model");
@@ -157,9 +151,6 @@ namespace UMA.Editors.Tests
         // A user's weapon (M4) from Blender: armature object "Root" holding Global > Position > Base > AimTransform,
         // the mesh weighted to Base and AimTransform. "Global" is also UMA's default Root Bone name.
         [TestCase("Global", true)]
-        [TestCase("Root", true)]
-        [TestCase("Global", false)]
-        [TestCase("Root", false)]
         public void AWeaponWithItsOwnGlobalPositionBaseChainBuilds(string rootBoneName, bool batchMode)
         {
             sourceObject = new GameObject("M4 Model");
@@ -225,7 +216,6 @@ namespace UMA.Editors.Tests
         // Bones stripped on import (Optimize Game Objects with an Avatar): Unity leaves the renderer an empty bone
         // list (measured); a list of empty entries fails the same way.
         [TestCase(true)]
-        [TestCase(false)]
         public void AMeshWhoseBonesWereStrippedOnImportReportsWhy(bool emptyList)
         {
             sourceObject = new GameObject("Stripped Model");

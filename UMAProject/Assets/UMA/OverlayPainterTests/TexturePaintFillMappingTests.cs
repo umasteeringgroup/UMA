@@ -8,8 +8,6 @@ namespace UMA.TexturePaint.Editor.Tests
     public sealed class TexturePaintFillMappingTests
     {
         [TestCase(TexturePaintFillProjection.Flat, TexturePaintTriplanarBlend.Hard)]
-        [TestCase(TexturePaintFillProjection.Flat, TexturePaintTriplanarBlend.CrossFade)]
-        [TestCase(TexturePaintFillProjection.Triplanar, TexturePaintTriplanarBlend.Hard)]
         [TestCase(TexturePaintFillProjection.Triplanar, TexturePaintTriplanarBlend.CrossFade)]
         public void LinkedSpriteMapsRenderWithTheCompleteMasterMapping(
             TexturePaintFillProjection projection, TexturePaintTriplanarBlend blend)

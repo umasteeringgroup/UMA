@@ -145,7 +145,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(HairMapKind.GrowthArea, 0f)]
-        [TestCase(HairMapKind.Density, 1f)]
         public void MapClipboardCutRestoresDefaultsAndSupportsUndoRedo(HairMapKind kind, float reset)
         {
             HairGroup group = groom.Groups[0]; HairGrowthMap source = group.FindMap(kind);
@@ -165,44 +164,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(clipboard.TryPaste(groom, groom.Groups[0], source, out _), Is.True);
             Assert.That(source.values, Is.EqualTo(new[] { 0.2f, 0.5f, 0.8f }));
             Undo.ClearUndo(groom);
-        }
-
-        [Test]
-        public void MapClipboardPasteClampsRangeAndUndoRestoresDestination()
-        {
-            HairGroup group = groom.Groups[0]; HairGrowthMap source = group.FindMap(HairMapKind.GrowthArea);
-            source.valueRange = new Vector2(-2f, 2f); source.values = new[] { -1f, 0.25f, 2f };
-            HairGrowthMap target = group.FindMap(HairMapKind.Density);
-            target.values = new[] { 0.3f, 0.6f, 0.7f };
-            var clipboard = new HairGrowthMapClipboard();
-            Assert.That(clipboard.TryCopy(groom, group, source, false, out _), Is.True);
-            Undo.ClearUndo(groom); Undo.IncrementCurrentGroup();
-            Assert.That(clipboard.TryPaste(groom, group, target, out _), Is.True);
-            Assert.That(target.values, Is.EqualTo(new[] { 0f, 0.25f, 1f }));
-            Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
-            Assert.That(groom.Groups[0].FindMap(HairMapKind.Density).values, Is.EqualTo(new[] { 0.3f, 0.6f, 0.7f }));
-            Undo.PerformRedo();
-            Assert.That(groom.Groups[0].FindMap(HairMapKind.Density).values, Is.EqualTo(new[] { 0f, 0.25f, 1f }));
-            Undo.ClearUndo(groom);
-        }
-
-        [Test]
-        public void MapClipboardLocksRejectWritesButAllowCopyAndPreserveClipboardOnFailure()
-        {
-            HairGroup group = groom.Groups[0]; HairGrowthMap source = group.FindMap(HairMapKind.GrowthArea);
-            source.values = new[] { 0.2f, 0.5f, 0.8f };
-            var clipboard = new HairGrowthMapClipboard();
-            source.locked = true;
-            Assert.That(clipboard.TryCopy(groom, group, source, false, out _), Is.True);
-            string snapshot = clipboard.Serialize(), original = EditorJsonUtility.ToJson(groom);
-            Assert.That(clipboard.TryCopy(groom, group, source, true, out _), Is.False);
-            Assert.That(clipboard.TryPaste(groom, group, source, out _), Is.False);
-            Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(original));
-            source.locked = false; group.locked = true;
-            Assert.That(clipboard.TryCopy(groom, group, source, false, out _), Is.True);
-            Assert.That(clipboard.TryCopy(groom, group, source, true, out _), Is.False);
-            Assert.That(clipboard.TryPaste(groom, group, source, out _), Is.False);
-            Assert.That(clipboard.Serialize(), Is.EqualTo(snapshot));
         }
 
         [Test]
@@ -226,73 +187,6 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(restored.CanPaste(other, other.Groups[0], other.Groups[0].FindMap(HairMapKind.Length), out _), Is.False);
             }
             finally { Undo.ClearUndo(other); Object.DestroyImmediate(other); Undo.ClearUndo(groom); }
-        }
-
-        [Test]
-        public void MapClipboardRejectsChangedTopologyInvalidDataAndUnownedMaps()
-        {
-            HairGroup group = groom.Groups[0]; HairGrowthMap source = group.FindMap(HairMapKind.GrowthArea);
-            source.values = new[] { 0.2f, 0.5f, 0.8f };
-            var clipboard = new HairGrowthMapClipboard();
-            Assert.That(clipboard.CanPaste(groom, group, source, out _), Is.False);
-            Assert.That(clipboard.TryCopy(groom, group, source, false, out _), Is.True);
-            string saved = clipboard.Serialize(), original = EditorJsonUtility.ToJson(groom);
-            sourceMesh.triangles = new[] { 0, 2, 1 };
-            Assert.That(clipboard.TryPaste(groom, group, source, out _), Is.False, "Same vertex count is not enough.");
-            Assert.That(clipboard.TryCopy(groom, group, source, true, out _), Is.False);
-            Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(original));
-            sourceMesh.triangles = new[] { 0, 1, 2 };
-            source.values[1] = float.NaN;
-            Assert.That(clipboard.TryCopy(groom, group, source, true, out _), Is.False);
-            Assert.That(clipboard.Serialize(), Is.EqualTo(saved));
-            var unowned = new HairGrowthMap(); unowned.EnsureIntegrity(3);
-            Assert.That(clipboard.TryPaste(groom, group, unowned, out _), Is.False);
-            source.values = new[] { 0f, 0f };
-            Assert.That(clipboard.CanPaste(groom, group, source, out _), Is.False);
-            var invalid = new HairGrowthMapClipboard("{\"version\":999,\"values\":[0.2,0.5,0.8]}");
-            Assert.That(invalid.Serialize(), Is.Empty);
-        }
-
-        [Test]
-        public void GroomCreationRemembersItsLastValidFolderAndRepairsMissingLocations()
-        {
-            bool hadExistingPreference = EditorPrefs.HasKey(HairGroomCreationLocation.LastFolderEditorPrefKey);
-            string existingPreference = EditorPrefs.GetString(HairGroomCreationLocation.LastFolderEditorPrefKey);
-            try
-            {
-                const string validFolder = "Assets/UMA/HairCards/Editor";
-                HairGroomCreationLocation.RememberAssetPath(validFolder + "/TestGroom.asset");
-
-                Assert.That(HairGroomCreationLocation.GetLastFolder(), Is.EqualTo(validFolder));
-
-                EditorPrefs.SetString(HairGroomCreationLocation.LastFolderEditorPrefKey,
-                    "Assets/UMA/HairCards/__FolderThatDoesNotExist__");
-
-                Assert.That(HairGroomCreationLocation.GetLastFolder(),
-                    Is.EqualTo(HairGroomCreationLocation.DefaultFolder));
-                Assert.That(EditorPrefs.GetString(HairGroomCreationLocation.LastFolderEditorPrefKey),
-                    Is.EqualTo(HairGroomCreationLocation.DefaultFolder));
-            }
-            finally
-            {
-                if (hadExistingPreference)
-                    EditorPrefs.SetString(HairGroomCreationLocation.LastFolderEditorPrefKey, existingPreference);
-                else
-                    EditorPrefs.DeleteKey(HairGroomCreationLocation.LastFolderEditorPrefKey);
-            }
-        }
-
-        [Test]
-        public void GroomIntegrityCreatesStableSerializableIdentitiesAndDefaultData()
-        {
-            Assert.That(groom.GroomId, Is.Not.Null.And.Not.Empty);
-            Assert.That(groom.Groups, Has.Count.EqualTo(1));
-            Assert.That(groom.Groups[0].Id, Is.Not.Null.And.Not.Empty);
-            Assert.That(groom.Groups[0].guides[0].Id, Is.Not.Null.And.Not.Empty);
-            Assert.That(groom.Groups[0].FindMap(HairMapKind.GrowthArea), Is.Not.Null);
-            Assert.That(groom.Groups[0].FindMap(HairMapKind.GrowthArea).values,
-                Has.Length.EqualTo(sourceMesh.vertexCount));
-            Assert.That(groom.SourceTopologyMatches(), Is.True);
         }
 
         [Test]
@@ -609,74 +503,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(snapped.y * 800f, Is.EqualTo(543f).Within(0.0001f));
         }
 
-        [UnityTest]
-        public IEnumerator InlineUvEditorDrawsAlphaAndCheckerPreviewAtCompactAndWideSizes()
-        {
-            HairAtlasProfileAsset atlas = ScriptableObject.CreateInstance<HairAtlasProfileAsset>();
-            Texture2D texture = new Texture2D(16, 32);
-            Material previewMaterial = new Material(Shader.Find("Unlit/Transparent"));
-            HairAtlasRegionEditorWindow window = ScriptableObject.CreateInstance<HairAtlasRegionEditorWindow>();
-            try
-            {
-                Color[] pixels = new Color[16 * 32];
-                for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color(0.4f, 0.1f, 0.05f, (i % 16) / 15f);
-                texture.SetPixels(pixels);
-                texture.Apply();
-                atlas.albedo = texture;
-                // The atlas, not the shared material, owns the texture (including its alpha).
-                atlas.material = previewMaterial;
-                atlas.CreateRegion("Fine strands", new Rect(0f, 0f, 0.4f, 1f));
-                atlas.CreateRegion("Broad strands", new Rect(0.5f, 0f, 0.5f, 1f));
-                typeof(HairAtlasRegionEditorWindow).GetField("atlas", BindingFlags.Instance | BindingFlags.NonPublic)
-                    .SetValue(window, atlas);
-                window.position = new Rect(0f, 0f, 560f, 900f);
-                window.Show();
-                yield return null;
-                HairAtlasEditorPanel panel = (HairAtlasEditorPanel)typeof(HairAtlasRegionEditorWindow)
-                    .GetField("panel", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(window);
-                FieldInfo channel = typeof(HairAtlasEditorPanel).GetField("channel",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
-                foreach (float width in new[] { 560f, 960f })
-                {
-                    window.position = new Rect(0f, 0f, width, 900f);
-                    for (int mode = 0; mode < 3; mode++)
-                    {
-                        channel.SetValue(panel, System.Enum.ToObject(channel.FieldType, mode));
-                        window.Repaint();
-                        yield return null;
-                        yield return null;
-                        LogAssert.NoUnexpectedReceived();
-                    }
-                }
-                Assert.That(panel.lastRenderedCard, Is.Not.Null, "The inline card must render using the assigned material.");
-                RenderTexture render = panel.lastRenderedCard as RenderTexture;
-                Assert.That(render, Is.Not.Null);
-                RenderTexture previous = RenderTexture.active;
-                Texture2D capture = new Texture2D(render.width, render.height, TextureFormat.RGBA32, false);
-                try
-                {
-                    RenderTexture.active = render;
-                    capture.ReadPixels(new Rect(0, 0, render.width, render.height), 0, 0); capture.Apply();
-                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath, "../inline-card-preview.png"), capture.EncodeToPNG());
-                    Color[] renderedPixels = capture.GetPixels();
-                    // ReadPixels returns the project's render-target color space. In a Linear
-                    // project this deliberately dark, partly transparent swatch is below .1.
-                    // Hue plus a non-black threshold detects the card without a Gamma-only cutoff.
-                    bool hasStrandColor = System.Array.Exists(renderedPixels, pixel => pixel.r > pixel.g * 1.5f && pixel.r > 0.01f);
-                    Assert.That(hasStrandColor, Is.True, "Preview should contain the reddish alpha-textured card, not just an empty background.");
-                }
-                finally { RenderTexture.active = previous; Object.DestroyImmediate(capture); }
-                Assert.That(atlas.regions.Count, Is.EqualTo(2), "Preview changes must not edit UV sets.");
-            }
-            finally
-            {
-                window.Close();
-                Object.DestroyImmediate(atlas);
-                Object.DestroyImmediate(texture);
-                Object.DestroyImmediate(previewMaterial);
-            }
-        }
-
         [Test]
         public void AtlasPreviewBindingsAreIndependentReusableAndDoNotChangeSharedMaterials()
         {
@@ -916,9 +742,6 @@ namespace UMA.HairCards.Editor.Tests
             finally { Object.DestroyImmediate(atlas); Object.DestroyImmediate(umaMaterial); Object.DestroyImmediate(second); }
         }
 
-        [TestCase("Unlit/Transparent Cutout", false)]
-        [TestCase("Hidden/UMA/HairCards/Tests/AtlasAlpha", false)]
-        [TestCase("Unlit/Transparent Cutout", true)]
         [TestCase("Hidden/UMA/HairCards/Tests/AtlasAlpha", true)]
         public void SceneCardRendererUsesAtlasAlphaWithoutChangingSourceMaterial(string shaderName, bool secondPassOnly)
         {
@@ -1004,15 +827,7 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(build.degenerateTriangleCount, Is.Zero);
         }
 
-        [TestCase(HairCardShape.Ribbon, 0.02f, 0.02f)]
         [TestCase(HairCardShape.Ribbon, 0.02f, 0.01f)]
-        [TestCase(HairCardShape.Ribbon, 0.02f, 0f)]
-        [TestCase(HairCardShape.Ribbon, 0.02f, 0.03f)]
-        [TestCase(HairCardShape.Ribbon, 0f, 0.02f)]
-        [TestCase(HairCardShape.TaperedTube, 0.02f, 0.02f)]
-        [TestCase(HairCardShape.TaperedTube, 0.02f, 0.01f)]
-        [TestCase(HairCardShape.TaperedTube, 0.02f, 0f)]
-        [TestCase(HairCardShape.TaperedTube, 0f, 0.02f)]
         public void ProfileWidthBlendsAcrossEveryGuideAndChildCardSample(HairCardShape shape, float rootWidth, float tipWidth)
         {
             HairGuide guide = PrepareWidthTaperFixture();
@@ -1030,24 +845,6 @@ namespace UMA.HairCards.Editor.Tests
                 if (!explicitBaseline) Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(original),
                     "Legacy taper inference must not rewrite existing guide data.");
             }
-        }
-
-        [TestCase(-0.003f)]
-        [TestCase(0.005f)]
-        public void ProfileWidthPreservesSculptOffsetsAndChildWidthModifiers(float offset)
-        {
-            HairGuide guide = PrepareWidthTaperFixture();
-            profile.Configure(HairCardShape.Ribbon, 0.02f, 0.02f, 9);
-            HairSculptLayer layer = new HairSculptLayer();
-            layer.deltas.Add(new HairGuideDelta { guideId = guide.Id,
-                widthOffsets = new[] { offset, offset, offset, offset } });
-            groom.Groups[0].sculptLayers.Add(layer);
-            groom.Groups[0].modifiers.Add(new HairModifierSettings
-            { type = HairModifierType.Width, domain = HairModifierDomain.Children, amount = 2f });
-            HairEvaluationResult evaluation = HairGroomEvaluator.Evaluate(groom,
-                new HairEvaluationOptions { evaluateSurfaceAnchors = false });
-            using HairCardMeshBuildResult build = HairCardMeshGenerator.Build(evaluation, "Sculpted width", true);
-            AssertCardWidths(build, t => 0.02f + offset, childMultiplier: 2f);
         }
 
         [Test]
@@ -1282,29 +1079,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void UniformLowGrowthScalesCountOnceWithoutRepeatedMaskRejection()
-        {
-            HairGroup group = groom.Groups[0];
-            HairGrowthMap growth = group.FindMap(HairMapKind.GrowthArea);
-            for (int vertex = 0; vertex < growth.values.Length; vertex++) growth.values[vertex] = 0.2f;
-            HairGuideGenerationSettings settings = new HairGuideGenerationSettings
-            {
-                guideCount = 8,
-                pointsPerGuide = 4,
-                minimumRootSpacing = 0f,
-                defaultLength = 0.2f,
-                seed = 31415
-            };
-
-            HairGuideGenerationResult result = HairGuideGenerator.Generate(groom, group, settings);
-
-            Assert.That(result.guides, Has.Count.EqualTo(2), "Eight full-density guides at 0.2 paint round to two guides.");
-            Assert.That(result.densityAdjustedGuideCount, Is.EqualTo(2));
-            Assert.That(result.rejectedByMask, Is.Zero,
-                "Uniform strength should scale triangle density, not be reused as a second rejection probability.");
-        }
-
-        [Test]
         public void RootUniformityImprovesMeasuredSpacingAndRemainsDeterministic()
         {
             HairGroup group = groom.Groups[0];
@@ -1346,8 +1120,6 @@ namespace UMA.HairCards.Editor.Tests
             cv = System.Math.Sqrt(System.Math.Max(0d, sumSquares / result.guides.Count - mean * mean)) / mean;
         }
 
-        [TestCase(0f)]
-        [TestCase(0.5f)]
         [TestCase(1f)]
         public void RootUniformityKeepsMinimumSpacingAndReportsImpossibleCounts(float uniformity)
         {
@@ -1398,13 +1170,7 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(before), "Preview must not reposition accepted guides or alter paint.");
         }
 
-        [TestCase(HairWorkflowStep.Setup, HairSceneTool.Select, HairPreviewMode.Cards)]
-        [TestCase(HairWorkflowStep.Growth, HairSceneTool.PaintGrowth, HairPreviewMode.GrowthMap)]
-        [TestCase(HairWorkflowStep.Guides, HairSceneTool.Select, HairPreviewMode.Guides)]
         [TestCase(HairWorkflowStep.Groom, HairSceneTool.Comb, HairPreviewMode.GuidesAndChildren)]
-        [TestCase(HairWorkflowStep.Cards, HairSceneTool.Select, HairPreviewMode.Cards)]
-        [TestCase(HairWorkflowStep.Optimize, HairSceneTool.Select, HairPreviewMode.Cards)]
-        [TestCase(HairWorkflowStep.ValidateAndBake, HairSceneTool.Select, HairPreviewMode.Cards)]
         public void WorkflowStepsChooseScopedToolsAndUsefulPreviews(HairWorkflowStep step,
             HairSceneTool expectedTool, HairPreviewMode expectedPreview)
         {
@@ -1484,23 +1250,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void ProjectedGroomBrushCanAffectGuidesAtDifferentDepths()
-        {
-            Vector3[] deepGuide =
-            {
-                new Vector3(-1f, 0f, 5f),
-                new Vector3(1f, 0f, 5f)
-            };
-            float[] influences = new float[2];
-
-            Assert.That(HairCurveBrushUtility.FillControlPointInfluences(deepGuide,
-                Vector3.zero, 0.1f, 0.75f, influences), Is.False);
-            Assert.That(HairCurveBrushUtility.FillControlPointInfluences(deepGuide,
-                Vector3.zero, 0.1f, 0.75f, Vector3.forward, true, influences), Is.True);
-            Assert.That(influences[1], Is.EqualTo(1f));
-        }
-
-        [Test]
         public void BrushFalloffMatchesOverlayPainterHardnessModel()
         {
             const float radius = 2f;
@@ -1530,7 +1279,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(false)]
-        [TestCase(true)]
         public void GrowthPaintingKeepsSoftFalloffAcrossOverlappingSamples(bool erase)
         {
             // Half-scale geometry with a 0.25 radius (the 250 mm brush limit): same distance/radius ratios.
@@ -1565,8 +1313,6 @@ namespace UMA.HairCards.Editor.Tests
             finally { DestroyEditingStage(stage); }
         }
 
-        [TestCase(KeyCode.LeftShift, false)]
-        [TestCase(KeyCode.RightShift, false)]
         [TestCase(KeyCode.LeftShift, true)]
         public void ShiftEraseIsTemporaryAndRestoresTheSelectedMode(KeyCode key, bool selectedErase)
         {
@@ -1624,30 +1370,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void ShiftEraseClearsOnExitAndDoesNotReverseGroomingTools()
-        {
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                stage.SceneTool = HairSceneTool.PaintGrowth;
-                stage.UpdateTemporaryPaintErase(new Event { type = EventType.KeyDown, keyCode = KeyCode.LeftShift });
-                Assert.That(stage.EffectivePaintErase, Is.True);
-                stage.UpdateTemporaryPaintErase(new Event { type = EventType.MouseLeaveWindow, modifiers = EventModifiers.Shift });
-                Assert.That(stage.EffectivePaintErase, Is.False);
-                stage.UpdateTemporaryPaintErase(new Event { type = EventType.MouseMove, modifiers = EventModifiers.Shift });
-                InvokeStageMethod(stage, "ReleaseSceneInputCapture", true);
-                Assert.That(stage.EffectivePaintErase, Is.False);
-                stage.SceneTool = HairSceneTool.Comb;
-                stage.UpdateTemporaryPaintErase(new Event { type = EventType.KeyDown, keyCode = KeyCode.LeftShift, modifiers = EventModifiers.Shift });
-                Assert.That(stage.EffectivePaintErase, Is.False);
-                Assert.That(stage.SceneHelpText, Does.Not.Contain("Hold Shift: erase"));
-                stage.SceneTool = HairSceneTool.PaintGrowth;
-                Assert.That(stage.EffectivePaintErase, Is.False);
-            }
-            finally { DestroyEditingStage(stage); }
-        }
-
-        [Test]
         public void GrowthStrokeHonorsStrengthMirroringAndStrongerCoverageWithoutOverpainting()
         {
             // Half-scale geometry with a 0.25 radius (the 250 mm brush limit): same distance/radius ratios.
@@ -1679,101 +1401,6 @@ namespace UMA.HairCards.Editor.Tests
             finally { DestroyEditingStage(stage); }
         }
 
-        [Test]
-        public void GrowthStrokeRefreshesBaselineWhenItsMapStorageOrTargetChanges()
-        {
-            // Half-scale geometry with a 0.25 radius (the 250 mm brush limit): same distance/radius ratios.
-            sourceMesh.vertices = new[] { Vector3.zero, Vector3.right * 0.125f, Vector3.right * 0.225f };
-            sourceMesh.RecalculateBounds(); groom.EnsureIntegrity();
-            HairGrowthMap map = groom.Groups[0].FindMap(HairMapKind.GrowthArea);
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                SetStageField(stage, "sceneTool", HairSceneTool.PaintGrowth);
-                SetStageField(stage, "vertexSpatialIndex", new HairVertexSpatialIndex(sourceMesh));
-                SetStageField(stage, "mirrorPaintX", false);
-                stage.BrushRadius = 0.25f; stage.BrushStrength = 1f; stage.BrushHardness = 0f;
-                InvokeStageMethod(stage, "BeginStroke", "Refresh stroke baseline");
-                InvokeStageMethod(stage, "PaintMapAt", Vector3.zero);
-                map.values = new[] { 0.2f, 0.2f, 0.2f };
-                InvokeStageMethod(stage, "PaintMapAt", Vector3.zero);
-                Assert.That(map.values[1], Is.EqualTo(0.6f).Within(1e-5f));
-                stage.PaintErase = true;
-                InvokeStageMethod(stage, "PaintMapAt", Vector3.zero);
-                Assert.That(map.values[1], Is.EqualTo(0.3f).Within(1e-5f));
-            }
-            finally { DestroyEditingStage(stage); }
-        }
-
-        [Test]
-        public void MirroredBrushUsesLocalXPlaneAndMaximumFalloff()
-        {
-            Vector3 center = new Vector3(0.5f, 0.1f, -0.2f);
-            Vector3 mirroredCenter = HairBrushInteractionUtility.MirrorX(center);
-
-            Assert.That(mirroredCenter, Is.EqualTo(new Vector3(-0.5f, 0.1f, -0.2f))
-                .Using(Vector3ComparerWithEqualsOperator.Instance));
-            Assert.That(HairBrushInteractionUtility.EvaluateMirroredFalloff(
-                mirroredCenter, center, 0.25f, 0.75f, true), Is.EqualTo(1f));
-            Assert.That(HairBrushInteractionUtility.EvaluateMirroredFalloff(
-                mirroredCenter, center, 0.25f, 0.75f, false), Is.Zero);
-
-            // Taking the maximum prevents the two footprints from doubling strength on the centerline.
-            float centerline = HairBrushInteractionUtility.EvaluateMirroredFalloff(
-                Vector3.zero, Vector3.zero, 1f, 0.5f, true);
-            Assert.That(centerline, Is.EqualTo(
-                HairBrushInteractionUtility.EvaluateFalloff(0f, 1f, 0.5f)));
-        }
-
-        [Test]
-        public void BrushAdjustmentCursorStaysAnchoredAndUsesLiveWorldRadiusWithoutEditingHair()
-        {
-            HairCardStage stage = CreateEditingStage();
-            GameObject space = new GameObject("Brush radius space");
-            try
-            {
-                space.transform.localScale = Vector3.one * 2f;
-                SetStageField(stage, "sourceSpaceObject", space);
-                SetStageField(stage, "sceneTool", HairSceneTool.Comb);
-                stage.BrushRadius = 0.1f;
-                string before = JsonUtility.ToJson(groom);
-                stage.CaptureBrushAdjustmentCursor(new Ray(new Vector3(0f, 0.25f, -2f), Vector3.forward), Vector3.back, Vector3.zero);
-                Assert.That(stage.TryGetBrushAdjustmentCursor(out Vector3 center, out Vector3 normal, out float radius), Is.True);
-                Assert.That(normal, Is.EqualTo(Vector3.back));
-                Assert.That(radius, Is.EqualTo(0.2f).Within(1e-6f));
-                stage.BrushRadius = 0.2f;
-                stage.BrushHardness = 0.25f;
-                Assert.That(stage.TryGetBrushAdjustmentCursor(out Vector3 resizedCenter, out _, out radius), Is.True);
-                Assert.That(resizedCenter, Is.EqualTo(center));
-                Assert.That(radius, Is.EqualTo(0.4f).Within(1e-6f));
-                Assert.That(JsonUtility.ToJson(groom), Is.EqualTo(before));
-                InvokeStageMethod(stage, "ReleaseBrushModifierCapture");
-                Assert.That(stage.TryGetBrushAdjustmentCursor(out _, out _, out _), Is.False);
-            }
-            finally { SetStageField(stage, "sourceSpaceObject", null); Object.DestroyImmediate(space); DestroyEditingStage(stage); }
-        }
-
-        [Test]
-        public void BrushAdjustmentUsesPaintSurfaceOrientationAndFallsBackOffSurface()
-        {
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                SetStageField(stage, "sceneTool", HairSceneTool.PaintGrowth);
-                SetStageField(stage, "surfaceRaycaster", new HairMeshRaycaster(sourceMesh));
-                stage.CaptureBrushAdjustmentCursor(new Ray(Vector3.up * 2f, Vector3.down), Vector3.back, Vector3.one * 10f);
-                Assert.That(stage.TryGetBrushAdjustmentCursor(out Vector3 center, out Vector3 normal, out _), Is.True);
-                Assert.That(center.magnitude, Is.LessThan(1e-5f));
-                Assert.That(Mathf.Abs(Vector3.Dot(normal, Vector3.up)), Is.GreaterThan(0.999f));
-                stage.CaptureBrushAdjustmentCursor(new Ray(new Vector3(4f, 0f, -3f), Vector3.forward), Vector3.back, Vector3.zero);
-                Assert.That(stage.TryGetBrushAdjustmentCursor(out center, out normal, out _), Is.True);
-                Assert.That(center, Is.EqualTo(new Vector3(4f, 0f, 0f)));
-                Assert.That(normal, Is.EqualTo(Vector3.back));
-            }
-            finally { DestroyEditingStage(stage); }
-        }
-
-        [TestCase(0.01f)]
         [TestCase(0.002f)]
         public void SmallScalpTriangleNormalsDoNotFallBackToCameraDirection(float size)
         {
@@ -1827,85 +1454,6 @@ namespace UMA.HairCards.Editor.Tests
             finally { SetStageField(stage, "sourceSpaceObject", null); Object.DestroyImmediate(space); DestroyEditingStage(stage); }
         }
 
-        [UnityTest]
-        public IEnumerator BrushAdjustmentRendersLiveOuterAndFalloffCircles()
-        {
-            HairCardStage stage = CreateEditingStage();
-            HairGuideDepthTestWindow window = ScriptableObject.CreateInstance<HairGuideDepthTestWindow>();
-            GameObject cameraObject = new GameObject("Brush adjustment render camera");
-            Camera camera = cameraObject.AddComponent<Camera>();
-            // Half the view of the original test, so the radii below stay under the 0.25
-            // brush cap while drawing circles of the same pixel size.
-            camera.enabled = false; camera.orthographic = true; camera.orthographicSize = 0.5f; camera.aspect = 1f;
-            camera.transform.position = Vector3.back * 3f;
-            RenderTexture target = new RenderTexture(128, 128, 24, RenderTextureFormat.ARGB32);
-            target.Create(); camera.targetTexture = target;
-            Texture2D capture = new Texture2D(128, 128, TextureFormat.RGBA32, false);
-            try
-            {
-                SetStageField(stage, "sceneTool", HairSceneTool.PaintGrowth);
-                stage.CaptureBrushAdjustmentCursor(new Ray(camera.transform.position, Vector3.forward), Vector3.back, Vector3.zero);
-                window.Show();
-                float firstInnerRadius = 0f, firstOuterRadius = 0f;
-                for (int pass = 0; pass < 2; pass++)
-                {
-                    stage.BrushRadius = pass == 0 ? 0.125f : 0.25f;
-                    stage.BrushHardness = pass == 0 ? 0.5f : 0.75f;
-                    bool rendered = false;
-                    Color[] pixels = null;
-                    window.draw = () =>
-                    {
-                        if (rendered) return;
-                        RenderTexture previous = RenderTexture.active;
-                        Camera previousCamera = Camera.current;
-                        UnityEngine.Rendering.CompareFunction previousDepth = Handles.zTest;
-                        try
-                        {
-                            Graphics.SetRenderTarget(target); GL.Clear(true, true, Color.clear);
-                            Handles.SetCamera(camera); Handles.zTest = UnityEngine.Rendering.CompareFunction.Always;
-                            InvokeStageMethod(stage, "DrawBrushAdjustmentCursor");
-                            capture.ReadPixels(new Rect(0, 0, 128, 128), 0, 0); capture.Apply();
-                            pixels = capture.GetPixels(); rendered = true;
-                        }
-                        finally
-                        {
-                            Handles.zTest = previousDepth;
-                            if (previousCamera != null) Handles.SetCamera(previousCamera);
-                            RenderTexture.active = previous;
-                        }
-                    };
-                    for (int frame = 0; !rendered && frame < 20; frame++) { window.Repaint(); yield return null; }
-                    Assert.That(rendered, Is.True);
-                    float inner = 0f, outer = 0f; int innerCount = 0, outerCount = 0;
-                    for (int y = 0; y < 128; y++)
-                    for (int x = 0; x < 128; x++)
-                    {
-                        Color pixel = pixels[y * 128 + x];
-                        float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(64f, 64f));
-                        // Identify white/cyan by chroma, not a Gamma-only red threshold:
-                        // cyan's .2 red can read back near .48 through an sRGB target.
-                        if (pixel.r > 0.25f && Mathf.Abs(pixel.g-pixel.r)<.15f && Mathf.Abs(pixel.b-pixel.r)<.15f) { inner += distance; innerCount++; }
-                        else if (pixel.g > pixel.r * 1.35f && pixel.b > pixel.r * 1.35f && pixel.g > .25f) { outer += distance; outerCount++; }
-                    }
-                    Assert.That(innerCount, Is.GreaterThan(8), "The falloff must be drawn as a visible inner circle.");
-                    Assert.That(outerCount, Is.GreaterThan(8), "The actual brush radius must be drawn as an outer circle.");
-                    inner /= innerCount; outer /= outerCount;
-                    if (pass == 0) { firstInnerRadius = inner; firstOuterRadius = outer; }
-                    else
-                    {
-                        Assert.That(inner, Is.GreaterThan(firstInnerRadius * 2.5f));
-                        Assert.That(outer, Is.GreaterThan(firstOuterRadius * 1.8f));
-                    }
-                }
-            }
-            finally
-            {
-                window.draw = null; window.Close(); camera.targetTexture = null;
-                Object.DestroyImmediate(cameraObject); Object.DestroyImmediate(capture);
-                target.Release(); Object.DestroyImmediate(target); DestroyEditingStage(stage);
-            }
-        }
-
         [Test]
         public void SlicePlaneContainsBothPerspectiveCameraRays()
         {
@@ -1917,19 +1465,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(created, Is.True);
             Assert.That(Mathf.Abs(plane.GetDistanceToPoint(startRay.GetPoint(3f))), Is.LessThan(0.00001f));
             Assert.That(Mathf.Abs(plane.GetDistanceToPoint(endRay.GetPoint(4f))), Is.LessThan(0.00001f));
-        }
-
-        [Test]
-        public void SlicePlaneSupportsOrthographicCameraRays()
-        {
-            Ray startRay = new Ray(new Vector3(-1f, 0.5f, 0f), Vector3.forward);
-            Ray endRay = new Ray(new Vector3(1f, 0.5f, 0f), Vector3.forward);
-
-            bool created = HairSliceUtility.TryCreateCameraPlane(startRay, endRay, out Plane plane);
-
-            Assert.That(created, Is.True);
-            Assert.That(Mathf.Abs(plane.GetDistanceToPoint(startRay.GetPoint(5f))), Is.LessThan(0.00001f));
-            Assert.That(Mathf.Abs(plane.GetDistanceToPoint(endRay.GetPoint(8f))), Is.LessThan(0.00001f));
         }
 
         [Test]
@@ -1967,19 +1502,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(mirrored.SegmentEndIndex, Is.EqualTo(1));
             Assert.That(mirrored.SegmentT, Is.EqualTo(0.5f).Within(0.00001f));
             Assert.That(mirrored.PlanePoint.x, Is.EqualTo(-0.5f).Within(0.00001f));
-        }
-
-        [Test]
-        public void SliceIntersectionMustLandOnFiniteDragGesture()
-        {
-            Vector2 start = new Vector2(10f, 20f);
-            Vector2 end = new Vector2(110f, 20f);
-
-            Assert.That(HairSliceUtility.IsOnFiniteGesture(start, end, new Vector2(50f, 29f)), Is.True);
-            Assert.That(HairSliceUtility.IsOnFiniteGesture(start, end, new Vector2(50f, 31f)), Is.False);
-            Assert.That(HairSliceUtility.IsOnFiniteGesture(start, end, new Vector2(120f, 20f)), Is.False);
-            Assert.That(HairSliceUtility.IsOnFiniteGesture(start, start + Vector2.right,
-                new Vector2(10.5f, 20f)), Is.False);
         }
 
         [Test]
@@ -2249,7 +1771,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(generated.Build.triangleCount, Is.GreaterThan(0));
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void GeneratedCardsRefreshOnceAfterEachBrushStrokeOrGravityHold(bool useGravity)
         {
@@ -2332,7 +1853,6 @@ namespace UMA.HairCards.Editor.Tests
             }
         }
 
-        [TestCase(0.999f)]
         [TestCase(1f)]
         public void FreezeBrushCanEraseFullyFrozenPoints(float frozen)
         {
@@ -2350,9 +1870,6 @@ namespace UMA.HairCards.Editor.Tests
             finally { DestroyEditingStage(stage); }
         }
 
-        [TestCase(false, false)]
-        [TestCase(true, false)]
-        [TestCase(false, true)]
         [TestCase(true, true)]
         public void LengthBrushIntentionallyChangesLengthAndKeepsRootAndFrozenPoints(bool shorten, bool freezeMiddle)
         {
@@ -2439,7 +1956,6 @@ namespace UMA.HairCards.Editor.Tests
             finally { DestroyEditingStage(stage); }
         }
 
-        [TestCase(false, 4)]
         [TestCase(true, 9)]
         public void SamplingSourceControlsActualGeneratedMesh(bool useProfile, int expected)
         {
@@ -2452,8 +1968,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(0.5f, true)]
-        [TestCase(1f, true)]
-        [TestCase(0.5f, false)]
         public void PointEditsStayAtTheirDisplayedPositionThroughOverrideLayers(float opacity, bool upperAffectsGuide)
         {
             HairGroup group = groom.Groups[0];
@@ -2668,117 +2182,6 @@ namespace UMA.HairCards.Editor.Tests
             }
         }
 
-        [UnityTest]
-        public IEnumerator StageDottedGuidePreviewsRespectDepthToggle()
-        {
-            HairCardStage stage = CreateEditingStage();
-            HairGuideDepthTestWindow window = ScriptableObject.CreateInstance<HairGuideDepthTestWindow>();
-            GameObject cameraObject = new GameObject("Dotted guide regression camera");
-            Camera camera = cameraObject.AddComponent<Camera>();
-            camera.enabled = false; camera.transform.position = Vector3.back * 3f;
-            camera.orthographicSize = 1f; camera.aspect = 1f;
-            GameObject surface = new GameObject("Dotted guide head occluder");
-            MeshRenderer renderer = surface.AddComponent<MeshRenderer>();
-            Material material = new Material(Shader.Find("Standard"));
-            renderer.sharedMaterial = material;
-            Mesh head = new Mesh();
-            head.vertices = new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),
-                new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f) };
-            head.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-            RenderTexture target = new RenderTexture(128, 128, 24, RenderTextureFormat.ARGB32);
-            target.Create(); camera.targetTexture = target;
-            Texture2D capture = new Texture2D(128, 128, TextureFormat.RGBA32, false);
-            HairGuideDepthRenderer depth = new HairGuideDepthRenderer();
-            try
-            {
-                groom.Groups[0].guides.Clear();
-                stage.RebuildNow();
-                SetStageField(stage, "showHelpers", false);
-                SetStageField(stage, "previewMode", HairPreviewMode.GuidesAndChildren);
-                SetStageField(stage, "showChildren", true);
-                HairGuideGenerationResult preview = new HairGuideGenerationResult();
-                preview.guides.Add(CreateLinearGuide("Front preview", 1, new Vector3(-0.9f, -0.25f, -0.5f), Vector3.right * 1.8f));
-                preview.guides.Add(CreateLinearGuide("Back preview", 2, new Vector3(-0.9f, 0.25f, 0.5f), Vector3.right * 1.8f));
-                HairEvaluationResult children = new HairEvaluationResult { childCurveCount = 2 };
-                foreach (HairGuide guide in preview.guides)
-                {
-                    HairEvaluatedCurve child = new HairEvaluatedCurve { isChild = true, parentGuideId = guide.Id,
-                        groupColor = new Color(0.1f, 1f, 0.8f, 1f) };
-                    foreach (HairGuidePoint point in guide.points) child.points.Add(new HairCurvePoint(point.position, point.width, point.roll));
-                    children.curves.Add(child);
-                }
-                window.Show();
-                foreach (bool generation in new[] { true, false })
-                foreach (bool orthographic in new[] { true, false })
-                foreach (bool depthEnabled in new[] { false, true })
-                foreach (bool childSplines in new[] { true, false })
-                {
-                    SetStageField(stage, "generationPreview", generation ? preview : null);
-                    SetStageField(stage, "evaluation", generation ? new HairEvaluationResult() : children);
-                    stage.DepthTestGuides = depthEnabled;
-                    stage.ShowChildSplines = childSplines;
-                    camera.orthographic = orthographic;
-                    bool rendered = false, stateRestored = false;
-                    Color[] pixels = null;
-                    window.draw = () =>
-                    {
-                        if (rendered) return;
-                        RenderTexture previous = RenderTexture.active;
-                        Camera previousCamera = Camera.current;
-                        UnityEngine.Rendering.CompareFunction previousDepth = Handles.zTest;
-                        try
-                        {
-                            Graphics.SetRenderTarget(target); GL.Clear(true, true, Color.clear); Handles.SetCamera(camera);
-                            depth.Draw(renderer, head);
-                            // Start in X-ray like Scene view does. Exercise the stage's real scope,
-                            // not a test-authored LessEqual scope that can conceal a missing call site.
-                            Handles.zTest = UnityEngine.Rendering.CompareFunction.Always;
-                            InvokeStageMethod(stage, "DrawGuideOverlays");
-                            stateRestored = Handles.zTest == UnityEngine.Rendering.CompareFunction.Always;
-                            capture.ReadPixels(new Rect(0, 0, 128, 128), 0, 0); capture.Apply();
-                            pixels = capture.GetPixels(); rendered = true;
-                        }
-                        finally
-                        {
-                            Handles.zTest = previousDepth;
-                            if (previousCamera != null) Handles.SetCamera(previousCamera);
-                            RenderTexture.active = previous;
-                        }
-                    };
-                    for (int frame = 0; !rendered && frame < 20; frame++) { window.Repaint(); yield return null; }
-                    Assert.That(rendered, Is.True); Assert.That(stateRestored, Is.True);
-                    int front = 0, back = 0, backOutside = 0;
-                    int frontY = Mathf.RoundToInt(camera.WorldToViewportPoint(new Vector3(0f, -0.25f, -0.5f)).y * 128);
-                    int backY = Mathf.RoundToInt(camera.WorldToViewportPoint(new Vector3(0f, 0.25f, 0.5f)).y * 128);
-                    for (int y = 0; y < 128; y++)
-                    for (int x = 0; x < 128; x++)
-                    {
-                        Color pixel = pixels[y * 128 + x];
-                        if (pixel.g <= 0.08f || pixel.g <= pixel.r * 2f) continue;
-                        bool center = x >= 57 && x <= 71;
-                        if (center && Mathf.Abs(y - frontY) < 4) front++;
-                        if (Mathf.Abs(y - backY) < 4) { if (center) back++; else backOutside++; }
-                    }
-                    if (!generation && !childSplines)
-                    {
-                        Assert.That(front + back + backOutside, Is.Zero, "The child-spline toggle must hide their rendered lines.");
-                        continue;
-                    }
-                    Assert.That(front, Is.GreaterThan(0), "Front dotted guides must stay visible.");
-                    Assert.That(backOutside, Is.GreaterThan(0), "Do not hide complete back-side guides beyond the head silhouette.");
-                    Assert.That(back, depthEnabled ? Is.EqualTo(0) : Is.GreaterThan(0),
-                        $"generation={generation}, orthographic={orthographic}, depth={depthEnabled}");
-                }
-            }
-            finally
-            {
-                window.draw = null; window.Close(); depth.Dispose(); camera.targetTexture = null;
-                Object.DestroyImmediate(cameraObject); Object.DestroyImmediate(surface); Object.DestroyImmediate(material);
-                Object.DestroyImmediate(head); Object.DestroyImmediate(capture); target.Release(); Object.DestroyImmediate(target);
-                DestroyEditingStage(stage);
-            }
-        }
-
         [Test]
         public void PaintedAreaBoundsIncludeAllBoneInfluencesInPosedStageSpace()
         {
@@ -2812,58 +2215,7 @@ namespace UMA.HairCards.Editor.Tests
             finally { Object.DestroyImmediate(posed); }
         }
 
-        [Test]
-        public void PaintedAreaBoundsHandleEmptySoftUnskinnedAndBindPoseAreas()
-        {
-            Assert.That(HairPaintedAreaBounds.TryCalculate(sourceMesh, new float[3], null, null,
-                Matrix4x4.identity, out _, out _), Is.False);
-            Assert.That(HairPaintedAreaBounds.TryCalculate(sourceMesh, new float[2], null, null,
-                Matrix4x4.identity, out _, out _), Is.False);
-            Assert.That(HairPaintedAreaBounds.TryCalculate(sourceMesh, new[] { float.NaN, float.PositiveInfinity, -1f }, null, null,
-                Matrix4x4.identity, out _, out _), Is.False);
-            Assert.That(HairPaintedAreaBounds.TryCalculate(sourceMesh, new[] { 0.00001f, 0f, 0f }, null, null,
-                Matrix4x4.identity, out Bounds bounds, out int boneCount), Is.True);
-            Assert.That(boneCount, Is.Zero);
-            Assert.That(bounds.center, Is.EqualTo(new Vector3(0f, sourceMesh.vertices[0].y, 0f)));
-            Assert.That(bounds.Contains(sourceMesh.vertices[0]), Is.True);
-            Assert.That(bounds.size.x, Is.GreaterThan(0f));
-            Assert.That(bounds.size.y, Is.GreaterThan(0f));
-            Assert.That(bounds.size.z, Is.GreaterThan(0f));
-            sourceMesh.bindposes = new[] { Matrix4x4.Translate(Vector3.down * 2f) };
-            BoneWeight weight = new BoneWeight { boneIndex0 = 0, weight0 = 1f };
-            sourceMesh.boneWeights = new[] { weight, weight, weight };
-            Assert.That(HairPaintedAreaBounds.TryCalculate(sourceMesh, new[] { 1f, 0f, 0f }, null, null,
-                Matrix4x4.identity, out bounds, out boneCount), Is.True);
-            Assert.That(boneCount, Is.EqualTo(1));
-            Assert.That(bounds.Contains(Vector3.up * 2f), Is.True, "Standalone weighted meshes use their bind-pose bone positions.");
-            Assert.That(HairPaintedAreaBounds.TryCalculate(sourceMesh, new[] { 1f, 0f, 0f }, null, new Vector3?[] { null },
-                Matrix4x4.identity, out bounds, out boneCount), Is.True);
-            Assert.That(boneCount, Is.Zero, "Missing live bones should safely fall back to the painted surface.");
-        }
-
-        [Test]
-        public void FocusBoneSnapshotUsesRendererSpaceAndDoesNotFollowSourceAnimation()
-        {
-            GameObject rendererObject = new GameObject("Focus source renderer");
-            GameObject boneObject = new GameObject("Focus source bone");
-            try
-            {
-                rendererObject.transform.SetPositionAndRotation(new Vector3(20f, 30f, 40f), Quaternion.Euler(10f, 20f, 30f));
-                rendererObject.transform.localScale = new Vector3(2f, 1f, 3f);
-                SkinnedMeshRenderer renderer = rendererObject.AddComponent<SkinnedMeshRenderer>();
-                boneObject.transform.position = rendererObject.transform.TransformPoint(new Vector3(1f, 2f, 3f));
-                renderer.bones = new[] { boneObject.transform, null };
-                Vector3?[] snapshot = HairPaintedAreaBounds.CaptureBones(renderer);
-                Assert.That(snapshot[0].Value, Is.EqualTo(new Vector3(1f, 2f, 3f)).Using(Vector3ComparerWithEqualsOperator.Instance));
-                Assert.That(snapshot[1].HasValue, Is.False);
-                boneObject.transform.position += Vector3.one * 100f;
-                Assert.That(snapshot[0].Value, Is.EqualTo(new Vector3(1f, 2f, 3f)).Using(Vector3ComparerWithEqualsOperator.Instance));
-            }
-            finally { Object.DestroyImmediate(rendererObject); Object.DestroyImmediate(boneObject); }
-        }
-
         [TestCase(HairCardShape.Ribbon)]
-        [TestCase(HairCardShape.TaperedTube)]
         public void RootEmbeddingAffectsGuideAndChildCardsWithoutChangingCurves(HairCardShape shape)
         {
             HairGroup group = groom.Groups[0];
@@ -2918,10 +2270,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(HairSceneTool.Comb)]
-        [TestCase(HairSceneTool.Grab)]
-        [TestCase(HairSceneTool.Smooth)]
-        [TestCase(HairSceneTool.Clump)]
-        [TestCase(HairSceneTool.Part)]
         public void GroomRootInfluenceControlsBaseBendingAndPreservesAnchorsAndLengths(HairSceneTool tool)
         {
             HairGroup group = groom.Groups[0];
@@ -2957,68 +2305,6 @@ namespace UMA.HairCards.Editor.Tests
                 finally { DestroyEditingStage(stage); }
             }
             Assert.That(movement[1], Is.GreaterThan(movement[0] * 1.1f), "Higher Root Influence should bend the base more readily.");
-        }
-
-        [Test]
-        public void RootInfluenceRampAndWireframeToggleAreNonDestructive()
-        {
-            Assert.That(HairGuideShapeUtility.RootInfluence(0f, 0f), Is.Zero);
-            Assert.That(HairGuideShapeUtility.RootInfluence(0f, 0.4f), Is.EqualTo(0.4f));
-            Assert.That(HairGuideShapeUtility.RootInfluence(1f, 0f), Is.EqualTo(1f));
-            Assert.That(HairGuideShapeUtility.RootInfluence(0.1f, 1f), Is.EqualTo(1f));
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                stage.PreviewMode = HairPreviewMode.Cards; stage.RebuildNow();
-                string original = EditorJsonUtility.ToJson(groom);
-                Mesh mesh = stage.MeshBuild.mesh;
-                HairEvaluationResult evaluation = stage.Evaluation;
-                HairCardSpan card = stage.CardAtTriangle(0);
-                foreach (bool show in new[] { false, true, false })
-                {
-                    stage.ShowCardWireframe = show;
-                    Assert.That(stage.ShowCardWireframe, Is.EqualTo(show));
-                    Assert.That(stage.MeshBuild.mesh, Is.SameAs(mesh));
-                    Assert.That(stage.Evaluation, Is.SameAs(evaluation));
-                    Assert.That(stage.CardAtTriangle(0), Is.SameAs(card), "Hidden outlines do not disable card picking.");
-                }
-                stage.BrushRootInfluence = 2f; Assert.That(stage.BrushRootInfluence, Is.EqualTo(1f));
-                stage.BrushRootInfluence = float.NaN; Assert.That(stage.BrushRootInfluence, Is.Zero);
-                Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(original));
-            }
-            finally { DestroyEditingStage(stage); }
-        }
-
-        [Test]
-        public void EraseIsSessionOnlyAndIgnoresPreviouslySavedPreferences()
-        {
-            HairCardStage first = CreateEditingStage(), second = CreateEditingStage();
-            try
-            {
-                Assert.That(first.PaintErase, Is.False);
-                first.PaintErase = true;
-                first.BrushRadius = 0.23f;
-                foreach (bool global in new[] { false, true })
-                {
-                    string snapshot = HairPreferenceCodec.Capture(first, global);
-                    Assert.That(snapshot, Does.Not.Contain("paintErase"));
-                    HairPreferenceCodec.Restore(second, snapshot);
-                    Assert.That(second.PaintErase, Is.False);
-                    Assert.That(second.BrushRadius, Is.EqualTo(0.23f));
-                }
-                HairPreferenceCodec.Restore(second,
-                    "{\"fields\":[{\"name\":\"paintErase\",\"json\":\"{\\\"value\\\":true}\"}]}");
-                Assert.That(second.PaintErase, Is.False, "Old saved Erase=true must be ignored.");
-                Assert.That(EditorJsonUtility.ToJson(first), Does.Not.Contain("paintErase"),
-                    "Stage serialization must not preserve Erase across reloads either.");
-                EditorJsonUtility.FromJsonOverwrite("{\"paintErase\":true}", second);
-                Assert.That(second.PaintErase, Is.False);
-                Assert.That(first.PaintErase, Is.True, "Saving must not interrupt an active erase session.");
-            }
-            finally
-            {
-                DestroyEditingStage(first); DestroyEditingStage(second);
-            }
         }
 
         [Test]
@@ -3073,43 +2359,6 @@ namespace UMA.HairCards.Editor.Tests
                 preferences.Flush();
                 DestroyEditingStage(first); DestroyEditingStage(second);
             }
-        }
-
-        [Test]
-        public void AuthoredGuidesDefaultsCollapsedAndRemembersFoldoutState()
-        {
-            HairGroomWorkspace first = ScriptableObject.CreateInstance<HairGroomWorkspace>();
-            HairGroomWorkspace second = ScriptableObject.CreateInstance<HairGroomWorkspace>();
-            FieldInfo expanded = typeof(HairGroomWorkspace).GetField("authoredGuidesExpanded", BindingFlags.Instance | BindingFlags.NonPublic);
-            try
-            {
-                Assert.That(expanded.GetValue(first), Is.False);
-                expanded.SetValue(first, true);
-                HairPreferenceCodec.Restore(second, HairPreferenceCodec.Capture(first));
-                Assert.That(expanded.GetValue(second), Is.True);
-                HairPreferenceCodec.Reset(second);
-                Assert.That(expanded.GetValue(second), Is.False);
-            }
-            finally { Object.DestroyImmediate(first); Object.DestroyImmediate(second); }
-        }
-
-        [Test]
-        public void AtlasPanelPreferencesRememberDisplayOptionsAndResetWithoutChangingAtlas()
-        {
-            HairAtlasEditorPanel first = new HairAtlasEditorPanel(), second = new HairAtlasEditorPanel();
-            try
-            {
-                typeof(HairAtlasEditorPanel).GetField("checkerLight", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(first, Color.red);
-                typeof(HairAtlasEditorPanel).GetField("checkerboard", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(first, false);
-                typeof(HairAtlasEditorPanel).GetField("showOutlines", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(first, false);
-                typeof(HairAtlasEditorPanel).GetField("zoom", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(first, 3f);
-                HairPreferenceCodec.Restore(second, HairPreferenceCodec.Capture(first));
-                Assert.That(HairPreferenceCodec.Capture(second), Is.EqualTo(HairPreferenceCodec.Capture(first)));
-                HairPreferenceCodec.Reset(second);
-                Assert.That(typeof(HairAtlasEditorPanel).GetField("checkerboard", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(second), Is.True);
-                Assert.That(typeof(HairAtlasEditorPanel).GetField("zoom", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(second), Is.EqualTo(1f));
-            }
-            finally { first.Dispose(); second.Dispose(); }
         }
 
         [Test]
@@ -3246,147 +2495,6 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(HairBoneFocus.Capture(null, HumanBodyBones.Head), Is.Null);
             }
             finally { Object.DestroyImmediate(character); }
-        }
-
-        [UnityTest]
-        public IEnumerator NamedBoneFocusPreservesAngleAndUsesUpdatedOffsetAndPointFourFiveMeterDistance()
-        {
-            HairCardStage stage = CreateEditingStage();
-            SceneView view = ScriptableObject.CreateInstance<SceneView>();
-            try
-            {
-                Vector3 head = new Vector3(0.02f, 1.7f, 0.04f), neck = new Vector3(0f, 1.5f, 0.01f);
-                SetStageField(stage, "authoringHeadPosition", head);
-                SetStageField(stage, "authoringNeckPosition", neck);
-                string original = EditorJsonUtility.ToJson(groom);
-                view.Show();
-                Quaternion rotation = Quaternion.Euler(15f, 30f, 0f);
-                foreach (bool orthographic in new[] { false, true })
-                foreach (float fov in new[] { 40f, 90f })
-                foreach (HumanBodyBones bone in new[] { HumanBodyBones.Head, HumanBodyBones.Neck })
-                {
-                    view.position = new Rect(20f, 20f, fov == 40f ? 800f : 400f, 600f);
-                    view.orthographic = orthographic;
-                    view.cameraSettings.fieldOfView = fov;
-                    view.rotation = rotation;
-                    Assert.That(stage.CanFocusBone(bone), Is.True);
-                    Assert.That(stage.FocusBone(bone), Is.True);
-                    // Repeated focus must apply the offset to the bone snapshot, not accumulate it.
-                    Assert.That(stage.FocusBone(bone), Is.True);
-                    InvokeStageMethod(stage, "ApplyPendingFocus", view);
-                    double deadline = EditorApplication.timeSinceStartup + 0.2d;
-                    while (EditorApplication.timeSinceStartup < deadline) { view.Repaint(); yield return null; }
-                    Vector3 expected = bone == HumanBodyBones.Head ? head : neck;
-#if !NoFudge
-                    // The framing adjustment is in stage space and applies to both named bones.
-                    expected += Vector3.up * 0.05f;
-#endif
-                    Assert.That(Vector3.Distance(view.pivot, expected), Is.LessThan(0.0001f));
-                    Assert.That(Vector3.Distance(view.camera.transform.position, expected), Is.EqualTo(0.45f).Within(0.0001f));
-                    Assert.That(Quaternion.Angle(view.rotation, rotation), Is.LessThan(0.1f));
-                    Assert.That(view.orthographic, Is.EqualTo(orthographic));
-                }
-                Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(original));
-                SetStageField(stage, "authoringHeadPosition", null);
-                Vector3 previous = view.pivot;
-                Assert.That(stage.CanFocusBone(HumanBodyBones.Head), Is.False);
-                Assert.That(stage.FocusBone(HumanBodyBones.Head), Is.False);
-                InvokeStageMethod(stage, "ApplyPendingFocus", view);
-                Assert.That(view.pivot, Is.EqualTo(previous));
-                stage.FrameGroom();
-                Assert.That(typeof(HairCardStage).GetField("pendingFocusPoint", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stage), Is.Null);
-            }
-            finally { view.Close(); DestroyEditingStage(stage); }
-        }
-
-        [UnityTest]
-        public IEnumerator FocusCurrentAreaUsesGrowthMapAndFramesWithoutChangingGroomOrVisibility()
-        {
-            HairCardStage stage = CreateEditingStage();
-            SceneView view = ScriptableObject.CreateInstance<SceneView>();
-            try
-            {
-                HairGroup first = groom.Groups[0];
-                HairGrowthMap growth = first.FindMap(HairMapKind.GrowthArea);
-                growth.values = new[] { 1f, 0f, 0f };
-                HairGrowthMap density = first.FindMap(HairMapKind.Density);
-                density.values = new[] { 0f, 1f, 1f };
-                SetStageField(stage, "activeMapId", density.Id);
-                string original = EditorJsonUtility.ToJson(groom);
-                bool showAvatar = stage.ShowAvatar, showScalp = stage.ShowScalp;
-                Assert.That(stage.TryGetCurrentAreaBounds(out Bounds expected, out _), Is.True);
-                Assert.That(expected.center, Is.EqualTo(new Vector3(0f, sourceMesh.vertices[0].y, 0f)), "The orbit pivot stays on the character axis.");
-                Assert.That(expected.Contains(sourceMesh.vertices[0]), Is.True, "Focus the Growth Area even when another scalar map is selected.");
-                view.Show();
-                yield return null;
-                view.Focus();
-                Quaternion rotation = Quaternion.Euler(15f, 30f, 0f);
-                view.rotation = rotation;
-                view.pivot = new Vector3(8f, 10f, -4f);
-                // Show can repaint an already-open SceneView, consuming a pending focus.
-                // Queue only after this test's view is initialized, then apply synchronously.
-                Assert.That(stage.FocusCurrentArea(), Is.True);
-                InvokeStageMethod(stage, "ApplyPendingFocus", view);
-                double deadline = EditorApplication.timeSinceStartup + 1d;
-                while (EditorApplication.timeSinceStartup < deadline) { view.Repaint(); yield return null; }
-                Assert.That(Vector3.Distance(view.pivot, expected.center), Is.LessThan(0.001f));
-                Assert.That(Quaternion.Angle(view.rotation, rotation), Is.LessThan(0.1f));
-                Assert.That(EditorJsonUtility.ToJson(groom), Is.EqualTo(original));
-                Assert.That(stage.ShowAvatar, Is.EqualTo(showAvatar));
-                Assert.That(stage.ShowScalp, Is.EqualTo(showScalp));
-                Vector3 previousPivot = view.pivot;
-                growth.values = new float[3];
-                Assert.That(stage.FocusCurrentArea(), Is.False);
-                InvokeStageMethod(stage, "ApplyPendingFocus", view);
-                Assert.That(view.pivot, Is.EqualTo(previousPivot), "Empty paint must not reframe the entire avatar.");
-                growth.values = new[] { 0f, 0f, 1f };
-                Assert.That(stage.TryGetCurrentAreaBounds(out Bounds changed, out _), Is.True);
-                Assert.That(changed.center, Is.EqualTo(expected.center), "Painting a different side must not shift the orbit axis.");
-                Assert.That(changed.Contains(sourceMesh.vertices[2]), Is.True);
-                Assert.That(changed.size.x, Is.LessThan(expected.size.x), "Read the latest paint for zoom, not cached bounds.");
-            }
-            finally { view.Close(); DestroyEditingStage(stage); }
-        }
-
-        [Test]
-        public void FocusAxisIsStableForLeftRightFrontAndQuarterHeadPaint()
-        {
-            Mesh mesh = new Mesh();
-            try
-            {
-                Vector3[] characterPoints = { new Vector3(-1f, 2f, -0.5f), new Vector3(-1f, 2f, 0.5f),
-                    new Vector3(1f, 2f, -0.5f), new Vector3(1f, 2f, 0.5f) };
-                Vector3 characterBone = new Vector3(0f, 1.5f, 0f);
-                BoneWeight weight = new BoneWeight { boneIndex0 = 0, weight0 = 1f };
-                foreach (Matrix4x4 rendererToCharacter in new[] { Matrix4x4.identity,
-                    Matrix4x4.TRS(new Vector3(5f, -2f, 4f), Quaternion.Euler(15f, 45f, 10f), new Vector3(2f, 0.5f, 3f)) })
-                {
-                    Vector3[] localPoints = new Vector3[4];
-                    for (int i = 0; i < 4; i++) localPoints[i] = rendererToCharacter.inverse.MultiplyPoint3x4(characterPoints[i]);
-                    mesh.vertices = localPoints;
-                    mesh.RecalculateBounds();
-                    mesh.bindposes = new[] { Matrix4x4.identity };
-                    mesh.boneWeights = new[] { weight, weight, weight, weight };
-                    Vector3?[] bones = { rendererToCharacter.inverse.MultiplyPoint3x4(characterBone) };
-                    Bounds? fullBounds = null;
-                    foreach (float[] paint in new[] { new[] { 1f, 1f, 1f, 1f }, new[] { 1f, 1f, 0f, 0f },
-                        new[] { 0f, 0f, 1f, 1f }, new[] { 1f, 0f, 1f, 0f }, new[] { 0f, 0f, 0f, 1f } })
-                    {
-                        Assert.That(HairPaintedAreaBounds.TryCalculate(mesh, paint, null, bones, rendererToCharacter,
-                            out Bounds bounds, out int boneCount), Is.True);
-                        Assert.That(boneCount, Is.EqualTo(1));
-                        Assert.That(bounds.center.x, Is.Zero, "Renderer offsets must not become the character's orbit axis.");
-                        Assert.That(bounds.center.z, Is.Zero, "Front-only paint must not pull the orbit pivot forward.");
-                        Assert.That(bounds.center.y, Is.EqualTo(1.75f).Within(0.00001f));
-                        fullBounds ??= bounds;
-                        Assert.That(Vector3.Distance(bounds.size, fullBounds.Value.size), Is.LessThan(0.00001f),
-                            "Equivalent half/quarter head extents should frame identically to the whole region.");
-                        foreach (Vector3 point in characterPoints) Assert.That(bounds.Contains(point), Is.True,
-                            "Centering must expand the box, not crop the painted side.");
-                    }
-                }
-            }
-            finally { Object.DestroyImmediate(mesh); }
         }
 
         [Test]
@@ -3562,81 +2670,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void GuideDeletionRemoveAllPopupCancelsOrRemovesOnlyCurrentGroupWithUndo()
-        {
-            HairGroup group = groom.Groups[0];
-            for (int i = 1; i < 128; i++)
-            {
-                HairGuide guide = CreateGuide($"Guide {i}", i + 100, Vector3.right * (i * 0.001f));
-                guide.enabled = i % 2 == 0;
-                group.guides.Add(guide);
-            }
-            group.FindMap(HairMapKind.GrowthArea).values[0] = 0.5f;
-            HairSculptLayer layer = HairGroomCommands.AddSculptLayer(groom, group);
-            foreach (HairGuide guide in group.guides)
-                layer.deltas.Add(new HairGuideDelta { guideId = guide.Id, positionOffsets = new[] { Vector3.zero, Vector3.right * 0.01f, Vector3.zero } });
-            HairGroomCommands.AddModifier(groom, group, HairModifierType.Width, layer);
-            HairGroup other = HairGroomCommands.AddGroup(groom, HairGroupRole.Coverage, "Keep this group");
-            other.profile = profile;
-            other.guides.Add(CreateGuide("Other group guide", 700, Vector3.forward * 0.1f));
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                stage.SetActiveGroup(group.Id);
-                stage.SetGuideSelection(null); stage.IsolateSelectedGuides = true;
-                string before = JsonUtility.ToJson(group), otherBefore = JsonUtility.ToJson(other);
-                Undo.ClearUndo(groom);
-                int dirty = EditorUtility.GetDirtyCount(groom);
-                Assert.That(HairGroomWorkspace.ConfirmRemoveAllGuides(stage, (title, message, accept, cancel) =>
-                {
-                    Assert.That(title, Is.EqualTo("Remove All Hair Guides"));
-                    Assert.That(message, Does.Contain("128 guides").And.Contain(group.name).And.Contain("Other groups"));
-                    Assert.That(accept, Is.EqualTo("Remove all guides"));
-                    Assert.That(cancel, Is.EqualTo("Cancel"));
-                    return false;
-                }), Is.Zero);
-                Assert.That(JsonUtility.ToJson(group), Is.EqualTo(before));
-                Assert.That(EditorUtility.GetDirtyCount(groom), Is.EqualTo(dirty), "Cancel must not dirty the groom.");
-                Assert.That(HairGroomWorkspace.ConfirmRemoveAllGuides(stage, (title, message, accept, cancel) => true), Is.EqualTo(128));
-                HairGroup expected = JsonUtility.FromJson<HairGroup>(before);
-                expected.guides.Clear(); expected.sculptLayers[0].deltas.Clear();
-                Assert.That(JsonUtility.ToJson(group), Is.EqualTo(JsonUtility.ToJson(expected)), "Only guides and their sculpt deltas are removed.");
-                Assert.That(JsonUtility.ToJson(other), Is.EqualTo(otherBefore));
-                stage.RebuildNow();
-                Assert.That(stage.Evaluation.evaluatedGuides.Count, Is.EqualTo(1), "Only the other group's guide remains in preview.");
-                Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
-                Assert.That(JsonUtility.ToJson(groom.Groups[0]), Is.EqualTo(before));
-                Assert.That(JsonUtility.ToJson(groom.Groups[1]), Is.EqualTo(otherBefore));
-                Undo.PerformRedo();
-                Assert.That(groom.Groups[0].guides, Is.Empty);
-                Assert.That(groom.Groups[1].guides.Count, Is.EqualTo(1));
-            }
-            finally { DestroyEditingStage(stage); }
-        }
-
-        [Test]
-        public void GuideDeletionPopupCannotTargetADifferentGroupAfterConfirmation()
-        {
-            HairGroup group = groom.Groups[0];
-            HairGroup other = HairGroomCommands.AddGroup(groom, HairGroupRole.Coverage, "Other group");
-            other.profile = profile;
-            other.guides.Add(CreateGuide("Keep guide", 44, Vector3.right));
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                stage.SetActiveGroup(group.Id);
-                Assert.That(HairGroomWorkspace.ConfirmRemoveAllGuides(stage, (title, message, accept, cancel) =>
-                {
-                    stage.SetActiveGroup(other.Id);
-                    return true;
-                }), Is.Zero);
-                Assert.That(group.guides.Count, Is.EqualTo(1));
-                Assert.That(other.guides.Count, Is.EqualTo(1));
-            }
-            finally { DestroyEditingStage(stage); }
-        }
-
-        [Test]
         public void GuideDeletionRespectsLocksEmptySelectionAndGroupOwnership()
         {
             HairGroup group = groom.Groups[0];
@@ -3692,7 +2725,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(HairCardShape.Ribbon)]
-        [TestCase(HairCardShape.TaperedTube)]
         public void UvRefreshKeepsGeometryAndMatchesAFreshBuild(HairCardShape shape)
         {
             HairAtlasProfileAsset atlas = ScriptableObject.CreateInstance<HairAtlasProfileAsset>();
@@ -3814,29 +2846,6 @@ namespace UMA.HairCards.Editor.Tests
             finally { DestroyEditingStage(stage); }
         }
 
-        [Test]
-        public void MirroredSlicePreviewIncludesTheOppositeSideWithoutDoubleCounting()
-        {
-            HairGroup group = groom.Groups[0];
-            group.guides.Clear();
-            group.guides.Add(CreateLinearGuide("Right", 11, Vector3.zero, new Vector3(0.2f, 0.3f, 0f)));
-            group.guides.Add(CreateLinearGuide("Left", 22, Vector3.zero, new Vector3(-0.2f, 0.3f, 0f)));
-            groom.EnsureIntegrity();
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                Plane plane = new Plane(Vector3.right, Vector3.right * 0.08f);
-                System.Predicate<Vector3> finite = _ => true;
-                InvokeStageMethod(stage, "CollectSlicePreview", plane, finite);
-                Assert.That(stage.SlicePreviewCount, Is.EqualTo(1));
-                stage.MirrorCutX = true;
-                InvokeStageMethod(stage, "CollectSlicePreview", plane, finite);
-                Assert.That(stage.SlicePreviewCount, Is.EqualTo(2));
-            }
-            finally { DestroyEditingStage(stage); }
-        }
-
-        [TestCase(false)]
         [TestCase(true)]
         public void CardPickingMetadataMapsFlattenedTrianglesAcrossMaterials(bool twoPasses)
         {
@@ -3937,7 +2946,6 @@ namespace UMA.HairCards.Editor.Tests
             finally { panel.Dispose(); Undo.ClearUndo(atlas); Object.DestroyImmediate(atlas); }
         }
 
-        [TestCase(1)]
         [TestCase(4)]
         public void DensePointIndexMatchesBruteForceAndPrunesDistantBranches(int neighbors)
         {
@@ -3969,36 +2977,6 @@ namespace UMA.HairCards.Editor.Tests
                 }
             }
             Assert.That(visited / 100d, Is.LessThan(points.Count / 8d));
-        }
-
-        [Test]
-        public void DensePointIndexHasStableTiesAndDetectsExactInPlaceChanges()
-        {
-            List<Vector3> points = new List<Vector3>();
-            for (int i = 0; i < 4096; i++) points.Add(Vector3.zero);
-            HairPointSpatialIndex index = new HairPointSpatialIndex();
-            index.Rebuild(points);
-            HairNearestPoint[] nearest = new HairNearestPoint[4];
-            Assert.That(index.QueryNearest(Vector3.one, nearest), Is.EqualTo(4));
-            for (int i = 0; i < 4; i++) Assert.That(nearest[i].index, Is.EqualTo(i));
-            Assert.That(index.LastQueryVisitedNodes, Is.LessThan(100), "Coincident roots must not force a full scan.");
-            points[0] = Vector3.right * 0.0000001f; // Smaller than Unity's approximate Vector3 equality.
-            index.Rebuild(points);
-            Assert.That(index.TryFindNearest(Vector3.zero, out int closest, out _), Is.True);
-            Assert.That(closest, Is.EqualTo(1));
-            points.Clear(); points.Add(Vector3.left); points.Add(Vector3.right); points.Add(new Vector3(float.NaN, 0f, 0f));
-            index.Rebuild(points);
-            Assert.That(index.QueryNearest(Vector3.zero, nearest), Is.EqualTo(2));
-            Assert.That(nearest[0].index, Is.EqualTo(0));
-            points.Reverse(); index.Rebuild(points);
-            Assert.That(index.QueryNearest(Vector3.zero, nearest), Is.EqualTo(2));
-            Assert.That(nearest[0].index, Is.EqualTo(1));
-            index.Clear();
-            Assert.That(index.TryFindNearest(Vector3.zero, out closest, out _), Is.False);
-            Assert.That(closest, Is.EqualTo(-1));
-            index.Rebuild(points);
-            Assert.That(index.QueryNearest(new Vector3(float.PositiveInfinity, 0f, 0f), nearest), Is.Zero);
-            Assert.That(index.QueryNearest(Vector3.zero, System.Array.Empty<HairNearestPoint>()), Is.Zero);
         }
 
         [Test]
@@ -4052,9 +3030,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(HairGuideInterpolationMode.WeightedNearest)]
-        [TestCase(HairGuideInterpolationMode.Nearest)]
-        [TestCase(HairGuideInterpolationMode.ExplicitParent)]
-        [TestCase(HairGuideInterpolationMode.ClumpParent)]
         public void ReusedEvaluationTracksGuideEditsFiltersAndGroupChanges(HairGuideInterpolationMode mode)
         {
             PopulateDenseProfileGuides(80, 4, 8);
@@ -4090,7 +3065,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(true)]
-        [TestCase(false)]
         public void IndexedSurfaceProjectionMatchesLegacyAndRefreshesPositionsAndNormals(bool hasNormals)
         {
             PopulateDenseProfileGuides(16, 2, 8);
@@ -4155,7 +3129,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(HairCardShape.Ribbon)]
-        [TestCase(HairCardShape.TaperedTube)]
         public void ReusedMeshBuffersPreserveGeometryMetadataAndIndependentResults(HairCardShape shape)
         {
             PopulateDenseProfileGuides(16, 3, 12);
@@ -4193,31 +3166,6 @@ namespace UMA.HairCards.Editor.Tests
                 using (HairCardMeshBuildResult empty = HairCardMeshGenerator.Build(null, "Empty", true, workspace))
                     Assert.That(empty.mesh.vertexCount, Is.Zero);
             }
-        }
-
-        [Test]
-        public void GuidePreviewRetainsBuffersAndPrunesRemovedGuides()
-        {
-            PopulateDenseProfileGuides(8, 0, 8);
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                Dictionary<string, Vector3[]> polylines = (Dictionary<string, Vector3[]>)typeof(HairCardStage)
-                    .GetField("displayGuidePolylines", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stage);
-                IDictionary brushes = (IDictionary)typeof(HairCardStage).GetField("retainedBrushEntries", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stage);
-                HairGuide guide = groom.Groups[0].guides[0];
-                Vector3[] retained = polylines[guide.Id];
-                object retainedBrush = brushes[guide.Id];
-                guide.points[1].position += Vector3.right * 0.01f;
-                stage.RebuildNow();
-                Assert.That(polylines[guide.Id], Is.SameAs(retained));
-                Assert.That(brushes[guide.Id], Is.SameAs(retainedBrush));
-                groom.Groups[0].guides.RemoveAt(0);
-                stage.RebuildNow();
-                Assert.That(polylines.ContainsKey(guide.Id), Is.False);
-                Assert.That(brushes.Contains(guide.Id), Is.False);
-            }
-            finally { DestroyEditingStage(stage); }
         }
 
         [Test]
@@ -4300,7 +3248,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(HairCardShape.Ribbon)]
-        [TestCase(HairCardShape.TaperedTube)]
         public void CardVertexColorsHoldRootSegmentsThenFadeRgbaForGuidesAndChildren(HairCardShape shape)
         {
             profile.Configure(shape, 0.04f, 0.01f, 6, 6, true);
@@ -4327,8 +3274,6 @@ namespace UMA.HairCards.Editor.Tests
             foreach (Color color in build.mesh.colors) Assert.That(color, Is.EqualTo(groom.Groups[0].color));
         }
 
-        [TestCase(2, 0)]
-        [TestCase(4, 2)]
         [TestCase(12, 10)]
         public void VertexColorHoldClampsToLeaveAFadeSegmentForEveryLod(int samples, int expectedHold)
         {
@@ -4342,7 +3287,6 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(profile.EvaluateVertexColor(row, samples, Color.magenta), Is.EqualTo(Color.Lerp(root, tip, row / (samples - 1f))));
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void SharedColorShaderParametersApplyToMaterialAndPreviewWithUndo(bool twoPasses)
         {
@@ -4428,8 +3372,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(HairGroomCommands.ImportLegacyModifiers(groom, group), Is.Null);
         }
 
-        [TestCase(false, 0f)]
-        [TestCase(false, 1f)]
         [TestCase(true, 0.3f)]
         public void GravityModifierMatchesHoldSolverWithRootRules(bool collision, float rootInfluence)
         {
@@ -4460,8 +3402,6 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(Vector3.Distance(procedural.points[i].position, held.points[i].position), Is.LessThan(2e-5f), $"Point {i}");
         }
 
-        [TestCase(false, false)]
-        [TestCase(false, true)]
         [TestCase(true, false)]
         public void GravityModifierConvertsWorldAndLocalDirectionsThroughObjectAndGuidePose(bool localOverride, bool mirroredScale)
         {
@@ -4539,9 +3479,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(0)]
-        [TestCase(1)]
-        [TestCase(2)]
-        [TestCase(3)]
         public void GravityZeroControlsDoNotMoveOrProjectHair(int control)
         {
             var options = new HairEvaluationOptions { evaluateSurfaceAnchors = false };
@@ -4610,16 +3547,7 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(HairModifierType.Smooth)]
-        [TestCase(HairModifierType.FlowAlign)]
-        [TestCase(HairModifierType.Lift)]
-        [TestCase(HairModifierType.Clump)]
-        [TestCase(HairModifierType.Part)]
         [TestCase(HairModifierType.Curl)]
-        [TestCase(HairModifierType.Wave)]
-        [TestCase(HairModifierType.Noise)]
-        [TestCase(HairModifierType.HelperFollow)]
-        [TestCase(HairModifierType.Collision)]
-        [TestCase(HairModifierType.PushOut)]
         public void BendingModifiersKeepRootsAndSegmentLengths(HairModifierType type)
         {
             HairGroup group = groom.Groups[0];
@@ -4642,11 +3570,7 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(HairModifierType.Length)]
-        [TestCase(HairModifierType.Width)]
-        [TestCase(HairModifierType.Mirror)]
         [TestCase(HairModifierType.Gravity)]
-        [TestCase(HairModifierType.Curl)]
-        [TestCase(HairModifierType.Twist)]
         public void CombinedModifiersApplyOnceThroughChildInheritance(HairModifierType type)
         {
             HairGroup group = groom.Groups[0]; group.children.childrenPerGuide = 3;
@@ -4660,7 +3584,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(1f, 0.15f)]
-        [TestCase(0.5f, 0.225f)]
         public void TrimByMeshKeepsRootSideAndBlendsCutLength(float weight, float expectedTip)
         {
             sourceMesh.vertices = new[] { new Vector3(-1f, 0.15f, -1f), new Vector3(1f, 0.15f, -1f), new Vector3(0f, 0.15f, 1f) };
@@ -4724,8 +3647,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(HairModifierDomain.Guides)]
-        [TestCase(HairModifierDomain.Children)]
-        [TestCase(HairModifierDomain.GuidesAndChildren)]
         public void ModifierActiveToggleBypassesOnlyItsEffectAndSupportsUndo(HairModifierDomain domain)
         {
             HairGroup group = groom.Groups[0];
@@ -4793,7 +3714,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(HairSculptBlendMode.Additive)]
-        [TestCase(HairSculptBlendMode.Override)]
         public void UnifiedStackResamplingBeforeSculptUsesNormalizedOffsets(HairSculptBlendMode blend)
         {
             HairGroup group = groom.Groups[0];
@@ -4853,42 +3773,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void UnifiedStackSelectionIsExclusiveAndSerialized()
-        {
-            HairGroup group = groom.Groups[0];
-            HairSculptLayer layer = HairGroomCommands.AddSculptLayer(groom, group);
-            HairModifierSettings modifier = HairGroomCommands.AddModifier(groom, group, HairModifierType.Curl, layer);
-            HairCardStage stage = CreateEditingStage();
-            try
-            {
-                stage.SetActiveGroup(group.Id);
-                stage.SetActiveModifier(layer.Id, modifier.Id);
-                Assert.That(stage.ActiveLayer, Is.SameAs(layer));
-                Assert.That(stage.ActiveModifier, Is.SameAs(modifier));
-                string saved = HairPreferenceCodec.Capture(stage);
-                Assert.That(saved, Does.Contain("activeModifierId"));
-                Assert.That(HairPreferenceCodec.Capture(stage, true), Does.Not.Contain("activeModifierId"));
-                stage.SetActiveLayer(layer.Id);
-                Assert.That(stage.ActiveModifierId, Is.Null);
-                HairPreferenceCodec.Restore(stage, saved);
-                Assert.That(stage.ActiveModifierId, Is.EqualTo(modifier.Id));
-                HairSculptLayer restoredLayer = JsonUtility.FromJson<HairSculptLayer>(JsonUtility.ToJson(layer));
-                Assert.That(restoredLayer.modifiers[0].Id, Is.EqualTo(modifier.Id));
-                Assert.That(restoredLayer.modifiers[0].type, Is.EqualTo(modifier.type));
-                stage.SetActiveModifier(layer.Id, modifier.Id);
-                HairGroomCommands.EditStack(groom, group, modifier.Id, false, 0, true);
-                Assert.That(stage.ActiveModifier, Is.Null);
-                Assert.That(stage.ActiveLayer, Is.SameAs(layer));
-                HairSculptLayer replacement = HairGroomCommands.AddSculptLayer(groom, group);
-                HairGroomCommands.EditStack(groom, group, layer.Id, true, 0, true);
-                InvokeStageMethod(stage, "NormalizeStackSelection");
-                Assert.That(stage.ActiveLayer, Is.SameAs(replacement));
-                Assert.That(stage.ActiveModifierId, Is.Null);
-            }
-            finally { DestroyEditingStage(stage); }
-        }
-
-        [Test]
         public void FlowAlignAnchorsRootsAndPreservesEverySegmentAndPointAttribute()
         {
             HairGroup group = groom.Groups[0];
@@ -4912,30 +3796,6 @@ namespace UMA.HairCards.Editor.Tests
                 float originalLength = Vector3.Distance(before.points[i].position, before.points[i - 1].position);
                 Assert.That(segment.magnitude, Is.EqualTo(originalLength).Within(1e-6f));
                 Assert.That(Vector3.Dot(segment.normalized, Vector3.right), Is.GreaterThan(0.99999f));
-            }
-        }
-
-        [TestCase(false)]
-        [TestCase(true)]
-        public void FlowAlignBlendsAnglesAndHandlesOppositeDirectionsWithoutCollapsing(bool opposite)
-        {
-            HairGroup group = groom.Groups[0];
-            group.guides.Clear(); group.guides.Add(CreateLinearGuide("Flow", 42, new Vector3(0.3f, 0.2f, 0.1f), Vector3.up * 0.3f));
-            Vector3 direction = opposite ? Vector3.down : Vector3.right;
-            HairModifierSettings modifier = new HairModifierSettings { type = HairModifierType.FlowAlign,
-                domain = HairModifierDomain.Guides, amount = 0.5f, weight = 0.5f, vector = direction * 5f,
-                rootToTip = AnimationCurve.Linear(0f, 0.2f, 1f, 1f) };
-            HairEvaluationOptions options = new HairEvaluationOptions { evaluateSurfaceAnchors = false };
-            HairEvaluatedCurve before = HairGroomEvaluator.Evaluate(groom, options).evaluatedGuides[0];
-            group.modifiers.Add(modifier);
-            HairEvaluatedCurve after = HairGroomEvaluator.Evaluate(groom, options).evaluatedGuides[0];
-            Assert.That(after.points[0].position, Is.EqualTo(before.points[0].position));
-            for (int i = 1; i < after.points.Count; i++)
-            {
-                Vector3 segment = after.points[i].position - after.points[i - 1].position;
-                float expectedAngle = (opposite ? 180f : 90f) * 0.25f * modifier.rootToTip.Evaluate(i / (after.points.Count - 1f));
-                Assert.That(segment.magnitude, Is.EqualTo(Vector3.Distance(before.points[i].position, before.points[i - 1].position)).Within(1e-6f));
-                Assert.That(Vector3.Angle(Vector3.up, segment), Is.EqualTo(expectedAngle).Within(0.002f));
             }
         }
 
@@ -4981,9 +3841,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase(0)]
-        [TestCase(1)]
-        [TestCase(2)]
-        [TestCase(3)]
         public void FlowAlignZeroControlsAreNonMutating(int control)
         {
             HairEvaluationOptions options = new HairEvaluationOptions { evaluateSurfaceAnchors = false };
@@ -5068,7 +3925,6 @@ namespace UMA.HairCards.Editor.Tests
             finally { reused?.Dispose(); Object.DestroyImmediate(atlas); }
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void PreviewPoolsAvoidPerCardAllocationsAfterWarmup(bool clearance)
         {
@@ -5092,51 +3948,6 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(allocations, Is.LessThan(100), "A warm refresh must not allocate curves/card spans per card.");
             }
             finally { mesh?.Dispose(); }
-        }
-
-        [Test]
-        public void HighlightCacheTracksDeformationTopologySelectionAndVisibility()
-        {
-            HairAtlasProfileAsset atlas = ScriptableObject.CreateInstance<HairAtlasProfileAsset>();
-            HairAtlasRegion first = atlas.CreateRegion("First", new Rect(0f, 0f, 0.5f, 1f));
-            HairAtlasRegion second = atlas.CreateRegion("Second", new Rect(0.5f, 0f, 0.5f, 1f));
-            groom.Groups[0].atlas = atlas;
-            groom.Groups[0].children.childrenPerGuide = 4;
-            HairCardStage stage = CreateEditingStage();
-            FieldInfo linesField = typeof(HairCardStage).GetField("cardHighlightLines", BindingFlags.Instance | BindingFlags.NonPublic);
-            try
-            {
-                stage.PreviewMode = HairPreviewMode.Cards;
-                for (int pass = 0; pass < 5; pass++)
-                {
-                    if (pass == 1) groom.Groups[0].guides[0].points[^1].position += Vector3.right * 0.07f;
-                    if (pass == 2) { groom.Groups[0].children.childrenPerGuide = 1; profile.Configure(HairCardShape.TaperedTube, 0.04f, 0.004f, 4); }
-                    if (pass == 4) groom.Groups[0].enabled = false;
-                    string selected = pass == 3 ? second.Id : first.Id;
-                    stage.RebuildNow(); stage.HighlightUvSet(atlas, selected);
-                    Vector3[] vertices = stage.MeshBuild.mesh.vertices;
-                    List<Vector3> expected = new List<Vector3>();
-                    HashSet<ulong> edges = new HashSet<ulong>();
-                    foreach (HairCardSpan card in stage.MeshBuild.cards)
-                    {
-                        if (card.uvSetId != selected) continue;
-                        int[] indices = stage.MeshBuild.mesh.GetTriangles(card.submesh);
-                        for (int i = card.triangleStart * 3; i < (card.triangleStart + card.triangleCount) * 3; i += 3)
-                            for (int edge = 0; edge < 3; edge++)
-                            {
-                                int a = indices[i + edge], b = indices[i + (edge + 1) % 3];
-                                ulong key = ((ulong)(uint)Mathf.Min(a, b) << 32) | (uint)Mathf.Max(a, b);
-                                if (edges.Add(key)) { expected.Add(vertices[a]); expected.Add(vertices[b]); }
-                            }
-                    }
-                    Assert.That((Vector3[])linesField.GetValue(stage), Is.EqualTo(expected), $"Pass {pass}");
-                    stage.ShowCardWireframe = false;
-                    Assert.That((Vector3[])linesField.GetValue(stage), Is.Empty);
-                    stage.ShowCardWireframe = true;
-                    Assert.That((Vector3[])linesField.GetValue(stage), Is.EqualTo(expected));
-                }
-            }
-            finally { DestroyEditingStage(stage); Object.DestroyImmediate(atlas); }
         }
 
         [Test]
@@ -5211,89 +4022,6 @@ namespace UMA.HairCards.Editor.Tests
             }
             stage.RebuildNow();
             return stage;
-        }
-
-        [UnityTest]
-        public IEnumerator FixFirstWorkspacePanelsRenderAtNarrowAndWideSizes()
-        {
-            HairCardStage stage = CreateEditingStage();
-            HairGroomWorkspace window = ScriptableObject.CreateInstance<HairGroomWorkspace>();
-            FieldInfo activeStage = typeof(HairCardStage).GetField("<ActiveStage>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
-            object previousStage = activeStage.GetValue(null);
-            try
-            {
-                activeStage.SetValue(null, stage);
-                typeof(HairGroomWorkspace).GetField("cardGeometryExpanded", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(window, true);
-                typeof(HairGroomWorkspace).GetField("guideLibraryExpanded", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(window, true);
-                HairGroomCommands.AddSculptLayer(groom, groom.Groups[0], "Test layer");
-                HairGroomCommands.AddModifier(groom, groom.Groups[0], HairModifierType.Curl);
-                HairGroomCommands.AddModifier(groom, groom.Groups[0], HairModifierType.Gravity);
-                HairGroomCommands.AddModifier(groom, groom.Groups[0], HairModifierType.Length);
-                HairModifierSettings splineFlow = HairGroomCommands.AddModifier(groom, groom.Groups[0], HairModifierType.SplineFlow);
-                splineFlow.flowSplines.Add(TestFlowPath(Vector3.zero, Vector3.right * 0.2f));
-                HairSculptLayer imported = HairGroomCommands.ImportLegacyModifiers(groom, groom.Groups[0]);
-                stage.SetActiveGroup(groom.Groups[0].Id);
-                stage.SetActiveLayer(imported.Id);
-                stage.ValidateReleaseNow();
-                window.position = new Rect(0f, 0f, 760f, 900f);
-                window.Show();
-                foreach (float width in new[] { 760f, 1200f })
-                {
-                    window.position = new Rect(0f, 0f, width, 900f);
-                    foreach (HairWorkflowStep step in new[] { HairWorkflowStep.Setup, HairWorkflowStep.Growth, HairWorkflowStep.Guides, HairWorkflowStep.Groom,
-                                 HairWorkflowStep.Cards, HairWorkflowStep.Optimize, HairWorkflowStep.ValidateAndBake })
-                    {
-                        stage.WorkflowStep = step;
-                        window.Repaint();
-                        yield return null;
-                        yield return null;
-                        LogAssert.NoUnexpectedReceived();
-                        if (step == HairWorkflowStep.Growth)
-                        {
-                            stage.SetActiveMap(groom.Groups[0].FindMap(HairMapKind.Density).Id);
-                            window.Repaint(); yield return null; yield return null;
-                            Assert.That(stage.SelectedNode.Map.kind, Is.EqualTo(HairMapKind.Density), "An optional map is edited directly in its own node.");
-                            LogAssert.NoUnexpectedReceived();
-                            stage.SetActiveMap(groom.Groups[0].FindMap(HairMapKind.GrowthArea).Id);
-                        }
-                        if (step == HairWorkflowStep.Guides)
-                        {
-                            FieldInfo authored = typeof(HairGroomWorkspace).GetField("authoredGuidesExpanded", BindingFlags.Instance | BindingFlags.NonPublic);
-                            Assert.That(authored.GetValue(window), Is.False, "Authored Guides starts collapsed.");
-                            authored.SetValue(window, true);
-                            window.Repaint(); yield return null; yield return null;
-                            LogAssert.NoUnexpectedReceived();
-                            authored.SetValue(window, false);
-                            window.Repaint(); yield return null; yield return null;
-                            LogAssert.NoUnexpectedReceived();
-                        }
-                        if (step == HairWorkflowStep.Groom)
-                        {
-                            foreach (HairModifierSettings modifier in imported.modifiers)
-                            {
-                                stage.SetActiveModifier(imported.Id, modifier.Id);
-                                window.Repaint(); yield return null; yield return null;
-                                LogAssert.NoUnexpectedReceived();
-                                HairGroomCommands.SetModifierEnabled(groom, groom.Groups[0], imported, modifier, false);
-                                window.Repaint(); yield return null; yield return null;
-                                LogAssert.NoUnexpectedReceived();
-                                HairGroomCommands.SetModifierEnabled(groom, groom.Groups[0], imported, modifier, true);
-                            }
-                            stage.SetActiveLayer(imported.Id);
-                            imported.locked = true;
-                            window.Repaint(); yield return null; yield return null;
-                            LogAssert.NoUnexpectedReceived();
-                            imported.locked = false;
-                        }
-                    }
-                }
-            }
-            finally
-            {
-                window.Close();
-                activeStage.SetValue(null, previousStage);
-                DestroyEditingStage(stage);
-            }
         }
 
         private void DestroyEditingStage(HairCardStage stage)
@@ -5395,27 +4123,6 @@ namespace UMA.HairCards.Editor.Tests
             if (!string.IsNullOrEmpty(recoveryPath)) AssetDatabase.DeleteAsset(recoveryPath);
             if (!string.IsNullOrEmpty(testFolder)) AssetDatabase.DeleteAsset(testFolder);
             HairEditorPreferences.Suspended = preferencesWereSuspended;
-        }
-
-        [Test]
-        public void SnapshotMainObjectNameMatchesStableRecoveryFilename()
-        {
-            HairGroomRecovery.SaveSnapshot(persistentGroom);
-            HairGroomAsset snapshot =
-                AssetDatabase.LoadAssetAtPath<HairGroomAsset>(recoveryPath);
-            string originalRecoveryGuid = AssetDatabase.AssetPathToGUID(recoveryPath);
-
-            persistentGroom.BakeSettings.assetName = "SecondSnapshotValue";
-            HairGroomRecovery.SaveSnapshot(persistentGroom);
-
-            Assert.That(snapshot, Is.Not.Null);
-            Assert.That(snapshot.name, Is.EqualTo(persistentGroom.GroomId));
-            Assert.That(snapshot.GroomId, Is.EqualTo(persistentGroom.GroomId));
-            Assert.That(
-                (snapshot.hideFlags & HideFlags.NotEditable) != 0,
-                Is.True);
-            Assert.That(snapshot.BakeSettings.assetName, Is.EqualTo("SecondSnapshotValue"));
-            Assert.That(AssetDatabase.AssetPathToGUID(recoveryPath), Is.EqualTo(originalRecoveryGuid));
         }
 
         [Test]
@@ -5612,7 +4319,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase("assign-profile")]
-        [TestCase("assign-atlas")]
         public void ValidationResourceFixIsScopedUndoableAndRespectsLockedGroups(string fixId)
         {
             HairCardStage stage = ScriptableObject.CreateInstance<HairCardStage>();

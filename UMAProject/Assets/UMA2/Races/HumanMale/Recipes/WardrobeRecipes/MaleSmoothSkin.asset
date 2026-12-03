@@ -20,6 +20,7 @@ MonoBehaviour:
   - HumanMaleHighPoly
   - HumanBoy
   - HumanMale
+  - Human Male 3.0
   wardrobeRecipeThumbs:
   - race: HumanMaleHighPoly
     filename: 
@@ -54,6 +55,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: Nothing

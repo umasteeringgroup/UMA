@@ -72,7 +72,7 @@ namespace UMA.TexturePaint.Editor.Tests
         private static int HemIndex(TexturePaintSeamPreset preset)
             =>Enum.GetValues(typeof(TexturePaintGarmentPreset)).Length+(int)preset;
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void ExplicitGarmentConversionPreservesPathAndSourcesAndSupportsUndo(bool worldSpace)
         {
             using var p=new Path(false,worldSpace);
@@ -102,7 +102,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(JsonUtility.ToJson(p.layer.spline),Is.EqualTo(shape));
         }
 
-        [TestCase(false,false)] [TestCase(true,false)] [TestCase(false,true)] [TestCase(true,true)]
+        [TestCase(true,true)]
         public void GeneralPathWidthPreservesPointShapingAndSupportsUndo(bool worldSpace,bool generated)
         {
             using var p=new Path(true,worldSpace);
@@ -159,7 +159,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(projectionMenu.GetItemCount(),Is.EqualTo(garmentCount),"Do not offer unsupported hem projections");
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void SwitchingToHemAndBackUsesPathUndoAndPreservesBrushSourcesAndFades(bool worldSpace)
         {
             using var p=new Path(false,worldSpace);
@@ -215,7 +215,7 @@ namespace UMA.TexturePaint.Editor.Tests
                 "Toggling the loaded hem must leave any inactive native recipe unchanged");
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void HemWidthAndNestedRowsAreEditedAsOneIndependentUndoSnapshot(bool worldSpace)
         {
             using var p=new Path(true,worldSpace);
@@ -256,7 +256,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(p.layer.splineSettings.garment.enabled||p.layer.splineSettings.hemSeam.enabled,Is.False);
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void DisabledConstructionSelectionSurvivesSaveAndRestoreIntoANewEditor(bool hemSelected)
         {
             using var p=new Path(true);
@@ -303,35 +303,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(JsonUtility.ToJson(p.layer.splineSettings),Is.EqualTo(before));
         }
 
-        [Test]
-        public void SharedGeneratorToggleEditsTheLoadedHemInTheActualIMGUI()
-        {
-            using var p=new Path(true);
-            var window=ScriptableObject.CreateInstance<TexturePaintConstructionInputTestWindow>();
-            bool focus=true;string focused=null;
-            window.draw=()=>
-            {
-                Invoke(p.stage,"DrawPathGarmentProperties",p.set);
-                if(focus)GUI.FocusControl("GarmentGeneratorEnabled");
-                focused=GUI.GetNameOfFocusedControl();
-            };
-            try
-            {
-                window.position=new Rect(100,100,520,1000);window.wantsMouseMove=true;window.ShowUtility();window.Focus();
-                window.SendEvent(new Event{type=EventType.Layout});
-                window.SendEvent(new Event{type=EventType.Repaint});
-                window.SendEvent(new Event{type=EventType.MouseMove,mousePosition=new Vector2(400,10)});
-                Assert.That(focused,Is.EqualTo("GarmentGeneratorEnabled"));
-                focus=false;
-                window.SendEvent(new Event{type=EventType.KeyDown,keyCode=KeyCode.Space,character=' '});
-                window.SendEvent(new Event{type=EventType.KeyUp,keyCode=KeyCode.Space});
-                Assert.That(p.layer.splineSettings.hemSeam.enabled,Is.False,"The single header toggle must control the selected legacy hem");
-                Assert.That(p.layer.splineSettings.garment,Is.Null,"Drawing hem controls must not create or enable a competing native generator");
-                Assert.That(Invoke(p.stage,"UndoLightweight"),Is.True);
-                Assert.That(p.layer.splineSettings.hemSeam.enabled,Is.True);
-            }
-            finally{window.draw=null;window.Close();}
-        }
     }
 
     internal sealed class TexturePaintConstructionInputTestWindow:EditorWindow

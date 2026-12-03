@@ -43,8 +43,8 @@ namespace UMA.Editors
 
         private static DefaultAsset SelectedFolder()
         {
-            var folder = Selection.activeObject as DefaultAsset;
-            return folder != null && AssetDatabase.IsValidFolder(AssetDatabase.GetAssetPath(folder)) ? folder : null;
+            string path = UMAProjectSelection.GetSelectedFolder();
+            return path != null ? AssetDatabase.LoadAssetAtPath<DefaultAsset>(path) : null;
         }
 
         private void OnEnable()

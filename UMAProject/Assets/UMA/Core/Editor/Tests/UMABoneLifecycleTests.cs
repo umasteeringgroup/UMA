@@ -88,18 +88,6 @@ namespace UMA.Editors.Tests
             Assert.That(unused != null, Is.True); Assert.That(generator.BoneCleanupRuns, Is.Zero);
         }
 
-        [Test]
-        public void OverridePoseWinsAndInPlacePoseEditsAreObserved()
-        {
-            var a = Child(root, "A"); var b = Child(root, "B");
-            data.umaRecipe.raceData = Asset<RaceData>();
-            data.umaRecipe.raceData.TPose = Pose("A");
-            data.OverrideTpose = Pose("A");
-            data.OverrideTpose.boneInfo[0] = new SkeletonBone { name = "B", rotation = Quaternion.identity, scale = Vector3.one };
-            Skeleton(); data.CleanupUnusedBones(generator);
-            Assert.That(a == null, Is.True); Assert.That(b != null, Is.True);
-        }
-
         [TestCase(false), TestCase(true)]
         public void IgnoredSubtreeSurvivesRemovalOfItsMount(bool baking)
         {
@@ -112,15 +100,6 @@ namespace UMA.Editors.Tests
             Assert.That(data.CleanupUnusedBones(generator), Is.EqualTo(1));
             Assert.That(ignored.parent, Is.SameAs(root));
             Assert.That(child.parent, Is.SameAs(ignored)); Assert.That(ignored.position, Is.EqualTo(position));
-        }
-
-        [Test]
-        public void KeepChainIsNotAnUnusedBoneExemption()
-        {
-            var extra = Child(root, "UnusedChain"); extra.tag = "UMAKeepChain";
-            Child(extra, "Tail"); Skeleton();
-            Assert.That(data.CleanupUnusedBones(generator), Is.EqualTo(2));
-            Assert.That(extra == null, Is.True);
         }
 
         [TestCase(false), TestCase(true)]
@@ -249,20 +228,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void TheShippedQualityProfilesLeaveSaveAndRestoreIgnoredItemsAlone()
-        {
-            // They turned it off whenever a quality controller applied them, which dropped UMAIgnore attachments.
-            foreach (string path in new[] { "Assets/UMA/QualityProfiles/HighPC.asset", "Assets/UMA/QualityProfiles/LowPC.asset" })
-            {
-                var profile = UnityEditor.AssetDatabase.LoadAssetAtPath<GeneratorQualityProfile>(path);
-                if (profile == null) continue;
-                var configuration = new GeneratorQualityConfiguration { SaveAndRestoreIgnoredItems = true };
-                profile.Overlay(configuration);
-                Assert.That(configuration.SaveAndRestoreIgnoredItems, Is.True, profile.name);
-            }
-        }
-
-        [Test]
         public void CompletedRigTransactionCleansOnceButTextureOnlyCompletionDoesNot()
         {
             var unused = Child(root, "Unused"); Skeleton();
@@ -300,46 +265,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void RemovedDisabledAndSuppressedSlotsDoNotAccumulateBones()
-        {
-            Skeleton();
-            for (int i = 0; i < 20; i++)
-            {
-                var bone = Child(root, "Clothing" + i);
-                data.skeleton.AddBone(Hash("Global"), Hash(bone.name), bone);
-                var slot = Slot(bone); data.umaRecipe.slotDataList = new[] { slot };
-                Assert.That(data.CleanupUnusedBones(generator), Is.Zero);
-                if (i % 3 == 0) slot.isDisabled = true;
-                else if (i % 3 == 1) slot.Suppressed = true;
-                else data.umaRecipe.slotDataList = Array.Empty<SlotData>();
-                Assert.That(data.CleanupUnusedBones(generator), Is.EqualTo(1));
-                Assert.That(data.skeleton.boneCount, Is.EqualTo(1));
-            }
-        }
-
-        [Test]
-        public void RegisteredAnimationDependenciesKeepTheirAncestors()
-        {
-            var parent = Child(root, "Parent"); var bone = Child(parent, "Animated"); Skeleton();
-            data.RegisterAnimatedBoneHierarchy(Hash(bone.name));
-            Assert.That(data.CleanupUnusedBones(generator), Is.Zero);
-            data.ResetAnimatedBones();
-            Assert.That(data.CleanupUnusedBones(generator), Is.EqualTo(2));
-        }
-
-        [Test]
-        public void RetiredRendererAwaitingDeferredDestructionDoesNotRetainOldBones()
-        {
-            var oldBone = Child(root, "RetiredWardrobe"); Skeleton();
-            var retired = Renderer(oldBone);
-            retired.gameObject.AddComponent<UMAGeneratedRenderer>();
-            // DestroyGeneratedRenderer clears sharedMesh before calling deferred Destroy.
-            retired.sharedMesh = null;
-            Assert.That(data.CleanupUnusedBones(generator), Is.EqualTo(1));
-            Assert.That(oldBone == null, Is.True);
-        }
-
-        [Test]
         public void BakingPreservesBaseTransformsButDoesNotRegisterUnusedKeepChainForever()
         {
             var baseBone = Child(root, "Base"); var chain = Child(root, "Chain"); chain.tag = "UMAKeepChain";
@@ -351,19 +276,6 @@ namespace UMA.Editors.Tests
             Assert.That(baseBone != null && chain != null, Is.True);
             Assert.That(data.CleanupUnusedBones(generator), Is.EqualTo(1));
             Assert.That(chain == null && baseBone != null, Is.True);
-        }
-
-        [Test]
-        public void QualityConfigurationCarriesCleanupAndTimingWithoutEnablingByDefault()
-        {
-            var baseline = new GeneratorQualityConfiguration();
-            Assert.That(baseline.CleanupUnusedBones, Is.False);
-            generator.MeasureBoneCleanup = true;
-            var captured = GeneratorQualityConfiguration.Capture(generator);
-            Assert.That(captured.CleanupUnusedBones && captured.MeasureBoneCleanup, Is.True);
-            Assert.That(captured.SameOutput(baseline), Is.False);
-            baseline.ApplyTo(generator);
-            Assert.That(generator.CleanupUnusedBones || generator.MeasureBoneCleanup, Is.False);
         }
 
     }

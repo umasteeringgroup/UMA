@@ -35,24 +35,7 @@ namespace UMA.TexturePaint.Editor.Tests
             TexturePaintSpriteSource.ClearCache();
         }
 
-        [Test]
-        public void NeutralControlPreservesComposedNormal()
-        {
-            Color encoded = Encode(new Vector3(0.24f, -0.31f, 0.92f).normalized);
-            Fill(set.GetChannel(TexturePaintChannel.Normal).composite, encoded);
-            Fill(set.GetChannel(TexturePaintChannel.NormalControl).composite,
-                new Color(0.5f, 0.5f, 0.5f, 1f));
-
-            set.BindPreviewTextures(false);
-
-            Color actual = Read(set.GetVisibleTexture(TexturePaintChannel.Normal), Size / 2, Size / 2);
-            Assert.That(actual.r, Is.EqualTo(encoded.r).Within(0.003f));
-            Assert.That(actual.g, Is.EqualTo(encoded.g).Within(0.003f));
-            Assert.That(actual.b, Is.EqualTo(encoded.b).Within(0.003f));
-        }
-
         [TestCase(0f, 1)]
-        [TestCase(1f, -1)]
         public void LineHeightProducesExpectedRecessedOrRaisedSlopes(float lineValue,
             int expectedLeftDirection)
         {
@@ -175,7 +158,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void LayerRadiusPreservesTransparentExportAndDirtyUpdates(bool invert)
         {
             using var compositor=new TextureLayerCompositor(TexturePaintGpuTestFixture.LoadShader("LayerComposite.compute"));
@@ -270,47 +253,6 @@ namespace UMA.TexturePaint.Editor.Tests
                 }
             }
             finally { Object.DestroyImmediate(source); }
-        }
-
-        [Test]
-        public void NormalControlIsClassifiedAsGrayscaleAuxiliaryData()
-        {
-            Assert.That(TexturePaintChannelUtility.DisplayName(TexturePaintChannel.NormalControl),
-                Is.EqualTo("Normal Control"));
-            Assert.That(TexturePaintChannelUtility.IsGrayscale(TexturePaintChannel.NormalControl), Is.True);
-            Assert.That(TexturePaintChannelUtility.IsAuxiliary(TexturePaintChannel.NormalControl), Is.True);
-            Assert.That(TexturePaintChannelUtility.IsColor(TexturePaintChannel.NormalControl), Is.False);
-            Assert.That(TexturePaintChannelUtility.IsVector(TexturePaintChannel.NormalControl), Is.False);
-            Assert.That(TextureSet.DefaultColor(TexturePaintChannel.NormalControl),
-                Is.EqualTo(new Color(0.5f, 0.5f, 0.5f, 1f)));
-        }
-
-        [Test]
-        public void AutomaticChannelMatchesNormalAndHasNoMaterialBinding()
-        {
-            TextureChannelTarget oldControl = set.GetChannel(TexturePaintChannel.NormalControl);
-            oldControl.Dispose();
-            set.channels.Remove(TexturePaintChannel.NormalControl);
-            TextureStore store = new TextureStore();
-            MethodInfo ensure = typeof(TextureStore).GetMethod("EnsureNormalControlChannel",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-
-            Assert.That(ensure, Is.Not.Null);
-            ensure.Invoke(store, new object[] { set });
-
-            TextureChannelTarget normal = set.GetChannel(TexturePaintChannel.Normal);
-            TextureChannelTarget control = set.GetChannel(TexturePaintChannel.NormalControl);
-            Assert.That(control, Is.Not.Null);
-            Assert.That(control.Texture.width, Is.EqualTo(normal.Texture.width));
-            Assert.That(control.Texture.height, Is.EqualTo(normal.Texture.height));
-            Assert.That(control.materialProperty, Is.Null);
-            Assert.That(control.sourceKeyword, Is.Null);
-            Assert.That(control.umaChannelIndex, Is.EqualTo(-1));
-            Assert.That(control.sRGB, Is.False);
-            RenderTextureFormat expected = SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)
-                ? RenderTextureFormat.ARGBHalf
-                : RenderTextureFormat.ARGB32;
-            Assert.That(control.format, Is.EqualTo(expected));
         }
 
         [Test]

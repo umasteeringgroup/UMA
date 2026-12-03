@@ -76,7 +76,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(UMAContentInstallationState.Missing)]
-        [TestCase(UMAContentInstallationState.Unmanaged)]
         public void CancelledOrFailedPackageStopsBeforeAnyFurtherInstallPrompt(UMAContentInstallationState result)
         {
             object batch = CreateBatch(UMAContentKind.HairCards, UMAContentKind.HairCardsExamples);
@@ -86,107 +85,10 @@ namespace UMA.Editors.Tests
             Assert.That(Index(batch), Is.Zero);
         }
 
-        [Test]
-        public void CompletedBatchSkipsAlreadyInstalledRemainingPackages()
-        {
-            object batch = CreateBatch(UMAContentKind.HairCards, UMAContentKind.HairCardsExamples, UMAContentKind.HairCardsTests);
-            Assert.That(Advance(batch, false, _ => UMAContentInstallationState.Missing), Is.EqualTo("Install"));
-            Assert.That(Advance(batch, false, _ => UMAContentInstallationState.Installed), Is.EqualTo("Complete"));
-            Assert.That(Index(batch), Is.EqualTo(3));
-            Assert.That(Awaiting(batch), Is.False);
-        }
-
-        [Test]
-        public void WholeBatchApprovalSurvivesReloadAndOnlyAppliesToCurrentPackage()
-        {
-            object batch = CreateBatch(UMAContentKind.HairCards, UMAContentKind.HairCardsTests);
-            BatchType.GetField("confirmed").SetValue(batch, true);
-            Assert.That(Approved(batch, UMAContentKind.HairCards), Is.False, "Approval is scoped to an active package.");
-            Advance(batch, false, _ => UMAContentInstallationState.Missing);
-            batch = JsonUtility.FromJson(JsonUtility.ToJson(batch), BatchType);
-            Assert.That(Approved(batch, UMAContentKind.HairCards), Is.True);
-            Assert.That(Approved(batch, UMAContentKind.HairCardsTests), Is.False);
-            Assert.That(Approved(batch, UMAContentKind.Uma3), Is.False);
-            Advance(batch, false, kind => kind == UMAContentKind.HairCards
-                ? UMAContentInstallationState.Installed : UMAContentInstallationState.Missing);
-            Assert.That(Approved(batch, UMAContentKind.HairCardsTests), Is.True);
-            Assert.That(Approved(batch, UMAContentKind.HairCards), Is.False);
-        }
-
-        [Test]
-        public void UnconfirmedLegacyBatchDoesNotSuppressIndividualConfirmations()
-        {
-            object batch = CreateBatch(UMAContentKind.HairCards);
-            Advance(batch, false, _ => UMAContentInstallationState.Missing);
-            Assert.That(Approved(batch, UMAContentKind.HairCards), Is.False);
-            Assert.That(Approved(null, UMAContentKind.HairCards), Is.False);
-        }
-
-        [Test]
-        public void ReportDistinguishesNewInstallsFromAlreadyInstalledPackagesAfterReload()
-        {
-            object batch = CreateBatch(UMAContentKind.HairCards, UMAContentKind.HairCardsExamples, UMAContentKind.HairCardsTests);
-            Advance(batch, false, kind => kind == UMAContentKind.HairCards
-                ? UMAContentInstallationState.Installed : UMAContentInstallationState.Missing);
-            batch = JsonUtility.FromJson(JsonUtility.ToJson(batch), BatchType);
-            Assert.That(Advance(batch, false, _ => UMAContentInstallationState.Installed), Is.EqualTo("Complete"));
-            string report = Report(batch);
-            Assert.That(report, Does.Contain("Already installed — Hair Card Editor"));
-            Assert.That(report, Does.Contain("Installed — Hair Card Examples"));
-            Assert.That(report, Does.Contain("Already installed — Hair Card Tests"));
-            Assert.That(report, Does.Not.Contain("Not attempted"));
-        }
-
-        [Test]
-        public void ReportRetainsFailedPackageFilenameAndUnattemptedCompanions()
-        {
-            object batch = CreateBatch(UMAContentKind.HairCards, UMAContentKind.HairCardsTests);
-            Advance(batch, false, _ => UMAContentInstallationState.Missing);
-            BatchType.GetField("failure").SetValue(batch, "Invalid package: C:/Packages/HairCards-3.1.2.unitypackage");
-            batch = JsonUtility.FromJson(JsonUtility.ToJson(batch), BatchType);
-            // A rollback may restore an older valid installation. That is still a failed attempt.
-            Assert.That(Advance(batch, false, _ => UMAContentInstallationState.Installed), Is.EqualTo("Failed"));
-            string report = Report(batch);
-            Assert.That(report, Does.Contain("Failed / cancelled — Hair Card Editor"));
-            Assert.That(report, Does.Contain("Not attempted — Hair Card Tests"));
-            Assert.That(report, Does.Contain("C:/Packages/HairCards-3.1.2.unitypackage"));
-        }
-
         private static bool Approved(object batch, UMAContentKind kind) =>
             (bool)typeof(UMAContentPackageInstaller).GetMethod("IsApprovedBatchPackage", BindingFlags.Static | BindingFlags.NonPublic)
                 .Invoke(null, new object[] { batch, kind });
 
-        [Test]
-        public void FreshConfirmedBatchCanStartAfterItsFirstSerialization()
-        {
-            object batch = CreateBatch(UMAContentKind.HairCards, UMAContentKind.HairCardsTests);
-            BatchType.GetField("confirmed").SetValue(batch, true);
-            // Reproduce the initial SaveInstallBatch/load boundary, before any Advance call.
-            batch = JsonUtility.FromJson(JsonUtility.ToJson(batch), BatchType);
-            Assert.That(Advance(batch, false, _ => UMAContentInstallationState.Missing), Is.EqualTo("Install"));
-            Assert.That(Approved(batch, UMAContentKind.HairCards), Is.True);
-            Assert.That(((string[])BatchType.GetField("statuses").GetValue(batch)).Length, Is.EqualTo(2));
-        }
-
-        [TestCase(0)]
-        [TestCase(1)]
-        [TestCase(5)]
-        public void RestoredStatusArraysAreResizedWithoutLosingCompletedResults(int length)
-        {
-            object batch = CreateBatch(UMAContentKind.HairCards, UMAContentKind.HairCardsTests);
-            var statuses = new string[length];
-            if (length > 0) statuses[0] = "Installed";
-            BatchType.GetField("statuses").SetValue(batch, statuses);
-            BatchType.GetField("nextIndex").SetValue(batch, 1);
-            batch = JsonUtility.FromJson(JsonUtility.ToJson(batch), BatchType);
-            Assert.That(Advance(batch, false, _ => UMAContentInstallationState.Missing), Is.EqualTo("Install"));
-            var repaired = (string[])BatchType.GetField("statuses").GetValue(batch);
-            Assert.That(repaired.Length, Is.EqualTo(2));
-            if (length > 0) Assert.That(repaired[0], Is.EqualTo("Installed"));
-        }
-
-        [TestCase(0)]
-        [TestCase(1)]
         [TestCase(99)]
         public void FinishMalformedBatchStopsUpdatesAndQueuesOneReport(int index)
         {

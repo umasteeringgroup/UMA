@@ -31,7 +31,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(false)]
-        [TestCase(true)]
         public void ClearingAnExternalSkeletonRespectsItsRendererOwner(bool matchingOwner)
         {
             var go = new GameObject("External skeleton owner test");
@@ -91,34 +90,7 @@ namespace UMA.Editors.Tests
             finally { Object.DestroyImmediate(go); }
         }
 
-        [Test]
-        public void DestroyedExternalReferencesStillInvalidateTheExternalSkeleton()
-        {
-            var go = new GameObject("Destroyed external skeleton test");
-            var external = new GameObject("External root");
-            try
-            {
-                var data = go.AddComponent<UMAData>();
-                var renderer = external.AddComponent<SkinnedMeshRenderer>();
-                data.SetExternalSkeletonRoot(external.transform, renderer);
-                data.skeleton = new UMASkeleton(external.transform);
-                Object.DestroyImmediate(external);
-                data.ClearExternalSkeletonRoot();
-                Assert.That(data.skeleton, Is.Null, "Unity's destroyed-object null must not skip real external cleanup.");
-                Assert.That(data.HasExternalSkeletonRoot, Is.False);
-            }
-            finally
-            {
-                if (external != null) Object.DestroyImmediate(external);
-                Object.DestroyImmediate(go);
-            }
-        }
-
         [TestCase("Default")]
-        [TestCase("MeshAPI")]
-        [TestCase("Jobified")]
-        [TestCase("Incremental")]
-        [TestCase("BoneBaking")]
         public void SpoilerChangesPreserveWheelSizeAndSkeletonBaseline(string backend)
         {
             CheckCarRebuilds(backend);

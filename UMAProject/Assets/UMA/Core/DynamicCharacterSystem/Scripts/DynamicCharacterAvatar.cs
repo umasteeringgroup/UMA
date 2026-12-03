@@ -1197,6 +1197,16 @@ namespace UMA.CharacterSystem
 
         public void BuildNow()
         {
+            BuildNow(null);
+        }
+
+        /// <summary>
+        /// Builds the avatar now from its default wardrobe, then wears <paramref name="previewRecipes"/> on top
+        /// of it. For editor tools that show a recipe on the avatar before it is saved (a recipe that is not an
+        /// asset is fine). The default wardrobe is not changed: <see cref="BuildNow()"/> puts the avatar back.
+        /// </summary>
+        public void BuildNow(IList<UMATextRecipe> previewRecipes)
+        {
             UMAGenerator ugb = umaGenerator;
             if (ugb != null)
             {
@@ -1212,6 +1222,13 @@ namespace UMA.CharacterSystem
                 if (activeRace.racedata != null)
                 {
                     LoadDefaultWardrobe();
+                    if (previewRecipes != null)
+                    {
+                        for (int i = 0; i < previewRecipes.Count; i++)
+                        {
+                            SetSlot(previewRecipes[i]);
+                        }
+                    }
                     umaRecipe.raceData = activeRace.racedata;
                     umaRecipe.AddMissingDNAForRace();
 
@@ -6967,9 +6984,15 @@ namespace UMA.CharacterSystem
 
 
 
+        // Each wardrobe recipe's place in the last merge, by name. Overlays that reach their slot later, through a
+        // wildcard or placeholder slot, are put at their recipe's layer with it (see PostProcessSlots).
+        [NonSerialized]
+        private readonly Dictionary<string, int> wardrobeMergeOrder = new Dictionary<string, int>();
+
         public void AddWardrobeRecipes(List<UMATextRecipe> wardrobeRecipes)
         {
             using var profile = UMACharacterBuildProfiler.WardrobeRecipes.Auto();
+            wardrobeMergeOrder.Clear();
             if (wardrobeRecipes != null)
             {
                 for (int i = 0; i < wardrobeRecipes.Count; i++)
@@ -6978,6 +7001,10 @@ namespace UMA.CharacterSystem
                     if (umaAdditionalRecipe != null)
                     {
                         UMARecipe cachedRecipe = umaAdditionalRecipe.GetCachedRecipe();
+                        if (!string.IsNullOrEmpty(cachedRecipe.recipeName))
+                        {
+                            wardrobeMergeOrder[cachedRecipe.recipeName] = i;
+                        }
                         umaRecipe.Merge(cachedRecipe, false, true, false, activeRace.racedata.raceName);
                     }
 #if UNITY_EDITOR
@@ -7253,6 +7280,8 @@ namespace UMA.CharacterSystem
                 hideTags = new List<string>();
             }
             string raceName = activeRace != null && activeRace.racedata != null ? activeRace.racedata.raceName : "null";
+            // A slot limited to some races also applies to a race that is cross-compatible with one of them.
+            RaceData filterRace = activeRace != null ? activeRace.racedata : null;
 
             List<SlotData> WildCards = null;// = new List<SlotData>();
 
@@ -7360,20 +7389,7 @@ namespace UMA.CharacterSystem
                 // Placeholder slots are always wildcards.
                 if (sd.isPlaceholderSlot)
                 {
-                    if (sd.Races != null && sd.Races.Length > 0)
-                    {
-                        for (int i1 = 0; i1 < sd.Races.Length; i1++)
-                        {
-                            if (sd.Races[i1] == raceName)
-                            {
-                                if (WildCards == null) WildCards = new List<SlotData>();
-                                WildCards.Add(sd);
-                               // Debug.Log("[DynamicCharacterAvatar:PostProcessSlots] Placeholder slot '" + sd.slotName + "' queued for wildcard processing. Tags=[" + GetDebugList(sd.tags) + "], Races=[" + GetDebugList(sd.Races) + "], Overlays=[" + GetOverlayDebugList(sd) + "]");
-                                break;
-                            }
-                        }
-                    }
-                    else
+                    if (sd.HasRace(raceName, filterRace))
                     {
                         if (WildCards == null) WildCards = new List<SlotData>();
                         WildCards.Add(sd);
@@ -7386,26 +7402,9 @@ namespace UMA.CharacterSystem
                 {
                     if (sd.asset.isWildCardSlot)
                     {
-                        if (sd.Races.Length > 0)
-                        {
-                            for (int i1 = 0; i1 < sd.Races.Length; i1++)
-                            {
-                                string s = sd.Races[i1];
-                                if (s == raceName)
-                                {
-                                    // if we have races defined,
-                                    // then only process them if the race matches.
-                                    if (WildCards == null)
-                                    {
-                                        WildCards = new List<SlotData>();
-                                    }
-
-                                    WildCards.Add(sd);
-                                    break;
-                                }
-                            }
-                        }
-                        else
+                        // if we have races defined,
+                        // then only process them if the race matches (or is cross-compatible with one of them).
+                        if (sd.HasRace(raceName, filterRace))
                         {
                             if (WildCards == null)
                             {
@@ -7441,7 +7440,8 @@ namespace UMA.CharacterSystem
                         {
                             if (sd.HasTag(wc.tags))
                             {
-                                sd.AddOverlayList(wc.GetOverlayList());
+                                // At the recipe's own layer: on top, a Face recipe's skin covered the hair and beard.
+                                sd.InsertOverlaysInRecipeOrder(wc.GetOverlayList(), wardrobeMergeOrder);
                                 if (wc.isPlaceholderSlot)
                                 {
                                     placeholderMatched = true;

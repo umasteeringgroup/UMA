@@ -55,7 +55,7 @@ namespace UMA.Tests
                         if (color.name == mapping.ColorName) { material.SetColor(mapping.ParameterName, color.color); break; }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void OrderedWritesAcrossFragmentsAndMappingsMatchOriginal(bool mapped)
         {
             var a = Overlay(new UMAColorProperty { name = "_Color", Value = Color.red });

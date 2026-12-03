@@ -1419,7 +1419,23 @@ namespace UMA.Editors
                 }
 
                 Texture emissionTexture = GetTextureByExactName(material, "_EmissionMap");
-                Color emissionColor = material.HasProperty("_EmissionColor") ? material.GetColor("_EmissionColor") : Color.black;
+                // UMA3_Lit graphs use _UMAEmissionColor (HDRP forces _EmissionColor to white) and only emit with "Use Emission Map" on.
+                Color emissionColor = Color.black;
+                if (material.HasProperty("_UMAEmissionColor"))
+                {
+                    if (material.IsKeywordEnabled("_EMISSION"))
+                    {
+                        emissionColor = material.GetColor("_UMAEmissionColor");
+                    }
+                    else
+                    {
+                        emissionTexture = null;
+                    }
+                }
+                else if (material.HasProperty("_EmissionColor"))
+                {
+                    emissionColor = material.GetColor("_EmissionColor");
+                }
                 if (emissionTexture != null || emissionColor.maxColorComponent > 0f)
                 {
                     gltfMaterial.emissiveFactor = new[]

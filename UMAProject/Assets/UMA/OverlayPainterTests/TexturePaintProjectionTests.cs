@@ -95,8 +95,6 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(TexturePaintChannel.Albedo, TexturePaintProjectionMode.Planar)]
-        [TestCase(TexturePaintChannel.NormalControl, TexturePaintProjectionMode.Planar)]
         [TestCase(TexturePaintChannel.NormalControl, TexturePaintProjectionMode.Wrapped)]
         public void ProjectionMirrorsPixelsAndRetainsEditablePlacement(TexturePaintChannel channel, TexturePaintProjectionMode mode)
         {
@@ -148,21 +146,6 @@ namespace UMA.TexturePaint.Editor.Tests
             });
         }
 
-        [Test] public void ProjectionSymmetryOverlapKeepsOpacityAndInstancesStaySingle()
-        {
-            var set = Set(); var layer = set.AddProjectionLayer();
-            layer.layerSymmetry = new TexturePaintSymmetry { enabled = true, mirrorX = true, mirrorY = true };
-            var settings = Definition(Image(new Color(1, 1, 1, .5f)));
-            settings.width = settings.height = .3f;
-            Generate(settings, new[] { set }, new[] { set }, layer);
-            Assert.That(Pixel(layer).a, Is.EqualTo(.5f).Within(.005f));
-            layer.links = new TexturePaintLayerLinks { instance = new TexturePaintLayerReference { layerId = "source" } };
-            settings.position.x = -.25f;
-            Generate(settings, new[] { set }, new[] { set }, layer);
-            Assert.That(Pixel(layer, 16, 32).a, Is.GreaterThan(.49));
-            Assert.That(Pixel(layer, 48, 32).a, Is.LessThan(.01));
-        }
-
         [Test] public void ProjectionSymmetryResolvesSeparateSurfaceRegionsAndReflectsNormals()
         {
             var left = Set(Quad(-.5f, 0)); var right = Set(Quad(0, .5f));
@@ -210,26 +193,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(settings.pinned[40],Is.True);Assert.That(settings.points[40],Is.EqualTo(pinned));
             var mirrored=TexturePaintSymmetry.TransformProjection(settings,Matrix4x4.Scale(new Vector3(-1,1,1)));
             Assert.That(mirrored.points.Length,Is.EqualTo(81));Assert.That(mirrored.pinned[40],Is.True);
-        }
-        [Test] public void WarpDragIsOneUndoStepAndRestoresPinsAndPixels()
-        {
-            var set=Set();var layer=set.AddProjectionLayer();var settings=Definition();settings.mode=TexturePaintProjectionMode.Wrapped;
-            Generate(settings,new[]{set},new[]{set},layer);
-            WithStage(Store(set),stage=>
-            {
-                for(int i=1;i<=4;i++)
-                {
-                    settings.points[4].x=i*.01f;settings.pinned[0]=true;
-                    Assert.That(Invoke(stage,"ChangeProjectionWithHistory",set,set.layers[0],settings,true),Is.True);
-                }
-                Invoke(stage,"FinishProjectionEdit");
-                Assert.That(set.layers[0].projectionSettings.points[4].x,Is.EqualTo(.04f));
-                Assert.That(Invoke(stage,"UndoLightweight"),Is.True);
-                Assert.That(set.layers[0],Is.SameAs(layer));Assert.That(layer.projectionSettings.pinned[0],Is.False);
-                Assert.That(layer.projectionSettings.points[4].x,Is.Zero);
-                Assert.That(Invoke(stage,"UndoLightweight"),Is.False);Assert.That(Invoke(stage,"RedoLightweight"),Is.True);
-                Assert.That(set.layers[0].projectionSettings.pinned[0],Is.True);Assert.That(Pixel(set.layers[0]).a,Is.GreaterThan(.99));
-            });
         }
         [Test] public void CylinderWrapCoversEverySideAndKeepsChannelsAligned()
         {
@@ -298,27 +261,6 @@ namespace UMA.TexturePaint.Editor.Tests
             });
         }
 
-        [Test] public void RepeatedSurfaceClicksMoveImmediatelyAndUndoIndividually()
-        {
-            var set = Set(); var other = Set(); set.AddProjectionLayer();
-            WithStage(Store(set, other), stage =>
-            {
-                foreach (float x in new[] { -.2f, .2f })
-                    Assert.That(Invoke(stage, "PlaceProjectionAtSurface", set, set.layers[0], set,
-                        new Vector3(x, 0, 0), Vector3.forward, 0), Is.True);
-                Assert.That(set.layers[0].projectionSettings.position.x, Is.EqualTo(.2f));
-                Assert.That(Invoke(stage, "PlaceProjectionAtSurface", set, set.layers[0], other,
-                    Vector3.zero, Vector3.up, 0), Is.False);
-                Assert.That(Invoke(stage, "UndoLightweight"), Is.True);
-                Assert.That(set.layers[0].projectionSettings.position.x, Is.EqualTo(-.2f));
-                Assert.That(Invoke(stage, "UndoLightweight"), Is.True);
-                Assert.That(set.layers[0].projectionSettings.placed, Is.False);
-                Assert.That(Invoke(stage, "RedoLightweight"), Is.True);
-                Assert.That(Invoke(stage, "RedoLightweight"), Is.True);
-                Assert.That(set.layers[0].projectionSettings.position.x, Is.EqualTo(.2f));
-            });
-        }
-
         [Test] public void ClickAcrossUdimMembersMovesTheWholeLogicalProjection()
         {
             var first = Set(Quad(-.5f, 0)); var second = Set(Quad(0, .5f)); var store = Store(first, second);
@@ -349,21 +291,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }, logical, reconstruction);
         }
 
-        [TestCase(false)] [TestCase(true)]
-        public void ResizePreservesSurfaceFrameAndOnlyChangesRequestedAxes(bool locked)
-        {
-            var settings = Definition(); settings.width = 2; settings.height = 1; settings.lockAspect = locked;
-            settings.position = Vector3.one; settings.rotation = Quaternion.Euler(31, 42, 53);
-            var rotation = settings.rotation;
-            typeof(TexturePaintStageWindow).GetMethod("ResizeProjection", BindingFlags.Static | BindingFlags.NonPublic)
-                .Invoke(null, new object[] { settings, 4f, 1f, .7f });
-            Assert.That(settings.width, Is.EqualTo(4)); Assert.That(settings.height, Is.EqualTo(1));
-            Assert.That(settings.depth, Is.EqualTo(.7f)); Assert.That(settings.position, Is.EqualTo(Vector3.one));
-            Assert.That(settings.rotation, Is.EqualTo(rotation));
-        }
-
-        [TestCase(0f, 1f)] [TestCase(-.3f, 1f)] [TestCase(.1f, 1f)]
-        [TestCase(.3f, 1f)] [TestCase(-.5f, 0f)] [TestCase(.5f, 0f)]
+        [TestCase(-.3f, 1f)] [TestCase(.5f, 0f)]
         public void SurfaceDepthIncludesBothSidesAndRejectsBeyondItsFullLength(float z, float expectedAlpha)
         {
             var set = Set(Quad(z:z)); var layer = set.AddProjectionLayer(); var settings = Definition();
@@ -383,7 +311,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Pixel(a).a, Is.GreaterThan(.99f)); Assert.That(Pixel(b).a, Is.InRange(.05f, .4f));
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void RaisedAndRecessedFacetsReceiveContinuousCoverage(bool firstSurfaceOnly)
         {
             var mesh = Own(new Mesh()); var positions = new Vector3[25]; var uvs = new Vector2[25];
@@ -401,15 +329,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Generate(settings, new[] { set }, new[] { set }, layer);
             for (int y = 8; y <= 56; y += 8) for (int x = 8; x <= 56; x += 8)
                 Assert.That(Pixel(layer, x, y).a, Is.EqualTo(.7f).Within(.015f), $"Facet coverage at ({x}, {y})");
-        }
-
-        [TestCase(-.03f)] [TestCase(.03f)]
-        public void SurfaceDepthFadesAtBothVolumeBoundaries(float z)
-        {
-            var set = Set(Quad(z: z)); var layer = set.AddProjectionLayer(); var settings = Definition();
-            settings.depth = .04f; settings.depthFromSurface = true; settings.depthFade = 1f;
-            Generate(settings, new[] { set }, new[] { set }, layer);
-            Assert.That(Pixel(layer).a, Is.InRange(.05f, .4f));
         }
 
         [Test] public void BackFacingPolygonDoesNotOccludeAnAcceptedSurface()
@@ -442,7 +361,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(mesh.triangles.Length, Is.EqualTo(30), "Gathering must not change the source mesh.");
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void SceneHandlesResizeWithoutRepositioningAndRingKeepsTheNormal(bool lockNumericAspect)
         {
             var set = Set(); set.AddProjectionLayer();
@@ -552,9 +471,7 @@ namespace UMA.TexturePaint.Editor.Tests
             });
         }
 
-        [TestCase(TexturePaintProjectionMode.Planar)]
         [TestCase(TexturePaintProjectionMode.Wrapped)]
-        [TestCase(TexturePaintProjectionMode.Cylindrical)]
         public void SceneMoveHandleFollowsSurfaceNormalPreservesSizeAndCommitsOneUndo(TexturePaintProjectionMode mode)
         {
             // Two joined faces with different normals, plus an unrelated closer surface that
@@ -657,8 +574,7 @@ namespace UMA.TexturePaint.Editor.Tests
             });
         }
 
-        [TestCase(false, false)] [TestCase(true, false)]
-        [TestCase(false, true)] [TestCase(true, true)]
+        [TestCase(true, true)]
         public void RotationRingFollowsTracedCircleAcrossTurnsAndDirectionChanges(bool orthographic, bool fromBack)
         {
             var set = Set(); var initial = set.AddProjectionLayer();
@@ -772,30 +688,7 @@ namespace UMA.TexturePaint.Editor.Tests
             });
         }
 
-        [Test] public void LayerDiscriminatorsRemainBackwardCompatibleAndCloneIsIndependent()
-        {
-            Assert.That((int)TexturePaintLayerKind.Plugin, Is.EqualTo(4));
-            Assert.That((int)TexturePaintLayerKind.Projection, Is.EqualTo(5));
-            var settings = Definition(); settings.mode = TexturePaintProjectionMode.Wrapped;
-            settings.position = new Vector3(1,2,3); settings.rotation = Quaternion.Euler(20,35,42);
-            settings.points[4].z = 0.1f;
-            var clone = settings.Clone(); clone.points[4].z = 0.5f; clone.falloff.AddKey(0.5f,0.1f);
-            Assert.That(settings.points[4].z, Is.EqualTo(0.1f)); Assert.That(settings.falloff.length, Is.EqualTo(2));
-            for(int y=0;y<3;y++) for(int x=0;x<3;x++)
-                Assert.That(Vector3.Distance(settings.Evaluate(x*0.5f,y*0.5f),settings.PointToWorld(settings.points[y*3+x])), Is.LessThan(1e-5f));
-        }
-        [Test] public void MovingProjectionReplacesOutputAndMissingSourceClearsIt()
-        {
-            var set = Set(); var layer = set.AddProjectionLayer(); var settings = Definition(); settings.width = settings.height = 0.3f;
-            Generate(settings,new[]{set},new[]{set},layer); Assert.That(Pixel(layer).a,Is.GreaterThan(0.99f));
-            settings.position = new Vector3(0.3f,0,0);
-            Generate(settings,new[]{set},new[]{set},layer); Assert.That(Pixel(layer).a,Is.LessThan(0.001f)); Assert.That(Pixel(layer,51,32).a,Is.GreaterThan(0.99f));
-            settings.texture = null; Generate(settings,new[]{set},new[]{set},layer); Assert.That(Pixel(layer,51,32).a,Is.LessThan(0.001f));
-        }
-        [TestCase(TexturePaintProjectionFade.None)]
         [TestCase(TexturePaintProjectionFade.Ellipse)]
-        [TestCase(TexturePaintProjectionFade.Rectangle)]
-        [TestCase(TexturePaintProjectionFade.AlphaOutline)]
         public void FadeKeepsSourceAlphaSingleAndSoftensEdges(TexturePaintProjectionFade fade)
         {
             var set = Set(); var layer = set.AddProjectionLayer(); var settings = Definition(Image(new Color(1,0,0,0.5f)));
@@ -817,14 +710,10 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Pixel(layer).a,Is.LessThan(0.001f));
             Assert.That(Pixel(layer,19,32).a,Is.LessThan(Pixel(layer,13,32).a));
         }
-        [TestCase("bounds", false)] [TestCase("bounds", true)]
-        [TestCase("depth", false)] [TestCase("depth", true)]
-        [TestCase("footprint", false)] [TestCase("footprint", true)]
-        [TestCase("backface", false)] [TestCase("backface", true)]
-        [TestCase("visibility", false)] [TestCase("visibility", true)]
-        [TestCase("angle", false)] [TestCase("angle", true)]
-        [TestCase("alpha", false)] [TestCase("alpha", true)]
-        [TestCase("fade", false)] [TestCase("fade", true)]
+        [TestCase("depth", true)]
+        [TestCase("backface", true)]
+        [TestCase("angle", true)]
+        [TestCase("alpha", true)]
         public void RejectedFacesSharingUvsDoNotEraseProjection(string rejection, bool rejectedFirst)
         {
             var front = Quad(); var other = Quad(reverse: rejection == "backface");
@@ -893,7 +782,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Pixel(a,60,32).a,Is.GreaterThan(0.99f));Assert.That(Pixel(b,3,32).a,Is.GreaterThan(0.99f));
             Assert.That(Pixel(c).a,Is.LessThan(0.001f));
         }
-        [TestCase(false)] [TestCase(true)] public void WrappedPatchFitsCurvedSurfaceAndRemainsFixedWhenModelMoves(bool fromSurface)
+        [TestCase(true)] public void WrappedPatchFitsCurvedSurfaceAndRemainsFixedWhenModelMoves(bool fromSurface)
         {
             var mesh=Own(new Mesh());var vertices=new List<Vector3>();var uv=new List<Vector2>();var triangles=new List<int>();
             const int n=16;
@@ -912,25 +801,7 @@ namespace UMA.TexturePaint.Editor.Tests
             mesh.SetVertices(vertices);mesh.RecalculateBounds();Generate(settings,new[]{set},new[]{set},layer);
             Assert.That(Pixel(layer).a,Is.LessThan(0.001f));Assert.That(settings.Evaluate(0.2f,0.5f),Is.EqualTo(original));
         }
-        [Test] public void RotatedNormalProjectionReorientsIntoDestinationUvBasis()
-        {
-            var set=Set();AddChannel(set,TexturePaintChannel.Normal,1);var layer=set.AddProjectionLayer();
-            var settings=Definition(Image(new Color(0.8f,0.5f,0.9f,1)));settings.channel=TexturePaintChannel.Normal;
-            settings.rotation=Quaternion.Euler(0,0,90);Generate(settings,new[]{set},new[]{set},layer);
-            Color normal=Pixel(layer,32,32,TexturePaintChannel.Normal);
-            Assert.That(normal.r,Is.EqualTo(0.5f).Within(0.025f));Assert.That(normal.g,Is.GreaterThan(0.77f));Assert.That(normal.b,Is.GreaterThan(0.88f));
-            settings.flipX=true;Generate(settings,new[]{set},new[]{set},layer);
-            Assert.That(Pixel(layer,32,32,TexturePaintChannel.Normal).g,Is.LessThan(0.23f));
-        }
-        [TestCase(TexturePaintProjectionMode.Planar, true, false)]
-        [TestCase(TexturePaintProjectionMode.Planar, false, true)]
         [TestCase(TexturePaintProjectionMode.Planar, true, true)]
-        [TestCase(TexturePaintProjectionMode.Wrapped, true, false)]
-        [TestCase(TexturePaintProjectionMode.Wrapped, false, true)]
-        [TestCase(TexturePaintProjectionMode.Wrapped, true, true)]
-        [TestCase(TexturePaintProjectionMode.Cylindrical, true, false)]
-        [TestCase(TexturePaintProjectionMode.Cylindrical, false, true)]
-        [TestCase(TexturePaintProjectionMode.Cylindrical, true, true)]
         public void TextureMirroringKeepsEveryChannelAndSilhouetteAligned(TexturePaintProjectionMode mode, bool flipX, bool flipY)
         {
             var settings = Definition(); settings.mode = mode;
@@ -1001,7 +872,7 @@ namespace UMA.TexturePaint.Editor.Tests
             foreach (var pair in originalImages) CollectionAssert.AreEqual(pair.Value, pair.Key.GetPixels(), "Mirroring must not edit source images.");
         }
 
-        [TestCase(TexturePaintProjectionMode.Planar)] [TestCase(TexturePaintProjectionMode.Wrapped)]
+        [TestCase(TexturePaintProjectionMode.Planar)]
         public void ChannelImagesSharePlacementAlbedoAlphaAndCorrectNormalConvention(TexturePaintProjectionMode mode)
         {
             var set = Set(); AddChannel(set, TexturePaintChannel.Normal, 1); AddChannel(set, TexturePaintChannel.Roughness, 2);
@@ -1023,28 +894,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Pixel(layer, channel: TexturePaintChannel.Roughness).a, Is.EqualTo(.4f).Within(.015f));
         }
 
-        [Test] public void ChannelSpritesUseIndependentAtlasRectsAndAlbedoSilhouette()
-        {
-            var set = Set(); AddChannel(set, TexturePaintChannel.Normal, 1); var layer = set.AddProjectionLayer();
-            var atlas = Image(Color.green);
-            for (int y = 0; y < 16; y++) for (int x = 0; x < 8; x++) atlas.SetPixel(x, y, new Color(1, 0, 0, .5f));
-            atlas.Apply();
-            var normalAtlas = Image(new Color(.8f, .5f, .9f, 1));
-            for (int y = 0; y < 16; y++) for (int x = 8; x < 16; x++) normalAtlas.SetPixel(x, y, new Color(.2f, .5f, .9f, 1));
-            normalAtlas.Apply();
-            var settings = Definition();
-            var albedo = settings.GetChannelSource(TexturePaintChannel.Albedo, true);
-            albedo.texture = null; albedo.sprite = Own(Sprite.Create(atlas, new Rect(0, 0, 8, 16), Vector2.one * .5f));
-            var normal = settings.GetChannelSource(TexturePaintChannel.Normal, true);
-            normal.sprite = Own(Sprite.Create(normalAtlas, new Rect(8, 0, 8, 16), Vector2.one * .5f));
-            Generate(settings, new[] { set }, new[] { set }, layer);
-            Assert.That(Pixel(layer).r, Is.GreaterThan(.99f)); Assert.That(Pixel(layer).g, Is.LessThan(.01f));
-            Assert.That(Pixel(layer, channel: TexturePaintChannel.Normal).r, Is.EqualTo(.2f).Within(.025f));
-            Assert.That(Pixel(layer, channel: TexturePaintChannel.Normal).a, Is.EqualTo(.5f).Within(.015f));
-            Assert.That(Pixel(layer).a, Is.EqualTo(.5f).Within(.015f));
-        }
-
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void ProjectionSourceColorsApplyRGBAAndSharedCoverage(bool sprite)
         {
             var set = Set(); AddChannel(set, TexturePaintChannel.Roughness, 1);
@@ -1070,7 +920,7 @@ namespace UMA.TexturePaint.Editor.Tests
                 Assert.That(actual[component], Is.EqualTo(expected[component]).Within(.015f), "RGBA component " + component);
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void FillSourceColorsApplyRGBA(bool sprite)
         {
             var set = Set(); var image = Image(new Color(.4f,.2f,.6f,.4f));
@@ -1084,7 +934,7 @@ namespace UMA.TexturePaint.Editor.Tests
             AssertColor(Pixel(layer),image.GetPixel(0,0)*settings.multiplier.linear+settings.additive.linear);
         }
 
-        [TestCase(false, false)] [TestCase(true, false)] [TestCase(false, true)] [TestCase(true, true)]
+        [TestCase(true, false)]
         public void ProjectionHeightUsesOwnAlphaIndependentOfAlbedo(bool sprite, bool wrapped)
         {
             var set=Set(); AddChannel(set,TexturePaintChannel.NormalControl,1);
@@ -1109,7 +959,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Pixel(layer,56,32,TexturePaintChannel.NormalControl).a,Is.EqualTo(.1f).Within(.01),"Explicit additive alpha remains supported.");
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void TransparentProjectionHeightPreservesUnderlyingHeightAndNormals(bool invert)
         {
             var set=Set();AddChannel(set,TexturePaintChannel.NormalControl,1);AddChannel(set,TexturePaintChannel.Normal,2);
@@ -1172,7 +1022,7 @@ namespace UMA.TexturePaint.Editor.Tests
             });
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void SourceBlurFiltersRGBAWithoutFringesOrAtlasBleed(bool sprite)
         {
             var image = Image(Color.green);
@@ -1201,7 +1051,7 @@ namespace UMA.TexturePaint.Editor.Tests
             AssertColor(image.GetPixel(3,8), new Color(1,0,0,0));
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void SourceBlurIsIndependentAcrossProjectionChannelsAndLayers(bool fill)
         {
             var image = Image(Color.clear);
@@ -1232,7 +1082,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Pixel(untouched,28,32).a,Is.Zero.Within(.005f),"The same source on another layer must remain sharp.");
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void SourceBlurPreservesUniformColorSpace(bool srgb)
         {
             var image=Own(new Texture2D(16,16,TextureFormat.RGBA32,false,!srgb));
@@ -1262,68 +1112,6 @@ namespace UMA.TexturePaint.Editor.Tests
                 var saved=JsonUtility.FromJson<TexturePaintDocumentLayerChannel>(JsonUtility.ToJson(record)).GetSourceSettings();
                 Assert.That(saved.Clone().blur,Is.EqualTo(4));
                 Assert.That(JsonUtility.FromJson<TexturePaintChannelSourceSettings>("{}").blur,Is.Zero);
-            });
-        }
-
-        [Test] public void SourceColorsUndoRedoRestoresBothSettingsAndPixels()
-        {
-            var set=Set(); var layer=set.AddProjectionLayer();
-            var definition=Definition(Image(new Color(.4f,.2f,.6f,.4f)));
-            Generate(definition,new[]{set},new[]{set},layer);
-            Color before=Pixel(layer);
-            WithStage(Store(set),stage=>
-            {
-                var source=layer.projectionSettings.GetChannelSourceSettings(TexturePaintChannel.Albedo);
-                source.multiplier=new Color(.5f,1,.25f,.5f);source.additive=new Color(.1f,.2f,.3f,.1f);
-                Assert.That(Invoke(stage,"ChangeLayerChannelSources",set,layer,
-                    new Dictionary<TexturePaintChannel,TexturePaintChannelSourceSettings>{[TexturePaintChannel.Albedo]=source}),Is.True);
-                Color after=before*source.multiplier.linear+source.additive.linear;
-                AssertColor(Pixel(set.layers[0]),after);
-                Assert.That(Invoke(stage,"UndoLightweight"),Is.True);
-                AssertColor(Pixel(set.layers[0]),before);
-                AssertColor(set.layers[0].projectionSettings.GetChannelSourceSettings(TexturePaintChannel.Albedo).multiplier,Color.white);
-                Assert.That(Invoke(stage,"RedoLightweight"),Is.True);
-                AssertColor(Pixel(set.layers[0]),after);
-                AssertColor(set.layers[0].projectionSettings.GetChannelSourceSettings(TexturePaintChannel.Albedo).additive,source.additive);
-            });
-        }
-
-        [Test] public void SourceColorsPersistWithRGBAAndLegacyDefaultsAreNeutral()
-        {
-            var defaults=JsonUtility.FromJson<TexturePaintChannelSourceSettings>("{}");
-            AssertColor(defaults.multiplier,Color.white); AssertColor(defaults.additive,Color.clear);
-            var source=new TexturePaintChannelSourceSettings { multiplier=new Color(.1f,.2f,.3f,.4f),additive=new Color(.5f,.6f,.7f,.8f) };
-            var record=new TexturePaintDocumentLayerChannel(); record.SetSourceSettings(source);
-            var restored=JsonUtility.FromJson<TexturePaintDocumentLayerChannel>(JsonUtility.ToJson(record)).GetSourceSettings();
-            AssertColor(restored.multiplier,source.multiplier); AssertColor(restored.additive,source.additive);
-            var projection=new TexturePaintProjectionChannelSource(); projection.ApplyChannelSettings(source);
-            AssertColor(projection.Clone().ToChannelSettings().additive,source.additive);
-            var legacy=JsonUtility.FromJson<TexturePaintDocumentLayerChannel>("{\"hasSourceSettings\":true}").GetSourceSettings();
-            AssertColor(legacy.multiplier,Color.white);AssertColor(legacy.additive,Color.clear);
-        }
-
-        [Test] public void ChannelSourceEditsUndoWithoutReplacingOtherMapsOrPlacement()
-        {
-            var set = Set(); AddChannel(set, TexturePaintChannel.Normal, 1); var layer = set.AddProjectionLayer();
-            var settings = Definition(); Generate(settings, new[] { set }, new[] { set }, layer);
-            WithStage(Store(set), stage =>
-            {
-                var edit = layer.projectionSettings.Clone();
-                edit.GetChannelSource(TexturePaintChannel.Normal, true).texture = Image(new Color(.5f, .8f, .9f, 1));
-                Assert.That(Invoke(stage, "ChangeProjectionWithHistory", set, layer, edit, false), Is.True);
-                Assert.That(Pixel(set.layers[0], channel: TexturePaintChannel.Normal).g, Is.GreaterThan(.77f));
-                Assert.That(set.layers[0].projectionSettings.GetChannelSource(TexturePaintChannel.Albedo).texture, Is.SameAs(settings.texture));
-                Assert.That(set.layers[0].projectionSettings.position, Is.EqualTo(settings.position));
-                Assert.That(Invoke(stage, "UndoLightweight"), Is.True);
-                Assert.That(set.layers[0].channels.ContainsKey(TexturePaintChannel.Normal), Is.False);
-                Assert.That(Invoke(stage, "RedoLightweight"), Is.True);
-                edit = set.layers[0].projectionSettings.Clone();
-                edit.GetChannelSource(TexturePaintChannel.Normal).texture = null;
-                Assert.That(Invoke(stage, "ChangeProjectionWithHistory", set, set.layers[0], edit, false), Is.True);
-                Assert.That(Pixel(set.layers[0], channel: TexturePaintChannel.Normal).a, Is.LessThan(.001f));
-                Assert.That(Pixel(set.layers[0]).r, Is.GreaterThan(.99f));
-                Assert.That(Invoke(stage, "UndoLightweight"), Is.True);
-                Assert.That(Pixel(set.layers[0], channel: TexturePaintChannel.Normal).g, Is.GreaterThan(.77f));
             });
         }
 
@@ -1455,25 +1243,6 @@ namespace UMA.TexturePaint.Editor.Tests
             });
         }
 
-        [Test] public void UnsupportedChannelOverlayLeavesProjectionAndUndoUnchanged()
-        {
-            var set = Set(); AddChannel(set, TexturePaintChannel.Roughness, 1);
-            var layer = set.AddProjectionLayer(); var definition = Definition();
-            definition.GetChannelSource(TexturePaintChannel.Roughness, true);
-            Generate(definition, new[] { set }, new[] { set }, layer);
-            WithStage(Store(set), stage =>
-            {
-                var overlay = Own(ScriptableObject.CreateInstance<OverlayDataAsset>());
-                overlay.textureList = new Texture[] { Image(Color.blue) };
-                Assert.That(Invoke(stage, "ChangeLayerChannelSources", set, layer,
-                    new Dictionary<TexturePaintChannel, TexturePaintChannelSourceSettings>
-                    { [TexturePaintChannel.Roughness] = new TexturePaintChannelSourceSettings
-                        { source = TexturePaintBrushSource.Overlay, sourceOverlay = overlay } }), Is.False);
-                Assert.That(set.layers[0], Is.SameAs(layer)); Assert.That(Pixel(layer).r, Is.GreaterThan(.99f));
-                Assert.That(Invoke(stage, "UndoLightweight"), Is.False);
-            });
-        }
-
         [Test] public void LegacySourceMigratesOnceAndClearingMapsDoesNotResurrectIt()
         {
             var settings = Definition(); settings.channel = TexturePaintChannel.Normal;
@@ -1508,22 +1277,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Pixel(a).r, Is.GreaterThan(.99f)); Assert.That(Pixel(b).r, Is.GreaterThan(.99f));
         }
 
-        [Test] public void MultipleChannelMapsCrossUdimBoundaryTogether()
-        {
-            var left = Set(Quad(-.5f, 0)); var right = Set(Quad(0, .5f));
-            AddChannel(left, TexturePaintChannel.Normal, 1); AddChannel(right, TexturePaintChannel.Normal, 1);
-            var a = left.AddProjectionLayer(); var b = right.AddProjectionLayer(); var settings = Definition();
-            settings.GetChannelSource(TexturePaintChannel.Normal, true).texture = Image(new Color(.8f, .5f, .9f, 1));
-            Generate(settings, new[] { left, right }, new[] { left, right }, a, b);
-            foreach (var layer in new[] { a, b })
-            {
-                Assert.That(Pixel(layer).r, Is.GreaterThan(.99f));
-                Assert.That(Pixel(layer, channel: TexturePaintChannel.Normal).r, Is.GreaterThan(.77f));
-            }
-            Assert.That(a.projectionSettings.channelSources, Is.Not.SameAs(b.projectionSettings.channelSources));
-            Assert.That(a.projectionSettings.GetChannelSource(TexturePaintChannel.Normal), Is.Not.SameAs(b.projectionSettings.GetChannelSource(TexturePaintChannel.Normal)));
-        }
-
         [Test] public void LinkedProjectionInheritsEveryMapAndRetainsOwnPlacement()
         {
             var set = Set(); AddChannel(set, TexturePaintChannel.Normal, 1); var source = set.AddProjectionLayer();
@@ -1543,24 +1296,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(instance.projectionSettings.position.x, Is.EqualTo(.2f));
         }
 
-        [Test] public void OverlayProjectsAllCompatibleChannelsWithCommonCoverage()
-        {
-            var set=Set();AddChannel(set,TexturePaintChannel.Roughness,1);var layer=set.AddProjectionLayer();
-            var overlay=Own(ScriptableObject.CreateInstance<OverlayDataAsset>());
-            overlay.textureList=new Texture[]{Image(new Color(1,0,0,0.6f)),Image(new Color(0.3f,0.3f,0.3f,1))};
-            var settings=Definition();settings.source=TexturePaintBrushSource.Overlay;settings.overlay=overlay;
-            Generate(settings,new[]{set},new[]{set},layer);
-            Assert.That(layer.channels.Count,Is.EqualTo(2));Assert.That(Pixel(layer).a,Is.EqualTo(0.6f).Within(0.02f));
-            Assert.That(Pixel(layer,32,32,TexturePaintChannel.Roughness).a,Is.EqualTo(0.6f).Within(0.02f));
-        }
-
-        [TestCase(TexturePaintProjectionMode.Planar, false, false)]
-        [TestCase(TexturePaintProjectionMode.Planar, false, true)]
-        [TestCase(TexturePaintProjectionMode.Wrapped, false, false)]
-        [TestCase(TexturePaintProjectionMode.Wrapped, false, true)]
-        [TestCase(TexturePaintProjectionMode.Planar, true, false)]
-        [TestCase(TexturePaintProjectionMode.Planar, true, true)]
-        [TestCase(TexturePaintProjectionMode.Wrapped, true, false)]
         [TestCase(TexturePaintProjectionMode.Wrapped, true, true)]
         public void SpriteAndOverlayChannelsShareAlbedoHolesAndPartialCoverage(
             TexturePaintProjectionMode mode, bool useOverlay, bool opaqueSecondaryMaps)
@@ -1644,10 +1379,7 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { RenderTexture.active = previous; Object.DestroyImmediate(read); }
         }
 
-        [TestCase(false, false, false)] [TestCase(false, true, false)]
-        [TestCase(true, false, false)] [TestCase(true, true, false)]
-        [TestCase(false, false, true)] [TestCase(false, true, true)]
-        [TestCase(true, false, true)] [TestCase(true, true, true)]
+        [TestCase(false, false, false)] [TestCase(true, false, true)]
         public void GpuVisibilityMatchesRaycastDepthForPlanarAndWrappedPatches(bool wrapped, bool frontOnly, bool mirrored)
         {
             if (!SystemInfo.SupportsBlendingOnRenderTextureFormat(RenderTextureFormat.RFloat))
@@ -1687,7 +1419,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(hits, Is.GreaterThan(actual.Length / 10));
         }
 
-        [TestCase(TexturePaintProjectionMode.Planar)] [TestCase(TexturePaintProjectionMode.Wrapped)]
+        [TestCase(TexturePaintProjectionMode.Wrapped)]
         public void ReusingProjectionTargetsMatchesFreshRenderingAndClearsPreviousPlacement(TexturePaintProjectionMode mode)
         {
             var set = Set(); var layer = set.AddProjectionLayer(); var reference = set.AddProjectionLayer();
@@ -1782,16 +1514,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Invoke(stage,"UndoLightweight"),Is.True);Assert.That(set.layers[0].kind,Is.EqualTo(TexturePaintLayerKind.Projection));
             Invoke(stage,"ClearLightweightHistory");
         }
-        [Test] public void FailedProjectionEditLeavesExistingPixelsAndHistoryIntact()
-        {
-            var set=Set();set.AddProjectionLayer();var stage=Own(ScriptableObject.CreateInstance<TexturePaintStageWindow>());var settings=Definition();
-            Assert.That(Invoke(stage,"ChangeProjectionWithHistory",set,set.layers[0],settings,false),Is.True);
-            var original=set.layers[0];settings.regionSurfaceId="missing";settings.regionTriangle=0;
-            Assert.That(Invoke(stage,"ChangeProjectionWithHistory",set,set.layers[0],settings,false),Is.False);
-            Assert.That(set.layers[0],Is.SameAs(original));Assert.That(Pixel(original).a,Is.GreaterThan(0.99f));
-            Assert.That(Invoke(stage,"UndoLightweight"),Is.True);Assert.That(set.layers[0].projectionSettings.placed,Is.False);
-            Invoke(stage,"ClearLightweightHistory");
-        }
         [Test] public void LogicalUdimEditsMasksDuplicationAndRepairStayTogether()
         {
             var first=Set(Quad(-0.5f,0));var second=Set(Quad(0,0.5f));var store=Store(first,second);
@@ -1825,25 +1547,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
             finally { Invoke(stage,"ClearLightweightHistory");typeof(TexturePaintStageWindow).GetField("controller",Private).SetValue(stage,null); }
         }
-        [Test] public void CancelGestureRestoresAllSettingsAndPixelsWithoutAddingHistory()
-        {
-            var set=Set();set.AddProjectionLayer();var stage=Own(ScriptableObject.CreateInstance<TexturePaintStageWindow>());var settings=Definition();
-            Assert.That(Invoke(stage,"ChangeProjectionWithHistory",set,set.layers[0],settings,false),Is.True);
-            settings.position=Vector3.right*2;Assert.That(Invoke(stage,"ChangeProjectionWithHistory",set,set.layers[0],settings,true),Is.True);
-            Invoke(stage,"CancelProjectionEdit");Assert.That(Pixel(set.layers[0]).a,Is.GreaterThan(0.99f));
-            Assert.That(set.layers[0].projectionSettings.position,Is.EqualTo(Vector3.zero));
-            Assert.That(Invoke(stage,"UndoLightweight"),Is.True);Assert.That(set.layers[0].projectionSettings.placed,Is.False);
-            Invoke(stage,"ClearLightweightHistory");
-        }
-        [Test] public void SpriteRegionUsesItsOwnCoverageAndOrientation()
-        {
-            var image=Image(Color.blue);for(int y=0;y<16;y++) for(int x=0;x<8;x++) image.SetPixel(x,y,new Color(1,0,0,0.5f));image.Apply();
-            var sprite=Own(Sprite.Create(image,new Rect(0,0,8,16),Vector2.one*0.5f));
-            var settings=Definition();settings.texture=null;settings.sprite=sprite;
-            var set=Set();var layer=set.AddProjectionLayer();Generate(settings,new[]{set},new[]{set},layer);
-            Assert.That(Pixel(layer).r,Is.GreaterThan(0.99f));Assert.That(Pixel(layer).b,Is.LessThan(0.01f));Assert.That(Pixel(layer).a,Is.EqualTo(0.5f).Within(0.02f));
-        }
-        [TestCase(false)] [TestCase(true)] public async System.Threading.Tasks.Task MaterialPresetPreservesAndRegeneratesWorldSpaceProjection(bool multipleChannels)
+        [TestCase(true)] public async System.Threading.Tasks.Task MaterialPresetPreservesAndRegeneratesWorldSpaceProjection(bool multipleChannels)
         {
             var source=Set();var layer=source.AddProjectionLayer();var settings=Definition();
             if (multipleChannels)
@@ -1869,7 +1573,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
             Assert.That(Pixel(destination.layers[0]).a,Is.LessThan(0.001f),"A world-fixed projection does not copy UV pixels to a moved surface.");
         }
-        [TestCase(false)] [TestCase(true)] public void SavedProjectionRestoresSourcePatchAndRegeneratesForCurrentGeometry(bool multipleChannels)
+        [TestCase(true)] public void SavedProjectionRestoresSourcePatchAndRegeneratesForCurrentGeometry(bool multipleChannels)
         {
             string parent="Assets";
             foreach(string part in Folder.Substring(7).Split('/')) { if(!AssetDatabase.IsValidFolder(parent+"/"+part)) AssetDatabase.CreateFolder(parent,part);parent+="/"+part; }

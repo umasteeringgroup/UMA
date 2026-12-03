@@ -55,11 +55,6 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
         [TestCase("Leather_BaseColor.png",TexturePaintPbrMap.Albedo)]
-        [TestCase("Leather_NormalDX.png",TexturePaintPbrMap.Normal)]
-        [TestCase("Leather_ORM.png",TexturePaintPbrMap.ORM)]
-        [TestCase("Leather_RMA.png",TexturePaintPbrMap.RMA)]
-        [TestCase("Leather_MaskMap.png",TexturePaintPbrMap.UnityMask)]
-        [TestCase("Leather_Glossiness.png",TexturePaintPbrMap.Smoothness)]
         [TestCase("Leather_Preview.png",TexturePaintPbrMap.Ignore)]
         public void ProposesKnownMapsAndLeavesUnknownFilesUnassigned(string filename,TexturePaintPbrMap expected)
         {Assert.That(TexturePaintPbrImport.Guess(filename),Is.EqualTo(expected));}

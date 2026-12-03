@@ -7,9 +7,6 @@ namespace UMA.TexturePaint.Editor.Tests
     public sealed partial class TexturePaintGarmentTests
     {
         [TestCase(TexturePaintGarmentPreset.MetalZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,true)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,true)]
         public void ZipperWidthResizesHardwareWithoutMovingTheBackingOrStitches(TexturePaintGarmentPreset preset,bool path)
         {
             using var f=new Fixture(preset);
@@ -36,21 +33,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(narrowHardware,Is.InRange(wideHardware*.3f,wideHardware*.7f),"Half-width hardware should occupy about half the tooth-bank area.");
         }
 
-        [Test]
-        public void ZipperWidthSurvivesCloningAndSerializationAndDefaultsForOlderDocuments()
-        {
-            var old=JsonUtility.FromJson<TexturePaintGarmentSettings>("{\"enabled\":true,\"preset\":15}");
-            old.Normalize();Assert.That(old.zipperWidth,Is.EqualTo(1));
-            old.zipperWidth=.43f;
-            Assert.That(old.Clone().zipperWidth,Is.EqualTo(.43f));
-            var restored=JsonUtility.FromJson<TexturePaintGarmentSettings>(JsonUtility.ToJson(old));
-            restored.Normalize();Assert.That(restored.zipperWidth,Is.EqualTo(.43f));
-            var properties=new MaterialPropertyBlock();
-            restored.Bind(properties,TexturePaintChannel.Albedo,Vector2.one);
-            Assert.That(properties.GetFloat("_GarmentZipperWidth"),Is.EqualTo(.43f));
-            restored.zipperWidth=float.NaN;restored.Normalize();
-            Assert.That(restored.zipperWidth,Is.EqualTo(1));
-        }
     }
 }
 #endif

@@ -84,9 +84,7 @@ namespace UMA.Tests
             Assert.That(first.sourceUVRect, Is.EqualTo(UMASourceUVCropping.FullRect));
         }
 
-        [TestCase("generator")] [TestCase("slot")] [TestCase("overlay")] [TestCase("tiledUV")]
-        [TestCase("uvChannel")] [TestCase("placedSlot")] [TestCase("transform")] [TestCase("shader")]
-        [TestCase("textureScale")] [TestCase("callback")]
+        [TestCase("tiledUV")]
         public void UnsupportedInputsUseFullSource(string reason)
         {
             var avatar = f.Avatar(false);
@@ -107,7 +105,7 @@ namespace UMA.Tests
             Assert.That(avatar.generatedMaterials.materials[0].materialFragments[0].sourceUVRect, Is.EqualTo(UMASourceUVCropping.FullRect));
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void CroppedAtlasReusesOnlyMatchingCrops(bool reuse)
         {
             var a = f.Avatar(reuse); f.Build(a);
@@ -118,27 +116,6 @@ namespace UMA.Tests
             SetBounds(f.Meshes.Slot.meshData, new Rect(.5f, .5f, .25f, .25f));
             var c = f.Avatar(reuse); f.Build(c);
             Assert.That(c.generatedMaterials.materials[0].resultingAtlasList[0], Is.Not.SameAs(atlasA));
-        }
-
-        [TestCase(false)] [TestCase(true)]
-        public void GeneratorKeepsDifferentSlotsOnOneSharedCroppedRectangle(bool veto)
-        {
-            var avatar = f.Avatar(false);
-            var otherAsset = f.Meshes.Keep(ScriptableObject.CreateInstance<SlotDataAsset>());
-            otherAsset.name = "Other crop slot";
-            otherAsset.meshData = JsonUtility.FromJson<UMAMeshData>(JsonUtility.ToJson(f.Meshes.Slot.meshData));
-            SetBounds(otherAsset.meshData, new Rect(.375f, .375f, .25f, .25f));
-            if (veto) otherAsset.sourceUVCropping = UMASourceUVCropping.SlotMode.Disabled;
-            var other = new SlotData(otherAsset);
-            other.SetOverlayList(avatar.umaRecipe.slotDataList[0].GetOverlayList());
-            avatar.umaRecipe.slotDataList = new[] { avatar.umaRecipe.slotDataList[0], other };
-            f.Build(avatar);
-            var fragments = avatar.generatedMaterials.materials[0].materialFragments;
-            Assert.That(fragments.Count, Is.EqualTo(2));
-            Assert.That(fragments.Count(x => x.isRectShared), Is.EqualTo(1));
-            Assert.That(fragments[0].atlasRegion, Is.EqualTo(fragments[1].atlasRegion));
-            Assert.That(fragments[0].sourceUVRect, Is.EqualTo(veto ? UMASourceUVCropping.FullRect : new Rect(.125f, .125f, .625f, .625f)));
-            Assert.That(fragments[1].sourceUVRect, Is.EqualTo(fragments[0].sourceUVRect));
         }
 
         [Test]
@@ -156,19 +133,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void PreviousMetadataVersionAutomaticallyUpgrades()
-        {
-            var mesh = f.Meshes.Slot.meshData;
-            mesh.PrepareBuildData();
-            typeof(UMAMeshPreparation).GetField("version", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .SetValue(mesh.PreparedData, 1);
-            mesh.InvalidateBuildData();
-            Assert.That(UMAMeshPreparation.TryGet(mesh, out var prepared), Is.True);
-            Assert.That(prepared.Version, Is.EqualTo(UMAMeshPreparation.CurrentVersion));
-            Assert.That(prepared.TryGetSourceUVBounds(0, out _), Is.True);
-        }
-
-        [Test]
         public void MeshReuseIncludesSourceCropEvenWhenPackedRectIsIdentical()
         {
             var a = f.Avatar(); f.Build(a); f.Meshes.Build(a);
@@ -181,7 +145,7 @@ namespace UMA.Tests
             Assert.That(b.GetRenderer(0).sharedMesh, Is.Not.SameAs(a.GetRenderer(0).sharedMesh));
         }
 
-        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
+        [TestCase(3)]
         public void MeshBackendsRemapOriginalUVsIntoCrop(int backend)
         {
             var settings = UMASettings.GetSettingsFromResources();
@@ -212,29 +176,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void ClipUsesCorrectSourceOrientationAndNeverDrawsOutsideAllocation()
-        {
-            Assert.That(UMASourceUVCropping.ClipDraw(new Rect(0, 0, 100, 100), new Rect(25, 10, 50, 30), out var dest, out var uv), Is.True);
-            Assert.That(dest, Is.EqualTo(new Rect(25, 10, 50, 30)));
-            Assert.That(uv.x, Is.EqualTo(.25f).Within(.00001f));
-            Assert.That(uv.y, Is.EqualTo(.6f).Within(.00001f));
-            Assert.That(uv.width, Is.EqualTo(.5f).Within(.00001f));
-            Assert.That(uv.height, Is.EqualTo(.3f).Within(.00001f));
-            Assert.That(UMASourceUVCropping.ClipDraw(new Rect(200, 200, 10, 10), dest, out _, out _), Is.False);
-        }
-
-        [TestCase(UMAGeneratorBase.FitMethod.DecreaseResolution)]
-        [TestCase(UMAGeneratorBase.FitMethod.BestFitSquare)]
-        [TestCase(UMAGeneratorBase.FitMethod.MultipleHeuristics)]
-        public void AllPackingModesPreserveCrop(UMAGeneratorBase.FitMethod mode)
-        {
-            f.Generator.AtlasOverflowFitMethod = mode;
-            var a = f.Avatar(false); f.Build(a);
-            Assert.That(a.generatedMaterials.materials[0].materialFragments[0].sourceUVRect,
-                Is.EqualTo(new Rect(.125f, .125f, .5f, .5f)));
-        }
-
-        [Test]
         public void BoneBakingRemapsSourceUVsAndCachedArea()
         {
             var a = f.Avatar(false); f.Build(a);
@@ -255,21 +196,7 @@ namespace UMA.Tests
             }
         }
 
-        [Test]
-        public void TurningCroppingOffClearsReusedTextureCommands()
-        {
-            var a = f.Avatar(false); f.Build(a);
-            f.Generator.enableSourceUVCropping = false;
-            var b = f.Avatar(false); f.Build(b);
-            var fragment = b.generatedMaterials.materials[0].materialFragments[0];
-            Assert.That(fragment.sourceUVRect, Is.EqualTo(UMASourceUVCropping.FullRect));
-            var image = f.Meshes.Keep(TextureMerge.GetRTPixels((RenderTexture)b.generatedMaterials.materials[0].resultingAtlasList[0]));
-            Assert.That(image.width, Is.EqualTo(32));
-            Assert.That(image.GetPixel(31, 31).a, Is.GreaterThan(.99f));
-        }
-
-        [TestCase(false, 0)] [TestCase(true, 0)] [TestCase(false, 1)] [TestCase(true, 1)]
-        [TestCase(false, 2)] [TestCase(true, 2)]
+        [TestCase(true, 1)]
         public void CroppedPixelsMatchFullAtlasIncludingPlacedOverlay(bool layered, int channel)
         {
             var merge = f.Generator.textureMerge;

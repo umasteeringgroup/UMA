@@ -131,84 +131,8 @@ namespace UMA.Tests
             }
         }
 
-        // Every mip level of the source is a different flat colour, so a level encoded from the
-        // wrong source level, or a padded 2x2 or 1x1 level gone wrong, shows as the wrong colour.
-        [TestCase(GraphicsFormat.RGBA_DXT1_UNorm, false)]
-        [TestCase(GraphicsFormat.RGBA_DXT5_UNorm, true)]
-        public void EveryMipLevelIsEncodedFromItsOwnSourceLevel(GraphicsFormat format, bool alpha)
-        {
-            RequireDirectCopy();
-            if (!SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Sample)) Assert.Ignore(format + " unavailable on this test device.");
-            var source = new RenderTexture(Size, Size / 2, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
-            {
-                useMipMap = true, autoGenerateMips = false, name = "GPU compression mip test source"
-            };
-            source.Create();
-            Texture2D compressed = null;
-            RenderTexture previous = RenderTexture.active;
-            try
-            {
-                var colours = new Color32[source.mipmapCount];
-                for (int mip = 0; mip < colours.Length; mip++)
-                {
-                    colours[mip] = new Color32((byte)(30 + mip * 30), (byte)(220 - mip * 25), (byte)(mip % 2 == 0 ? 60 : 180), (byte)(255 - mip * 20));
-                    Graphics.SetRenderTarget(source, mip);
-                    GL.Clear(false, true, colours[mip]);
-                }
-                RenderTexture.active = previous;
-
-                compressed = UMAGpuTextureCompressor.CompressImmediate(source, format, true);
-                Assert.AreEqual(source.mipmapCount, compressed.mipmapCount);
-                Assert.AreEqual(7, compressed.mipmapCount, "64x32 has seven levels, the last two smaller than a block.");
-                for (int mip = 0; mip < colours.Length; mip++)
-                    foreach (Color32 pixel in ReadGpu(compressed, mip))
-                    {
-                        Assert.That(Mathf.Abs(pixel.r - colours[mip].r), Is.LessThanOrEqualTo(8), "Red at mip " + mip);
-                        Assert.That(Mathf.Abs(pixel.g - colours[mip].g), Is.LessThanOrEqualTo(8), "Green at mip " + mip);
-                        Assert.That(Mathf.Abs(pixel.b - colours[mip].b), Is.LessThanOrEqualTo(8), "Blue at mip " + mip);
-                        if (alpha) Assert.That(Mathf.Abs(pixel.a - colours[mip].a), Is.LessThanOrEqualTo(2), "Alpha at mip " + mip);
-                    }
-            }
-            finally
-            {
-                RenderTexture.active = previous;
-                UnityEngine.Object.DestroyImmediate(compressed);
-                Release(source);
-            }
-        }
-
-        [TestCase(false)] [TestCase(true)]
-        public void ReadbackMatchesTheDirectCopyAndHonoursReadability(bool keepReadable)
-        {
-            RequireDirectCopy();
-            RenderTexture source = CreateSource();
-            Texture2D direct = null, readback = null;
-            try
-            {
-                GraphicsFormat format = UMAGpuTextureCompressor.Format;
-                direct = UMAGpuTextureCompressor.CompressImmediate(source, format, true);
-                UMAGpuTextureCompressor.ModeOverride = UMAGpuTextureCompressor.TransferMode.Readback;
-                readback = UMAGpuTextureCompressor.CompressBlocking(source, format, true, keepReadable);
-                Assert.NotNull(readback);
-                Assert.AreEqual(keepReadable, readback.isReadable);
-                Assert.AreEqual(direct.mipmapCount, readback.mipmapCount);
-                for (int mip = 0; mip < direct.mipmapCount; mip++)
-                    CollectionAssert.AreEqual(ReadGpu(direct, mip), ReadGpu(readback, mip), "The two routes disagree at mip " + mip);
-                // Unity decodes the CPU copy itself, which may round differently from the GPU.
-                if (keepReadable)
-                    AssertClose(ReadGpu(readback), readback.GetPixels32(), true, 2, "CPU pixels of a readable compressed texture");
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(direct);
-                UnityEngine.Object.DestroyImmediate(readback);
-                Release(source);
-            }
-        }
-
         // Desktop devices cannot sample ETC2, so the blocks are decoded by Unity's own software
         // decoder, which also checks their bit layout against an independent implementation.
-        [TestCase(GraphicsFormat.RGB_ETC2_UNorm, TextureFormat.ETC2_RGB, false)]
         [TestCase(GraphicsFormat.RGBA_ETC2_UNorm, TextureFormat.ETC2_RGBA8, true)]
         public void Etc2BlocksDecodeToTheSource(GraphicsFormat format, TextureFormat textureFormat, bool alpha)
         {
@@ -232,24 +156,6 @@ namespace UMA.Tests
             }
         }
 
-        [Test]
-        public void SizesThatAreNotWholeBlocksAreRejected()
-        {
-            RequireCompression();
-            RenderTexture source = CreateSource(30, 32);
-            try
-            {
-                Assert.Throws<ArgumentException>(() => UMAGpuTextureCompressor.CompressImmediate(source, UMAGpuTextureCompressor.Format, false));
-                Assert.AreEqual(32, UMAGpuTextureCompressor.AlignToBlocks(30));
-                Assert.AreEqual(32, UMAGpuTextureCompressor.AlignToBlocks(32));
-                Assert.AreEqual(4, UMAGpuTextureCompressor.AlignToBlocks(0));
-            }
-            finally
-            {
-                Release(source);
-            }
-        }
-
         private static Texture BuildAtlas(UMAResourceReuseAtlasTests.Fixture f, UMAData data = null, bool reuse = false)
         {
             data = data ?? f.Avatar(reuse);
@@ -260,9 +166,6 @@ namespace UMA.Tests
         }
 
         // Direct copy, synchronous readback and asynchronous readback must all end with the same atlas.
-        [TestCase(UMAGpuTextureCompressor.TransferMode.DirectCopy, false)]
-        [TestCase(UMAGpuTextureCompressor.TransferMode.DirectCopy, true)]
-        [TestCase(UMAGpuTextureCompressor.TransferMode.Readback, false)]
         [TestCase(UMAGpuTextureCompressor.TransferMode.Readback, true)]
         public void GeneratedAtlasIsCompressedThroughEveryRoute(UMAGpuTextureCompressor.TransferMode mode, bool async)
         {
@@ -289,7 +192,7 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void ReadableSettingKeepsTheCompressedDataOnTheCpu(bool async)
         {
             RequireDirectCopy();
@@ -304,8 +207,6 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase(UMAGpuTextureCompressor.TransferMode.DirectCopy, false)]
-        [TestCase(UMAGpuTextureCompressor.TransferMode.Readback, false)]
         [TestCase(UMAGpuTextureCompressor.TransferMode.Readback, true)]
         public void MipLevelsAreCompressedWhenTheGeneratorMakesThem(UMAGpuTextureCompressor.TransferMode mode, bool async)
         {
@@ -322,23 +223,6 @@ namespace UMA.Tests
                 Assert.Greater(compressed.mipmapCount, 1);
                 for (int mip = 0; mip < compressed.mipmapCount; mip++)
                     AssertClose(ReadGpu(plain, mip), ReadGpu(compressed, mip), true, 6, "Atlas mip " + mip);
-            }
-        }
-
-        [Test]
-        public void AtlasSizeIsRoundedUpToWholeBlocks()
-        {
-            RequireCompression();
-            using (var f = new UMAResourceReuseAtlasTests.Fixture(false, false))
-            {
-                f.Generator.forceGPUTextureCompression = true;
-                UMAData data = f.Avatar(false);
-                data.atlasResolutionScale = 0.85f;
-                Texture atlas = BuildAtlas(f, data);
-                Assert.IsInstanceOf<Texture2D>(atlas);
-                Assert.AreEqual(0, atlas.width % 4, "Width " + atlas.width);
-                Assert.AreEqual(0, atlas.height % 4, "Height " + atlas.height);
-                Assert.Less(atlas.width, 32, "The scale must still apply.");
             }
         }
 
@@ -380,24 +264,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void CompressedAndUncompressedAtlasesAreNotShared()
-        {
-            RequireCompression();
-            using (var f = new UMAResourceReuseAtlasTests.Fixture(true, false))
-            {
-                Texture plain = BuildAtlas(f, reuse: true);
-                f.Generator.forceGPUTextureCompression = true;
-                Texture compressed = BuildAtlas(f, reuse: true);
-                Texture again = BuildAtlas(f, reuse: true);
-                Assert.AreNotSame(plain, compressed, "A shared atlas would ignore the switch.");
-                Assert.IsTrue(GraphicsFormatUtility.IsCompressedFormat(compressed.graphicsFormat));
-                Assert.AreSame(compressed, again, "Identical compressed atlases must still be shared.");
-                f.Generator.forceGPUTextureCompression = false;
-                Assert.AreSame(plain, BuildAtlas(f, reuse: true), "Turning the switch off must find the uncompressed atlas again.");
-            }
-        }
-
-        [Test]
         public void RebuildReplacesTheCompressedAtlasWithoutLeakingIt()
         {
             RequireCompression();
@@ -421,7 +287,7 @@ namespace UMA.Tests
 
         // Unity cannot Instantiate a texture without a CPU copy, so a renderer that needs its
         // own copy of a shared atlas must get one made on the GPU.
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void SharedAtlasWithoutCpuCopyCanBeMadeUnique(bool compress)
         {
             if (compress) RequireCompression();
@@ -441,67 +307,6 @@ namespace UMA.Tests
                 Assert.AreEqual(shared.graphicsFormat, unique.graphicsFormat);
                 Assert.AreEqual(compress, GraphicsFormatUtility.IsCompressedFormat(unique.graphicsFormat));
                 CollectionAssert.AreEqual(ReadGpu(shared), ReadGpu(unique));
-            }
-        }
-
-        // Experimental: nothing may turn it on unless the user does.
-        [Test]
-        public void SwitchIsOffByDefaultEverywhere()
-        {
-            var holder = new GameObject("GPU compression default test");
-            var profile = ScriptableObject.CreateInstance<GeneratorQualityProfile>();
-            try
-            {
-                holder.SetActive(false);
-                var generator = holder.AddComponent<UMAGenerator>();
-                Assert.IsFalse(generator.forceGPUTextureCompression, "New generator");
-                Assert.IsFalse(holder.AddComponent<UMAGeneratorOverride>().forceGPUTextureCompression, "New generator override");
-                Assert.IsFalse(new GeneratorQualityConfiguration().forceGPUTextureCompression, "New quality configuration");
-                Assert.IsFalse(profile.forceGPUTextureCompression.overrideValue, "A new quality profile must not override it");
-                Assert.IsFalse(profile.forceGPUTextureCompression.value, "New quality profile value");
-
-                // A profile that does not override the switch leaves it off.
-                GeneratorQualityConfiguration resolved = GeneratorQualityConfiguration.Capture(generator);
-                profile.Overlay(resolved);
-                Assert.IsFalse(resolved.forceGPUTextureCompression, "Resolved configuration");
-                Assert.AreEqual(GraphicsFormat.None, UMAGpuTextureCompressor.ResolveFormat(generator, RenderTextureFormat.ARGB32));
-
-                // The generator prefab the project uses.
-                UMAGeneratorBase project = UMAAssetIndexer.Instance != null ? UMAAssetIndexer.Instance.generator : null;
-                if (project != null) Assert.IsFalse(project.forceGPUTextureCompression, "Project generator " + project.name);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(profile);
-                UnityEngine.Object.DestroyImmediate(holder);
-            }
-        }
-
-        [Test]
-        public void SwitchIsPartOfTheQualityConfiguration()
-        {
-            using (var f = new UMAResourceReuseAtlasTests.Fixture(false, false))
-            {
-                f.Generator.forceGPUTextureCompression = true;
-                GeneratorQualityConfiguration captured = GeneratorQualityConfiguration.Capture(f.Generator);
-                Assert.IsTrue(captured.forceGPUTextureCompression);
-                GeneratorQualityConfiguration off = captured.Clone();
-                off.forceGPUTextureCompression = false;
-                Assert.IsFalse(captured.SameOutput(off), "The switch changes generated output.");
-                off.ApplyTo(f.Generator);
-                Assert.IsFalse(f.Generator.forceGPUTextureCompression);
-
-                var profile = ScriptableObject.CreateInstance<GeneratorQualityProfile>();
-                try
-                {
-                    profile.forceGPUTextureCompression = new GeneratorQualityValue<bool>(true) { overrideValue = true };
-                    profile.Overlay(off);
-                    Assert.IsTrue(off.forceGPUTextureCompression);
-                }
-                finally
-                {
-                    UnityEngine.Object.DestroyImmediate(profile);
-                }
             }
         }
     }

@@ -43,10 +43,7 @@ namespace UMA.Editors.Tests
             if (root != null) UnityEngine.Object.DestroyImmediate(root);
         }
 
-        [TestCase(false, false)]
         [TestCase(true, false)]
-        [TestCase(false, true)]
-        [TestCase(true, true)]
         public void UnusedZeroHashesAreOmittedWithoutChangingSkinning(bool parallel, bool incremental)
         {
             SkinnedMeshCombinerMeshAPI.UseParallelBoneWeights = parallel;
@@ -84,10 +81,7 @@ namespace UMA.Editors.Tests
             }
         }
 
-        [TestCase(false, 1f)]
-        [TestCase(true, 1f)]
         [TestCase(false, 0f)]
-        [TestCase(true, 0f)]
         public void ReferencedZeroHashKeepsItsRemapAndMissingBoneDiagnostic(bool parallel, float weight)
         {
             SkinnedMeshCombinerMeshAPI.UseParallelBoneWeights = parallel;

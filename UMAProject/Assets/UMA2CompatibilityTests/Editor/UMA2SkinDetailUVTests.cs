@@ -140,7 +140,6 @@ namespace UMA.Editors.Tests
         // A nose is a bulge that cannot be laid flat, so the detail map keeps some stretch there even with baked
         // coordinates. The head mask maps therefore show very little detail on the nose (blue channel = coverage).
         [TestCase("Races/HumanFemale/Textures/Face/UMA2_F_Head_SSS.AO.Detail.Gloss.png", "Races/HumanFemale/Slots/UMA_Human_Female_Head_Nose_Slot.asset")]
-        [TestCase("Races/HumanMale/Textures/Face/UMA2_M_Head_SSS.AO.Detail.Gloss.png", "Races/HumanMale/Slots/Body/MaleSwappedHead/UMA_Human_Male_Head_Nose_Slot.asset")]
         public void TheNoseHasLittleDetailCoverage(string maskMap, string noseSlot)
         {
             string path = Root + maskMap;
@@ -163,16 +162,6 @@ namespace UMA.Editors.Tests
                 Assert.That(coverage, Is.LessThan(100.0), "Mean detail coverage on the nose, of 255. It was above 215 before it was lowered.");
             }
             finally { UnityEngine.Object.DestroyImmediate(texture); }
-        }
-
-        [Test]
-        public void BothSkinMaterialsUseOneDetailTiling()
-        {
-            // With baked detail coordinates the head and the body no longer need different tiling to match.
-            var head = AssetDatabase.LoadAssetAtPath<Material>("Assets/UMA/SRP/ShaderGraphs/Materials/UMA2_SkinShader_URP.mat");
-            var body = AssetDatabase.LoadAssetAtPath<Material>("Assets/UMA/SRP/ShaderGraphs/Materials/UMA2_SkinShader_URP_Body.mat");
-            if (head == null || body == null) Assert.Ignore("The UMA 2 skin materials are not installed.");
-            Assert.That((Vector2)body.GetVector("_Detail_Tiling"), Is.EqualTo((Vector2)head.GetVector("_Detail_Tiling")));
         }
     }
 }

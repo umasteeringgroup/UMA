@@ -22,7 +22,7 @@ namespace UMA.Editors
             if (true)
             {
                 GUILayout.Space(10);
-                GUILayout.Label("Only add for these Races:");
+                GUILayout.Label(new GUIContent("Only add for these Races:", "The slot is used only on these races, and on races that are cross-compatible with one of them. Empty: every race."));
                 // do the race matches here.
                 if (RaceNames == null)
                 {
@@ -171,7 +171,7 @@ namespace UMA.Editors
                 DoTagsDisplay(ref slotData.tags, ref Changed);
                 
                 GUILayout.Space(10);
-                GUILayout.Label("Only add for these Races:");
+                GUILayout.Label(new GUIContent("Only add for these Races:", "The slot is used only on these races, and on races that are cross-compatible with one of them. Empty: every race."));
                 if (RaceNames == null)
                 {
                     List<string> theRaceNames = new List<string>();

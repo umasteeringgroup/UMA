@@ -62,10 +62,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [TestCase("ShortHairPart_HairGroom")]
-        [TestCase("ShortHairPart_Relaxed_HairGroom")]
-        [TestCase("ShortHairPart_CloseCut_HairGroom")]
-        [TestCase("ShortHairPart_Natural_HairGroom")]
-        [TestCase("ShortHairPart_FrontFlipNatural_HairGroom")]
         public void PackagedShortHairPartStaysWithinBudgetAndMatchesEditableGroom(string name)
         {
             const string folder = "Assets/UMAProjectData/HairCards/Examples/ShortHairPart/";

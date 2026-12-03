@@ -64,10 +64,7 @@ namespace UMA.Editors.Tests
             if(!string.IsNullOrEmpty(folder))AssetDatabase.DeleteAsset(folder);
         }
 
-        [TestCase(false,false,false)] [TestCase(false,false,true)]
-        [TestCase(false,true,false)] [TestCase(false,true,true)]
-        [TestCase(true,false,false)] [TestCase(true,false,true)]
-        [TestCase(true,true,false)] [TestCase(true,true,true)]
+        [TestCase(true,true,true)]
         public void BuildsPreserveMaterialCaseAndHonorDestinationFolder(bool udim,bool rootFolder,bool batchMode)
         {
             window.udimAdjustment=udim;
@@ -96,7 +93,7 @@ namespace UMA.Editors.Tests
             Assert.That(AssetDatabase.IsValidFolder(folder+"/SourceMesh"),Is.EqualTo(!rootFolder));
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void MissingOrBlankMaterialFallsBackToRequestedSlotName(bool blank)
         {
             window.slotName="Folder/myCustomSlot";

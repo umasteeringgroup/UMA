@@ -366,248 +366,248 @@
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/A-Line Skirt.png",
             "guid": "512215c8f2b4fbd4f8eed66be3685ad6",
-            "bytes": 29957,
-            "sha256": "b9461f2d58c6afa7539d6e35bd836c34b6c3fad24bab70ac0cba38f83ae5eeec",
+            "bytes": 20971,
+            "sha256": "b1f183184c912974cd06e2a5a2ee06514767e6e0fa6308de5252f255a547764d",
             "metaBytes": 3364,
             "metaSha256": "2d1884f07c8174043781e106aaae52252d20940f5cd2798b2f406e7b47984d39"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Beanie.png",
             "guid": "864cd618ebe21be43ac7baec036e2ba1",
-            "bytes": 23107,
-            "sha256": "3362f469f99b475e72f52a9ca4c6df4b7b7999ee9299a8191f9f4d08ae88f501",
+            "bytes": 17969,
+            "sha256": "e8eede9d13978894b522ef54a4d05e219b00d15fd9454fc5731c3ee0cd63f6cd",
             "metaBytes": 3364,
             "metaSha256": "83328e2d1716bbcd3ccf31a5dedeecd726c87194a2a4b7004b1e7e6493c6a12c"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Belted Dress.png",
             "guid": "83677787c693c8640b3243edf5cd72fa",
-            "bytes": 31723,
-            "sha256": "edec2581522f88078d53045ec5e8fc3e06cc76a546a15cca862486690edab1c1",
+            "bytes": 24511,
+            "sha256": "ef410a12594d41bf00cd918cae3a0e04124ec20d1a859938347da4ee36f8bbc6",
             "metaBytes": 3364,
             "metaSha256": "fd443001f454c1387f2cd1affdb693ff288e51b65a770227fab8d898d0e4aebd"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Boxer Shorts.png",
             "guid": "a3ab49767f351df4397bfc19a4a5ae41",
-            "bytes": 32450,
-            "sha256": "88406991e05fed6e58a8ff2d3a63070bd28e23754dcbc47c614e9e13ce988766",
+            "bytes": 22598,
+            "sha256": "40bcfcaae6984b54ab8e75cf8d9d5261565c64a0bc652a1b50cf0aabe57e58d9",
             "metaBytes": 3364,
             "metaSha256": "ebfd44a52d40eb4d3907b98de0d7a4a868504d7561868236ae6810bc762e012a"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Bra.png",
             "guid": "de02ec8f701155845a4923a8d9ad4e7e",
-            "bytes": 42063,
-            "sha256": "9df65fcbf89e357987b37d93611ed29297aa674b7fd5bd1536f182428260721e",
+            "bytes": 29673,
+            "sha256": "3692d2892a4069b42ad06fe2a7fee3482685b44bc05e79f4760a7cfc856f9766",
             "metaBytes": 3364,
             "metaSha256": "cc3b1534c22b4c22a28fac378703ce5dc993710d85bf11a063e2f007a9949ad6"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Briefs.png",
             "guid": "7b5e77f50a2db5f43a3266444fb4dce1",
-            "bytes": 36620,
-            "sha256": "6ba62a0dd8e7a15c0110e6b9259d0596a1ee05a22ee40d088660b578d07cfb45",
+            "bytes": 24643,
+            "sha256": "ca1c537584f34819cd4e4a898117a13157921f9e9a1447dc36258ec93de4e5f5",
             "metaBytes": 3364,
             "metaSha256": "d43aae6a8e669731a3d814834de28bfbc22fa71d4b793459b22b5b1ddc298a64"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Circle Skirt.png",
             "guid": "966e759525122d048b1a15e4f581e7db",
-            "bytes": 34266,
-            "sha256": "b4b9ad006de0fc550e314b2d34ed6059cf4edd8cc8489686195306af94fb054b",
+            "bytes": 25606,
+            "sha256": "ffe3d1028c9869c29b5862ba9d2a2107324677508fe55685b2375f47fff2551f",
             "metaBytes": 3364,
             "metaSha256": "1f6671a938c2e7093527c1ad27cc279adde9cb9ef7f2f941056bd1be6bddfef3"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Coif.png",
             "guid": "7b941fc2778b9244ea75056a8bd7de40",
-            "bytes": 26073,
-            "sha256": "600aff2830db119ba8e612500bc51da3717e5e65f9cc648d7a3a23606960368b",
+            "bytes": 18829,
+            "sha256": "1c3a446fba14914a60c2fb90fe92a492a5493824d03a1bd96e10a24d3a1b3d81",
             "metaBytes": 3364,
             "metaSha256": "133b51529b07fa90b63e7d96ae6b2cc7a0d5c17c98557af2b5d48774bc8a466d"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Crop Top.png",
             "guid": "48b548fbea3221745a303844ef8ff465",
-            "bytes": 36306,
-            "sha256": "3e7b1477ea4425949ff99aab042f4fdb073f1acd622ea70e8ccbfa994adeb6f4",
+            "bytes": 25728,
+            "sha256": "88ebfa1f31937c39e07f9cd6f4a4410f2a47641c65b7151be1373959310b0dae",
             "metaBytes": 3364,
             "metaSha256": "894831ce793b8b8e26417a1d9f7ec6f2341f15d7ab67a15d4593f9b250f7db17"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Elastic Waist Dress.png",
             "guid": "4cd5cdbac406fb54798d1f9e0cc531a6",
-            "bytes": 30838,
-            "sha256": "f22d796b2662cc20444bfc4282d96f0f9b8cada21e3ec3e92d293b1fb15e8f5e",
+            "bytes": 24081,
+            "sha256": "d7af536cf8a019859f6342c3cd1c5c5e5d3ce9fec1eba284e8ce9b1b3d57ca4e",
             "metaBytes": 3364,
             "metaSha256": "67cbd2c2e33ed4df2b076ab882cd4fe2d5c1f11db150295e20e0f1930f00a325"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Face Mask.png",
             "guid": "ddc15b29bf245e640ad226dd945b863f",
-            "bytes": 34298,
-            "sha256": "0d6bf57ec291402862effef2289210566fd92b53cfcc2feaa56095dba685e906",
+            "bytes": 24351,
+            "sha256": "f77b0a7a5f857dc22fad1d77f0d353c5f6a6d647d6cce51e0ff883a34b338040",
             "metaBytes": 3364,
             "metaSha256": "d2795e8d9b09a0bdb8c8e3356902cccb2983005d73ea51b2323ad94c3cdf581a"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Forte Shirt.png",
             "guid": "38bd2148cabb41946a455ed4b0c5806d",
-            "bytes": 32430,
-            "sha256": "37887f4dcdfcebaee0ac00cd7b6b3fda82b71e8b6d1e4315c58c6b8ecc8822a6",
+            "bytes": 25376,
+            "sha256": "0a2c833486956aacb071da787781b4474883cb8ed56d5d1dee37740078c2c6d5",
             "metaBytes": 3364,
             "metaSha256": "68f1628065fb3a547a4d952d80fb163e9b2a64a51e0bc699685b1c340b4dccdc"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Hauberk.png",
             "guid": "4c527337331812141896529603693a3c",
-            "bytes": 24765,
-            "sha256": "009297a2b70ea29cc1f47a39200954f859f31c6e927b7b081f0d769329c0e597",
+            "bytes": 20125,
+            "sha256": "a8bab2e414100765f7b71b3344e723157d402566872d36b9d25311f2a0434dab",
             "metaBytes": 3364,
             "metaSha256": "cb51a795f7936733991cb6819658ede09e7bf4a48a9fb61fad11ea6faacc5b5b"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Hoodie.png",
             "guid": "43ad00ff194af4e4cb506dae9311f33d",
-            "bytes": 24095,
-            "sha256": "688cbe569af7cb35b1b768039849ff5beac7db7a4cd099e9f8aa3153b74f7d0d",
+            "bytes": 19949,
+            "sha256": "ae3086ed7908732b91f24767255cd62d4fb24df9cadbd157b15861dcdae07f62",
             "metaBytes": 3364,
             "metaSha256": "df0f6caff707665db62195d25576f9dbba61d3d6926e3bc7a89b2cac956707ad"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Jeans.png",
             "guid": "370a7bf9e07ed4845908324b9d39171a",
-            "bytes": 24726,
-            "sha256": "a992915f08fce090b4eca3d40c29409e235f5dbe04dead8ae44775c035cbb43b",
+            "bytes": 18571,
+            "sha256": "c4309297980924382552fe06ff789a8e8cef639462aea204ee5ec50de3335fc5",
             "metaBytes": 3364,
             "metaSha256": "99dbc38ea686c2e402d46290ce0f0c179118ff3301d7caed297cb36fb89e47f3"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Leather Armor.png",
             "guid": "c333792331658984a8de0437eaf4e157",
-            "bytes": 32461,
-            "sha256": "1aa45e2d80c697c42c4f682c9dc5730dbb1c60eb6a06fb8c38f9bb6078c87391",
+            "bytes": 23936,
+            "sha256": "1ebde6f76cf41b674d87a9061fc5244b1c0018e0ad5dcb83e38186e25163b2e9",
             "metaBytes": 3364,
             "metaSha256": "e819352eeb17031ebe4e1e6f6737004952174cca7423d3955bdb0a94028e4d06"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Leggings.png",
             "guid": "9d9f56f1d3ba3544b8acf85ab3d56354",
-            "bytes": 23138,
-            "sha256": "8a421129c8e74ad59a896d67844dbac42ec5cea564b0178b8452214b8517f263",
+            "bytes": 17480,
+            "sha256": "32509b949cfe725ad958296d2aba1eb3fa6ce38ed8adab25e105334f400aaba8",
             "metaBytes": 3364,
             "metaSha256": "93c5d44a1ccbff3de8e22d115cfb5d2f77da0ce6f2226c00c4f88e5f22d5e57a"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Long-Sleeve Tee.png",
             "guid": "f6e8fe261d2a27c4ebb252299f613232",
-            "bytes": 23203,
-            "sha256": "0077540c6a23fca17172584001879ecb5d40971ef9358b7a1f796c6f3b910e28",
+            "bytes": 18808,
+            "sha256": "06c825584b6a8707eb7dbe07f79e778e21ffa4a5bfd91108181324b1b189fa91",
             "metaBytes": 3364,
             "metaSha256": "24a790d01327583aa87c254c7d702ac05a11479635d5805251e018f61941c7e6"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Oxford Shirt.png",
             "guid": "b4c281c18ed4a6e418b138a75e8772a2",
-            "bytes": 24467,
-            "sha256": "33846a5756bede92ab6733fb01e5e2084faf486646630fc1cb7652580dceb641",
+            "bytes": 20066,
+            "sha256": "db7d7a05b9df86eac69d9f4d39239d28518c0598d23c3afa8f12ba41751c4339",
             "metaBytes": 3364,
             "metaSha256": "2df805ef9fa98b4ace1507446bf07c0642b72d294b7cb97cb963b36cb3b5128e"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Pencil Skirt.png",
             "guid": "cc00311a4dbc89e43890c596649636b3",
-            "bytes": 33235,
-            "sha256": "8cbdd330f33daba28f30bec926c73647a426308348cc92e421957a1fe7f4a32f",
+            "bytes": 22698,
+            "sha256": "7a1d398f1448fe0e1d0303ae36d9f8740afa7f7f4d6786fc65861189fdc7829b",
             "metaBytes": 3364,
             "metaSha256": "5c8798e0e191808e72f27442a7f5ec4943a8cf84458dffd1983e95dad1179d62"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Pleated Skirt.png",
             "guid": "36c60e069367f22459ebfcb8d619a289",
-            "bytes": 47301,
-            "sha256": "f8a8896905cbddf2f0ce33254f73c0c73c08da21767b5c75c8e233841d4a3aeb",
+            "bytes": 37892,
+            "sha256": "ce116f13c80c49383d4c020b8befa69175b68ebb3cfea6d9619f6b346d9be822",
             "metaBytes": 3364,
             "metaSha256": "bb599d093e7097c13286352f488ce6b111763d7efb15a357aa93eaa49012b3bb"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Polo Shirt.png",
             "guid": "6e25c832d6da6f247bb8100ee27e8629",
-            "bytes": 32281,
-            "sha256": "56c58818e8293b824d41ca60cdef53eb942af2a8e707d2a8c500917f493e6bfc",
+            "bytes": 25202,
+            "sha256": "0f9837124f0425e2d52650558437cf26ff6c4f3c068bb63f36d754ed4490c1c2",
             "metaBytes": 3364,
             "metaSha256": "9ecde2de1b816b065ead0a5750025cbd63de2ddc93ade4cc0d7a80ce2e7b8fbd"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Sheath Dress.png",
             "guid": "47d17ff04adebad44a891984fb7a8216",
-            "bytes": 29693,
-            "sha256": "06bf70431f3d991042ec0c63d4703c20aa38d40abb02baf2db1b8c31a5607895",
+            "bytes": 22800,
+            "sha256": "c14305e4c2739e04214c4c16cf996176e72fcdb70223f5eb670323476e4b8c6f",
             "metaBytes": 3364,
             "metaSha256": "4232c25c68fb4c2763ed87d60b6680ab9c535f1885fd5967b8aa6ae4599d0975"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Short Pants.png",
             "guid": "86270856d884f5f4d834366de56dcb3f",
-            "bytes": 33047,
-            "sha256": "279ff75e71e384caa9e8f78f4c545092413091e68b2fbf07d60c3db6014eabdd",
+            "bytes": 23236,
+            "sha256": "f318371e703a0859f52b67f62f2c9de3cbc28ecda7416bf65916ba44528e5716",
             "metaBytes": 3364,
             "metaSha256": "5182c08d2f01f1829ebe666699947b68c3e9780095c2e95cfbf786df45d545ca"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Sleeveless Vest.png",
             "guid": "74dc6c17ae87df44696a668aecbf599e",
-            "bytes": 35944,
-            "sha256": "fb49cd1c9cf496733e259f6f2d49139f5e79bb3ccbd2ec59d61fe3bb3a63c257",
+            "bytes": 25517,
+            "sha256": "8261ee84e26ef0c678b5e019b40936c471156fabb65bb45377de0041c35233c2",
             "metaBytes": 3364,
             "metaSha256": "fa0ca45964c8a0b6d694b502ff96325f5fbc0048d79df11813cca4c9dc4b4a99"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Socks.png",
             "guid": "4871a95da4c12c74bb9885b73fb2a7e1",
-            "bytes": 16715,
-            "sha256": "e20be46d3f688e45b06907a008cb9b4476472bb689fa86e735ea67db4a74baee",
+            "bytes": 12918,
+            "sha256": "8f678adb3ba8223ae47ce7eb8973f985b50e08de88b848cd37adfb6f5b25ce18",
             "metaBytes": 3364,
             "metaSha256": "1f3927c2cfcd66668af88f0dc1fa72faaa9c3d979eed18f491f7bfbd64fe8634"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Sundress.png",
             "guid": "5ed3afe9cb513764286ae6f5336b0d49",
-            "bytes": 28153,
-            "sha256": "2c8c9e27a1a32926948d9d0890ec01acbaa958b70f7a33803d815d940fddd10a",
+            "bytes": 20937,
+            "sha256": "90a34a8fee9fa14d86a6283f951a75662736448edf0ec1c038efcc4161900575",
             "metaBytes": 3364,
             "metaSha256": "0bde9868b6c4cf096d9ee9846d21a271dd8ffd2a788d2e59f73d5835474076cb"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Sweatpants.png",
             "guid": "8c7fb3540a96f7e49ae575c703082575",
-            "bytes": 25478,
-            "sha256": "a8b2148742082e96e7c627f18618678b941869c648856b57813a8d48c66fd230",
+            "bytes": 19237,
+            "sha256": "833095032a81c3e678a1cd2a0870d1a7ea76ac9b81e6a1b6c45d7007a69548d9",
             "metaBytes": 3364,
             "metaSha256": "42221e24652cfe9edbc3f965a469664ecc7ebea4ca4be24656ad3c4a494f75a8"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Swimsuit.png",
             "guid": "2dd7677558f5a1a4dac1c423cbac617a",
-            "bytes": 35774,
-            "sha256": "76c6be67f47574c036ec1e88bf6dd30a8581e32058e6d55360430f788d151f80",
+            "bytes": 26546,
+            "sha256": "f6fd561dda8d8a0ad22792efc65ef83fd236a8ce87a52e8cba8d2ac8abb33747",
             "metaBytes": 3364,
             "metaSha256": "69c4ce050164a93a18c542e1d537f082f54e7ae3a514a29ec6e5becdf9d22e9b"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/T-Shirt.png",
             "guid": "7b3743848ebfd244d8947801677c178a",
-            "bytes": 33630,
-            "sha256": "0a3828b28dd91b86b59e4e8b0a791dcf3ebc0e377627601611af535d82972e20",
+            "bytes": 25622,
+            "sha256": "73f51412c71b84a49e8d35eb363fd26b6bed9a8fdc7b213abaa080fc54f00bbd",
             "metaBytes": 3364,
             "metaSha256": "ebf1e45bd2eea9b75ed6d7825b3c36b098a81fda8d71d60f644d62d49b4073fa"
         },
         {
             "path": "Assets/UMA/ClothesDesignerExamples/Previews/Tank Top.png",
             "guid": "596894e6d7d0ce648a384ebaf43ded6c",
-            "bytes": 37170,
-            "sha256": "36bf982f73a9c82180e7cb379cc6dd0af8a2948ce8ed47ec5c7f6733e467799e",
+            "bytes": 27232,
+            "sha256": "d67d9a645a1809df5fb3dc44c1acf615c780667772091b8c140a7531c89afdb4",
             "metaBytes": 3364,
             "metaSha256": "b6cbc9369e4919e558c59dd601f7b1abb3c4f730890c4aa0baa8df3f35dee23c"
         },

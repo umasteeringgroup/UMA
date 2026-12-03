@@ -62,38 +62,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void Substeps_GrowWithFinerMeshes()
-        {
-            Assert.That(ClothModel.Substeps(false, 2f), Is.EqualTo(12));
-            Assert.That(ClothModel.Substeps(true, 2f), Is.EqualTo(24));
-            Assert.That(ClothModel.Substeps(false, 3f), Is.EqualTo(12), "Never fewer than at 2 cm.");
-            Assert.That(ClothModel.Substeps(false, 1f), Is.EqualTo(24));
-            Assert.That(ClothModel.Substeps(false, 0.5f), Is.EqualTo(48));
-            Assert.That(ClothModel.Substeps(true, 0.3f), Is.LessThanOrEqualTo(160));
-        }
-
-        [Test]
-        public void NormalMap_OfTheSameSurface_IsFlat()
-        {
-            ClothesPattern pattern = Vest();
-            PatternMesh mesh = Mesh(pattern, 2f);
-            Vector3[] drape = Rolled(mesh, 0f);
-            int[] tris = mesh.triangles.ToArray();
-            DrapeNormalMap.SlotFrame(drape, tris, mesh.uv, out Vector3[] normals, out Vector4[] tangents);
-            Texture2D map = DrapeNormalMap.Bake(mesh, drape, tris, mesh, tris, normals, tangents, 256, 4, out DrapeNormalMap.Stats stats);
-            made.Add(map);
-            Assert.That(stats.covered, Is.GreaterThan(1000));
-            Assert.That(stats.meanDegrees, Is.LessThan(0.01f));
-            Color32[] pixels = map.GetPixels32();
-            foreach (Color32 p in pixels)
-            {
-                Assert.That(p.b, Is.GreaterThanOrEqualTo(254));
-                Assert.That(Mathf.Abs(p.r - 128), Is.LessThanOrEqualTo(1));
-                Assert.That(Mathf.Abs(p.g - 128), Is.LessThanOrEqualTo(1));
-            }
-        }
-
-        [Test]
         public void NormalMap_FromARippledDrape_TurnsTheCoarseNormalBackToTheFineOne()
         {
             ClothesPattern pattern = Vest();

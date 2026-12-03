@@ -447,5 +447,40 @@ namespace UMA.Editors.Tests
             UMAGlobalLibraryAutoRegistration.ProcessPending();
             Assert.That(SerializedCountWithGuid(GuidOf(slot)), Is.Zero, "Assets imported while off are not picked up later.");
         }
+
+        [Test]
+        public void WardrobeRecipesAreAddedOnRequestAndSavedOnce()
+        {
+            var recipeA = Create<UMA.CharacterSystem.UMAWardrobeRecipe>("AutoRegRecipeA_" + id, r => r.wardrobeSlot = "Chest");
+            var recipeB = Create<UMA.CharacterSystem.UMAWardrobeRecipe>("AutoRegRecipeB_" + id, r => r.wardrobeSlot = "Legs");
+            Assert.That(UMAGlobalLibraryAutoRegistration.ProcessPending(), Is.Zero, "A wardrobe recipe that is not a UMA 2 recipe is not added by an import.");
+            Dictionary<string, StoredItem> before = ReadFile();
+            int saves = UMAGlobalLibraryAutoRegistration.SaveCount;
+
+            List<UMA.CharacterSystem.UMAWardrobeRecipe> added =
+                UMAGlobalLibraryAutoRegistration.AddWardrobeRecipesAndSave(new[] { recipeA, recipeB, recipeA, null });
+
+            Assert.That(added, Is.EqualTo(new[] { recipeA, recipeB }));
+            Assert.That(UMAGlobalLibraryAutoRegistration.SaveCount, Is.EqualTo(saves + 1), "One save for all the recipes.");
+            Assert.That(ItemsWithGuid(typeof(UMA.CharacterSystem.UMAWardrobeRecipe), GuidOf(recipeA)).Single()._Name, Is.EqualTo(recipeA.name));
+            Assert.That(indexer.HasAsset<UMA.CharacterSystem.UMAWardrobeRecipe>(recipeB.name), Is.True);
+            Assert.That(EditorUtility.IsDirty(indexer), Is.False, "The library is saved.");
+
+            Dictionary<string, StoredItem> after = ReadFile();
+            Assert.That(after.Count, Is.EqualTo(before.Count + 2));
+            Assert.That(after[FileKey(typeof(UMA.CharacterSystem.UMAWardrobeRecipe), recipeA)].name, Is.EqualTo(recipeA.name));
+            Assert.That(after[FileKey(typeof(UMA.CharacterSystem.UMAWardrobeRecipe), recipeB)].name, Is.EqualTo(recipeB.name));
+            var changed = before.Where(kv => !after.TryGetValue(kv.Key, out StoredItem now) ||
+                                             now.name != kv.Value.name || now.path != kv.Value.path ||
+                                             now.hasReference != kv.Value.hasReference ||
+                                             now.referenceCount != kv.Value.referenceCount)
+                                .Select(kv => kv.Key).ToList();
+            Assert.That(changed, Is.Empty, "Existing items must be stored exactly as before: " + string.Join(", ", changed.Take(5)));
+
+            // Asking again adds nothing and does not save.
+            Assert.That(UMAGlobalLibraryAutoRegistration.AddWardrobeRecipesAndSave(new[] { recipeA, recipeB }), Is.Empty);
+            Assert.That(UMAGlobalLibraryAutoRegistration.SaveCount, Is.EqualTo(saves + 1));
+            Assert.That(SerializedCountWithGuid(GuidOf(recipeA)), Is.EqualTo(1));
+        }
     }
 }

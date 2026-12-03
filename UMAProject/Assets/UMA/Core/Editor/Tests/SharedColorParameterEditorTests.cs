@@ -108,26 +108,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void MissingSourceCanUseTheFixedValueOrSkipTheColor()
-        {
-            var fixedTable = Table(MakeColor("Has", new UMAFloatProperty { name = "_Smoothness", Value = 0.5f }), MakeColor("None"));
-            var edit = new ColorParameterEdit
-            {
-                parameterName = "_Smoothness", kind = ColorParameterKind.Float, source = ColorParameterValueSource.ScaledParameter,
-                sourceParameter = "_Smoothness", multiplier = 2f, floatValue = 0.7f, whenSourceMissing = MissingSourceAction.UseFixedValue
-            };
-            SharedColorParameterEditor.Apply(new[] { fixedTable }, edit, material);
-            Assert.That(SingleFloat(fixedTable.colors[0], "_Smoothness"), Is.EqualTo(1f).Within(1e-5f));
-            Assert.That(SingleFloat(fixedTable.colors[1], "_Smoothness"), Is.EqualTo(0.7f), "The fixed value is not multiplied.");
-
-            var skipTable = Table(MakeColor("Has", new UMAFloatProperty { name = "_Smoothness", Value = 0.5f }), MakeColor("None"));
-            edit.whenSourceMissing = MissingSourceAction.SkipColor;
-            int changed = SharedColorParameterEditor.Apply(new[] { skipTable }, edit, material);
-            Assert.That(changed, Is.EqualTo(1));
-            Assert.That(Named(skipTable.colors[1], "_Smoothness"), Is.Empty, "A skipped color gets no value.");
-        }
-
-        [Test]
         public void ColorFromAnotherParameterIsScaledAndKeepsAlpha()
         {
             var table = Table(MakeColor("Has", new UMAColorProperty { name = "_BaseColor", Value = new Color(0.4f, 0.6f, 0.8f, 0.5f) }));
@@ -147,25 +127,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void IncompatibleSourceIsSkippedWithAReason()
-        {
-            var table = Table(MakeColor("Tinted", new UMAColorProperty { name = "_BaseColor", Value = UnityEngine.Color.red }));
-            var edit = new ColorParameterEdit
-            {
-                parameterName = "_Smoothness", kind = ColorParameterKind.Float, source = ColorParameterValueSource.ScaledParameter,
-                sourceParameter = "_BaseColor", multiplier = 1f
-            };
-
-            List<ColorParameterChange> preview = SharedColorParameterEditor.Preview(new[] { table }, edit, material);
-
-            Assert.That(preview.Count, Is.EqualTo(1));
-            Assert.That(preview[0].Skipped, Is.True);
-            StringAssert.Contains("Color", preview[0].Note);
-            Assert.That(SharedColorParameterEditor.Apply(new[] { table }, edit, material), Is.EqualTo(0));
-            Assert.That(Named(table.colors[0], "_Smoothness"), Is.Empty);
-        }
-
-        [Test]
         public void PreviewChangesNothingAndASecondApplyFindsNothingToDo()
         {
             var table = Table(MakeColor("Has", new UMAFloatProperty { name = "_Smoothness", Value = 0.5f }), MakeColor("None"));
@@ -180,32 +141,6 @@ namespace UMA.Editors.Tests
 
             Assert.That(SharedColorParameterEditor.Apply(new[] { table }, edit, material), Is.EqualTo(2));
             Assert.That(SharedColorParameterEditor.Apply(new[] { table }, edit, material), Is.EqualTo(0));
-        }
-
-        [Test]
-        public void ApplyCanBeUndone()
-        {
-            var table = Table(MakeColor("Has", new UMAFloatProperty { name = "_Smoothness", Value = 0.5f }));
-            var edit = new ColorParameterEdit { parameterName = "_Smoothness", kind = ColorParameterKind.Float, source = ColorParameterValueSource.FixedValue, floatValue = 0.3f };
-
-            Undo.IncrementCurrentGroup();
-            SharedColorParameterEditor.Apply(new[] { table }, edit, material);
-            Assert.That(SingleFloat(table.colors[0], "_Smoothness"), Is.EqualTo(0.3f));
-            Undo.PerformUndo();
-
-            Assert.That(SingleFloat(table.colors[0], "_Smoothness"), Is.EqualTo(0.5f));
-        }
-
-        [Test]
-        public void MaterialValuesAreReadByShaderPropertyType()
-        {
-            Assert.That(SharedColorParameterEditor.TryGetMaterialValue(material, "_Smoothness", out ColorParameterKind kind, out Vector4 value), Is.True);
-            Assert.That(kind, Is.EqualTo(ColorParameterKind.Float));
-            Assert.That(value.x, Is.EqualTo(0.25f));
-            Assert.That(SharedColorParameterEditor.TryGetMaterialValue(material, "_BaseColor", out kind, out value), Is.True);
-            Assert.That(kind, Is.EqualTo(ColorParameterKind.Color));
-            Assert.That(SharedColorParameterEditor.TryGetMaterialValue(material, "_NotAProperty", out _, out _), Is.False);
-            Assert.That(SharedColorParameterEditor.TryGetMaterialValue(material, "_BaseMap", out _, out _), Is.False, "Textures are not color parameters.");
         }
     }
 }

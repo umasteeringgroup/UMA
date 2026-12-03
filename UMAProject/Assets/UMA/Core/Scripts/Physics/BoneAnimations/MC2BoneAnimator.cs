@@ -41,6 +41,18 @@ namespace UMA
         [Tooltip("Add the bones you want to exclude from the animated chains.")]
         public string[] BoneToExcludeNames;
 
+        public override void GetAnimatedRootBoneNames(UMAData umaData, List<string> names)
+        {
+            if (AnimatedRootBoneNames == null)
+            {
+                return;
+            }
+            for (int i = 0; i < AnimatedRootBoneNames.Length; i++)
+            {
+                AddRootBoneName(names, AnimatedRootBoneNames[i]);
+            }
+        }
+
         public override void Initialize(UMAData umaData, SlotData sd)
         {
             base.Initialize(umaData, sd);

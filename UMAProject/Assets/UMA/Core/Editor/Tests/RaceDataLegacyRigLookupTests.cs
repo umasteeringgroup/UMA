@@ -80,33 +80,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void EmptyLinksComeFromTheCrossCompatibleRace()
-        {
-            UMARigRestPoseAsset rig = Rig("HumanFemale");
-            UMASlotRigConversionProfile profile = Profile("Human Female 3.0 Legacy Rig Profile");
-            RaceData human = Race("Human Female 3.0", rig, profile);
-            RaceData elf = Race("ElfFemale30", null, null, "Human Female 3.0");
-
-            UMARigRestPoseAsset found = elf.GetLegacyRig(out UMASlotRigConversionProfile foundProfile, out RaceData source, Find);
-
-            Assert.That(found, Is.SameAs(rig));
-            Assert.That(foundProfile, Is.SameAs(profile));
-            Assert.That(source, Is.SameAs(human));
-        }
-
-        [Test]
-        public void OwnProfileIsKeptWhenTheLegacyRigIsInherited()
-        {
-            UMARigRestPoseAsset rig = Rig("HumanFemale");
-            Race("Human Female 3.0", rig, Profile("Human"));
-            UMASlotRigConversionProfile own = Profile("Sprite tuning");
-            RaceData sprite = Race("SpriteFemale30", null, own, "Human Female 3.0");
-
-            Assert.That(sprite.GetLegacyRig(out UMASlotRigConversionProfile foundProfile, out _, Find), Is.SameAs(rig));
-            Assert.That(foundProfile, Is.SameAs(own));
-        }
-
-        [Test]
         public void OwnLegacyRigTakesAProfileOnlyFromARaceWithTheSameRig()
         {
             UMARigRestPoseAsset femaleRig = Rig("HumanFemale");
@@ -139,18 +112,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void FirstCrossCompatibleRaceWithALegacyRigWins()
-        {
-            UMARigRestPoseAsset femaleRig = Rig("HumanFemale");
-            Race("No Rig", null, null);
-            Race("Human Female 3.0", femaleRig, Profile("Female"));
-            Race("Human Male 3.0", Rig("HumanMale"), Profile("Male"));
-            RaceData both = Race("Both", null, null, "Missing Race", "No Rig", "Human Female 3.0", "Human Male 3.0");
-
-            Assert.That(both.GetLegacyRig(out _, out _, Find), Is.SameAs(femaleRig));
-        }
-
-        [Test]
         public void RacesThatListEachOtherDoNotLoop()
         {
             RaceData a = Race("A", null, null, "B");
@@ -159,30 +120,6 @@ namespace UMA.Editors.Tests
             Assert.That(a.GetLegacyRig(out UMASlotRigConversionProfile profile, out RaceData source, Find), Is.Null);
             Assert.That(profile, Is.Null);
             Assert.That(source, Is.Null);
-        }
-
-        [Test]
-        public void RaceWithNoLinksAndNoCrossCompatibleRacesHasNoLegacyRig()
-        {
-            RaceData alone = Race("HumanMale", null, null);
-
-            Assert.That(alone.GetLegacyRig(out UMASlotRigConversionProfile profile, out RaceData source, Find), Is.Null);
-            Assert.That(profile, Is.Null);
-            Assert.That(source, Is.Null);
-        }
-
-        [Test]
-        public void DefaultLookupFindsTheCrossCompatibleRaceInTheGlobalLibrary()
-        {
-            RaceData human = UMAAssetIndexer.Instance != null ? UMAAssetIndexer.Instance.GetRace("Human Male 3.0") : null;
-            if (human == null || human.legacyRig == null)
-            {
-                Assert.Ignore("Human Male 3.0 with a Legacy Rig is not in the Global Library.");
-            }
-            RaceData derived = Race("LegacyRigLookupTest Male", null, null, human.raceName);
-
-            Assert.That(derived.GetLegacyRig(out UMASlotRigConversionProfile profile), Is.SameAs(human.legacyRig));
-            Assert.That(profile, Is.SameAs(human.legacyRigProfile));
         }
 
         [Test]

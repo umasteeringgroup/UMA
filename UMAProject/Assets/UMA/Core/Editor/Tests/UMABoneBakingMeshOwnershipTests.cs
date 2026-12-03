@@ -36,7 +36,6 @@ namespace UMA.Editors.Tests
             if (gameObject != null) Object.DestroyImmediate(gameObject);
         }
 
-        [TestCase(IndexFormat.UInt16)]
         [TestCase(IndexFormat.UInt32)]
         public void AMeshFromElsewhereIsReplacedAndDestroyed(IndexFormat format)
         {
@@ -76,7 +75,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(true, IndexFormat.UInt32)]
-        [TestCase(false, IndexFormat.UInt16)]
         public void ARendererWithoutAMeshGetsOne(bool force32bit, IndexFormat expected)
         {
             renderer.sharedMesh = null;

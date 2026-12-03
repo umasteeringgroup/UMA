@@ -24,11 +24,12 @@ Material:
   m_Shader: {fileID: -6465566751694194690, guid: a3ed21b11d1097e4c9cd06fd7766b2f3, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords:
+  m_ValidKeywords:
   - _DISABLE_SSR_TRANSPARENT
+  - _NORMALMAP
+  m_InvalidKeywords:
   - _USEHALFLAMBERT_ON
-  m_LightmapFlags: 3
+  m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: 2450
@@ -181,7 +182,7 @@ Material:
     - _MetallicModulation: 0
     - _MetallicStrength: 0
     - _Mode: 1
-    - _NORMALMAP: 0
+    - _NORMALMAP: 1
     - _NormalStrength: 1
     - _OCCLUSIONMAP: 0
     - _OcclusionInensity: 1
@@ -263,7 +264,7 @@ Material:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _DiffuseScatteringCol: {r: 0.25735295, g: 0.25735295, b: 0.25735295, a: 1}
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
-    - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _RimLightColor: {r: 1, g: 1, b: 1, a: 1}
     - _RootColor: {r: 1, g: 1, b: 1, a: 1}
     - _SpecularTint: {r: 1, g: 1, b: 1, a: 0}

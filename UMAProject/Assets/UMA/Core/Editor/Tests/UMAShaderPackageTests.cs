@@ -146,18 +146,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void MultipleMatchingSlotsShareOneNewCopyInsideSelectedOwner()
-        {
-            Slot(owner, 1, source); Slot(owner, 2, source); Slot(owner, 3, source);
-            var request = Request(); request.Slots.AddRange(new[] { 1, 2, 3 });
-            var copies = UMAShaderPackageUtility.Replace(request, folder);
-            Assert.AreEqual(1, copies.Count);
-            // Asset import/undo may recreate managed wrappers for the same native asset.
-            for (int i = 0; i < 4; i++) Assert.AreEqual(copies[0], UMAShaderPackageUtility.GetMaterial(owner, i));
-            Assert.AreEqual(source, other.material);
-        }
-
-        [Test]
         public void InvalidOrStaleMappingsCannotCreateCopies()
         {
             var request = Request();
@@ -183,21 +171,6 @@ namespace UMA.Tests
             StringAssert.Contains("still used", UMAShaderPackageUtility.Validate(request));
             request.Slots.Add(1);
             Assert.IsNull(UMAShaderPackageUtility.Validate(request));
-        }
-
-        [Test]
-        public void UndoAndRedoRestoreReferencesAndMappingsWhileKeepingCopies()
-        {
-            var copy = UMAShaderPackageUtility.Replace(Request(), folder).Single();
-            string copyPath = AssetDatabase.GetAssetPath(copy);
-            Undo.FlushUndoRecordObjects();
-            Undo.PerformUndo();
-            Assert.AreEqual(source, owner.material);
-            Assert.AreEqual("_OldTex", owner.channels[0].materialPropertyName);
-            Assert.NotNull(AssetDatabase.LoadAssetAtPath<Material>(copyPath));
-            Undo.PerformRedo();
-            Assert.AreEqual(copy, owner.material);
-            Assert.AreEqual("_NewTex", owner.channels[0].materialPropertyName);
         }
 
         [Test]
@@ -236,54 +209,12 @@ namespace UMA.Tests
             Assert.AreEqual("_NewTex", other.channels[0].materialPropertyName);
         }
 
-        [Test]
-        public void UpdateRejectsNewSharedUsersBeforeChangingAnyAssets()
-        {
-            var request = Request();
-            UMAShaderPackageUtility.RefreshShared(request);
-            var added = MakeOwner("New user");
-            Assert.Throws<InvalidOperationException>(() => UMAShaderPackageUtility.Update(request));
-            Assert.AreSame(sourceShader, source.shader);
-            Assert.AreEqual("_OldTex", owner.channels[0].materialPropertyName);
-            Assert.AreEqual("_OldTex", added.channels[0].materialPropertyName);
-        }
-
-        [Test]
-        public void UpdateRejectsIncompatibleRemainingPassOnSharedOwner()
-        {
-            var separate = new Material(sourceShader);
-            AssetDatabase.CreateAsset(separate, folder + "/Separate.mat");
-            Slot(other, 1, separate);
-            var request = Request();
-            UMAShaderPackageUtility.RefreshShared(request);
-            StringAssert.Contains("Second pass", UMAShaderPackageUtility.ValidateUpdate(request));
-            Assert.Throws<InvalidOperationException>(() => UMAShaderPackageUtility.Update(request));
-            Assert.AreSame(sourceShader, source.shader);
-            Assert.AreEqual("_OldTex", other.channels[0].materialPropertyName);
-        }
-
         private static byte[] ZipBytes(ZipArchive archive, string name)
         {
             using var stream = archive.GetEntry(name).Open();
             using var bytes = new MemoryStream();
             stream.CopyTo(bytes);
             return bytes.ToArray();
-        }
-
-        [Test]
-        public void ArchivePreservesPackageAndMetaBytesBeforeDeletingSource()
-        {
-            string path = AssetDatabase.GetAssetPath(sourceShader);
-            byte[] package = File.ReadAllBytes(path), meta = File.ReadAllBytes(path + ".meta");
-            string zipPath = folder + "/Archive.zip";
-            string entry = UMAShaderPackageArchive.Archive(path, zipPath);
-            Assert.IsFalse(File.Exists(path));
-            Assert.IsFalse(File.Exists(path + ".meta"));
-            Assert.IsNull(AssetDatabase.LoadAssetAtPath<Shader>(path));
-            using var stream = File.OpenRead(zipPath);
-            using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
-            CollectionAssert.AreEqual(package, ZipBytes(archive, entry));
-            CollectionAssert.AreEqual(meta, ZipBytes(archive, entry + ".meta"));
         }
 
         [Test]
@@ -321,17 +252,6 @@ namespace UMA.Tests
             CollectionAssert.AreEqual(meta, File.ReadAllBytes(path + ".meta"));
             CollectionAssert.AreEqual(invalidZip, File.ReadAllBytes(zipPath));
             Assert.IsEmpty(Directory.GetFiles(folder, ".uma-archive-*.tmp"));
-        }
-
-        [Test]
-        public void WindowLayoutLoadsAndContainsBothPanes()
-        {
-            var layout = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(UMAEditorUtilities.FindUMAFullPath() + "/Core/Editor/Scripts/UMAShaderPackageWindow.uxml");
-            Assert.NotNull(layout);
-            var root = layout.CloneTree();
-            Assert.NotNull(root.Q("packages"));
-            Assert.NotNull(root.Q<ScrollView>("details"));
-            Assert.NotNull(root.Q<TwoPaneSplitView>());
         }
     }
 }

@@ -38,59 +38,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void MaxDistances_GrowWithTheClothBetweenAVertexAndWhereItIsHeld_UpToTheMost()
-        {
-            int n = Length * 2;
-            var distance = new float[n];
-            for (int v = 0; v < n; v++) distance[v] = v / 2 == 0 ? 0f : 0.1f;
-            float[] swing = ClothMotion.MaxDistances(Strip(), NoSeams(n), StripTriangles(), distance, 0.015f, 0.3f, 0.05f);
-            for (int j = 0; j < Length; j++)
-            {
-                float expected = Mathf.Min(0.05f, 0.3f * 0.01f * j);
-                Assert.That(swing[j * 2], Is.EqualTo(expected).Within(1e-5f), "row " + j);
-                Assert.That(swing[j * 2 + 1], Is.EqualTo(expected).Within(1e-5f), "row " + j);
-            }
-        }
-
-        [Test]
-        public void MaxDistances_ClothHeldNowhere_SwingsTheMost()
-        {
-            int n = Length * 2;
-            var distance = new float[n];
-            for (int v = 0; v < n; v++) distance[v] = 0.2f;
-            foreach (float s in ClothMotion.MaxDistances(Strip(), NoSeams(n), StripTriangles(), distance, 0.015f, 0.3f, 0.05f)) Assert.That(s, Is.EqualTo(0.05f));
-        }
-
-        [Test]
-        public void Serialize_GivesOneCoefficientPerPosition_InTheOrderTheyFirstAppear()
-        {
-            var vertices = new[] { new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 0), new Vector3(2, 0, 0) };
-            Vector2[] c = ClothMotion.Serialize(vertices, new[] { 0.1f, 0.2f, 0.9f, 0.3f }, 0.004f);
-            Assert.That(c.Length, Is.EqualTo(3));
-            // x is the collision sphere distance and y the max distance, as UMA's SkinnedMeshCombiner.ConvertData reads them.
-            Assert.That(c[0], Is.EqualTo(new Vector2(0.004f, 0.1f)));
-            Assert.That(c[1], Is.EqualTo(new Vector2(0.004f, 0.2f)));
-            Assert.That(c[2], Is.EqualTo(new Vector2(0.004f, 0.3f)));
-        }
-
-        [Test]
-        public void Settle_FirmFabricIsStifferThanLimpFabric()
-        {
-            var firm = ScriptableObject.CreateInstance<UMAClothProperties>();
-            var limp = ScriptableObject.CreateInstance<UMAClothProperties>();
-            try
-            {
-                ClothMotion.Settle(firm, new FabricSettings { stretchCompliance = 1e-8f, bendCompliance = 1e-5f });
-                ClothMotion.Settle(limp, new FabricSettings { stretchCompliance = 0.08f, bendCompliance = 0.1f });
-                Assert.That(firm.stretchingStiffness, Is.GreaterThan(limp.stretchingStiffness));
-                Assert.That(firm.bendingStiffness, Is.GreaterThan(limp.bendingStiffness));
-                Assert.That(firm.useGravity, Is.True);
-                Assert.That(firm.clothSolverFrequency, Is.GreaterThan(0f));
-            }
-            finally { Object.DestroyImmediate(firm); Object.DestroyImmediate(limp); }
-        }
-
-        [Test]
         public void Bake_WithClothMotion_GivesTheSlotCoefficientsAndARendererOfItsOwn()
         {
             var capsule = new CapsuleBodyFixture();

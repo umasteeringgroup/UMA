@@ -1391,7 +1391,30 @@ namespace UMA
                         // Free all the generated data so we don't junk up the scene file.
                         // it will be regenerated later.
                         dca.CleanupGeneratedData();
+                        ForgetBuiltSlotsForSave(dca);
                     }
+                }
+            }
+        }
+
+        /// <summary>
+        /// The built recipe can hold slots made while building (race-baked copies), which
+        /// are not assets. Unity writes such objects into the scene file whole, mesh and
+        /// all, a few megabytes per character. The recipe is rebuilt after the save.
+        /// </summary>
+        private static void ForgetBuiltSlotsForSave(UMAData umaData)
+        {
+            SlotData[] slots = umaData._umaRecipe?.slotDataList;
+            if (slots == null)
+            {
+                return;
+            }
+            for (int i = 0; i < slots.Length; i++)
+            {
+                SlotDataAsset asset = slots[i]?.asset;
+                if (asset != null && !EditorUtility.IsPersistent(asset))
+                {
+                    slots[i] = null;
                 }
             }
         }

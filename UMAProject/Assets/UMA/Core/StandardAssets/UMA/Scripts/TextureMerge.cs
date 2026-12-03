@@ -136,9 +136,87 @@ namespace UMA
 			public UMAMaterial.ChannelType channelType;
 			public bool transparentPrefill;
 			public Color transparentPrefillColor;
+			/// <summary>
+			/// The base overlay of a Diffuse Texture channel, copied into the atlas instead of blended
+			/// (see <see cref="BaseOverlayIsCopied"/>).
+			/// </summary>
+			public bool baseCopy;
 			// Needed for decals
 			public TextureEventParms textureEventParms;
         }
+
+		/// <summary>The pass of the diffuse atlas shader that copies a base overlay in.</summary>
+		public const string BaseCopyPassName = "BASECOPY";
+
+		// Per shader: the index of its base copy pass, or -1 when it has none (another diffuse shader).
+		private readonly Dictionary<Shader, int> baseCopyPasses = new Dictionary<Shader, int>();
+
+		/// <summary>
+		/// Whether a base overlay is copied into the atlas rather than blended onto it. On a Diffuse Texture
+		/// channel the base overlay is the bottom of the stack: its texture, multiplied by its color, goes in
+		/// as it is, transparent texels included, and its alpha (the Alpha Mask's, or its own) is written to
+		/// the alpha of the atlas. Blending it by that alpha, as the overlays above it are, mixed it with the
+		/// cleared atlas and left black wherever the base was transparent.
+		/// The base is still blended when a fill color was asked for under its transparent texels: the
+		/// material's Mask With Current Color, or the overlay's Transparent Multiplier.
+		/// </summary>
+		public static bool BaseOverlayIsCopied(UMAMaterial material, UMAMaterial.ChannelType channelType, bool transparentPrefill)
+		{
+			return channelType == UMAMaterial.ChannelType.DiffuseTexture &&
+				material != null && !material.MaskWithCurrentColor && !transparentPrefill;
+		}
+
+		/// <summary>
+		/// Whether the base overlay of a Texture or Normal Map channel is copied into the atlas whole, by
+		/// drawing it with an opaque mask instead of its albedo's alpha. An overlay without an Alpha Mask
+		/// uses the alpha of its first texture (the albedo) as the mask of every channel, so a base overlay
+		/// with a transparent albedo lost its normal map (flat) and its metallic and other data maps (zero)
+		/// there. Copied, the channel's texture times its color goes in as it is, its own alpha included.
+		/// The mask is kept:
+		/// when the overlay has an Alpha Mask assigned (it is then meant to cut the base);
+		/// on the first Texture channel, whose texture is the mask itself: there the base is thinned by its
+		/// own alpha as it always was (color times alpha, alpha squared), which eyelashes, eyebrows and other
+		/// see-through pieces on such materials are made for;
+		/// and on any Texture channel when a fill was asked for under the transparent texels (the material's
+		/// Mask With Current Color, or the overlay's Transparent Multiplier).
+		/// A Diffuse Texture channel is handled by <see cref="BaseOverlayIsCopied"/>, which copies the color
+		/// and keeps the mask for the atlas alpha.
+		/// </summary>
+		/// <param name="textureChannel">The channel's index in the material. Channel 0 holds the overlay's first texture, the one whose alpha is the mask.</param>
+		public static bool BaseOverlayMaskIsIgnored(OverlayDataAsset baseOverlay, UMAMaterial material, UMAMaterial.ChannelType channelType, int textureChannel, bool transparentPrefill)
+		{
+			if (baseOverlay == null || baseOverlay.alphaMask != null)
+			{
+				return false;
+			}
+			if (channelType == UMAMaterial.ChannelType.NormalMap)
+			{
+				return true;
+			}
+			return channelType == UMAMaterial.ChannelType.Texture && textureChannel > 0 &&
+				material != null && !material.MaskWithCurrentColor && !transparentPrefill;
+		}
+
+		// Which pass of the rect's material to draw: -1 for all, as before, unless its shader has a base copy pass.
+		private int PassFor(ref TextureMergeRect tr)
+		{
+			Shader shader = tr.mat != null ? tr.mat.shader : null;
+			if (shader == null)
+			{
+				return -1;
+			}
+			if (!baseCopyPasses.TryGetValue(shader, out int copyPass))
+			{
+				copyPass = tr.mat.FindPass(BaseCopyPassName);
+				baseCopyPasses[shader] = copyPass;
+			}
+			if (copyPass < 0)
+			{
+				return -1;
+			}
+			// The shader has both passes: exactly one is drawn.
+			return tr.baseCopy ? copyPass : (copyPass == 0 ? 1 : 0);
+		}
 
 		public void RefreshMaterials()
 		{
@@ -153,6 +231,7 @@ namespace UMA
                     }
 
                     textureMergeRects[i].advancedBlending = false;
+                    textureMergeRects[i].baseCopy = false;
 				}
 			}
 		}
@@ -368,12 +447,13 @@ namespace UMA
 					tr.tex.mipMapBias = 0f;
 				}
 
+                int pass = PassFor(ref tr);
                 if (tr.sourceCropped)
                 {
                     if (UMASourceUVCropping.ClipDraw(drawRect, tr.sourceClipRect, out var clipped, out var sourceUV))
-                        Graphics.DrawTexture(clipped, tr.tex, sourceUV, 0, 0, 0, 0, tr.mat);
+                        Graphics.DrawTexture(clipped, tr.tex, sourceUV, 0, 0, 0, 0, tr.mat, pass);
                 }
-                else Graphics.DrawTexture(drawRect, tr.tex, tr.mat);
+                else Graphics.DrawTexture(drawRect, tr.tex, tr.mat, pass);
 			}
 			finally {
 				GL.PopMatrix();
@@ -599,6 +679,7 @@ namespace UMA
 			textureMergeRect.textureEventParms = null;
 			textureMergeRect.transparentPrefill = false;
 			textureMergeRect.transparentPrefillColor = Color.clear;
+			textureMergeRect.baseCopy = false;
 			if (source.isNoTextures)
             {
                 return;
@@ -647,6 +728,7 @@ namespace UMA
 					textureMergeRect.mat.shader = detailNormalShader;
 					break;
 			}
+			textureMergeRect.baseCopy = BaseOverlayIsCopied(sourceMaterial, textureMergeRect.channelType, textureMergeRect.transparentPrefill);
 
 #if debug_texturecombine
             if (source.baseOverlay.textureList[textureType] != null)
@@ -668,7 +750,11 @@ namespace UMA
 
 #endif
             textureMergeRect.mat.SetTexture("_MainTex", source.baseOverlay.textureList[textureChannel]);
-			textureMergeRect.mat.SetTexture("_ExtraTex", source.baseOverlay.alphaTexture);
+			OverlayDataAsset baseAsset = source.overlayData != null && source.overlayData.Length > 0 && source.overlayData[0] != null ? source.overlayData[0].asset : null;
+			Texture baseMask = BaseOverlayMaskIsIgnored(baseAsset, sourceMaterial, textureMergeRect.channelType, textureChannel, textureMergeRect.transparentPrefill)
+				? Texture2D.whiteTexture
+				: source.baseOverlay.alphaTexture;
+			textureMergeRect.mat.SetTexture("_ExtraTex", baseMask);
 			textureMergeRect.mat.SetColor("_Color", source.GetMultiplier(0, textureChannel));
 			textureMergeRect.mat.SetColor("_AdditiveColor", source.GetAdditive(0, textureChannel));
 		}
@@ -679,6 +765,7 @@ namespace UMA
 			textureMergeRects[textureMergeRectCount].tex = null;
 			textureMergeRects[textureMergeRectCount].textureEventParms = null;
 			textureMergeRects[textureMergeRectCount].transparentPrefill = false;
+			textureMergeRects[textureMergeRectCount].baseCopy = false;
 			if (!source.isNoTextures)
 			{
 				textureMergeRects[textureMergeRectCount].transform = false;
@@ -909,6 +996,7 @@ namespace UMA
 			textureMergeRect.rect = overlayRect;
 			textureMergeRect.tex = source.AdditionalOverlays[i2].textureList[textureType];
 			textureMergeRect.advancedBlending = false;
+			textureMergeRect.baseCopy = false;
 			textureMergeRect.transparentPrefill = false;
 			textureMergeRect.transparentPrefillColor = Color.clear;
 			UMAMaterial sourceMaterial = source.umaMaterial != null ? source.umaMaterial : source.slotData?.material;

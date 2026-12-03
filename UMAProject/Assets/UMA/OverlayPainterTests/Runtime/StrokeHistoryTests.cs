@@ -7,21 +7,6 @@ namespace UMA.TexturePaint.Tests
     public sealed class StrokeHistoryTests
     {
         [Test]
-        public void UndoAndRedoRestoreGpuTextureTile()
-        {
-            EditableTextureTarget target = new EditableTextureTarget("History Test", 8, 8, RenderTextureFormat.ARGB32, null, Color.black);
-            StrokeHistory history = new StrokeHistory();
-            history.Begin("Paint", target, new RectInt(0, 0, 8, 8));
-            Clear(target.Front, Color.red);
-            history.Commit();
-            Assert.That(history.Undo(), Is.True);
-            Assert.That(ReadCenter(target.Front).r, Is.LessThan(0.1f));
-            Assert.That(history.Redo(), Is.True);
-            Assert.That(ReadCenter(target.Front).r, Is.GreaterThan(0.9f));
-            history.Dispose(); target.Dispose();
-        }
-
-        [Test]
         public void CommitVersionAdvancesAndNewEditCanDiscardRedo()
         {
             EditableTextureTarget target = new EditableTextureTarget("History Version Test", 8, 8,

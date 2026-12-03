@@ -83,10 +83,77 @@ namespace UMA.Editors
         [MenuItem("UMA/View Treemap", priority = 23)]
         public static void Open()
         {
+            OpenWindow();
+        }
+
+        /// <summary>
+        /// Opens the treemap on a folder under Assets. Before the scan finishes the folder is remembered and
+        /// shown when it does; a folder the last scan did not see shows its nearest parent until Rescan.
+        /// </summary>
+        public static UMATreemapWindow Open(string assetFolder)
+        {
+            UMATreemapWindow window = OpenWindow();
+            window.ShowFolder(assetFolder);
+            return window;
+        }
+
+        [MenuItem("Assets/UMA/View Treemap", false, 2001)]
+        static void OpenForSelectedFolder()
+        {
+            string folder = SelectedFolder();
+            if (folder != null)
+            {
+                Open(folder);
+            }
+        }
+
+        [MenuItem("Assets/UMA/View Treemap", true)]
+        static bool CanOpenForSelectedFolder()
+        {
+            return SelectedFolder() != null;
+        }
+
+        /// <summary>The folder selected in the Project window when it is Assets or a folder under it.</summary>
+        static string SelectedFolder()
+        {
+            string path = UMAProjectSelection.GetSelectedFolder();
+            if (path == null)
+            {
+                return null;
+            }
+            // Package folders are not scanned; the treemap only covers Assets.
+            return path == RootAssetPath || path.StartsWith(RootAssetPath + "/", StringComparison.Ordinal) ? path : null;
+        }
+
+        static UMATreemapWindow OpenWindow()
+        {
             var window = GetWindow<UMATreemapWindow>();
             window.titleContent = new GUIContent("UMA Treemap");
             window.minSize = new Vector2(420f, 300f);
             window.Show();
+            return window;
+        }
+
+        void ShowFolder(string assetFolder)
+        {
+            if (string.IsNullOrEmpty(assetFolder))
+            {
+                return;
+            }
+            if (root == null)
+            {
+                // Still scanning (or the scan failed): the scan shows currentPath when it completes.
+                currentPath = assetFolder;
+                SetSelected(null);
+                Repaint();
+                return;
+            }
+            UMATreemapNode node = root.FindNearestFolder(assetFolder);
+            if (node != null && node != current)
+            {
+                NavigateTo(node);
+                SetSelected(null);
+            }
         }
 
         void OnEnable()

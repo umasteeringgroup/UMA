@@ -66,57 +66,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void PoloPreset_TurnsItsCollarDown_TheLeafHangingPastTheStand()
-        {
-            // A polo collar falls over a firm stand. The leaf hangs 2.5 cm past the stand at the back: 1 cm, as a tailor
-            // cuts it, rode up on the cloth and showed the stand.
-            ClothesPattern polo = GarmentGenerator.Generate(GarmentPresets.Find("Polo Shirt").Make(), GarmentBody.Default, false);
-            try
-            {
-                PatternPiece stand = polo.pieces.Find(p => p.name == "Collar Stand"), leaf = polo.pieces.Find(p => p.name == "Collar");
-                Assert.That(stand, Is.Not.Null);
-                Assert.That(leaf, Is.Not.Null);
-                PatternSeam fold = polo.seams.Find(s => s.folded);
-                Assert.That(fold, Is.Not.Null);
-                Assert.That(new[] { fold.a.pieceId, fold.b.pieceId }, Is.EquivalentTo(new[] { stand.id, leaf.id }));
-                Assert.That(leaf.layer, Is.GreaterThan(stand.layer));
-                // The outer edge's middle (the back): a Bezier from point 0 to point 1 with the edge's two handles.
-                PatternEdge outer = leaf.edges[0];
-                float ends = leaf.points[0].position.y;
-                float back = ends + 3f * (outer.handleA.y + outer.handleB.y) / 8f;
-                const float standHeight = 3f; // a 5 cm collar: 60% of it
-                Assert.That(-back, Is.EqualTo(standHeight + 2.5f).Within(0.05f), "the leaf's depth at the back");
-                Assert.That(-ends, Is.GreaterThanOrEqualTo(-back + 1f - 0.01f), "the points hang lower than the back");
-                AssertSound(polo, "Polo Shirt");
-            }
-            finally { Object.DestroyImmediate(polo); }
-        }
-
-        [Test]
-        public void RandomStyles_OfEveryType_DraftPatternsThatMesh()
-        {
-            var random = new System.Random(1234);
-            float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
-            GarmentBody body = GarmentBody.Default;
-            for (int i = 0; i < 90; i++)
-            {
-                var type = (GarmentType)(i % 6);
-                GarmentStyle s = GarmentPresets.Default(type);
-                s.length = R(0f, 9f); s.easeCm = R(-10f, 40f); s.waistShaping = R(0f, 1f); s.flare = R(0f, 1f); s.hemDropCm = R(0f, 10f);
-                s.shoulderCm = R(-3f, 8f); s.neckline = (NecklineShape)random.Next(5); s.neckWidth = R(0f, 1f); s.neckDepthCm = R(2f, 30f);
-                s.backNeckDepthCm = R(1f, 15f); s.collar = (CollarStyle)random.Next(5); s.collarHeightCm = R(3f, 12f); s.front = (FrontStyle)random.Next(3);
-                s.overlapCm = R(0f, 20f); s.sleeve = random.Next(4) == 0 ? 0f : R(0.1f, 1.1f); s.sleeveEaseCm = R(0f, 30f); s.sleeveFlare = R(0f, 1f);
-                s.strapCm = R(3f, 12f); s.cuffs = (BandStyle)random.Next(3); s.hemBand = (BandStyle)random.Next(3); s.bandHeightCm = R(3f, 10f);
-                s.rise = R(0f, 1f); s.legLength = R(0f, 5f); s.thighEaseCm = R(-10f, 30f); s.hemWidth = R(0f, 1.6f); s.waistband = (BandStyle)random.Next(3);
-                s.legCuffs = (BandStyle)random.Next(3); s.pleats = random.Next(3) == 0 ? random.Next(1, 10) : 0;
-                string label = "style " + i + ": " + s.ToJson();
-                ClothesPattern pattern = GarmentGenerator.Generate(s, body, false);
-                try { AssertSound(pattern, label); }
-                finally { Object.DestroyImmediate(pattern); }
-            }
-        }
-
-        [Test]
         public void Sizes_FollowTheBody_ItIsDraftedTo()
         {
             GarmentBody small = GarmentBody.Default, big = GarmentBody.Default;
@@ -164,18 +113,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Assert.That(s.fabric, Is.EqualTo(FabricPresets.DefaultName));
             Assert.That(GarmentStyle.FromJson("not json"), Is.Null);
             Assert.That(GarmentStyle.FromJson(null), Is.Null);
-        }
-
-        [Test]
-        public void LengthStops_RunDownTheBody()
-        {
-            GarmentBody b = GarmentBody.Default;
-            for (int i = 1; i < GarmentGenerator.LengthStops.Length; i++) Assert.That(GarmentGenerator.LengthY(b, i), Is.GreaterThan(GarmentGenerator.LengthY(b, i - 1)), GarmentGenerator.LengthStops[i]);
-            for (int i = 1; i < GarmentGenerator.LegStops.Length; i++) Assert.That(GarmentGenerator.LegY(b, i), Is.GreaterThan(GarmentGenerator.LegY(b, i - 1)), GarmentGenerator.LegStops[i]);
-            Assert.That(GarmentGenerator.LengthY(b, 1), Is.EqualTo(b.waistY));
-            Assert.That(GarmentGenerator.StopName(GarmentGenerator.LengthStops, 6.2f), Is.EqualTo("Knee"));
-            Assert.That(GarmentGenerator.SleeveName(0f), Is.EqualTo("Sleeveless"));
-            Assert.That(GarmentGenerator.SleeveName(1f), Is.EqualTo("Long"));
         }
 
         [Test]

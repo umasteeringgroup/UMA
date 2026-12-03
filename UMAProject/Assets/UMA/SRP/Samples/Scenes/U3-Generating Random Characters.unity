@@ -260,6 +260,8 @@ MonoBehaviour:
   convertRenderTexture: 0
   useAsyncConversion: 0
   asyncMipRegen: 0
+  keepConvertedTexturesReadable: 0
+  forceGPUTextureCompression: 0
   MaxQueuedConversionsPerFrame: 8
   InitialScaleFactor: 1
   IterationCount: 1
@@ -764,7 +766,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1292011628
 MonoBehaviour:
   m_ObjectHideFlags: 0

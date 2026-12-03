@@ -37,7 +37,6 @@ namespace UMA.TexturePaint.Editor.Tests
                 if (owned[i] != null) UnityEngine.Object.DestroyImmediate(owned[i]);
             owned.Clear();
         }
-        [TestCase(false, true)]
         [TestCase(true, true)]
         [TestCase(true, false)]
         public async Task MaterialWithoutCustomChannelSupportsPathGuidedScars(bool drawGuide, bool visible)

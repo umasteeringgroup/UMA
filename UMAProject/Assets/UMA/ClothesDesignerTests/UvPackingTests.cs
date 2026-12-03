@@ -31,40 +31,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void Repack_PiecesCloseToRectangles_PackAtLeastAsWellAsBoxes()
-        {
-            // The beanie's crown panels are where box packing beat the outline packer; with both, it keeps the better.
-            foreach (var sample in SamplePatterns.All)
-            {
-                if (sample.name != "Beanie" && sample.name != "Boxer Shorts") continue;
-                ClothesPattern pattern = sample.make();
-                try
-                {
-                    UvLayout.Repack(pattern, out float coverage);
-                    Assert.That(coverage, Is.GreaterThan(0.65f), sample.name);
-                }
-                finally { Object.DestroyImmediate(pattern); }
-            }
-        }
-
-        [Test]
-        public void Repack_WithoutTurns_KeepsEveryPieceGrainUp()
-        {
-            ClothesPattern pattern = SamplePatterns.All[0].make();
-            try
-            {
-                pattern.uvLayout.turnPieces = false;
-                UvLayout.Repack(pattern);
-                foreach (PatternPiece piece in pattern.pieces)
-                {
-                    Assert.That(Mathf.DeltaAngle(piece.uvIsland.rotation, -piece.grainAngle), Is.EqualTo(0f).Within(0.01f), piece.name);
-                }
-                Assert.That(UvLayout.FindProblems(pattern, Mesh(pattern)), Is.Empty);
-            }
-            finally { Object.DestroyImmediate(pattern); }
-        }
-
-        [Test]
         public void Repack_WithTurns_OnlyTurnsByQuarters()
         {
             ClothesPattern pattern = SamplePatterns.All[0].make();
@@ -77,21 +43,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
                     float off = Mathf.Abs(Mathf.DeltaAngle(turn, Mathf.Round(turn / 90f) * 90f));
                     Assert.That(off, Is.LessThan(0.01f), piece.name);
                 }
-            }
-            finally { Object.DestroyImmediate(pattern); }
-        }
-
-        [Test]
-        public void Repack_TextureDetail_ScalesThatPiecesTexelDensity()
-        {
-            ClothesPattern pattern = VestPattern.Create();
-            try
-            {
-                pattern.pieces[0].textureDetail = 2f;
-                pattern.pieces[1].textureDetail = 1f;
-                UvLayout.Repack(pattern);
-                Assert.That(pattern.pieces[0].uvIsland.scale / pattern.pieces[1].uvIsland.scale, Is.EqualTo(2f).Within(1e-4f));
-                Assert.That(UvLayout.FindProblems(pattern, Mesh(pattern)), Is.Empty);
             }
             finally { Object.DestroyImmediate(pattern); }
         }

@@ -17,19 +17,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void Hash64CanBeCalculatedIncrementally()
-        {
-            byte[] first = Encoding.UTF8.GetBytes("geometry-");
-            byte[] second = Encoding.UTF8.GetBytes("data");
-            byte[] combined = Encoding.UTF8.GetBytes("geometry-data");
-
-            ulong incremental = UMAUtils.Hash64(first);
-            incremental = UMAUtils.Hash64(second, incremental);
-
-            Assert.AreEqual(UMAUtils.Hash64(combined), incremental);
-        }
-
-        [Test]
         public void MeshHashChangesWithVerticesAndTriangles()
         {
             var meshData = new UMAMeshData

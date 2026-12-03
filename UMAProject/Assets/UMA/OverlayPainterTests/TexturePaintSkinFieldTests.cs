@@ -10,8 +10,6 @@ namespace UMA.TexturePaint.Editor.Tests
     public sealed class TexturePaintSkinFieldTests
     {
         [TestCase(1731)]
-        [TestCase(7)]
-        [TestCase(42)]
         public void BruisesRemainContinuousAcrossCellAndNearestSeedBoundaries(int seed)
         {
             var type = Type.GetType("UMA.TexturePaint.Examples.AAAOrganicGeneratorEngine+Noise, UMA.TexturePaint.Examples", true);

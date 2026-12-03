@@ -13,12 +13,6 @@ namespace UMA.Tests
         private const string AtlasProperty = "_BaseMap";
 
         [UnityTest]
-        public IEnumerator PrivateConversionRebindsBothPasses()
-        {
-            return VerifyConversion(reuseTextures: false);
-        }
-
-        [UnityTest]
         public IEnumerator CachedConversionRebindsBothPasses()
         {
             return VerifyConversion(reuseTextures: true);

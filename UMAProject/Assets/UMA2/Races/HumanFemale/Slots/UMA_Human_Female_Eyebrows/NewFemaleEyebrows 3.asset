@@ -21,6 +21,7 @@ MonoBehaviour:
   - HumanFemale
   - HumanFemaleHighPoly
   - HumanGirl
+  - Human Female 3.0
   wardrobeRecipeThumbs:
   - race: Elf Female
     filename: 
@@ -58,6 +59,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: Nothing

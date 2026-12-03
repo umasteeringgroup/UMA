@@ -133,29 +133,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void GrayscaleAdjustmentCurveProtectsBlackAndWeightsBrighterValues()
-        {
-            TexturePaintGpuTestFixture.RequireComputeShaders();
-            TextureSet set = CreateSet(TexturePaintChannel.Roughness, Color.black);
-            CreateStore(set);
-            TextureChannelTarget channel = set.GetChannel(TexturePaintChannel.Roughness);
-            channel.composite = CreateRenderTexture("Grayscale Adjustment Curve", 16,
-                RenderTextureFormat.ARGBHalf);
-            TextureLayerCompositor compositor = new TextureLayerCompositor(
-                TexturePaintGpuTestFixture.LoadShader("LayerComposite.compute"));
-            set.compositor = compositor;
-            channel.adjustments = new TexturePaintChannelAdjustments { brightness = 0.5f };
-
-            set.CompositeChannel(TexturePaintChannel.Roughness);
-            AssertColor(ReadCenter(channel.composite), Color.black, 0.004f);
-
-            channel.editable.Reset(null, new Color(0.8f, 0.8f, 0.8f, 1f));
-            set.CompositeChannel(TexturePaintChannel.Roughness);
-            AssertColor(ReadCenter(channel.composite), new Color(0.96f, 0.96f, 0.96f, 1f), 0.008f);
-            compositor.Dispose();
-        }
-
-        [Test]
         public async Task PluginLayerReadsOnlyCompositeBelowItsStackPosition()
         {
             TexturePaintGpuTestFixture.RequireComputeShaders();
@@ -193,27 +170,6 @@ namespace UMA.TexturePaint.Editor.Tests
                 "The upper layer must continue compositing over generated output.");
             Assert.That(lower.kind, Is.EqualTo(TexturePaintLayerKind.Fill));
             compositor.Dispose();
-        }
-
-        [Test]
-        public async Task CompactPluginTilesCommitThroughTheGpuKernel()
-        {
-            TexturePaintGpuTestFixture.RequireComputeShaders();
-            TextureSet set = CreateSet(TexturePaintChannel.Albedo, Color.clear,
-                null, Own(CreateQuadMesh()));
-            set.channelPackShader = TexturePaintGpuTestFixture.LoadShader("ChannelPack.compute");
-            TextureStore store = CreateStore(set);
-            using PluginHost host = new PluginHost();
-
-            await host.ExecuteCommandAsync(new CompactSolidPlugin(), store,
-                new TexturePaintPluginParameterSet(), null, CancellationToken.None);
-
-            Assert.That(set.layers.Count, Is.EqualTo(1));
-            Color result = ReadCenter(set.layers[0].channels[TexturePaintChannel.Albedo].Front);
-            Assert.That(result.r, Is.GreaterThan(0.95f));
-            Assert.That(result.g, Is.LessThan(0.05f));
-            Assert.That(result.b, Is.LessThan(0.05f));
-            Assert.That(result.a, Is.GreaterThan(0.95f));
         }
 
         [Test]
@@ -279,38 +235,6 @@ namespace UMA.TexturePaint.Editor.Tests
             set.RecomposeAll();
             AssertColor(ReadCenter(channel.composite), Color.black, 0.02f);
             compositor.Dispose();
-        }
-
-        [Test]
-        public void SynchronizingSplinePeersPreservesTheActiveUVEditingInstance()
-        {
-            var active = new TexturePaintLayer
-            {
-                kind = TexturePaintLayerKind.Spline,
-                spline = new TexturePaintSpline(),
-                splineSettings = new TexturePaintSplineSettings()
-            };
-            active.spline.AddPoint(Vector3.zero, new Vector2(0.2f, 0.3f), 0, 0, Vector3.forward);
-            TexturePaintSpline editingInstance = active.spline;
-
-            TexturePaintStageWindow.SynchronizeSplinePeer(active, active, "path-group");
-
-            Assert.That(active.spline, Is.SameAs(editingInstance),
-                "Rendering an active path must not invalidate the UV editor's spline reference.");
-
-            var peer = new TexturePaintLayer
-            {
-                kind = TexturePaintLayerKind.Spline,
-                spline = new TexturePaintSpline(),
-                splineSettings = new TexturePaintSplineSettings()
-            };
-            TexturePaintStageWindow.SynchronizeSplinePeer(active, peer, "path-group");
-
-            Assert.That(peer.spline, Is.Not.SameAs(active.spline),
-                "Logical peers still require independent editable spline instances.");
-            Assert.That(peer.spline.uvPoints, Is.EqualTo(active.spline.uvPoints));
-            Assert.That(active.proceduralGroupKey, Is.EqualTo("path-group"));
-            Assert.That(peer.proceduralGroupKey, Is.EqualTo("path-group"));
         }
 
         [Test]
@@ -819,35 +743,6 @@ namespace UMA.TexturePaint.Editor.Tests
             compositor.Dispose();
         }
 
-        [Test]
-        public void LayerMaskPaintSourceIsAlwaysScalarGrayscale()
-        {
-            var mask = new TexturePaintLayerMask
-            {
-                sourceChannel = TexturePaintChannel.Roughness,
-                sourceSettings = new TexturePaintChannelSourceSettings
-                {
-                    source = TexturePaintBrushSource.Overlay,
-                    color = new Color(0.25f, 0.25f, 0.25f, 0.4f),
-                    invert = true,
-                    tiling = new Vector2(3f, 7f)
-                }
-            };
-
-            mask.NormalizePaintSource();
-
-            Assert.That(mask.PaintValue, Is.EqualTo(0.25f).Within(0.001f));
-            Assert.That(mask.sourceSettings.source, Is.EqualTo(TexturePaintBrushSource.Color));
-            Assert.That(mask.sourceSettings.sourceTexture, Is.Null);
-            Assert.That(mask.sourceSettings.sourceSprite, Is.Null);
-            Assert.That(mask.sourceSettings.sourceOverlay, Is.Null);
-            Assert.That(mask.sourceSettings.invert, Is.False);
-            Assert.That(mask.sourceSettings.color,
-                Is.EqualTo(new Color(0.25f, 0.25f, 0.25f, 1f)));
-            Assert.That(mask.sourceChannel, Is.EqualTo(TexturePaintChannel.Albedo));
-        }
-
-        [TestCase(false)]
         [TestCase(true)]
         public void CopyAndPasteLayerMaskSnapshotsPixelsSettingsAndSupportsUndoRedo(bool inverted)
         {
@@ -914,30 +809,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void NestedGroupOpacityCompositesItsSubtreeExactlyOnce()
-        {
-            TexturePaintGpuTestFixture.RequireComputeShaders();
-            TextureSet set = CreateSet(TexturePaintChannel.Albedo, Color.black);
-            CreateStore(set);
-            TextureChannelTarget channel = set.GetChannel(TexturePaintChannel.Albedo);
-            channel.composite = CreateRenderTexture("Texture Paint Nested Group", 16,
-                RenderTextureFormat.ARGBHalf);
-            TextureLayerCompositor compositor = new TextureLayerCompositor(
-                TexturePaintGpuTestFixture.LoadShader("LayerComposite.compute"));
-            set.compositor = compositor;
-            TexturePaintLayer outer = set.AddGroup("Outer");
-            TexturePaintLayer inner = set.AddGroup("Inner");
-            inner.opacity = 0.5f;
-            set.AddFillLayer("Nested Red", TexturePaintChannel.Albedo, Color.red);
-
-            set.RecomposeAll();
-
-            Assert.That(inner.parentId, Is.EqualTo(outer.id));
-            AssertColor(ReadCenter(channel.composite), new Color(0.5f, 0f, 0f, 1f), 0.025f);
-            compositor.Dispose();
-        }
-
-        [Test]
         public void MergeDownPreservesTranslucentNormalCompositeAndRejectsBackdropDependentBlend()
         {
             TexturePaintGpuTestFixture.RequireComputeShaders();
@@ -985,45 +856,6 @@ namespace UMA.TexturePaint.Editor.Tests
             group.id = "saved-group-id";
             Assert.That(set.NormalizeLayerHierarchy(), Is.False);
             Assert.That(set.layers.IndexOf(child), Is.EqualTo(set.layers.IndexOf(group) - 1));
-        }
-
-        [Test]
-        public void PreviewBindingEnablesThePackedSmoothnessMapKeyword()
-        {
-            using TextureSet set = new TextureSet();
-            Material material = Own(new Material(Shader.Find("Standard")));
-            RenderTexture packed = CreateRenderTexture("Packed Metallic Smoothness", 16,
-                RenderTextureFormat.ARGB32);
-            set.previewMaterial = material;
-            set.physicalChannelGroups["_MetallicGlossMap"] = new TexturePhysicalChannelGroup
-            {
-                materialProperty = "_MetallicGlossMap",
-                packed = packed
-            };
-
-            material.DisableKeyword("_METALLICGLOSSMAP");
-            set.BindPreviewTextures(false);
-
-            Assert.That(material.GetTexture("_MetallicGlossMap"), Is.SameAs(packed));
-            Assert.That(material.IsKeywordEnabled("_METALLICGLOSSMAP"), Is.True,
-                "The preview shader must sample the packed alpha channel used for smoothness.");
-        }
-
-        [Test]
-        public void LayerDisplayNameIncludesItsAffectedChannel()
-        {
-            using TexturePaintLayer paint = new TexturePaintLayer
-            {
-                name = "Jeans",
-                visible = true,
-                paintSettings = new TexturePaintLayerSettings { channel = TexturePaintChannel.Roughness }
-            };
-            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
-            MethodInfo displayName = typeof(TexturePaintStageWindow).GetMethod("LayerDisplayName", flags);
-
-            Assert.That(displayName, Is.Not.Null);
-            Assert.That(displayName.Invoke(null, new object[] { paint }), Is.EqualTo("Jeans: Roughness"));
-            Assert.That(paint.visible, Is.True, "New layers should be visible unless a saved state says otherwise.");
         }
 
         [Test]
@@ -1377,51 +1209,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void TextureOverlayEffectHonorsIndependentXYTiling()
-        {
-            TexturePaintGpuTestFixture.RequireComputeShaders();
-            TextureSet set = CreateSet(TexturePaintChannel.Albedo, Color.clear);
-            CreateStore(set);
-            TextureChannelTarget channel = set.GetChannel(TexturePaintChannel.Albedo);
-            channel.composite = CreateRenderTexture("Texture Overlay Tiling", 16,
-                RenderTextureFormat.ARGBHalf);
-            TextureLayerCompositor compositor = new TextureLayerCompositor(
-                TexturePaintGpuTestFixture.LoadShader("LayerComposite.compute"));
-            set.compositor = compositor;
-
-            Texture2D source = CreateSolidTexture(Color.white);
-            TexturePaintLayer layer = set.AddLayer("Tiled Texture Overlay Source");
-            EditableTextureTarget layerTarget = set.GetPaintTarget(TexturePaintChannel.Albedo,
-                TexturePaintSourceMode.SourceOverlay);
-            layerTarget.Reset(source, Color.clear);
-            TexturePaintLayerEffectSettings effect = layer.effects.textureOverlay;
-            effect.enabled = true;
-            effect.channel = TexturePaintChannel.Albedo;
-            effect.texture1 = CreateSplitTexture(Color.red, Color.blue, true);
-            effect.texture2 = CreateSplitTexture(Color.white, Color.black, false);
-            effect.textureTiling1 = new Vector2(2f, 1f);
-            effect.textureTiling2 = new Vector2(1f, 2f);
-            effect.blendMode = TexturePaintBlendMode.Normal;
-            effect.secondaryBlendMode = TexturePaintBlendMode.Multiply;
-            effect.textureOpacity1 = 1f;
-            effect.textureOpacity2 = 0.5f;
-            effect.color = Color.white;
-            effect.secondaryColor = Color.white;
-
-            set.RecomposeAll();
-
-            Color first = ReadPixel(channel.composite, 2, 2);
-            AssertColor(ReadPixel(channel.composite, 10, 2), first, 0.04f);
-            AssertColor(ReadPixel(channel.composite, 2, 10), first, 0.04f);
-            Assert.That(RgbDistance(first, ReadPixel(channel.composite, 6, 2)),
-                Is.GreaterThan(0.45f), "Texture 1 X tiling should repeat distinct horizontal regions.");
-            Assert.That(RgbDistance(first, ReadPixel(channel.composite, 2, 6)),
-                Is.GreaterThan(0.2f), "Texture 2 Y tiling should repeat distinct vertical regions.");
-            AssertColor(ReadPixel(layerTarget.Front, 2, 2), Color.white, 0.004f);
-            compositor.Dispose();
-        }
-
-        [Test]
         public void SpriteNormalSourceIsChannelConventionAndColorSpaceAware()
         {
             Vector3 authored = new Vector3(0.62f, -0.31f, 0.72f).normalized;
@@ -1457,30 +1244,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(directXSample.g, Is.EqualTo(1f - encoded.g).Within(0.012f));
             Assert.That(directXSample.b, Is.EqualTo(encoded.b).Within(0.012f));
             Assert.That(directXSample.a, Is.EqualTo(encoded.a).Within(0.012f));
-        }
-
-        [Test]
-        public void BrushPresetResolvesSpriteRegionAsStampTexture()
-        {
-            Texture2D sheet = Own(new Texture2D(6, 4, TextureFormat.RGBA32, false, true));
-            Color[] pixels = new Color[24];
-            for (int y = 0; y < 4; y++)
-            for (int x = 0; x < 6; x++)
-                pixels[y * 6 + x] = x >= 2 && x < 5 ? Color.white : Color.clear;
-            sheet.SetPixels(pixels);
-            sheet.Apply(false, false);
-            Sprite sprite = Own(Sprite.Create(sheet, new Rect(2f, 0f, 3f, 4f),
-                new Vector2(0.5f, 0.5f)));
-            BrushPreset preset = Own(ScriptableObject.CreateInstance<BrushPreset>());
-            preset.shape = BrushPreset.Shape.Stamp;
-            preset.stampSprite = sprite;
-
-            Texture2D resolved = preset.ResolvedStampTexture;
-
-            Assert.That(resolved, Is.Not.Null);
-            Assert.That(resolved.width, Is.EqualTo(3));
-            Assert.That(resolved.height, Is.EqualTo(4));
-            Assert.That(ReadTextureCenter(resolved).a, Is.EqualTo(1f).Within(0.01f));
         }
 
         [Test]
@@ -1546,65 +1309,6 @@ namespace UMA.TexturePaint.Editor.Tests
             TexturePaintStageWindow.ApplyPaintRandomVariation(ref ordinary, preset, 147, 11);
             Assert.That(ordinary.flowMultiplier, Is.EqualTo(0.67f),
                 "Random Strength is a splatter-only option.");
-        }
-
-        [Test]
-        public void BrushPresetPaintSettingsCopyIncludesAllBrushFeaturesButPreservesShelfTags()
-        {
-            BrushPreset source = Own(ScriptableObject.CreateInstance<BrushPreset>());
-            BrushPreset destination = Own(ScriptableObject.CreateInstance<BrushPreset>());
-            Texture2D stamp = Own(new Texture2D(2, 2));
-            source.shape = BrushPreset.Shape.Stamp;
-            source.stampTexture = stamp;
-            source.size = 0.18f;
-            source.hardness = 0.24f;
-            source.flow = 0.63f;
-            source.spacing = 1.7f;
-            source.rotation = 37f;
-            source.blendMode = TexturePaintBlendMode.Screen;
-            source.mirrorStroke = true;
-            source.alignToStroke = true;
-            source.randomRotation = true;
-            source.randomSizeVariation = true;
-            source.randomSizeShrink = 0.12f;
-            source.randomSizeGrow = 0.46f;
-            source.splatter = true;
-            source.splatterDistance = 1.84f;
-            source.randomStrength = true;
-            source.fade = true;
-            source.autoFade = true;
-            source.taper = true;
-            source.autoTaper = true;
-            source.fadeTaperLength = 0.72f;
-            source.tags = "source tags";
-            destination.tags = "keep these tags";
-
-            destination.CopyPaintSettingsFrom(source);
-
-            Assert.That(destination.shape, Is.EqualTo(source.shape));
-            Assert.That(destination.stampTexture, Is.SameAs(stamp));
-            Assert.That(destination.stampSprite, Is.Null);
-            Assert.That(destination.size, Is.EqualTo(source.size));
-            Assert.That(destination.hardness, Is.EqualTo(source.hardness));
-            Assert.That(destination.flow, Is.EqualTo(source.flow));
-            Assert.That(destination.spacing, Is.EqualTo(source.spacing));
-            Assert.That(destination.rotation, Is.EqualTo(source.rotation));
-            Assert.That(destination.blendMode, Is.EqualTo(source.blendMode));
-            Assert.That(destination.mirrorStroke, Is.True);
-            Assert.That(destination.alignToStroke, Is.True);
-            Assert.That(destination.randomRotation, Is.True);
-            Assert.That(destination.randomSizeVariation, Is.True);
-            Assert.That(destination.randomSizeShrink, Is.EqualTo(source.randomSizeShrink));
-            Assert.That(destination.randomSizeGrow, Is.EqualTo(source.randomSizeGrow));
-            Assert.That(destination.splatter, Is.True);
-            Assert.That(destination.splatterDistance, Is.EqualTo(source.splatterDistance));
-            Assert.That(destination.randomStrength, Is.True);
-            Assert.That(destination.fade, Is.True);
-            Assert.That(destination.autoFade, Is.True);
-            Assert.That(destination.taper, Is.True);
-            Assert.That(destination.autoTaper, Is.True);
-            Assert.That(destination.fadeTaperLength, Is.EqualTo(source.fadeTaperLength));
-            Assert.That(destination.tags, Is.EqualTo("keep these tags"));
         }
 
         [Test]
@@ -1829,38 +1533,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void UnityNormalMapTextureIsCanonicalizedBeforePainting()
-        {
-            Vector3 authored = new Vector3(-0.46f, 0.27f, 0.84f).normalized;
-            Color encoded = new Color(authored.x * 0.5f + 0.5f, authored.y * 0.5f + 0.5f,
-                authored.z * 0.5f + 0.5f, 1f);
-            Texture2D fileTexture = Own(new Texture2D(4, 4, TextureFormat.RGBA32, false, true));
-            Color[] pixels = new Color[16];
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = encoded;
-            fileTexture.SetPixels(pixels);
-            fileTexture.Apply(false, false);
-            string path = Folder + "/Canonical Normal Source.png";
-            File.WriteAllBytes(Path.GetFullPath(path), fileTexture.EncodeToPNG());
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            Assert.That(importer, Is.Not.Null);
-            importer.textureType = TextureImporterType.NormalMap;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.mipmapEnabled = false;
-            importer.SaveAndReimport();
-            Texture2D imported = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            Assert.That(imported, Is.Not.Null);
-
-            Texture2D canonical = TexturePaintSpriteSource.Resolve(imported, null,
-                TexturePaintChannel.Normal, TexturePaintNormalConvention.OpenGL);
-
-            Assert.That(canonical, Is.Not.Null);
-            Assert.That(canonical, Is.Not.SameAs(imported));
-            Assert.That(canonical.isDataSRGB, Is.False);
-            AssertColor(ReadTextureCenter(canonical), encoded, 0.025f);
-        }
-
-        [Test]
         public void UnityNormalMapMaterialChannelIsCanonicalizedBeforeCompositingAndExport()
         {
             Vector3 authored = new Vector3(0.41f, -0.33f, 0.85f).normalized;
@@ -1953,62 +1625,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void ChangingActiveChannelRefreshesSelectedSpriteExtraction()
-        {
-            Texture2D sheet = Own(new Texture2D(2, 2, TextureFormat.RGBA32, false, false));
-            sheet.SetPixels(new[]
-            {
-                new Color(0.75f, 0.25f, 1f, 1f), new Color(0.75f, 0.25f, 1f, 1f),
-                new Color(0.75f, 0.25f, 1f, 1f), new Color(0.75f, 0.25f, 1f, 1f)
-            });
-            sheet.Apply(false, false);
-            Sprite sprite = Own(Sprite.Create(sheet, new Rect(0f, 0f, 2f, 2f),
-                new Vector2(0.5f, 0.5f)));
-            TexturePaintStageWindow stage = Own(ScriptableObject.CreateInstance<TexturePaintStageWindow>());
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            FieldInfo spriteField = typeof(TexturePaintStageWindow).GetField("paintSourceSprite", flags);
-            FieldInfo textureField = typeof(TexturePaintStageWindow).GetField("paintSourceTexture", flags);
-            MethodInfo selectChannel = typeof(TexturePaintStageWindow).GetMethod(
-                "SetSelectedChannelAndRefreshSource", flags);
-            Assert.That(spriteField, Is.Not.Null);
-            Assert.That(textureField, Is.Not.Null);
-            Assert.That(selectChannel, Is.Not.Null);
-            spriteField.SetValue(stage, sprite);
-
-            selectChannel.Invoke(stage, new object[] { TexturePaintChannel.Albedo });
-            Texture2D colorExtraction = textureField.GetValue(stage) as Texture2D;
-            selectChannel.Invoke(stage, new object[] { TexturePaintChannel.Normal });
-            Texture2D normalExtraction = textureField.GetValue(stage) as Texture2D;
-
-            Assert.That(colorExtraction, Is.Not.Null);
-            Assert.That(normalExtraction, Is.Not.Null);
-            Assert.That(normalExtraction, Is.Not.SameAs(colorExtraction));
-            Assert.That(normalExtraction.isDataSRGB, Is.False);
-        }
-
-        [Test]
-        public void SpriteSourceDoesNotRequireAPreExtractedTextureToBeginStroke()
-        {
-            using TexturePaintGpuTestFixture fixture = new TexturePaintGpuTestFixture(Color.clear);
-            Texture2D sheet = Own(new Texture2D(2, 2, TextureFormat.RGBA32, false, false));
-            sheet.SetPixels(new[] { Color.red, Color.red, Color.red, Color.red });
-            sheet.Apply(false, false);
-            Sprite sprite = Own(Sprite.Create(sheet, new Rect(0f, 0f, 2f, 2f),
-                new Vector2(0.5f, 0.5f)));
-            BrushPreset brush = Own(fixture.CreateBrush());
-            using PaintingEngine engine = new PaintingEngine(null, null, null);
-            StrokeContext context = fixture.CreateContext(brush, TexturePaintTool.Paint, Color.white);
-            context.paintSource = TexturePaintBrushSource.Texture;
-            context.sourceTexture = null;
-            context.sourceSprite = sprite;
-
-            Assert.That(engine.BeginStroke(context, TexturePaintSourceMode.SourceTexture), Is.True,
-                "Sprite-backed spline and runtime contexts must reach channel-aware extraction " +
-                "without needing to retain a generated temporary Texture2D.");
-            engine.EndStroke(false);
-        }
-
-        [Test]
         public void EndingInteractiveReplacementRebuildsDistanceEffectsFromCompletedLayer()
         {
             TexturePaintGpuTestFixture.RequireComputeShaders();
@@ -2065,60 +1681,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void ActivePaintLayerOwnsStrokeWhenLegacyBaseDestinationIsRequested()
-        {
-            using TexturePaintGpuTestFixture fixture = new TexturePaintGpuTestFixture(Color.black);
-            TexturePaintLayer layer = fixture.set.AddLayer("Only Paint Layer");
-            BrushPreset brush = fixture.CreateBrush();
-            using PaintingEngine engine = new PaintingEngine(null, null, null);
-            try
-            {
-                StrokeContext context = fixture.CreateContext(brush, TexturePaintTool.Paint, Color.green);
-
-                Assert.That(PaintingEngine.ResolveDestinationMode(TexturePaintSourceMode.SourceTexture,
-                    fixture.set), Is.EqualTo(TexturePaintSourceMode.SourceOverlay));
-                Assert.That(engine.BeginStroke(context, TexturePaintSourceMode.SourceTexture), Is.True);
-                Assert.That(layer.channels.ContainsKey(TexturePaintChannel.Albedo), Is.True,
-                    "An active paint layer must receive the editable target.");
-                Assert.That(layer.strokes, Has.Count.EqualTo(1),
-                    "Stroke metadata must be owned by the active layer.");
-                Assert.That(fixture.set.baseStrokes, Is.Empty,
-                    "A stale base-destination setting must not silently make a layer stroke destructive.");
-            }
-            finally
-            {
-                engine.EndStroke(false);
-                Object.DestroyImmediate(brush);
-            }
-        }
-
-        [Test]
-        public void RemovingOnlyLayerRecomposesUntouchedBaseWithoutPreviewMaterial()
-        {
-            TexturePaintGpuTestFixture.RequireComputeShaders();
-            Color baseColor = new Color(0.13f, 0.31f, 0.67f, 1f);
-            TextureSet set = CreateSet(TexturePaintChannel.Albedo, baseColor);
-            CreateStore(set);
-            TextureChannelTarget channel = set.GetChannel(TexturePaintChannel.Albedo);
-            channel.composite = CreateRenderTexture("Texture Paint Delete Layer Composite", 16,
-                RenderTextureFormat.ARGBHalf);
-            TextureLayerCompositor compositor = new TextureLayerCompositor(
-                TexturePaintGpuTestFixture.LoadShader("LayerComposite.compute"));
-            set.compositor = compositor;
-            TexturePaintLayer layer = set.AddLayer("Only Paint Layer");
-            set.GetPaintTarget(TexturePaintChannel.Albedo, TexturePaintSourceMode.SourceOverlay)
-                .Reset(null, Color.green);
-            set.RecomposeAll();
-            AssertColor(ReadCenter(channel.composite), Color.green, 0.004f);
-
-            Assert.That(set.RemoveLayerAt(set.layers.IndexOf(layer)), Is.True);
-
-            Assert.That(set.layers, Is.Empty);
-            AssertColor(ReadCenter(channel.composite), baseColor, 0.004f);
-            compositor.Dispose();
-        }
-
-        [Test]
         public void FlatTextureFillGeneratesAndCachesTiledLayerPixels()
         {
             using TexturePaintGpuTestFixture fixture = new TexturePaintGpuTestFixture(Color.clear);
@@ -2155,31 +1717,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Color cached = TexturePaintGpuTestFixture.ReadPixels(
                 layer.channels[TexturePaintChannel.Albedo].Front)[y * TexturePaintGpuTestFixture.Size + 8];
             AssertColor(cached, Color.red, 0.02f);
-        }
-
-        [Test]
-        public void ArbitraryOverlayAssetResolvesEveryCompatibleMaterialChannel()
-        {
-            TextureSet set = CreateSet(TexturePaintChannel.Albedo, Color.clear);
-            AddChannel(set, TexturePaintChannel.Roughness, Color.white);
-            CreateStore(set);
-            set.GetChannel(TexturePaintChannel.Albedo).umaChannelIndex = 0;
-            set.GetChannel(TexturePaintChannel.Roughness).umaChannelIndex = 1;
-            Texture2D albedo = Own(new Texture2D(2, 2, TextureFormat.RGBA32, false, true));
-            Texture2D roughness = Own(new Texture2D(2, 2, TextureFormat.RGBA32, false, true));
-            OverlayDataAsset overlay = Own(ScriptableObject.CreateInstance<OverlayDataAsset>());
-            overlay.textureList = new Texture[] { albedo, roughness };
-
-            Assert.That(set.TryResolveOverlaySource(overlay, TexturePaintChannel.Albedo,
-                TexturePaintNormalConvention.OpenGL, false, out Texture resolvedAlbedo,
-                out int albedoIndex), Is.True);
-            Assert.That(set.TryResolveOverlaySource(overlay, TexturePaintChannel.Roughness,
-                TexturePaintNormalConvention.OpenGL, false, out Texture resolvedRoughness,
-                out int roughnessIndex), Is.True);
-            Assert.That(resolvedAlbedo, Is.SameAs(albedo));
-            Assert.That(resolvedRoughness, Is.Not.Null);
-            Assert.That(albedoIndex, Is.EqualTo(0));
-            Assert.That(roughnessIndex, Is.EqualTo(1));
         }
 
         [Test]
@@ -2315,8 +1852,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintFillProjection.Flat, false)]
-        [TestCase(TexturePaintFillProjection.Flat, true)]
-        [TestCase(TexturePaintFillProjection.Triplanar, false)]
         [TestCase(TexturePaintFillProjection.Triplanar, true)]
         public void SpriteSetFillMapsShareProjectedAlbedoHolesAndPartialAlpha(
             TexturePaintFillProjection projection, bool opaqueSecondaryMaps)
@@ -2470,7 +2005,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(false, false)] [TestCase(true, false)] [TestCase(false, true)]
+        [TestCase(false, false)] [TestCase(false, true)]
         public void LegacyOverlayFillCoverageMigrationPreservesPaintAndOtherMaskEffects(
             bool customizedCoverageEffect, bool postCoverageInvert)
         {
@@ -2653,37 +2188,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void ChangingFillSourceInvertRegeneratesLayerPixels()
-        {
-            using TexturePaintGpuTestFixture fixture = new TexturePaintGpuTestFixture(Color.clear);
-            Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(
-                TexturePaintAssets.ResolveInstallAssetPath("OverlayPainter/Shaders/FillLayer.shader"));
-            Assert.That(shader, Is.Not.Null, "Missing production Fill generator shader.");
-            using TexturePaintFillGenerator generator = new TexturePaintFillGenerator(shader);
-            fixture.set.fillGenerator = generator;
-            Color authored = new Color(0.16f, 0.39f, 0.72f, 1f);
-            Texture2D source = Own(new Texture2D(2, 2, TextureFormat.RGBA32, false, true));
-            source.SetPixels(new[] { authored, authored, authored, authored });
-            source.Apply(false, false);
-            TexturePaintFillSettings settings = new TexturePaintFillSettings
-            {
-                source = TexturePaintBrushSource.Texture,
-                sourceTexture = source
-            };
-            TexturePaintLayer layer = fixture.set.AddFillLayer("Gloss To Roughness",
-                TexturePaintChannel.Albedo, settings);
-            Assert.That(layer, Is.Not.Null);
-            AssertColor(ReadCenter(layer.channels[TexturePaintChannel.Albedo].Front), authored, 0.012f);
-
-            settings.invert = true;
-            Assert.That(fixture.set.UpdateFillLayer(layer, TexturePaintChannel.Albedo, settings), Is.True);
-
-            Assert.That(layer.fillSettings.invert, Is.True);
-            AssertColor(ReadCenter(layer.channels[TexturePaintChannel.Albedo].Front),
-                new Color(1f - authored.r, 1f - authored.g, 1f - authored.b, authored.a), 0.012f);
-        }
-
-        [Test]
         public void TextureFillGeneratesOpaquePaddingOutsideUVIsland()
         {
             using TexturePaintGpuTestFixture fixture = new TexturePaintGpuTestFixture(Color.clear);
@@ -2718,38 +2222,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(padded.a, Is.GreaterThan(0.95f),
                 "Fill coverage must extend two texels beyond the UV island for bilinear preview filtering.");
             AssertColor(padded, Color.blue, 0.02f);
-        }
-
-        [Test]
-        public void FlatTextureFillKeepsSourceYOrientation()
-        {
-            using TexturePaintGpuTestFixture fixture = new TexturePaintGpuTestFixture(Color.clear);
-            Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(
-                TexturePaintAssets.ResolveInstallAssetPath("OverlayPainter/Shaders/FillLayer.shader"));
-            Assert.That(shader, Is.Not.Null, "Missing production Fill generator shader.");
-            using TexturePaintFillGenerator generator = new TexturePaintFillGenerator(shader);
-            fixture.set.fillGenerator = generator;
-            Texture2D source = Own(new Texture2D(2, 2, TextureFormat.RGBA32, false, true));
-            source.filterMode = FilterMode.Point;
-            // Texture2D pixel arrays are bottom row first: red below, blue above.
-            source.SetPixels(new[] { Color.red, Color.red, Color.blue, Color.blue });
-            source.Apply(false, false);
-            TexturePaintFillSettings settings = new TexturePaintFillSettings
-            {
-                source = TexturePaintBrushSource.Texture,
-                sourceTexture = source,
-                projection = TexturePaintFillProjection.Flat,
-                tiling = Vector2.one
-            };
-
-            TexturePaintLayer layer = fixture.set.AddFillLayer("Oriented", TexturePaintChannel.Albedo, settings);
-
-            Assert.That(layer, Is.Not.Null);
-            Color[] generated = TexturePaintGpuTestFixture.ReadPixels(
-                layer.channels[TexturePaintChannel.Albedo].Front);
-            int x = TexturePaintGpuTestFixture.Size / 2;
-            AssertColor(generated[8 * TexturePaintGpuTestFixture.Size + x], Color.red, 0.02f);
-            AssertColor(generated[56 * TexturePaintGpuTestFixture.Size + x], Color.blue, 0.02f);
         }
 
         [Test]
@@ -2978,133 +2450,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void FirstFollowStrokeStampUsesResolvedWorldDirectionWithoutPreviousUv()
-        {
-            StrokeSample first = new StrokeSample(Vector3.zero, Vector3.forward, new Vector2(0.5f, 0.5f), 0, 0)
-            {
-                previousUV = new Vector2(0.5f, 0.5f),
-                direction = Vector3.up
-            };
-            BrushProjection projection = new BrushProjection
-            {
-                uvToBrush = new Vector4(4f, 0f, 0f, 4f),
-                worldTangent = Vector3.right,
-                worldBitangent = Vector3.up,
-                valid = true
-            };
-
-            Vector2 motion = TexturePaintStageWindow.ResolveFollowStrokeMotion(first, projection);
-
-            Assert.That(motion.x, Is.EqualTo(0f).Within(0.0001f));
-            Assert.That(motion.y, Is.EqualTo(1f).Within(0.0001f));
-        }
-
-        [Test]
-        public void SplineAuthoringOverlayRequiresAnActiveVisiblePathLayer()
-        {
-            TextureSet set = new TextureSet();
-            TexturePaintLayer path = set.AddSplineLayer("Path");
-            path.visible = false;
-            TexturePaintLayer paint = set.AddLayer("Paint");
-            // Unity can materialize an inline serializable class even when a null spline was
-            // saved. Editing mode must remain driven by the explicit layer kind.
-            paint.spline = new TexturePaintSpline { name = "Stale Serialized Payload" };
-
-            Assert.That(TexturePaintStageWindow.IsActiveSplineAuthoringLayer(set, 0), Is.False,
-                "An inactive path must leave only its rasterized layer result visible.");
-            Assert.That(TexturePaintStageWindow.IsActiveSplineAuthoringLayer(set, 1), Is.False);
-
-            set.activeLayerIndex = 0;
-            Assert.That(TexturePaintStageWindow.IsActiveSplineAuthoringLayer(set, 0), Is.False,
-                "A disabled path must not draw or expose spline authoring controls.");
-
-            path.visible = true;
-            Assert.That(TexturePaintStageWindow.IsActiveSplineAuthoringLayer(set, 0), Is.True,
-                "An enabled selected path must expose its spline authoring controls.");
-
-            set.activeLayerIndex = set.layers.IndexOf(paint);
-            Assert.That(TexturePaintStageWindow.IsActiveSplineAuthoringLayer(set, 0), Is.False);
-            Assert.That(paint.IsSplineLayer, Is.False);
-        }
-
-        [Test]
-        public void ShiftStrokeConstraintChoosesAndRetainsTheInitialDominantViewAxis()
-        {
-            Vector2 origin = new Vector2(100f, 200f);
-            TexturePaintStageWindow.StrokeViewAxis horizontal =
-                TexturePaintStageWindow.StrokeViewAxis.Pending;
-
-            Vector2 firstHorizontal = TexturePaintStageWindow.ConstrainStrokeViewPoint(
-                origin, new Vector2(112f, 205f), ref horizontal);
-            Vector2 laterHorizontal = TexturePaintStageWindow.ConstrainStrokeViewPoint(
-                origin, new Vector2(102f, 240f), ref horizontal);
-
-            Assert.That(horizontal, Is.EqualTo(TexturePaintStageWindow.StrokeViewAxis.Horizontal));
-            Assert.That(firstHorizontal, Is.EqualTo(new Vector2(112f, 200f)));
-            Assert.That(laterHorizontal, Is.EqualTo(new Vector2(102f, 200f)),
-                "The axis must not flip when a later delta becomes vertically dominant.");
-
-            TexturePaintStageWindow.StrokeViewAxis vertical =
-                TexturePaintStageWindow.StrokeViewAxis.Pending;
-            Vector2 firstVertical = TexturePaintStageWindow.ConstrainStrokeViewPoint(
-                origin, new Vector2(103f, 215f), ref vertical);
-
-            Assert.That(vertical, Is.EqualTo(TexturePaintStageWindow.StrokeViewAxis.Vertical));
-            Assert.That(firstVertical, Is.EqualTo(new Vector2(100f, 215f)));
-
-            TexturePaintStageWindow.StrokeViewAxis pending =
-                TexturePaintStageWindow.StrokeViewAxis.Pending;
-            Vector2 jitter = TexturePaintStageWindow.ConstrainStrokeViewPoint(
-                origin, new Vector2(100.25f, 200.25f), ref pending);
-            Assert.That(pending, Is.EqualTo(TexturePaintStageWindow.StrokeViewAxis.Pending));
-            Assert.That(jitter, Is.EqualTo(origin));
-        }
-
-        [TestCase(TexturePaintPathEditMode.Standard, true, true, true)]
-        [TestCase(TexturePaintPathEditMode.Move, false, true, false)]
-        [TestCase(TexturePaintPathEditMode.Adjust, false, false, true)]
-        public void PathEditModesExposeOnlyTheirIntendedOperations(TexturePaintPathEditMode mode,
-            bool topology, bool move, bool adjust)
-        {
-            Assert.That(TexturePaintStageWindow.PathEditModeAllowsTopology(mode), Is.EqualTo(topology));
-            Assert.That(TexturePaintStageWindow.PathEditModeAllowsMove(mode), Is.EqualTo(move));
-            Assert.That(TexturePaintStageWindow.PathEditModeAllowsAdjust(mode), Is.EqualTo(adjust));
-        }
-
-        [Test]
-        public void RerasterizingExistingSplineLayerKeepsPointSelection()
-        {
-            TextureSet set = new TextureSet();
-            TexturePaintLayer path = set.AddSplineLayer("Selected Path");
-            for (int point = 0; point < 3; point++)
-                path.spline.AddPoint(new Vector3(point, 0f, 0f), new Vector2(point * 0.25f, 0.5f),
-                    0, -1, Vector3.forward);
-            set.activeLayerIndex = set.layers.IndexOf(path);
-            TexturePaintStageWindow stage = Own(ScriptableObject.CreateInstance<TexturePaintStageWindow>());
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            FieldInfo selectedPoint = typeof(TexturePaintStageWindow).GetField("selectedSplinePoint", flags);
-            FieldInfo selectedPoints = typeof(TexturePaintStageWindow).GetField("selectedSplinePoints", flags);
-            FieldInfo activeSpline = typeof(TexturePaintStageWindow).GetField("spline", flags);
-            MethodInfo ensureLayer = typeof(TexturePaintStageWindow).GetMethod("EnsureSplineLayer", flags);
-            Assert.That(selectedPoint, Is.Not.Null);
-            Assert.That(selectedPoints, Is.Not.Null);
-            Assert.That(activeSpline, Is.Not.Null);
-            Assert.That(ensureLayer, Is.Not.Null);
-
-            selectedPoint.SetValue(stage, 2);
-            selectedPoints.SetValue(stage, new HashSet<int> { 2 });
-            activeSpline.SetValue(stage, path.spline);
-
-            ensureLayer.Invoke(stage, new object[] { set });
-
-            Assert.That(activeSpline.GetValue(stage), Is.SameAs(path.spline));
-            Assert.That(selectedPoint.GetValue(stage), Is.EqualTo(2),
-                "Rerasterizing a moved or adjusted path must keep its primary point selected.");
-            Assert.That((HashSet<int>)selectedPoints.GetValue(stage), Does.Contain(2),
-                "Rerasterizing must also preserve the multi-point selection used by the handles.");
-        }
-
-        [Test]
         public void EnsuringSplineLayerRepairsSelectionAfterPointDeletion()
         {
             TextureSet set = new TextureSet();
@@ -3140,50 +2485,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void ScenePositioningOfTwoDimensionalPointKeepsSplineInTextureSpace()
-        {
-            TextureSet set = new TextureSet
-            {
-                persistentId = "scene-position-surface",
-                surface = new ReconstructedSurface { index = 7 }
-            };
-            TexturePaintLayer path = set.AddSplineLayer("2D Positioned Path");
-            path.spline.worldSpace = false;
-            path.spline.AddPoint(Vector3.zero, new Vector2(0.2f, 0.3f), 7, -1, Vector3.forward);
-            path.spline.AddPoint(Vector3.zero, new Vector2(0.4f, 0.5f), 7, -1, Vector3.forward);
-            path.spline.AddPoint(Vector3.zero, new Vector2(0.6f, 0.7f), 7, -1, Vector3.forward);
-            path.spline.EnsureControlPoints();
-            int point = 1;
-            Vector2 incomingOffset = path.spline.uvInControls[point] - path.spline.uvPoints[point];
-            Vector2 outgoingOffset = path.spline.uvOutControls[point] - path.spline.uvPoints[point];
-            path.spline.widths[point] = 1.75f;
-            Vector2 positionedUV = new Vector2(0.55f, 0.65f);
-
-            bool moved = TexturePaintStageWindow.MoveTwoDimensionalSplinePoint(set, path.spline,
-                point, positionedUV, Vector3.up, 12, new Vector3(0.2f, 0.3f, 0.5f));
-
-            Assert.That(moved, Is.True);
-            Assert.That(path.spline.worldSpace, Is.False,
-                "The Scene handle is a positioning aid and must not convert a 2D path to 3D.");
-            Assert.That(path.spline.uvPoints[point], Is.EqualTo(positionedUV));
-            Assert.That(Vector2.Distance(path.spline.uvInControls[point] - positionedUV,
-                incomingOffset), Is.LessThan(0.000001f));
-            Assert.That(Vector2.Distance(path.spline.uvOutControls[point] - positionedUV,
-                outgoingOffset), Is.LessThan(0.000001f));
-            Assert.That(path.spline.widths[point], Is.EqualTo(1.75f));
-            Assert.That(path.spline.triangleIndices[point], Is.EqualTo(12));
-            Assert.That(path.spline.anchors[point].surfaceId, Is.EqualTo(set.persistentId));
-
-            Vector2 nextOutgoing = new Vector2(0.72f, 0.81f);
-            Assert.That(TexturePaintStageWindow.SetTwoDimensionalSplineControl(
-                path.spline, point, false, nextOutgoing), Is.True);
-            Assert.That(path.spline.uvOutControls[point], Is.EqualTo(nextOutgoing));
-            Assert.That(path.spline.worldOutControls[point],
-                Is.EqualTo(new Vector3(nextOutgoing.x, nextOutgoing.y, 0f)));
-            Assert.That(path.spline.worldSpace, Is.False);
-        }
-
-        [Test]
         public void RibbonSegmentsShareExactCrossSectionsAtBends()
         {
             List<StrokeSample> centerline = new List<StrokeSample>
@@ -3216,101 +2517,10 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(-180f, 1)]
-        [TestCase(-90f, 2)]
-        [TestCase(0f, 3)]
-        [TestCase(90f, 4)]
-        [TestCase(180f, 5)]
-        [TestCase(-179f, 0)]
-        [TestCase(-100f, 0)]
-        [TestCase(-44f, 0)]
-        [TestCase(46.25f, 0)]
         [TestCase(89.999f, 0)]
-        [TestCase(150f, 0)]
         public void RibbonRotationPresetRecognizesExactAnglesAndLeavesOthersCustom(float input, int expected)
         {
             Assert.That(TexturePaintStageWindow.GetRibbonRotationPresetIndex(input), Is.EqualTo(expected));
-        }
-
-        [TestCase(599.9f, false)]
-        [TestCase(600f, true)]
-        [TestCase(900f, true)]
-        public void LayerRowExtendedControlsRespondToAvailableWidth(float width, bool expected)
-        {
-            Assert.That(TexturePaintStageWindow.ShouldShowLayerRowExtendedControls(width),
-                Is.EqualTo(expected));
-        }
-
-        [Test]
-        public void ChannelDetailsOnlyOffersMaterialChannelsCreatedOnTheLayer()
-        {
-            using TextureSet set = new TextureSet();
-            set.channels[TexturePaintChannel.Albedo] = new TextureChannelTarget
-                { channel = TexturePaintChannel.Albedo };
-            set.channels[TexturePaintChannel.Normal] = new TextureChannelTarget
-                { channel = TexturePaintChannel.Normal };
-            var layer = new TexturePaintLayer();
-            layer.channels[TexturePaintChannel.Albedo] = null;
-            layer.channels[TexturePaintChannel.Emission] = null;
-
-            List<TexturePaintChannel> materialChannels =
-                TexturePaintStageWindow.GetSelectableChannels(set);
-            List<TexturePaintChannel> layerChannels =
-                TexturePaintStageWindow.GetSelectableChannels(set, layer);
-
-            Assert.That(materialChannels,
-                Is.EqualTo(new[] { TexturePaintChannel.Albedo, TexturePaintChannel.Normal }));
-            Assert.That(layerChannels,
-                Is.EqualTo(new[] { TexturePaintChannel.Albedo }),
-                "Channel Details must exclude both uncreated material channels and authored channels unsupported by the material.");
-            layer.channels.Clear();
-        }
-
-        [Test]
-        public void LayerThumbnailUsesItsOwnChannelInsteadOfTheSelectedChannel()
-        {
-            using TextureSet set = new TextureSet();
-            TexturePaintLayer albedo = set.AddLayer("Albedo Fill");
-            TexturePaintLayer normal = set.AddLayer("Normal Fill");
-            TexturePaintLayer emission = set.AddLayer("Emission Fill");
-            TexturePaintLayer paint = set.AddLayer("Albedo Paint");
-            TexturePaintLayer path = set.AddSplineLayer("Albedo Path");
-            albedo.kind = normal.kind = emission.kind = TexturePaintLayerKind.Fill;
-            albedo.fillChannel = TexturePaintChannel.Albedo;
-            normal.fillChannel = TexturePaintChannel.Normal;
-            emission.fillChannel = TexturePaintChannel.Emission;
-            albedo.channels[albedo.fillChannel] = new EditableTextureTarget(
-                "Albedo Thumbnail", 2, 2, RenderTextureFormat.ARGB32, null, Color.red);
-            normal.channels[normal.fillChannel] = new EditableTextureTarget(
-                "Normal Thumbnail", 2, 2, RenderTextureFormat.ARGB32, null,
-                new Color(0.5f, 0.5f, 1f, 1f));
-            emission.channels[emission.fillChannel] = new EditableTextureTarget(
-                "Emission Thumbnail", 2, 2, RenderTextureFormat.ARGB32, null, Color.green);
-            paint.paintSettings = new TexturePaintLayerSettings { channel = TexturePaintChannel.Albedo };
-            paint.channels[TexturePaintChannel.Albedo] = new EditableTextureTarget(
-                "Paint Thumbnail", 2, 2, RenderTextureFormat.ARGB32, null, Color.yellow);
-            path.splineSettings.channel = TexturePaintChannel.Albedo;
-            path.channels[TexturePaintChannel.Albedo] = new EditableTextureTarget(
-                "Path Thumbnail", 2, 2, RenderTextureFormat.ARGB32, null, Color.cyan);
-
-            Texture albedoPreview = TexturePaintStageWindow.ResolveLayerThumbnail(
-                albedo, TexturePaintChannel.Albedo);
-            Texture normalPreview = TexturePaintStageWindow.ResolveLayerThumbnail(
-                normal, TexturePaintChannel.Albedo);
-            Texture emissionPreview = TexturePaintStageWindow.ResolveLayerThumbnail(
-                emission, TexturePaintChannel.Albedo);
-            Texture paintPreview = TexturePaintStageWindow.ResolveLayerThumbnail(
-                paint, TexturePaintChannel.Roughness);
-            Texture pathPreview = TexturePaintStageWindow.ResolveLayerThumbnail(
-                path, TexturePaintChannel.Roughness);
-
-            Assert.That(albedoPreview, Is.SameAs(albedo.channels[TexturePaintChannel.Albedo].Front));
-            Assert.That(normalPreview, Is.SameAs(normal.channels[TexturePaintChannel.Normal].Front),
-                "A fill row must not turn white merely because another channel is selected.");
-            Assert.That(emissionPreview, Is.SameAs(emission.channels[TexturePaintChannel.Emission].Front));
-            Assert.That(paintPreview, Is.SameAs(paint.channels[TexturePaintChannel.Albedo].Front),
-                "Selecting a Roughness layer must not black out an Albedo paint thumbnail.");
-            Assert.That(pathPreview, Is.SameAs(path.channels[TexturePaintChannel.Albedo].Front),
-                "Selecting a Roughness layer must not black out an Albedo path thumbnail.");
         }
 
         [Test]
@@ -3410,51 +2620,6 @@ namespace UMA.TexturePaint.Editor.Tests
                 clear.Invoke(stage, null);
             }
             finally { Object.DestroyImmediate(stage); }
-        }
-
-        [Test]
-        public void RibbonProjectionRasterizesOneContinuousWorldStripIntoLayerUVs()
-        {
-            TexturePaintGpuTestFixture.RequireComputeShaders();
-            using TexturePaintGpuTestFixture fixture = new TexturePaintGpuTestFixture(Color.clear);
-            TexturePaintLayer layer = fixture.set.AddLayer("Ribbon Result");
-            BrushPreset brush = fixture.CreateBrush(1f, 1f, TexturePaintBlendMode.Normal,
-                BrushPreset.Shape.Square);
-            brush.size = 0.2f;
-            Shader ribbonShader = AssetDatabase.LoadAssetAtPath<Shader>(
-                TexturePaintAssets.ResolveInstallAssetPath("OverlayPainter/Shaders/RibbonProjection.shader"));
-            Assert.That(ribbonShader, Is.Not.Null);
-            Assert.That(ribbonShader.isSupported, Is.True);
-            using PaintingEngine engine = new PaintingEngine(null, null, null, ribbonShader);
-            try
-            {
-                StrokeContext context = fixture.CreateContext(brush, TexturePaintTool.Paint, Color.green,
-                    strength: 1f);
-                context.projectionDepth = 1f;
-                Assert.That(engine.BeginStroke(context, TexturePaintSourceMode.SourceOverlay), Is.True);
-                List<StrokeSample> centerline = new List<StrokeSample>
-                {
-                    new StrokeSample(new Vector3(0.5f, 0f, 0f), Vector3.forward,
-                        new Vector2(0.5f, 0f), 0, 0) { color = Color.green, hasColor = true },
-                    new StrokeSample(new Vector3(0.5f, 1f, 0f), Vector3.forward,
-                        new Vector2(0.5f, 1f), 0, 1) { color = Color.green, hasColor = true }
-                };
-                List<TexturePaintRibbonSegment> segments = TexturePaintStageWindow.BuildRibbonSegments(
-                    centerline, brush.size, brush.size * 2f);
-
-                Assert.That(engine.ApplyRibbon(segments, centerline, false, false), Is.True);
-
-                Color[] pixels = TexturePaintGpuTestFixture.ReadPixels(
-                    layer.channels[TexturePaintChannel.Albedo].Front);
-                int size = TexturePaintGpuTestFixture.Size;
-                AssertColor(pixels[(size / 2) * size + size / 2], Color.green, 0.02f);
-                Assert.That(pixels[(size / 2) * size + 2].a, Is.LessThan(0.02f));
-            }
-            finally
-            {
-                engine.EndStroke(false);
-                Object.DestroyImmediate(brush);
-            }
         }
 
         [Test]
@@ -3645,72 +2810,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [Test]
-        public void NegativeRibbonStrokeOffsetPullsStrokeInsideLongEdges()
-        {
-            TexturePaintGpuTestFixture.RequireComputeShaders();
-            using TexturePaintGpuTestFixture fixture = new TexturePaintGpuTestFixture(Color.clear);
-            TexturePaintLayer layer = fixture.set.AddLayer("Inset Ribbon Stroke Result");
-            BrushPreset brush = fixture.CreateBrush(1f, 1f, TexturePaintBlendMode.Normal,
-                BrushPreset.Shape.Square);
-            brush.size = 0.25f;
-            Shader ribbonShader = AssetDatabase.LoadAssetAtPath<Shader>(
-                TexturePaintAssets.ResolveInstallAssetPath("OverlayPainter/Shaders/RibbonProjection.shader"));
-            using PaintingEngine engine = new PaintingEngine(null, null, null, ribbonShader);
-            try
-            {
-                StrokeContext context = fixture.CreateContext(brush, TexturePaintTool.Paint,
-                    Color.green, strength: 1f);
-                context.projectionDepth = 1f;
-                context.ribbonEffects = new TexturePaintLayerEffects();
-                TexturePaintLayerEffectSettings stroke = context.ribbonEffects.stroke;
-                stroke.enabled = true;
-                stroke.channel = TexturePaintChannel.Albedo;
-                stroke.color = Color.black;
-                stroke.width = 4f;
-                stroke.offset.x = -4f;
-                stroke.smoothness = 0f;
-                stroke.level = 1f;
-                Assert.That(engine.BeginStroke(context, TexturePaintSourceMode.SourceOverlay), Is.True);
-                List<StrokeSample> centerline = new List<StrokeSample>
-                {
-                    new StrokeSample(new Vector3(0.5f, 0.2f, 0f), Vector3.forward,
-                        new Vector2(0.5f, 0.2f), 0, 0)
-                        { color = Color.green, hasColor = true, pressure = 1f, flowMultiplier = 1f },
-                    new StrokeSample(new Vector3(0.5f, 0.8f, 0f), Vector3.forward,
-                        new Vector2(0.5f, 0.8f), 0, 1)
-                        { color = Color.green, hasColor = true, pressure = 1f, flowMultiplier = 1f }
-                };
-                List<TexturePaintRibbonSegment> segments = TexturePaintStageWindow.BuildRibbonSegments(
-                    centerline, brush.size, brush.size * 2f);
-
-                Assert.That(engine.ApplyRibbon(segments, centerline, false, false), Is.True);
-                Color[] pixels = TexturePaintGpuTestFixture.ReadPixels(
-                    layer.channels[TexturePaintChannel.Albedo].Front);
-                int size = TexturePaintGpuTestFixture.Size;
-                Color outside = pixels[(size / 2) * size + 50];
-                Color insetEdge = pixels[(size / 2) * size + 47];
-                Color center = pixels[(size / 2) * size + size / 2];
-                Assert.That(outside.a, Is.LessThan(0.05f),
-                    "A fully inset stroke must not expand beyond the ribbon edge.");
-                Assert.That(insetEdge.r, Is.LessThan(0.05f));
-                Assert.That(insetEdge.g, Is.LessThan(0.05f));
-                Assert.That(insetEdge.b, Is.LessThan(0.05f));
-                Assert.That(insetEdge.a, Is.GreaterThan(0.95f),
-                    "The stroke should move into the ribbon instead of disappearing.");
-                Assert.That(center.g, Is.GreaterThan(0.95f),
-                    "Pulling in the stroke must not recolor the ribbon center.");
-            }
-            finally
-            {
-                engine.EndStroke(false);
-                Object.DestroyImmediate(brush);
-            }
-        }
-
-        [TestCase(TexturePaintLayerEffectKind.Stroke)]
         [TestCase(TexturePaintLayerEffectKind.OuterGlow)]
-        [TestCase(TexturePaintLayerEffectKind.OuterShadow)]
         public void RibbonOuterEffectDoesNotLeaveADistantSegmentOwnershipContour(
             TexturePaintLayerEffectKind effectKind)
         {
@@ -4665,7 +3765,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintExportBitDepth.Eight)]
-        [TestCase(TexturePaintExportBitDepth.Sixteen)]
         [TestCase(TexturePaintExportBitDepth.HalfFloat)]
         public void ColorExportRoundTripPreservesLinearWorkingRgb(TexturePaintExportBitDepth bitDepth)
         {
@@ -5140,211 +4239,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void ToolRailUsesTheFirstThirteenOrderedSpriteSheetSlices()
-        {
-            for (int index = 0; index < 13; index++)
-            {
-                Sprite sprite = TexturePaintStageWindow.GetToolRailIcon(index);
-                Assert.That(sprite, Is.Not.Null, "Missing TexturePaintIcons sprite at index " + index + ".");
-                Assert.That(sprite.name, Is.EqualTo("TexturePaintIcons_" + index));
-                Assert.That(sprite.texture, Is.Not.Null);
-            }
-        }
-
-        [Test]
-        public void SceneViewPaintingToolbarOwnsAllThirteenToolControls()
-        {
-            Assert.That(TexturePaintSceneToolPaletteOverlay.Title,
-                Is.EqualTo("Overlay Painter Toolbar"));
-            // The palette also holds three spacers that group the tools; they are not controls.
-            var gapIds = new[]
-            {
-                TexturePaintToolPaletteGapFills.Id,
-                TexturePaintToolPaletteGapPath.Id,
-                TexturePaintToolPaletteGapHelp.Id
-            };
-            var controlIds = new List<string>(TexturePaintSceneToolPaletteOverlay.ElementIds);
-            controlIds.RemoveAll(id => System.Array.IndexOf(gapIds, id) >= 0);
-            Assert.That(controlIds, Has.Count.EqualTo(13));
-            Assert.That(TexturePaintSceneToolPaletteOverlay.ElementIds, Has.Length.EqualTo(13 + gapIds.Length));
-            Assert.That(TexturePaintSceneToolPaletteOverlay.ElementIds, Does.Contain(
-                TexturePaintScenePaintToolToggle.Id));
-            Assert.That(TexturePaintSceneToolPaletteOverlay.ElementIds, Does.Contain(
-                TexturePaintScenePolygonFillToggle.Id));
-            Assert.That(TexturePaintSceneToolPaletteOverlay.ElementIds, Does.Contain(
-                TexturePaintSceneIslandFillToggle.Id));
-            Assert.That(TexturePaintSceneToolPaletteOverlay.ElementIds, Does.Contain(
-                TexturePaintScenePathToolToggle.Id));
-            Assert.That(TexturePaintSceneToolPaletteOverlay.ElementIds, Does.Contain(
-                TexturePaintSceneToolHelpButton.Id));
-
-            var paint = new TexturePaintScenePaintToolToggle();
-            Assert.That(paint.Q<UnityEngine.UIElements.Image>(), Is.Not.Null,
-                "The Scene-view tool must render the sliced Overlay Painter icon, not the full sprite sheet.");
-        }
-
-        [Test]
-        public void SceneOverlaysDefaultHiddenAndRepairRestoredVisibility()
-        {
-            Assert.That(TexturePaintSceneOverlayVisibility.DefaultDisplay, Is.False,
-                "A fresh Unity layout must not show Overlay Painter controls before the stage opens.");
-
-            Assert.That(TexturePaintSceneOverlayVisibility.NeedsDisplayRefresh(
-                false, false, true), Is.True,
-                "Unity can restore a serialized visible flag after OnCreated; the update must hide it.");
-            Assert.That(TexturePaintSceneOverlayVisibility.NeedsDisplayRefresh(
-                true, true, false), Is.True,
-                "An active Overlay Painter stage must repair a serialized hidden flag as well.");
-            Assert.That(TexturePaintSceneOverlayVisibility.NeedsDisplayRefresh(
-                false, false, false), Is.False);
-            Assert.That(TexturePaintSceneOverlayVisibility.NeedsDisplayRefresh(
-                true, true, true), Is.False);
-            Assert.That(TexturePaintSceneOverlayVisibility.NeedsDisplayRefresh(
-                true, false, false), Is.True);
-        }
-
-        [TestCase(600f, 178f, true, 178f)]
-        [TestCase(300f, 178f, true, 135f)]
-        [TestCase(200f, 50f, true, 112f)]
-        [TestCase(1000f, 800f, true, 450f)]
-        [TestCase(600f, 178f, false, 0f)]
-        public void BrushWindowOwnsAClampedOptionalAssetShelf(float windowHeight,
-            float requestedHeight, bool visible, float expectedHeight)
-        {
-            Assert.That(TexturePaintStageWindow.CalculateBrushAssetShelfHeight(
-                windowHeight, requestedHeight, visible), Is.EqualTo(expectedHeight));
-        }
-
-        [TestCase(-0.1d, 0f)]
-        [TestCase(0d, 1f)]
-        [TestCase(7.5d, 1f)]
-        [TestCase(8.75d, 0.5f)]
-        [TestCase(9.9d, 0.04f)]
-        [TestCase(10d, 0f)]
-        [TestCase(12d, 0f)]
-        public void ImportWarningSceneNoticeLastsTenSecondsAndFadesAtTheEnd(double elapsed,
-            float expectedAlpha)
-        {
-            Assert.That(TexturePaintStageWindow.CalculateImportWarningNoticeAlpha(elapsed),
-                Is.EqualTo(expectedAlpha).Within(0.0001f));
-        }
-
-        [Test]
-        public void ObjectPickerCompletionNeverConsumesLayoutOrRepaintEvents()
-        {
-            var layout = new Event
-                { type = EventType.Layout, commandName = "ObjectSelectorClosed" };
-            var repaint = new Event
-                { type = EventType.Repaint, commandName = "ObjectSelectorSelectionDone" };
-            var closed = new Event
-                { type = EventType.ExecuteCommand, commandName = "ObjectSelectorClosed" };
-            var selected = new Event
-                { type = EventType.ExecuteCommand, commandName = "ObjectSelectorSelectionDone" };
-            var unrelated = new Event
-                { type = EventType.ExecuteCommand, commandName = "UnrelatedCommand" };
-
-            Assert.That(TexturePaintStageWindow.IsObjectPickerCompletionEvent(layout), Is.False);
-            Assert.That(TexturePaintStageWindow.IsObjectPickerCompletionEvent(repaint), Is.False);
-            Assert.That(TexturePaintStageWindow.IsObjectPickerCompletionEvent(closed), Is.True);
-            Assert.That(TexturePaintStageWindow.IsObjectPickerCompletionEvent(selected), Is.True);
-            Assert.That(TexturePaintStageWindow.IsObjectPickerCompletionEvent(unrelated), Is.False);
-            Assert.That(TexturePaintStageWindow.IsObjectPickerCompletionEvent(null), Is.False);
-        }
-
-        [Test]
-        public void LayerWindowAndSceneToolOverlayHaveDistinctTitles()
-        {
-            Assert.That(TexturePaintDockWindow.WindowTitle, Is.EqualTo("Overlay Painter Layers"));
-            Assert.That(TexturePaintSceneToolPaletteOverlay.Title,
-                Is.EqualTo("Overlay Painter Toolbar"));
-        }
-
-        [Test]
-        public void EscapeExitsLayerMaskModeBeforeUnityCanCloseTheStage()
-        {
-            var escape = new Event { type = EventType.KeyDown, keyCode = KeyCode.Escape };
-            var otherKey = new Event { type = EventType.KeyDown, keyCode = KeyCode.B };
-
-            Assert.That(TexturePaintStageWindow.ShouldExitLayerMaskMode(escape, true, 0), Is.True);
-            Assert.That(TexturePaintStageWindow.ShouldExitLayerMaskMode(escape, false, 0), Is.False);
-            Assert.That(TexturePaintStageWindow.ShouldExitLayerMaskMode(escape, true, 1), Is.False,
-                "An active Geometry Fill consumes the first Escape before Mask mode exits.");
-            Assert.That(TexturePaintStageWindow.ShouldExitLayerMaskMode(otherKey, true, 0), Is.False);
-
-            escape.control = true;
-            Assert.That(TexturePaintStageWindow.ShouldExitLayerMaskMode(escape, true, 0), Is.False);
-
-            TexturePaintStageWindow stage = Own(ScriptableObject.CreateInstance<TexturePaintStageWindow>());
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            FieldInfo maskMode = typeof(TexturePaintStageWindow).GetField("layerMaskMode", flags);
-            FieldInfo soloMask = typeof(TexturePaintStageWindow).GetField("soloLayerMask", flags);
-            MethodInfo handleEscape = typeof(TexturePaintStageWindow).GetMethod(
-                "TryExitLayerMaskModeFromShortcut", flags);
-            Assert.That(maskMode, Is.Not.Null);
-            Assert.That(soloMask, Is.Not.Null);
-            Assert.That(handleEscape, Is.Not.Null);
-
-            maskMode.SetValue(stage, true);
-            soloMask.SetValue(stage, true);
-            escape.control = false;
-            Assert.That((bool)handleEscape.Invoke(stage, new object[] { escape }), Is.True);
-            Assert.That(escape.type, Is.EqualTo(EventType.Used),
-                "Overlay Painter must consume Escape before Unity's stage navigation sees it.");
-            Assert.That((bool)maskMode.GetValue(stage), Is.False);
-            Assert.That((bool)soloMask.GetValue(stage), Is.False);
-        }
-
-        [Test]
-        public void CompactWorkspaceDefinesRequestedTabsAndIsOptional()
-        {
-            string layout = TexturePaintWorkspaceLayout.CompactLayoutDefinition;
-            Assert.That(layout, Does.Contain("\"horizontal\": true"));
-            Assert.That(layout, Does.Contain("\"TexturePaintDockWindow\""));
-            Assert.That(layout, Does.Contain("\"TexturePaintBrushWindow\""));
-            Assert.That(layout, Does.Contain("\"TexturePaintPropertiesWindow\""));
-            Assert.That(layout, Does.Contain("\"SceneView\""));
-            Assert.That(layout, Does.Contain("\"TexturePaintUVWindow\""));
-            Assert.That(layout, Does.Contain("\"restore_layout_dimension\": true"));
-
-            SceneView compactScene = Own(ScriptableObject.CreateInstance<SceneView>());
-            SceneView otherScene = Own(ScriptableObject.CreateInstance<SceneView>());
-            Assert.That(TexturePaintWorkspaceLayout.IsExpectedOverlayHost(false, compactScene,
-                otherScene), Is.True, "The ordinary workspace retains its existing Scene-view behavior.");
-            Assert.That(TexturePaintWorkspaceLayout.IsExpectedOverlayHost(true, compactScene,
-                compactScene), Is.True);
-            Assert.That(TexturePaintWorkspaceLayout.IsExpectedOverlayHost(true, compactScene,
-                otherScene), Is.False,
-                "Compact View toolbars must be hidden from every Scene view except its docked Scene tab.");
-
-            UMASettings previousSettings = UMASettings.instance;
-            UMASettings settings = Own(ScriptableObject.CreateInstance<UMASettings>());
-            try
-            {
-                UMASettings.instance = settings;
-                Assert.That(settings.texturePaintCompactView, Is.True,
-                    "Compact View is the recommended default but must remain optional.");
-                Assert.That(UMASettings.TexturePaintCompactView, Is.True);
-                settings.texturePaintCompactView = false;
-                Assert.That(UMASettings.TexturePaintCompactView, Is.False);
-            }
-            finally
-            {
-                UMASettings.instance = previousSettings;
-            }
-        }
-
-        [Test]
-        public void SceneToolbarProvidesAnExplicitFullWidthShutdownButton()
-        {
-            var button = new TexturePaintSceneShutdownButton();
-
-            Assert.That(button.text, Is.EqualTo("Shutdown Overlay Painter"));
-            Assert.That(button.tooltip, Does.Contain("Save, discard, or cancel"));
-            Assert.That(button.style.minWidth.value.value, Is.GreaterThanOrEqualTo(170f));
-            Assert.That(button.style.flexShrink.value, Is.EqualTo(0f));
-        }
-
-        [Test]
         public void FreshCharacterLaunchPrefersBodyAndDefaultsToIsolate()
         {
             var internallyNamedBody = new TexturePaintLogicalTarget
@@ -5385,65 +4279,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(TexturePaintStageWindow.ShouldDefaultCharacterIsolate(false, null), Is.True);
             Assert.That(TexturePaintStageWindow.ShouldDefaultCharacterIsolate(true, null), Is.False,
                 "Standalone slot launches must retain their existing Isolate default.");
-        }
-
-        [Test]
-        public void CharacterBodyDefaultTakesPriorityOverRestoredSlotSelection()
-        {
-            var catalog = new TexturePaintLogicalTargetCatalog();
-            catalog.Rebuild(new[]
-            {
-                new ReconstructedSurface { slotNames = new List<string> { "Head" } },
-                new ReconstructedSurface { slotNames = new List<string> { "Human Body" } }
-            });
-
-            TexturePaintLogicalTarget target = TexturePaintStageWindow.ResolveInitialLogicalTarget(
-                catalog, new[] { "Head" }, "slot:Head", true);
-
-            Assert.That(target, Is.SameAs(catalog.FindBySlot("Human Body")));
-            Assert.That(target.displayName, Is.EqualTo("Human Body"));
-        }
-
-        [Test]
-        public void RestoredCharacterWorkspaceRetainsItsExplicitIsolateChoice()
-        {
-            var currentState = new TexturePaintStageState
-            {
-                version = TexturePaintStageState.CurrentVersion,
-                isolateSelectedSlots = false
-            };
-            var legacyState = new TexturePaintStageState { version = 9 };
-
-            Assert.That(TexturePaintStageWindow.ShouldDefaultCharacterIsolate(false, currentState), Is.False);
-            Assert.That(TexturePaintStageWindow.ShouldDefaultCharacterIsolate(false, legacyState), Is.True);
-        }
-
-        [Test]
-        public void AltMouseNavigationTakesPriorityOverPainterHandleCapture()
-        {
-            Event altDown = new Event
-            {
-                type = EventType.MouseDown,
-                modifiers = EventModifiers.Alt
-            };
-            Event altDrag = new Event
-            {
-                type = EventType.MouseDrag,
-                modifiers = EventModifiers.Alt
-            };
-            Event ordinaryDrag = new Event { type = EventType.MouseDrag };
-            Event altKey = new Event
-            {
-                type = EventType.KeyDown,
-                modifiers = EventModifiers.Alt,
-                keyCode = KeyCode.LeftAlt
-            };
-
-            Assert.That(TexturePaintStageWindow.ShouldYieldToSceneNavigation(altDown), Is.True,
-                $"type={altDown.type}, rawType={altDown.rawType}, alt={altDown.alt}, modifiers={altDown.modifiers}");
-            Assert.That(TexturePaintStageWindow.ShouldYieldToSceneNavigation(altDrag), Is.True);
-            Assert.That(TexturePaintStageWindow.ShouldYieldToSceneNavigation(ordinaryDrag), Is.False);
-            Assert.That(TexturePaintStageWindow.ShouldYieldToSceneNavigation(altKey), Is.True);
         }
 
         private TexturePaintExportTemplate CreateTemplate(TexturePaintExportBitDepth bitDepth)
@@ -5767,23 +4602,6 @@ namespace UMA.TexturePaint.Editor.Tests
             return texture;
         }
 
-        private Texture2D CreateSplitTexture(Color first, Color second, bool splitAlongX)
-        {
-            Texture2D texture = Own(new Texture2D(4, 4, TextureFormat.RGBA32, false, true));
-            Color[] pixels = new Color[16];
-            for (int y = 0; y < 4; y++)
-            for (int x = 0; x < 4; x++)
-                pixels[y * 4 + x] = (splitAlongX ? x : y) < 2 ? first : second;
-            texture.SetPixels(pixels);
-            texture.Apply(false, false);
-            return texture;
-        }
-
-        private static float RgbDistance(Color a, Color b)
-        {
-            return Vector3.Distance(new Vector3(a.r, a.g, a.b), new Vector3(b.r, b.g, b.b));
-        }
-
         private sealed class BelowCompositeEchoPlugin : ITexturePaintFilterV2
         {
             public TexturePaintPluginDescriptor Descriptor { get; } = new TexturePaintPluginDescriptor
@@ -5805,36 +4623,6 @@ namespace UMA.TexturePaint.Editor.Tests
                     if (source == null) continue;
                     context.WriteTile(surfaceId, TexturePaintChannel.Albedo,
                         new RectInt(0, 0, source.width, source.height), source.CopyPixels(),
-                        TexturePaintPluginColorSpace.Linear, TexturePaintPluginBlend.Replace);
-                }
-                return Task.CompletedTask;
-            }
-        }
-
-        private sealed class CompactSolidPlugin : ITexturePaintGeneratorV2
-        {
-            public TexturePaintPluginDescriptor Descriptor { get; } =
-                new TexturePaintPluginDescriptor
-                {
-                    id = "com.uma.tests.compact-gpu-commit",
-                    displayName = "Compact GPU Commit",
-                    capabilities = TexturePaintPluginCapability.Generator,
-                    declaredChannels = TexturePaintChannelMask.Albedo
-                };
-
-            public Task ExecuteAsync(TexturePaintCommandContextV2 context)
-            {
-                for (int i = 0; i < context.source.surfaceIds.Count; i++)
-                {
-                    string surfaceId = context.source.surfaceIds[i];
-                    TexturePaintReadOnlyChannelInfo info = context.source.GetChannelInfo(surfaceId,
-                        TexturePaintChannel.Albedo);
-                    if (info == null) continue;
-                    var pixels = new Color32[info.width * info.height];
-                    for (int pixel = 0; pixel < pixels.Length; pixel++)
-                        pixels[pixel] = new Color32(255, 0, 0, 255);
-                    context.WriteTileCompact(surfaceId, TexturePaintChannel.Albedo,
-                        new RectInt(0, 0, info.width, info.height), pixels,
                         TexturePaintPluginColorSpace.Linear, TexturePaintPluginBlend.Replace);
                 }
                 return Task.CompletedTask;

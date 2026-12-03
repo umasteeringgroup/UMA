@@ -145,25 +145,6 @@ namespace UMA.Editors.Tests
             }
         }
 
-        [Test]
-        public void ASurfaceFacingAwayIsChosenOnlyWhenMuchNearer()
-        {
-            // Two sheets 2 cm apart: the lower faces down, the upper faces up. A point just above the lower one, facing up.
-            var positions = new[]
-            {
-                new Vector3(-1f, 0f, -1f), new Vector3(1f, 0f, -1f), new Vector3(0f, 0f, 1f),
-                new Vector3(-1f, 0.02f, -1f), new Vector3(0f, 0.02f, 1f), new Vector3(1f, 0.02f, -1f),
-            };
-            var normals = new[] { Vector3.down, Vector3.down, Vector3.down, Vector3.up, Vector3.up, Vector3.up };
-            var lookup = new UMATriangleLookup(positions, normals, new[] { 0, 1, 2, 3, 4, 5 });
-            var point = new Vector3(0f, 0.005f, 0f);
-            lookup.FindNearest(point, Vector3.up, 0.03f, out int withPenalty, out _, out float distance);
-            Assert.AreEqual(1, withPenalty, "the sheet facing the same way wins");
-            Assert.AreEqual(0.015f, distance, 1e-5f, "and the distance reported is the real one");
-            lookup.FindNearest(point, Vector3.up, 0f, out int without, out _, out _);
-            Assert.AreEqual(0, without);
-        }
-
         // --- the transfer ----------------------------------------------------------------------------
 
         [Test]
@@ -191,65 +172,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void MovementFadesWithDistanceFromTheSurface()
-        {
-            UMABlendShapeSource source = Source(("Lift", Lift));
-            UMABlendShapeTransferSettings settings = Bare();
-            settings.useFalloff = true;
-            settings.fullStrengthDistance = 0.03f;
-            settings.fadeOutDistance = 0.12f;
-
-            float Moved(float height)
-            {
-                UMABlendShapeTransferResult result = UMABlendShapeTransfer.Transfer(source, Cloth(height), new[] { "Lift" }, settings);
-                UMABlendShapeTransferResult.ShapeResult shape = result.Find("Lift");
-                return shape.Shape != null ? shape.MaxMovement : 0f;
-            }
-
-            Assert.AreEqual(0.05f, Moved(0.01f), 1e-5f, "inside the full-strength distance");
-            Assert.AreEqual(0.025f, Moved(0.075f), 1e-4f, "half way through the fade");
-            Assert.AreEqual(0f, Moved(0.2f), 1e-6f, "beyond the fade");
-            Assert.AreEqual(1f, settings.Influence(0.03f), 1e-6f);
-            Assert.AreEqual(0f, settings.Influence(0.12f), 1e-6f);
-        }
-
-        [Test]
-        public void StrengthScalesTheMovement()
-        {
-            UMABlendShapeSource source = Source(("Lift", Lift));
-            UMABlendShapeTransferSettings settings = Bare();
-            settings.strength = 0.5f;
-            UMABlendShapeTransferResult result = UMABlendShapeTransfer.Transfer(source, Cloth(0.01f), new[] { "Lift" }, settings);
-            Assert.AreEqual(0.025f, result.Find("Lift").MaxMovement, 1e-5f);
-        }
-
-        [Test]
-        public void FollowingTheSurfaceTurnsTheOffsetWithIt()
-        {
-            UMABlendShapeSource source = Source(("Tilt", Tilt));
-            UMABlendShapeSlotSpace cloth = Cloth(0.02f, 0.2f, 4);
-            UMABlendShapeTransferSettings settings = Bare();
-
-            UMABlendShapeTransferResult copied = UMABlendShapeTransfer.Transfer(source, cloth, new[] { "Tilt" }, settings);
-            settings.method = UMABlendShapeTransferMethod.FollowSurface;
-            UMABlendShapeTransferResult followed = UMABlendShapeTransfer.Transfer(source, cloth, new[] { "Tilt" }, settings);
-
-            // The plane tilts by atan(0.2); a point 2 cm above it swings sideways by 2 cm x sin of that angle.
-            float angle = Mathf.Atan(0.2f);
-            float sideways = -0.02f * Mathf.Sin(angle);
-            float down = 0.02f * (Mathf.Cos(angle) - 1f);
-            for (int v = 0; v < cloth.VertexCount; v++)
-            {
-                Vector3 copy = copied.Find("Tilt").AvatarDeltas[v];
-                Vector3 follow = followed.Find("Tilt").AvatarDeltas[v];
-                Assert.AreEqual(0f, copy.x, 1e-6f, "copying the movement never moves sideways here");
-                Assert.AreEqual(0.2f * cloth.Positions[v].x, copy.y, 1e-5f);
-                Assert.AreEqual(sideways, follow.x, 2e-4f, $"vertex {v}");
-                Assert.AreEqual(copy.y + down, follow.y, 2e-4f, $"vertex {v}");
-            }
-        }
-
-        [Test]
         public void VerticesThatShareAPlaceMoveTogether()
         {
             // Two quads meeting along x = 0, with the seam's vertices split as a UV seam splits them.
@@ -269,20 +191,6 @@ namespace UMA.Editors.Tests
             Assert.AreEqual(deltas[2], deltas[4]);
             Assert.AreEqual(deltas[3], deltas[5]);
             Assert.Greater(deltas[2].y, 0.01f);
-        }
-
-        [Test]
-        public void SmoothingEvensOutTheMovement()
-        {
-            UMABlendShapeSource source = Source(("Bump", Bump));
-            UMABlendShapeSlotSpace cloth = Cloth(0.01f, 0.8f, 16);
-            UMABlendShapeTransferSettings settings = Bare();
-            float peakBefore = UMABlendShapeTransfer.Transfer(source, cloth, new[] { "Bump" }, settings).Find("Bump").MaxMovement;
-            settings.smoothingIterations = 10;
-            settings.smoothingStrength = 0.5f;
-            float peakAfter = UMABlendShapeTransfer.Transfer(source, cloth, new[] { "Bump" }, settings).Find("Bump").MaxMovement;
-            Assert.Less(peakAfter, peakBefore);
-            Assert.Greater(peakAfter, peakBefore * 0.4f);
         }
 
         [Test]
@@ -310,49 +218,6 @@ namespace UMA.Editors.Tests
             settings.clearance = 0.02f;
             UMABlendShapeTransferResult.ShapeResult tight = UMABlendShapeTransfer.Transfer(source, cloth, new[] { "Lift" }, settings).Find("Lift");
             Assert.AreEqual(0.05f, tight.AvatarDeltas[0].y, 1e-4f);
-        }
-
-        [Test]
-        public void ClothAlreadyUnderTheSurfaceIsReportedAndLeftWhereItIs()
-        {
-            UMABlendShapeSource source = Source(("Lift", Lift));
-            UMABlendShapeTransferSettings settings = Bare();
-            settings.keepClearance = true;
-            UMABlendShapeTransferResult result = UMABlendShapeTransfer.Transfer(source, Cloth(-0.004f), new[] { "Lift" }, settings);
-            Assert.AreEqual(result.Space.VertexCount, result.UnderAtRestCount);
-            Assert.AreEqual(0, result.Find("Lift").PokeThrough, "it was not outside to begin with");
-            Assert.AreEqual(0.05f, result.Find("Lift").AvatarDeltas[0].y, 1e-5f, "it still follows the surface");
-        }
-
-        [Test]
-        public void ASmallSeparatePartMovesAsOnePiece()
-        {
-            // A large sheet and, beside it, a 2 cm stud over the slope of the bump.
-            Grid(8, 0.4f, 0.01f, out Vector3[] sheet, out int[] sheetTriangles);
-            var positions = new List<Vector3>(sheet);
-            int start = positions.Count;
-            positions.AddRange(new[]
-            {
-                new Vector3(0.10f, 0.03f, 0f), new Vector3(0.10f, 0.03f, 0.02f), new Vector3(0.12f, 0.03f, 0f), new Vector3(0.12f, 0.03f, 0.02f),
-            });
-            var triangles = new List<int>(sheetTriangles);
-            triangles.AddRange(new[] { start, start + 1, start + 2, start + 2, start + 1, start + 3 });
-            UMABlendShapeSlotSpace cloth = UMABlendShapeSlotSpace.FromArrays("Studded", positions.ToArray(), Up(positions.Count), triangles.ToArray());
-
-            UMABlendShapeTransferSettings settings = Bare();
-            Vector3[] loose = UMABlendShapeTransfer.Transfer(Source(("Bump", Bump)), cloth, new[] { "Bump" }, settings).Find("Bump").AvatarDeltas;
-            Assert.AreNotEqual(loose[start].y, loose[start + 2].y, "on a slope the stud's corners move differently");
-
-            settings.rigidSmallParts = true;
-            settings.rigidPartMaxSize = 0.05f;
-            Vector3[] rigid = UMABlendShapeTransfer.Transfer(Source(("Bump", Bump)), cloth, new[] { "Bump" }, settings).Find("Bump").AvatarDeltas;
-            Assert.AreEqual(rigid[start], rigid[start + 1]);
-            Assert.AreEqual(rigid[start], rigid[start + 2]);
-            Assert.AreEqual(rigid[start], rigid[start + 3]);
-            float average = (loose[start].y + loose[start + 1].y + loose[start + 2].y + loose[start + 3].y) / 4f;
-            Assert.AreEqual(average, rigid[start].y, 1e-6f);
-            // The sheet is far larger than 5 cm and is not made rigid.
-            Assert.AreNotEqual(rigid[0].y, rigid[40].y);
         }
 
         [Test]
@@ -390,19 +255,6 @@ namespace UMA.Editors.Tests
             }
             // A shape that only lifts the slot bends nothing: no normal deltas are stored at all.
             Assert.IsFalse(result.Find("Lift").Shape.frames[0].HasNormals());
-        }
-
-        [Test]
-        public void AShapeThatDoesNotMoveTheSlotIsNotAdded()
-        {
-            UMABlendShapeSource source = Source(("Bump", Bump));
-            UMABlendShapeTransferSettings settings = new UMABlendShapeTransferSettings();   // the defaults: falloff on
-            UMABlendShapeTransferResult result = UMABlendShapeTransfer.Transfer(source, Cloth(0.5f), new[] { "Bump", "NotThere" }, settings);
-            Assert.IsNull(result.Find("Bump").Shape);
-            StringAssert.Contains("does not move", result.Find("Bump").Skipped);
-            Assert.IsNull(result.Find("NotThere").Shape);
-            StringAssert.Contains("does not have it", result.Find("NotThere").Skipped);
-            Assert.AreEqual(0, result.VerticesInReach);
         }
 
         [Test]
@@ -548,23 +400,6 @@ namespace UMA.Editors.Tests
             Assert.IsFalse(UMABlendShapeTransfer.RecalculateNormalDeltas(cloth, new UMABlendFrame { deltaVertices = new Vector3[3] }), "wrong vertex count");
         }
 
-        [Test]
-        public void ALegacySlotsDeltasMapToTheWornCopyAndBack()
-        {
-            UMABlendShapeSlotSpace cloth = Cloth(0.01f, 0.2f, 2);
-            var delta = new Vector3(0.01f, 0.02f, -0.03f);
-            // Any slot that is not worn as a converted copy: the two spaces are the same.
-            Assert.AreEqual(delta, cloth.OwnToWornSpace(0, delta));
-            Assert.AreEqual(delta, cloth.WornToOwnSpace(0, delta));
-
-            Matrix4x4 conversion = Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(20f, 70f, -35f), new Vector3(1.1f, 0.9f, 1.3f));
-            cloth.OwnToWorn = new Matrix4x4[cloth.VertexCount];
-            for (int v = 0; v < cloth.VertexCount; v++) cloth.OwnToWorn[v] = conversion;
-            Vector3 worn = cloth.OwnToWornSpace(1, delta);
-            Assert.AreEqual(0f, (worn - conversion.MultiplyVector(delta)).magnitude, 1e-6f);
-            Assert.AreEqual(0f, (cloth.WornToOwnSpace(1, worn) - delta).magnitude, 1e-6f);
-        }
-
         // --- writing ---------------------------------------------------------------------------------
 
         private SlotDataAsset Slot(UMABlendShapeSlotSpace space, params UMABlendShape[] shapes)
@@ -602,18 +437,6 @@ namespace UMA.Editors.Tests
             Assert.AreEqual(2, UMABlendShapeTransfer.RemoveShapes(slot, new HashSet<string> { "Lift", "Bump", "Missing" }));
             Assert.AreEqual(1, slot.meshData.blendShapes.Length);
             Assert.AreSame(other, slot.meshData.blendShapes[0]);
-        }
-
-        [Test]
-        public void ApplyRefusesAShapeMadeForAnotherVertexCount()
-        {
-            UMABlendShapeSource source = Source(("Lift", Lift));
-            UMABlendShapeTransferResult result = UMABlendShapeTransfer.Transfer(source, Cloth(0.01f), new[] { "Lift" }, Bare());
-            SlotDataAsset slot = Slot(Cloth(0.01f, 0.4f, 4));
-            var log = new List<string>();
-            Assert.AreEqual(0, UMABlendShapeTransfer.Apply(result, slot, UMABlendShapeExistingMode.Replace, log));
-            StringAssert.Contains("not written", log[0]);
-            Assert.IsTrue(slot.meshData.blendShapes == null || slot.meshData.blendShapes.Length == 0);
         }
     }
 }

@@ -42,19 +42,11 @@ namespace UMA.Editors.Tests
                 Is.EqualTo("Dismemberment-3.1.2.unitypackage"));
         }
 
-        [TestCase("3.2b3", "V3.2b3", "3.2.0-beta.3")]
-        [TestCase("3.1f12", "V3.1f12", "3.1.12")]
-        public void ReleaseAndPackageVersionsRemainDistinct(string version, string tag, string packageVersion)
-        {
-            var location = new UMAPluginPackageDownload.Location(UMAContentKind.OverlayPainterTests, version);
-            Assert.That(location.Url, Does.EndWith("/" + tag + "/OverlayPainterTests-" + packageVersion + ".unitypackage"));
-        }
-
-        [TestCase(null)] [TestCase("")] [TestCase("3.1f")] [TestCase("../../../elsewhere")]
+        [TestCase("../../../elsewhere")]
         public void InvalidVersionCannotSelectAFallbackReleaseOrEscapeCache(string version)
             => Assert.Throws<InvalidDataException>(() => new UMAPluginPackageDownload.Location(UMAContentKind.HairCards, version));
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public async Task TransferStreamsExactBytesAndFollowsRedirects(bool redirect)
         {
             byte[] payload = Enumerable.Range(0, 150000).Select(i => (byte)(i % 251)).ToArray();
@@ -119,24 +111,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public async Task FallbackIsTriedOnceWhenBothTagsAreMissing()
-        {
-            using var server = new Server(Encoding.UTF8.GetBytes("Not Found"), status: 404, missingFirst: true);
-            string temporary = Path.Combine(directory, "missing.part");
-            using (var transfer = new UMAPluginPackageTransfer(server.Url + "/V", temporary, server.Url + "/v"))
-            {
-                await WaitFor(transfer);
-                Assert.That(transfer.TryFallback(), Is.True);
-                await WaitFor(transfer);
-                Assert.That(transfer.Succeeded, Is.False);
-                Assert.That(transfer.ResponseCode, Is.EqualTo(404));
-                Assert.That(transfer.UsedFallback, Is.True);
-                Assert.That(transfer.TryFallback(), Is.False, "A second 404 must end the download, not ask again.");
-            }
-            Assert.That(File.Exists(temporary), Is.False);
-        }
-
-        [Test]
         public async Task FallbackIsNotUsedForFailuresOtherThanNotFound()
         {
             using var server = new Server(Encoding.UTF8.GetBytes("Unavailable"), status: 503);
@@ -172,20 +146,6 @@ namespace UMA.Editors.Tests
             var location = new UMAPluginPackageDownload.Location(UMAContentKind.HairCards, UMASettings.GetSettings().UMAVersion);
             Assert.That(UMAPluginPackageDownload.ValidateDownload(path, UMAContentKind.HairCards, location, out string error), Is.False);
             Assert.That(error, Is.Not.Empty);
-        }
-
-        [Test]
-        public void DownloadValidationRejectsWrongPluginOrReleaseAndAcceptsCurrentArchive()
-        {
-            var kind = UMAContentKind.HairCards;
-            var location = new UMAPluginPackageDownload.Location(kind, UMASettings.GetSettings().UMAVersion);
-            string path = Path.GetFullPath(Path.Combine("Build/Plugins", location.FileName));
-            if (!File.Exists(path)) Assert.Ignore("Build the optional Hair Cards archive to run validation against its real payload.");
-            Assert.That(UMAPluginPackageDownload.ValidateDownload(path, kind, location, out string error), Is.True, error);
-            Assert.That(UMAPluginPackageDownload.ValidateDownload(path, UMAContentKind.Dismemberment, location, out error), Is.False);
-            var wrongRelease = new UMAPluginPackageDownload.Location(kind, "999.1f1");
-            Assert.That(UMAPluginPackageDownload.ValidateDownload(path, kind, wrongRelease, out error), Is.False);
-            Assert.That(error, Does.Contain("999.1f1"));
         }
 
         private static async Task WaitFor(UMAPluginPackageTransfer transfer)

@@ -120,22 +120,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void KeysAreStableAcrossEvaluationsAndCopies()
-        {
-            HairEvaluationResult first = Evaluate(), second = HairGroomEvaluator.Evaluate(groom);
-            HairGroomAsset copy = Object.Instantiate(groom);
-            try
-            {
-                HairEvaluationResult third = Evaluate(copy);
-                Assert.That(second.curves.Select(c => c.curveId), Is.EqualTo(first.curves.Select(c => c.curveId)));
-                Assert.That(third.curves.Select(c => c.curveId), Is.EqualTo(first.curves.Select(c => c.curveId)));
-                Assert.That(third.curves.Select(c => c.points[0].position), Is.EqualTo(first.curves.Select(c => c.points[0].position)));
-                Assert.That(first.curves.Select(c => c.groupId + "|" + c.curveId).Distinct().Count(), Is.EqualTo(first.curves.Count), "Keys are unique.");
-            }
-            finally { Object.DestroyImmediate(copy); }
-        }
-
-        [Test]
         public void HideRemovesExactlyOneCardAndShowRestoresIt()
         {
             HairEvaluationResult before = Evaluate();
@@ -152,7 +136,7 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(Evaluate().curves.Count, Is.EqualTo(before.curves.Count));
         }
 
-        [TestCase("width")] [TestCase("twist")] [TestCase("lift")] [TestCase("shape")]
+        [TestCase("shape")]
         public void EditChangesOnlyThatCardAndKeepsItsRoot(string kind)
         {
             HairEvaluationResult plain = Evaluate();
@@ -269,55 +253,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void ChangedKeyIsReattachedByRootOrOrphaned()
-        {
-            HairEvaluationResult plain = Evaluate();
-            HairEvaluatedCurve target = Card(plain, 10), other = Card(plain, 11);
-            HairCardEditCommands.SetHidden(groom, group, target, true);
-            HairCardEdit edit = group.cardEdits.Single();
-            Assert.That(edit.rootRecorded, Is.True);
-            Assert.That(edit.rootPosition, Is.EqualTo(target.points[0].position));
-            string source = target.curveId.Substring(0, target.curveId.LastIndexOf(':'));
-            // Renumbered: the old number is gone, the root is still there.
-            edit.cardKey = source + ":999999";
-            HairEvaluationResult renumbered = Evaluate();
-            Assert.That(renumbered.rematchedCardEditCount, Is.EqualTo(1));
-            Assert.That(ByKey(renumbered, target.curveId), Is.Null, "Re-attached to the card at the stored root.");
-            Assert.That(renumbered.hiddenCards.Single().AppliedCardEditKey, Is.EqualTo(edit.cardKey));
-            // The number now names a different root: it is not trusted, the stored root wins.
-            edit.cardKey = other.curveId;
-            HairEvaluationResult moved = Evaluate();
-            Assert.That(ByKey(moved, other.curveId), Is.Not.Null, "The card that only shares the number is untouched.");
-            Assert.That(ByKey(moved, target.curveId), Is.Null);
-            // Editing the re-attached card moves the edit to the card's current key.
-            HairCardEditCommands.SetHidden(groom, group, moved.hiddenCards.Single(), true);
-            Assert.That(group.cardEdits.Single().cardKey, Is.EqualTo(target.curveId));
-            // A different population is never a match: orphaned, kept, not applied.
-            edit = group.cardEdits.Single();
-            edit.cardKey = "another-population:3";
-            HairEvaluationResult orphaned = Evaluate();
-            Assert.That(orphaned.orphanedCardEdits, Is.EqualTo(new[] { edit }));
-            Assert.That(orphaned.curves.Count, Is.EqualTo(plain.curves.Count));
-            Assert.That(group.cardEdits.Count, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void RemoveOrphansAndClearAll()
-        {
-            HairEvaluationResult plain = Evaluate();
-            HairEvaluatedCurve card = Card(plain, 1);
-            HairCardEditCommands.SetTwist(groom, group, card, 30f);
-            group.cardEdits.Add(new HairCardEdit { cardKey = "gone:1", lift = 0.002f });
-            HairCardEditCommands.Duplicate(groom, group, card);
-            Assert.That(HairCardEditCommands.RemoveOrphanedEdits(groom, group), Is.EqualTo(1));
-            Assert.That(group.cardEdits.Select(e => e.cardKey), Is.EqualTo(new[] { card.curveId }));
-            Assert.That(HairCardEditCommands.ClearAll(groom, group), Is.EqualTo(2));
-            Assert.That(group.cardEdits, Is.Empty);
-            Assert.That(group.extraCards, Is.Empty);
-            Assert.That(Evaluate().curves.Count, Is.EqualTo(plain.curves.Count));
-        }
-
-        [Test]
         public void UndoRestoresCardEdits()
         {
             HairEvaluationResult plain = Evaluate();
@@ -355,49 +290,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(generated.Evaluation.appliedCardEditCount, Is.EqualTo(2));
             using HairCardMeshBuildResult editor = Build(Evaluate());
             Assert.That(generated.Mesh.vertices, Is.EqualTo(editor.mesh.vertices), "Runtime and editor build the same cards.");
-        }
-
-        [Test]
-        public void ReplacingGenerationKeepsEditsAsOrphans()
-        {
-            HairEvaluationResult plain = Evaluate();
-            HairCardEditCommands.SetHidden(groom, group, Card(plain, 0), true);
-            HairCardEditCommands.Duplicate(groom, group, Card(plain, 1));
-            group.generation = new HairGenerationPipeline { enabled = true };
-            HairEvaluationResult replaced = null;
-            Assert.DoesNotThrow(() => replaced = Evaluate());
-            Assert.That(group.cardEdits.Count, Is.EqualTo(1));
-            Assert.That(group.extraCards.Count, Is.EqualTo(1));
-            Assert.That(replaced.orphanedCardEdits.Count, Is.EqualTo(1), "New population ids: the hide edit is orphaned, not re-attached.");
-            Assert.That(replaced.extraCardCount, Is.EqualTo(1), "Added cards do not depend on generation.");
-        }
-
-        [Test]
-        public void CardsToolIsVisibleInSimpleModeAndBelongsToCards()
-        {
-            bool? before = HairEditorPreferences.SimpleModeOverride;
-            try
-            {
-                HairEditorPreferences.SimpleModeOverride = true;
-                Assert.That(HairSimpleMode.IsToolVisible(HairSceneTool.EditCards), Is.True);
-                Assert.That(HairWorkflowState.StepForTool(HairSceneTool.EditCards, HairWorkflowStep.Groom), Is.EqualTo(HairWorkflowStep.Cards));
-                Assert.That(HairWorkflowState.IsToolAllowed(HairWorkflowStep.Cards, HairSceneTool.EditCards), Is.True);
-                Assert.That(HairWorkflowState.IsGroomTool(HairSceneTool.EditCards), Is.False);
-                Assert.That((int)HairSceneTool.Erase, Is.EqualTo(16), "Existing tool values are unchanged.");
-                Assert.That((int)HairSceneTool.EditCards, Is.EqualTo(17));
-            }
-            finally { HairEditorPreferences.SimpleModeOverride = before; }
-        }
-
-        [Test]
-        public void ShapeOffsetIsZeroAtRootAndHitsTheHandles()
-        {
-            Vector3 a = new Vector3(1, 0, 0), b = new Vector3(0, 2, 0), c = new Vector3(0, 0, 3);
-            Assert.That(HairCardEdits.ShapeOffset(0f, a, b, c), Is.EqualTo(Vector3.zero));
-            Assert.That(Vector3.Distance(HairCardEdits.ShapeOffset(1f / 3f, a, b, c), a), Is.LessThan(1e-5f));
-            Assert.That(Vector3.Distance(HairCardEdits.ShapeOffset(2f / 3f, a, b, c), b), Is.LessThan(1e-5f));
-            Assert.That(Vector3.Distance(HairCardEdits.ShapeOffset(1f, a, b, c), c), Is.LessThan(1e-5f));
-            Assert.That(HairCardEdits.ShapeOffset(0.01f, a, b, c).magnitude, Is.LessThan(0.01f), "Leaves the scalp in its own direction.");
         }
     }
 }

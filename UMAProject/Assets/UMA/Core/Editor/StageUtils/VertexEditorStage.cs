@@ -1116,7 +1116,7 @@ namespace UMA
                 // Calculate face normal
                 Vector3 edge1 = v1 - v0;
                 Vector3 edge2 = v2 - v0;
-                Vector3 faceNormal = Vector3.Cross(edge1, edge2).normalized;
+                Vector3 faceNormal = UMAPreciseNormalize.Normalize(Vector3.Cross(edge1, edge2));
 
                 otherTriangles.Add((v0, v1, v2, faceNormal));
             }

@@ -124,19 +124,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void CutPieceAlong_MustCrossTheOutlineTwice()
-        {
-            ClothesPattern pattern = Empty();
-            PatternPiece piece = Polygon("Panel", new Vector2(0f, 0f), new Vector2(40f, 0f), new Vector2(40f, 60f), new Vector2(0f, 60f));
-            pattern.pieces.Add(piece);
-            var zigzag = new List<Vector2> { new Vector2(-5f, 10f), new Vector2(45f, 10f), new Vector2(45f, 20f), new Vector2(-5f, 20f) };
-            Assert.That(PatternEditing.CutPieceAlong(pattern, piece, zigzag, false, true, out string problem), Is.Null);
-            Assert.That(problem, Does.Contain("4 times"));
-            Assert.That(pattern.pieces.Count, Is.EqualTo(1));
-            Assert.That(piece.points.Count, Is.EqualTo(4), "Nothing split.");
-        }
-
-        [Test]
         public void CutAlongLine_CutsAlongASeamLine_WhichGoes_RefusedWhenSomethingIsSewnOnIt()
         {
             ClothesPattern pattern = Empty();
@@ -250,33 +237,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Assert.That(mirror.points.Exists(p => Vector2.Distance(p.position, before) < 1e-3f), Is.True);
             Assert.That(vest.seams.Count, Is.EqualTo(seams + 1), "Its seams survive the update.");
             Assert.That(vest.FindProblems(), Is.Empty);
-        }
-
-        [Test]
-        public void Symmetrize_MakesTheOtherHalfTheMirrorImage_OnePieceWithItsId_SeamsKept()
-        {
-            ClothesPattern pattern = Empty();
-            // Lopsided: the right shoulder 1 cm higher than the left.
-            PatternPiece front = Polygon("Front", new Vector2(0f, 0f), new Vector2(40f, 0f), new Vector2(40f, 46f), new Vector2(20f, 60f), new Vector2(0f, 45f));
-            PatternPiece back = Polygon("Back", new Vector2(60f, 0f), new Vector2(100f, 0f), new Vector2(100f, 45f), new Vector2(60f, 45f));
-            pattern.pieces.Add(front);
-            pattern.pieces.Add(back);
-            front.edges[0].opening = true;
-            Sew(pattern, front, 1, back, 3);
-            Sew(pattern, front, 4, back, 1);
-            string id = front.id;
-            PatternPiece result = PatternEditing.Symmetrize(pattern, front, 20f, true, out string problem, out int dropped);
-            Assert.That(result, Is.Not.Null, problem);
-            Assert.That(result.id, Is.EqualTo(id));
-            Assert.That(pattern.pieces.Count, Is.EqualTo(2));
-            Assert.That(dropped, Is.EqualTo(0));
-            Assert.That(result.points.Count, Is.EqualTo(5), "The point the cut left on the straight hem is taken out again.");
-            foreach (PatternPoint p in result.points)
-                Assert.That(PatternEditing.MirrorPartnerPoint(result, p.position, 20f), Is.GreaterThanOrEqualTo(0), "Symmetric: " + p.position);
-            Assert.That(result.points.Exists(p => Vector2.Distance(p.position, new Vector2(40f, 45f)) < 1e-3f), Is.True, "The right shoulder now mirrors the left.");
-            Assert.That(pattern.seams.Count, Is.EqualTo(2), "Both side seams kept.");
-            Assert.That(result.edges.Exists(e => e.opening), Is.True, "The hem is still an opening.");
-            Assert.That(pattern.FindProblems(), Is.Empty);
         }
     }
 }

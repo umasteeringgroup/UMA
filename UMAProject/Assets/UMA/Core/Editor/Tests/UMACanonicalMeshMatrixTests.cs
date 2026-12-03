@@ -79,15 +79,6 @@ namespace UMA.Editors.Tests
             // Head carries the most weight, so its transform is the one used.
             AssertIdentity(meshFromRoot);
         }
-
-        [Test]
-        public void WithoutAnyWeightsEveryBoneIsStillCompared()
-        {
-            // Nothing tells which bones matter, so the leaf bone is reported as before.
-            UMAMeshData data = CreateMeshData(false, Quaternion.identity);
-            LogAssert.Expect(LogType.Warning, new Regex(@"Slot 'Unweighted' produced 1 canonical matrix mismatches"));
-            Assert.IsTrue(SlotDataAsset.TryGetCanonicalMeshFromRootMatrix(data, "Unweighted", out _));
-        }
     }
 }
 

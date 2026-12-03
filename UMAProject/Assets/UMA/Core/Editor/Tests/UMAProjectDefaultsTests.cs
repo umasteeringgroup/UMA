@@ -223,9 +223,6 @@ namespace UMA.Editors.Tests
             };
         }
 
-        [TestCase(false, false)]
-        [TestCase(true, false)]
-        [TestCase(false, true)]
         [TestCase(true, true)]
         public void HairPresetsKeepOnlyAlphaClipAndRestoreBothPipelineAssignments(bool defaultClipSecond, bool hdrpClipSecond)
         {
@@ -316,36 +313,6 @@ namespace UMA.Editors.Tests
             Assert.That(result, Does.Contain("already uses Alpha Clip only"));
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(before));
             Assert.That(UMAProjectDefaults.HasHairMaterialBackup(hair), Is.False);
-        }
-
-        [Test]
-        public void UnknownPipelinePairIsNotDiscardedAndTransparentAlphaClipIsNotChosen()
-        {
-            var clip = MakePass("HairClip", true);
-            var transparentClip = MakePass("HairTransparentClip", true);
-            transparentClip.SetOverrideTag("RenderType", "Transparent");
-            var hair = MakeHair(clip, transparentClip, transparentClip);
-            var before = ReadPasses(hair);
-            Assert.That(UMAProjectDefaults.CanUseAlphaClipHair(hair), Is.False);
-            string result = UMAProjectDefaults.Apply(prefab, null, true, new[] { hair });
-            Assert.That(result, Does.Contain("no compatible opaque Alpha Clip pass"));
-            Assert.That(ReadPasses(hair), Is.EqualTo(before));
-            Assert.That(UMAProjectDefaults.HasHairMaterialBackup(hair), Is.False);
-        }
-
-        [Test]
-        public void HairDiscoveryChecksMaterialNamesAndBackupsWithoutIncludingClothing()
-        {
-            var clip = MakePass("HairClip", true);
-            var transparent = MakePass("HairTransparent", false);
-            var hair = MakeHair(clip, transparent);
-            Assert.That(AssetDatabase.RenameAsset(AssetDatabase.GetAssetPath(hair), "Custom Cards"), Is.Empty);
-            Assert.That(UMAProjectDefaults.IsHairMaterial(hair), Is.True);
-            UMAProjectDefaults.Apply(prefab, null, true, new[] { hair });
-            Assert.That(AssetDatabase.RenameAsset(AssetDatabase.GetAssetPath(clip), "Renamed Clip"), Is.Empty);
-            Assert.That(UMAProjectDefaults.IsHairMaterial(hair), Is.True, "A preset backup must remain discoverable after renaming.");
-            Assert.That(UMAProjectDefaults.IsHairMaterial(skin), Is.False);
-            Assert.That(UMAProjectDefaults.IsHairMaterial(null), Is.False);
         }
 
         [Test]

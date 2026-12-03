@@ -60,6 +60,11 @@ namespace UMA
                                                                      // movement due to the animation, not from movement of the gameobject in the world.
         private Transform[] SwingBones = new Transform[0];           // The swingbone transforms are cached here
 
+        public override void GetAnimatedRootBoneNames(UMAData umaData, List<string> names)
+        {
+            AddRootBoneName(names, AnchorBoneName);
+        }
+
         public override void Initialize(UMAData umaData, SlotData sd)
         {
             base.Initialize(umaData, sd);

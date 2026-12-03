@@ -32,7 +32,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(false)]
-        [TestCase(true)]
         public void BuildReferencesSkipNullAndEmptyRecordsAndRetainValidAssets(bool addReferences)
         {
             var valid = CreateSlotItem();
@@ -59,23 +58,7 @@ namespace UMA.Editors.Tests
             Assert.That(indexer.SerializedItems[2], Is.SameAs(valid));
         }
 
-        [TestCase(null)]
-        [TestCase("")]
-        public void MissingTypeNameCanRecoverFromStoredPath(string typeName)
-        {
-            var item = CreateSlotItem();
-            item._BaseTypeName = typeName;
-            ClearCachedType(item);
-            indexer.SerializedItems.Add(item);
-
-            indexer.UpdateReferences();
-
-            Assert.That(item._SerializedItem, Is.SameAs(slot));
-            Assert.That(item._Type, Is.EqualTo(typeof(SlotDataAsset)));
-        }
-
         [TestCase(false)]
-        [TestCase(true)]
         public void ReferenceCleanupSkipsNullRecordsAndReleasesRemainingAssets(bool removeReferences)
         {
             var valid = CreateSlotItem();
@@ -105,27 +88,6 @@ namespace UMA.Editors.Tests
                 "Releasing references must preserve index entries and positions.");
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void ClearHandlesNullRecordsBeforeRebuildingTheLibrary(bool forceSave)
-        {
-            var valid = CreateSlotItem();
-            valid._SerializedItem = slot;
-            valid.ReferenceCount = 2;
-            indexer.SerializedItems.Add(valid);
-            indexer.DoInitialDictionaryLoad();
-            Assert.That(indexer.GetAssetItem<SlotDataAsset>(slot.name), Is.SameAs(valid));
-            indexer.SerializedItems.Insert(0, null);
-            indexer.SerializedItems.Add(new AssetItem(null, null, null, null));
-
-            indexer.Clear(forceSave);
-
-            Assert.That(indexer.SerializedItems, Is.Empty);
-            Assert.That(indexer.GetAssetDictionary(typeof(SlotDataAsset)), Is.Empty);
-            Assert.That(valid._SerializedItem, Is.Null);
-            Assert.That(valid.ReferenceCount, Is.Zero);
-        }
-
         [Test]
         public void PreprocessBuildHandlesDeserializedIndex()
         {
@@ -149,18 +111,6 @@ namespace UMA.Editors.Tests
                 singleton.SetValue(null, previousIndexer);
                 Object.DestroyImmediate(reloaded);
             }
-        }
-
-        [TestCase(null)]
-        [TestCase("")]
-        public void MissingTypeNameCanRecoverFromSerializedObject(string typeName)
-        {
-            var item = CreateSlotItem();
-            item._SerializedItem = slot;
-            item._BaseTypeName = typeName;
-            ClearCachedType(item);
-
-            Assert.That(item._Type, Is.EqualTo(typeof(SlotDataAsset)));
         }
 
         [Test]

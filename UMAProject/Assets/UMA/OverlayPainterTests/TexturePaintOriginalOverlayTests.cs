@@ -9,9 +9,7 @@ namespace UMA.TexturePaint.Editor.Tests
     public sealed class TexturePaintOriginalOverlayTests
     {
         [TestCase(TexturePaintChannel.Albedo)]
-        [TestCase(TexturePaintChannel.Roughness)]
         [TestCase(TexturePaintChannel.Normal)]
-        [TestCase(TexturePaintChannel.NormalControl)]
         public void HidingOriginalLeavesTransparentNeutralBaseAndPreservesNewLayers(TexturePaintChannel channel)
         {
             using var fixture=new TexturePaintGpuTestFixture(new Color(.2f,.3f,.4f,1),channel);

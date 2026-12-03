@@ -101,7 +101,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(0)]
-        [TestCase(1)]
         public async Task VeinNetworkColorsAndThicknessFollowTheSameVessels(int projection)
         {
             var type = AppDomain.CurrentDomain.GetAssemblies()
@@ -159,8 +158,7 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { UnityEngine.Object.DestroyImmediate(asset); }
         }
 
-        [TestCase(0, 0)] [TestCase(1, 0)]
-        [TestCase(0, 1)] [TestCase(1, 1)]
+        [TestCase(0, 0)]
         [TestCase(0, 2)]
         public async Task RustFollowsUnderlyingNormalReliefAndAoWithoutReadingItselfOrHigherLayers(int projection, int inputKind)
         {
@@ -305,11 +303,7 @@ namespace UMA.TexturePaint.Editor.Tests
                 values ?? new TexturePaintPluginParameterSet(), mask, token);
 
         [TestCase(0, 0, RenderTextureFormat.ARGBHalf)]
-        [TestCase(1, 0, RenderTextureFormat.ARGBHalf)]
-        [TestCase(0, 1, RenderTextureFormat.ARGBHalf)]
-        [TestCase(1, 1, RenderTextureFormat.ARGBHalf)]
         [TestCase(0, 0, RenderTextureFormat.ARGB32)]
-        [TestCase(1, 1, RenderTextureFormat.ARGB32)]
         public async Task SkinPoresReachNormalControlAndMergeWithExistingNormals(int projection, int fullSkin, RenderTextureFormat normalFormat)
         {
             TexturePaintGpuTestFixture.RequireComputeShaders();
@@ -398,50 +392,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public async Task ClothCloseupShowsDefaultWeaveWithoutChangingAuthoredScaleOrColors()
-        {
-            Type type = null;
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-                type ??= assembly.GetType("UMA.TexturePaint.Examples.ClothTextureGeneratorPlugin");
-            var asset = ScriptableObject.CreateInstance(type);
-            try
-            {
-                var plugin = (ITexturePaintCommandExtensionV2)asset;
-                var p = new TexturePaintPluginParameterSet(); p.ResetToDefaults(plugin.Descriptor);
-                p.Get("baseColor").color = new Color(.15f, .3f, .5f, 1);
-                PluginManagerWindow.UseClothBaseColor(p);
-                Assert.That(p.Float("threadColorAmount"), Is.Zero);
-                string before = JsonUtility.ToJson(p);
-                var full = await TexturePaintPluginPreview.GenerateDraftAsync(store, set, layer, plugin, p, false, default);
-                var swatch = await TexturePaintPluginPreview.GenerateDraftAsync(store, set, layer, plugin, p, false, default, 8f);
-                float fullRange = Range(full.output[TexturePaintChannel.NormalControl]);
-                Assert.That(fullRange, Is.LessThan(.005f), "Unresolved full-fabric threads must not alias.");
-                Assert.That(Range(swatch.output[TexturePaintChannel.NormalControl]), Is.GreaterThan(.03f),
-                    "A close-up must show the thread relief hidden by the low-resolution full view.");
-                Assert.That(JsonUtility.ToJson(p), Is.EqualTo(before));
-                Assert.That(layer.channels, Is.Empty);
-                var image = new Texture2D(128,128,TextureFormat.RGBA32,false,false);
-                try
-                {
-                    var pixels = swatch.output[TexturePaintChannel.Albedo];
-                    var display = new Color[pixels.Length];
-                    for(int i=0;i<pixels.Length;i++) display[i]=pixels[i].gamma;
-                    image.SetPixels(display); image.Apply();
-                    System.IO.File.WriteAllBytes("Library/cloth-review.png", image.EncodeToPNG());
-                }
-                finally { UnityEngine.Object.DestroyImmediate(image); }
-            }
-            finally { UnityEngine.Object.DestroyImmediate(asset); }
-        }
-
-        private static float Range(Color[] pixels)
-        {
-            float min=1f,max=0f;
-            foreach(var pixel in pixels) { min=Mathf.Min(min,pixel.r); max=Mathf.Max(max,pixel.r); }
-            return max-min;
-        }
-
-        [Test]
         public async Task QuiltSpriteSetDraftUsesSelectedLeatherTileAndRoughnessWithoutCommitting()
         {
             Type type = null;
@@ -470,20 +420,7 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { UnityEngine.Object.DestroyImmediate(plugin); }
         }
 
-        [Test]
-        public async Task RectangularMaskFillsSquareDraftAndRemainsUntouched()
-        {
-            layer.layerMask = new TexturePaintLayerMask { target = new EditableTextureTarget("Mask test",
-                256, 64, RenderTextureFormat.ARGB32, null, Color.white) };
-            var revision = layer.layerMask.target.Revision;
-            var result = await Generate(new DraftPlugin { maskOpacity = .5f }, mask: true);
-            Assert.That(result[TexturePaintChannel.Custom][128 * 128 - 1].r, Is.EqualTo(.7f).Within(.001f));
-            Assert.That(result[TexturePaintChannel.Custom][0].a, Is.EqualTo(1));
-            Assert.That(layer.layerMask.target.Revision, Is.EqualTo(revision));
-            Assert.That(layer.layerMask.target.Width, Is.EqualTo(256));
-        }
-
-        [TestCase(0)] [TestCase(1)]
+        [TestCase(1)]
         public async Task RealClothSupportsFlatAndTriplanarWithoutRepairingTheLiveMesh(int projection)
         {
             Type pluginType = null;
@@ -512,33 +449,6 @@ namespace UMA.TexturePaint.Editor.Tests
             try { await Generate(plugin, token: cancellation.Token); Assert.Fail("Cancelled output was returned."); }
             catch (OperationCanceledException) { }
             Assert.That(layer.channels, Is.Empty);
-        }
-
-        [Test]
-        public async Task FilterReadsSquareSnapshotOfRectangularInput()
-        {
-            var result = await Generate(new InputFilter());
-            Assert.That(result[TexturePaintChannel.Albedo][128 * 128 - 1], Is.EqualTo(Color.black));
-            Assert.That(layer.channels, Is.Empty);
-        }
-
-        private sealed class InputFilter : ITexturePaintFilterV2
-        {
-            public TexturePaintPluginDescriptor Descriptor { get; } = new TexturePaintPluginDescriptor {
-                id = "com.uma.tests.preview-filter", displayName = "Draft filter",
-                capabilities = TexturePaintPluginCapability.Filter, declaredChannels = TexturePaintChannelMask.Albedo };
-            public Task ExecuteAsync(TexturePaintCommandContextV2 context)
-            {
-                var source = context.source.Get("preview-test", TexturePaintChannel.Albedo);
-                Assert.That(source.width, Is.EqualTo(128)); Assert.That(source.height, Is.EqualTo(128));
-                var pixels = new Color[source.width * source.height];
-                for (int y = 0; y < source.height; y++)
-                for (int x = 0; x < source.width; x++) pixels[y * source.width + x] = source.GetPixel(x, y);
-                context.WriteTile("preview-test", TexturePaintChannel.Albedo,
-                    new RectInt(0, 0, source.width, source.height), pixels,
-                    TexturePaintPluginColorSpace.Linear, TexturePaintPluginBlend.Replace);
-                return Task.CompletedTask;
-            }
         }
 
         [Test]

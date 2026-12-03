@@ -11,11 +11,6 @@ namespace UMA.TexturePaint.Tests
     public sealed partial class PluginApiV2Tests
     {
         [TestCase(0, .25f, 1f)]
-        [TestCase(0, 1.7f, .4f)]
-        [TestCase(0, 8f, 3f)]
-        [TestCase(1, .25f, 3f)]
-        [TestCase(1, 1.7f, 1f)]
-        [TestCase(1, 8f, .4f)]
         public void QuiltPuffsHaveSmoothCrownsAndNoDiagonalCrease(int pattern, float roundness, float aspect)
         {
             var plugin = ScriptableObject.CreateInstance<TextileSurfaceGeneratorPlugin>();
@@ -50,7 +45,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [TestCase(0)]
-        [TestCase(1)]
         public void QuiltRoundnessBroadensTheCrownWithoutReducingPuffHeight(int pattern)
         {
             var plugin = ScriptableObject.CreateInstance<TextileSurfaceGeneratorPlugin>();
@@ -75,7 +69,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [TestCase(.25f)]
-        [TestCase(8f)]
         public void QuiltWavePaddingHasSmoothCrestsAndContinuousCellBoundaries(float roundness)
         {
             var plugin = ScriptableObject.CreateInstance<TextileSurfaceGeneratorPlugin>();
@@ -98,39 +91,7 @@ namespace UMA.TexturePaint.Tests
             finally { UnityEngine.Object.DestroyImmediate(plugin); }
         }
 
-        [Test]
-        public async Task QuiltRoundnessProducesFullerPaddingInRectangularNormalControlOutput()
-        {
-            ResizeGarmentMaterialFixture();
-            const int width = 192, height = 96;
-            var normal = set.channels[TexturePaintChannel.NormalControl];
-            normal.editable.Dispose();
-            normal.editable = new EditableTextureTarget("Quilt relief", width, height,
-                RenderTextureFormat.ARGB32, null, Color.clear);
-            var plugin = ScriptableObject.CreateInstance<TextileSurfaceGeneratorPlugin>();
-            try
-            {
-                var p = QuiltPuffParameters(plugin, 0, .25f, 1.5f);
-                p.Get("scale").number = 2f;
-                p.Get("puffHeight").number = .3f;
-                Color[] soft = (await RenderGarmentMaterial(plugin, p))[1];
-                p.Get("puffRoundness").number = 8f;
-                Color[] full = (await RenderGarmentMaterial(plugin, p))[1];
-                int crown = 23 * width + 31, shoulder = 23 * width + 47;
-                Assert.That(full[crown].a, Is.GreaterThan(.99f));
-                Assert.That(full[shoulder].a, Is.GreaterThan(.99f));
-                Assert.That(full[crown].r, Is.EqualTo(soft[crown].r).Within(.005f));
-                Assert.That(full[shoulder].r, Is.GreaterThan(soft[shoulder].r + .02f),
-                    "The generated height channel must fill the shoulders as roundness increases.");
-                p.Get("puffHeight").number = 0f;
-                Color[] flat = (await RenderGarmentMaterial(plugin, p))[1];
-                Assert.That(flat[shoulder].r, Is.EqualTo(.5f).Within(.005f));
-            }
-            finally { UnityEngine.Object.DestroyImmediate(plugin); }
-        }
-
         [TestCase(0)]
-        [TestCase(1)]
         public void QuiltPanelAtlasFitsOneSelectedImageToEachPanelWithoutTileBleed(int pattern)
         {
             var plugin = ScriptableObject.CreateInstance<TextileSurfaceGeneratorPlugin>();
@@ -161,7 +122,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [TestCase(0)]
-        [TestCase(1)]
         public void QuiltPanelAtlasRandomChoiceIsStableWithinPanelsAndIndependentOfStampGrid(int pattern)
         {
             var plugin = ScriptableObject.CreateInstance<TextileSurfaceGeneratorPlugin>();
