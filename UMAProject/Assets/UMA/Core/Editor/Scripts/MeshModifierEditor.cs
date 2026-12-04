@@ -1466,8 +1466,15 @@ namespace UMA
             if (GUILayout.Button("Extract Blendshapes"))
             {
                 RegisterUndoSnapshot("Extract Blendshapes");
-                ExtractBlendshapes(strBlendShapes[currentBlendshape],dnaNames[currentDNA],blendShapeSlotSelected,blendShapeSlots);
+                var slotsNotMoved = new List<string>();
+                ExtractBlendshapes(strBlendShapes[currentBlendshape],dnaNames[currentDNA],blendShapeSlotSelected,blendShapeSlots,slotsNotMoved);
                 MarkEditorStateDirty();
+                if (slotsNotMoved.Count > 0)
+                {
+                    EditorUtility.DisplayDialog("Extract Blendshapes",
+                        "The blendshape '" + strBlendShapes[currentBlendshape] + "' moves no vertex of these slots, so no modifier was made for them:\n\n"
+                        + string.Join("\n", slotsNotMoved), "OK");
+                }
             }
             GUIHelper.BeginVerticalPadded();
             foreach(var mod in Modifiers)
@@ -1493,7 +1500,11 @@ namespace UMA
             GUIHelper.EndVerticalPadded();
         }
 
-        public void ExtractBlendshapes(string blendShapeName, string dnaName, List<bool> selected, List<string> slots)
+        /// <summary>
+        /// Makes a blendshape modifier for each selected slot that has the blendshape. A slot the blendshape moves
+        /// no vertex of gets no modifier; its name is added to <paramref name="slotsNotMoved"/> when a list is given.
+        /// </summary>
+        public void ExtractBlendshapes(string blendShapeName, string dnaName, List<bool> selected, List<string> slots, List<string> slotsNotMoved = null)
         {
             foreach (var strSlot in slots)
             {
@@ -1588,6 +1599,13 @@ namespace UMA
                             }
                             newMod.adjustments.Add(vba);
                         }
+                    }
+
+                    if (newMod.adjustments.Count() == 0)
+                    {
+                        // A modifier without vertices would do nothing.
+                        slotsNotMoved?.Add(strSlot);
+                        continue;
                     }
 
                     Modifiers.Add(newMod);

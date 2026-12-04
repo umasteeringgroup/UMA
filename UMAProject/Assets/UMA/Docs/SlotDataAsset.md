@@ -157,6 +157,8 @@ Use live blendshapes when weights change at runtime. Bake or extract permanent f
 
 Blendshape names come from the source mesh. Some exporters put the mesh or node name in front (`Head.BigNose`). **Strip Blendshape Prefix**, in Slot Builder under **Strip from Bones** and in this inspector under **Force Clear Normals** (for updating the slot from a dropped mesh), removes everything up to and including the first dot, so the shape is stored as `BigNose`. Names without a dot are unchanged; shapes that would end up with the same name on one slot keep their full names, with a warning in the Console. It is off by default.
 
+A slot only stores the blendshapes that change it: at least one vertex moved, or one normal or tangent changed. Slot Builder, and updating the slot from a dropped mesh, leave the others out and list them in the Console. This matters when one model is split into several slots: each blendshape ends up only on the slots it changes. With **Clear Blendshape Normals** and **Clear Blendshape Tangents** ticked, only moved vertices count.
+
 **Copy blendshapes** copies vertex to vertex from one other slot, which suits parts with matching geometry. To give clothing the blendshapes of a race's body, use [Blendshape Transfer](BlendshapeTransfer.md), which follows the body's surface and works on many slots at once.
 
 See [MeshModifiers.md](MeshModifiers.md).

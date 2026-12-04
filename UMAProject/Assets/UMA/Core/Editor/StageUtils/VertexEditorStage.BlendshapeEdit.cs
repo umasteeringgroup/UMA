@@ -984,7 +984,9 @@ namespace UMA
 
         /// <summary>
         /// Saves the strokes made since loading into the blendshape, on every slot they touched. A slot
-        /// that did not have the shape gets it. Returns how many slot assets were written.
+        /// that did not have the shape gets it. A shape that changes nothing on a slot is not stored: a
+        /// slot that has it loses it, and a slot without it is left as it is. Returns how many slot
+        /// assets were written.
         /// </summary>
         public int SaveBlendshapeEdit()
         {
@@ -1044,37 +1046,66 @@ namespace UMA
                 return 0;
             }
 
-            Undo.IncrementCurrentGroup();
-            int undoGroup = Undo.GetCurrentGroup();
-            Undo.SetCurrentGroupName("Save Blendshape Edit");
-            var undoTargets = new UnityEngine.Object[targets.Count];
-            for (int i = 0; i < targets.Count; i++) undoTargets[i] = targets[i];
-            Undo.RegisterCompleteObjectUndo(undoTargets, "Save Blendshape Edit");
+            // A shape that changes nothing on a slot is not stored there.
+            var writes = new BlendshapeWrite[targets.Count];
+            var undoTargets = new List<UnityEngine.Object>();
+            int written = 0, removed = 0, leftWithout = 0;
             for (int i = 0; i < targets.Count; i++)
             {
-                AddOrReplaceBlendshape(targets[i].meshData, shapes[i]);
-                targets[i].meshData.InvalidateBuildData();
-                EditorUtility.SetDirty(targets[i]);
-                AssetDatabase.SaveAssetIfDirty(targets[i]);
-                ReleaseSlotFromLibrary(targets[i]);
+                writes[i] = PlanBlendshapeWrite(targets[i].meshData, shapes[i]);
+                if (writes[i] == BlendshapeWrite.Write) written++;
+                else if (writes[i] == BlendshapeWrite.Remove) removed++;
+                else leftWithout++;
+                if (writes[i] != BlendshapeWrite.Nothing) undoTargets.Add(targets[i]);
             }
-            Undo.CollapseUndoOperations(undoGroup);
-            // Converted copies of legacy slots were made from the shapes as they were.
-            UMALegacySlotConverter.ClearCache();
-            blendshapeNameCache = null;
+
+            if (undoTargets.Count > 0)
+            {
+                Undo.IncrementCurrentGroup();
+                int undoGroup = Undo.GetCurrentGroup();
+                Undo.SetCurrentGroupName("Save Blendshape Edit");
+                Undo.RegisterCompleteObjectUndo(undoTargets.ToArray(), "Save Blendshape Edit");
+                for (int i = 0; i < targets.Count; i++)
+                {
+                    if (writes[i] == BlendshapeWrite.Nothing)
+                    {
+                        continue;
+                    }
+                    ApplyBlendshapeWrite(targets[i].meshData, shapes[i]);
+                    targets[i].meshData.InvalidateBuildData();
+                    EditorUtility.SetDirty(targets[i]);
+                    AssetDatabase.SaveAssetIfDirty(targets[i]);
+                    ReleaseSlotFromLibrary(targets[i]);
+                }
+                Undo.CollapseUndoOperations(undoGroup);
+                // Converted copies of legacy slots were made from the shapes as they were.
+                UMALegacySlotConverter.ClearCache();
+                blendshapeNameCache = null;
+            }
+            // A previewed shape that was not written changes nothing, so there is nothing left to save.
             unsavedShapes.Clear();
 
             // What is on screen is now the saved shape: strokes from here on are new changes.
             ApplyBakedVertices(current);
             foreach (BlendshapeEditSlot slot in editSlots)
             {
-                if (targets.Contains(slot.source))
+                int index = targets.IndexOf(slot.source);
+                if (index >= 0)
                 {
-                    slot.hadShape = true;
+                    slot.hadShape = writes[index] == BlendshapeWrite.Write;
                 }
             }
-            SetBlendshapeEditStatus($"Saved '{editBlendshapeName}' on {targets.Count} slot(s). Regenerate characters to load it.", MessageType.Info);
-            return targets.Count;
+            if (undoTargets.Count == 0)
+            {
+                SetBlendshapeEditStatus($"Nothing was saved: '{editBlendshapeName}' would change nothing on the edited slot(s), and a blendshape that changes nothing is not stored.", MessageType.Warning);
+                return 0;
+            }
+            SetBlendshapeEditStatus(
+                $"Saved '{editBlendshapeName}' on {written} slot(s)." +
+                (removed > 0 ? $" Removed it from {removed} slot(s) where it no longer changes anything." : string.Empty) +
+                (leftWithout > 0 ? $" {leftWithout} slot(s) were left without it, as it would change nothing there." : string.Empty) +
+                " Regenerate characters to load it.", MessageType.Info);
+            return undoTargets.Count;
         }
 
         /// <summary>Leaves blendshape editing and shows the character at rest again. Unsaved strokes are dropped.</summary>

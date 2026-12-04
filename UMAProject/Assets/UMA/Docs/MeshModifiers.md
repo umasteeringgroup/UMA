@@ -171,6 +171,8 @@ Blendshape extraction converts a source blendshape result into Mesh Modifier adj
 
 The extraction uses the stored source slot topology and blendshape frames. Reimporting the slot with changed vertex order can invalidate the result.
 
+A selected slot gets a modifier only when the blendshape moves at least one of its vertices. The other selected slots are listed in a message and get no modifier.
+
 You can also extract blendshapes from a `SlotDataAsset` inspector with `Extract to MeshModifier` or `Extract all`.
 
 ## Save the Asset
@@ -267,6 +269,8 @@ Recalculate normals only when required, verify tangents, and test with the final
 ### Blendshape extraction finds nothing
 
 Confirm the active source slots contain the blendshape and that the DCA is configured to load blendshapes.
+
+A message that the blendshape moves no vertex of a slot means the slot has the blendshape but no vertex of the slot moves, as with a chest blendshape on a feet slot. Select the slots the blendshape moves.
 
 ## Related Guides
 

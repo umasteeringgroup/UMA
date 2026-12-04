@@ -14463,6 +14463,8 @@ namespace UMA
             Dictionary<SlotDataAsset, UMABlendShape> shapes = new Dictionary<SlotDataAsset, UMABlendShape>();
             Dictionary<SlotDataAsset, string> targetSlotNames = new Dictionary<SlotDataAsset, string>();
             List<string> errors = new List<string>();
+            List<string> unmovedSlotNames = new List<string>();
+            List<SculptSlotEditState> unmovedStates = new List<SculptSlotEditState>();
             int replacementCount = 0;
 
             for (int i = 0; i < changedStates.Count; i++)
@@ -14480,6 +14482,14 @@ namespace UMA
                 if (!TryBuildMappedSculptBlendshape(state, blendshapeName, out SlotDataAsset target, out UMABlendShape shape, out string error))
                 {
                     errors.Add("Slot '" + slotName + "': " + error);
+                    continue;
+                }
+                if (shape.IsEmpty())
+                {
+                    // Only its UVs or normals were changed: there is nothing to put in a blendshape, and a
+                    // blendshape that changes nothing is not stored. A shape of that name the slot has stays.
+                    unmovedSlotNames.Add(slotName);
+                    unmovedStates.Add(state);
                     continue;
                 }
                 if (shapes.ContainsKey(target))
@@ -14504,6 +14514,13 @@ namespace UMA
                     "Unable to Save Sculpt as Blendshape",
                     string.Join("\n\n", errors),
                     "OK");
+                return false;
+            }
+
+            if (targets.Count == 0)
+            {
+                sculptBlendshapeStatusType = MessageType.Warning;
+                sculptBlendshapeStatusMessage = "The sculpt moves no vertex, so there is nothing to save as a blendshape.";
                 return false;
             }
 
@@ -14543,8 +14560,13 @@ namespace UMA
             sculptBlendshapeStatusType = MessageType.Info;
             sculptBlendshapeStatusMessage =
                 "Saved blendshape '" + blendshapeName + "' on " + targets.Count +
-                " sculpted SlotDataAsset(s). Regenerate the avatar to load the saved blendshape.";
-            // A blendshape holds movement only: a slot whose UVs also changed still has those to save.
+                " sculpted SlotDataAsset(s). Regenerate the avatar to load the saved blendshape." +
+                (unmovedSlotNames.Count > 0
+                    ? " Left out, because no vertex of the slot moved: " + string.Join(", ", unmovedSlotNames) + "."
+                    : string.Empty);
+            // A blendshape holds movement only: a slot whose UVs also changed still has those to save,
+            // and so does a slot that was left out.
+            changedStates.RemoveAll(unmovedStates.Contains);
             changedStates.RemoveAll(SculptStateHasUVChanges);
             MarkSculptStatesSaved(changedStates);
             RepaintLinkedEditors();
@@ -14573,6 +14595,51 @@ namespace UMA
             if (existing >= 0) shapes[existing] = shape;
             else shapes.Add(shape);
             meshData.blendShapes = shapes.ToArray();
+        }
+
+        /// <summary>What saving an edited blendshape does to one slot.</summary>
+        internal enum BlendshapeWrite
+        {
+            /// <summary>The shape is empty and the slot does not have it: the slot is left as it is.</summary>
+            Nothing,
+            /// <summary>The shape is added to the slot, or replaces the one of that name.</summary>
+            Write,
+            /// <summary>The shape is empty and the slot has it: it is taken off the slot.</summary>
+            Remove
+        }
+
+        /// <summary>
+        /// What <see cref="ApplyBlendshapeWrite"/> would do. A blendshape that changes nothing (no vertex moved,
+        /// no normal or tangent changed, see <see cref="UMABlendShape.IsEmpty"/>) is never stored on a slot.
+        /// </summary>
+        internal static BlendshapeWrite PlanBlendshapeWrite(UMAMeshData meshData, UMABlendShape shape)
+        {
+            if (meshData == null || shape == null)
+            {
+                return BlendshapeWrite.Nothing;
+            }
+            if (!shape.IsEmpty())
+            {
+                return BlendshapeWrite.Write;
+            }
+            return HasBlendshape(meshData, shape.shapeName) ? BlendshapeWrite.Remove : BlendshapeWrite.Nothing;
+        }
+
+        /// <summary>Puts an edited blendshape on the mesh data, or takes it off when the edit left it empty.</summary>
+        internal static BlendshapeWrite ApplyBlendshapeWrite(UMAMeshData meshData, UMABlendShape shape)
+        {
+            BlendshapeWrite write = PlanBlendshapeWrite(meshData, shape);
+            if (write == BlendshapeWrite.Write)
+            {
+                AddOrReplaceBlendshape(meshData, shape);
+            }
+            else if (write == BlendshapeWrite.Remove)
+            {
+                List<UMABlendShape> shapes = new List<UMABlendShape>(meshData.blendShapes);
+                shapes.RemoveAll(item => item != null && string.Equals(item.shapeName, shape.shapeName, StringComparison.Ordinal));
+                meshData.blendShapes = shapes.ToArray();
+            }
+            return write;
         }
 
         /// <summary>
