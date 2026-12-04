@@ -42,6 +42,19 @@ namespace UMA.Editors.Tests
             {
                 return raceName != null && replacements.TryGetValue(raceName, out string replacement) ? replacement : null;
             }
+
+            public List<string> LegacyRaces()
+            {
+                return new List<string>(replacements.Keys);
+            }
+
+            // Races a test made, by name. Empty unless a test fills it: then no race is known.
+            public readonly Dictionary<string, RaceData> known = new Dictionary<string, RaceData>();
+
+            public RaceData Find(string raceName)
+            {
+                return raceName != null && known.TryGetValue(raceName, out RaceData race) ? race : null;
+            }
         }
 
         private readonly List<Object> created = new List<Object>();
@@ -1036,6 +1049,240 @@ namespace UMA.Editors.Tests
             RecipeBuilderResult result = plan.Process();
             Assert.AreEqual(0, result.RacesAdded.Count);
             CollectionAssert.AreEqual(new[] { "RBTestMale" }, saved.compatibleRaces);
+        }
+
+        // --- race pairs, retired races and warnings ------------------------------------------------------
+
+        // A race in memory. legacyRigFrom: it has a Legacy Rig baked from that UMA 2 race.
+        private RaceData Race(string name, string[] wardrobeSlots, string legacyRigFrom = null)
+        {
+            var race = ScriptableObject.CreateInstance<RaceData>();
+            race.name = name;
+            race.wardrobeSlots = new List<string>(wardrobeSlots);
+            if (legacyRigFrom != null)
+            {
+                var rig = ScriptableObject.CreateInstance<UMARigRestPoseAsset>();
+                rig.sourceRaceName = legacyRigFrom;
+                created.Add(rig);
+                race.legacyRig = rig;
+            }
+            created.Add(race);
+            return race;
+        }
+
+        [Test]
+        public void ARaceSetByHandGetsTheRecipesOfAUma2RaceToo()
+        {
+            UMARecipeBuilderPlan plan = Plan(new[] { "M_RBTest Top", "F_RBTest Top" }, new[] { "M_RBTest Top", "F_RBTest Top" });
+            var races = (FakeRaces)plan.Races;
+            races.replacements["RBTestMale"] = "RBTestMale3";
+            RecipeBuilderRecipe male = Recipe(plan, "M_RBTest Top_Recipe");
+            RecipeBuilderRecipe female = Recipe(plan, "F_RBTest Top_Recipe");
+
+            plan.racePairs.Add(new RecipeBuilderRacePair { legacyRace = "RBTestMale", newRace = "RBTestOrc" });
+            plan.racePairs.Add(new RecipeBuilderRacePair { legacyRace = "RBTestFemale", newRace = "RBTestOrc" });
+            plan.racePairs.Add(new RecipeBuilderRacePair { legacyRace = "RBTestFemale", newRace = string.Empty });
+            plan.racePairs.Add(new RecipeBuilderRacePair { legacyRace = "RBTestFemale", newRace = "RBTestFemale" });
+            Assert.IsFalse(plan.racePairs[2].IsComplete);
+            Assert.IsFalse(plan.racePairs[3].IsComplete, "a race does not replace itself");
+
+            CollectionAssert.AreEqual(new[] { "RBTestMale3", "RBTestOrc" }, plan.ReplacementsFor("RBTestMale"), "the race from the Legacy Rig first, then the pair");
+            CollectionAssert.AreEqual(new[] { "RBTestOrc" }, plan.ReplacementsFor("RBTestFemale"), "a race without a Legacy Rig pair has the one set by hand");
+            Assert.AreEqual(0, plan.ReplacementsFor("RBTestOrc").Count);
+            CollectionAssert.AreEqual(new[] { "RBTestMale3", "RBTestOrc" }, plan.RacesToAdd(male));
+            CollectionAssert.AreEqual(new[] { "RBTestOrc" }, plan.RacesToAdd(female));
+
+            plan.addUma3Race = false;
+            Assert.AreEqual(0, plan.RacesToAdd(male).Count, "the option covers the pairs set by hand as well");
+            plan.addUma3Race = true;
+
+            tempFolder = "Assets/__UMARecipeBuilderTests_" + System.Guid.NewGuid().ToString("N");
+            plan.outputFolder = tempFolder + "/Recipes";
+            plan.addToGlobalLibrary = false;
+            RecipeBuilderResult result = plan.Process();
+            Assert.AreEqual(2, result.RacesAdded.Count);
+            CollectionAssert.AreEqual(new[] { "RBTestMale", "RBTestMale3", "RBTestOrc" }, male.asset.compatibleRaces);
+            CollectionAssert.AreEqual(new[] { "RBTestFemale", "RBTestFemale3", "RBTestOrc" }, female.asset.compatibleRaces);
+
+            // A pair taken away again leaves the recipes as they are.
+            plan.racePairs.Clear();
+            Assert.AreEqual(0, plan.RacesToAdd(male).Count);
+            result = plan.Process();
+            Assert.AreEqual(0, result.Updated.Count);
+            CollectionAssert.AreEqual(new[] { "RBTestMale", "RBTestMale3", "RBTestOrc" }, male.asset.compatibleRaces);
+        }
+
+        [Test]
+        public void TheRetiredNameOfAUma2RaceIsTakenOffARecipeThatListsTheRaceToo()
+        {
+            UMARecipeBuilderPlan plan = Plan(new[] { "M_RBTest Top", "M_RBTest Belt", "M_RBTest Boots" }, new[] { "M_RBTest Top", "M_RBTest Belt", "M_RBTest Boots" });
+            var races = (FakeRaces)plan.Races;
+            races.replacements["RBTestMale"] = "RBTestMale3";
+            RecipeBuilderRecipe top = Recipe(plan, "M_RBTest Top_Recipe");
+            RecipeBuilderRecipe belt = Recipe(plan, "M_RBTest Belt_Recipe");
+            RecipeBuilderRecipe boots = Recipe(plan, "M_RBTest Boots_Recipe");
+            top.races = new List<string> { "RBTestMale", "RBTestMaleDCS" };
+            belt.races = new List<string> { "RBTestMaleDCS" };
+            boots.races = new List<string> { "RBTestOther", "RBTestOtherDCS", "DCS" };
+
+            CollectionAssert.AreEqual(new[] { "RBTestMaleDCS" }, plan.RacesToRemove(top));
+            CollectionAssert.AreEqual(new[] { "RBTestMale", "RBTestMale3" }, plan.RacesAfterProcess(top));
+            Assert.AreEqual(0, plan.RacesToRemove(belt).Count, "only the retired name: without it the recipe would be for any race");
+            Assert.AreEqual(0, plan.RacesToRemove(boots).Count, "no race replaces RBTestOther, so its recipes are left alone");
+            CollectionAssert.AreEqual(new[] { "RBTestMale", "RBTestMaleDCS" }, top.races, "asking does not change the list");
+
+            // A race that still has the retired name keeps its recipes.
+            races.known["RBTestMaleDCS"] = Race("RBTestMaleDCS", new[] { "None", "Chest" });
+            Assert.AreEqual(0, plan.RacesToRemove(top).Count);
+            races.known.Clear();
+
+            plan.removeRetiredRaces = false;
+            Assert.AreEqual(0, plan.RacesToRemove(top).Count);
+            CollectionAssert.AreEqual(new[] { "RBTestMale", "RBTestMaleDCS", "RBTestMale3" }, plan.RacesAfterProcess(top));
+            plan.removeRetiredRaces = true;
+
+            // A pair set by hand makes a race a replaced UMA 2 race too.
+            plan.racePairs.Add(new RecipeBuilderRacePair { legacyRace = "RBTestOther", newRace = "RBTestOrc" });
+            CollectionAssert.AreEqual(new[] { "RBTestOtherDCS" }, plan.RacesToRemove(boots));
+            plan.racePairs.Clear();
+
+            tempFolder = "Assets/__UMARecipeBuilderTests_" + System.Guid.NewGuid().ToString("N");
+            plan.outputFolder = tempFolder + "/Recipes";
+            plan.addToGlobalLibrary = false;
+            RecipeBuilderResult result = plan.Process();
+            Assert.AreEqual(1, result.RacesRemoved.Count);
+            StringAssert.Contains("retired race removed from 1 recipe", result.Counts());
+            StringAssert.Contains("M_RBTest Top_Recipe: -RBTestMaleDCS", result.Summary());
+            CollectionAssert.AreEqual(new[] { "RBTestMale", "RBTestMale3" }, top.asset.compatibleRaces);
+            CollectionAssert.AreEqual(new[] { "RBTestMaleDCS" }, belt.asset.compatibleRaces);
+            CollectionAssert.AreEqual(new[] { "RBTestOther", "RBTestOtherDCS", "DCS" }, boots.asset.compatibleRaces);
+
+            // Once: a second run has nothing to take off and writes nothing.
+            result = plan.Process();
+            Assert.AreEqual(0, result.RacesRemoved.Count);
+            Assert.AreEqual(0, result.Updated.Count);
+        }
+
+        [Test]
+        public void ASavedRecipeLosesItsRetiredRaceAndKeepsItsSlots()
+        {
+            List<UMAWardrobeRecipe> saved = SavedRecipes(out List<SlotDataAsset> slots, out List<OverlayDataAsset> overlays);
+            UMAWardrobeRecipe topAsset = saved.Find(r => r.name == "F_RBTest Top_Recipe");
+            topAsset.compatibleRaces = new List<string> { "RBTestFemale", "RBTestFemaleDCS" };
+            EditorUtility.SetDirty(topAsset);
+            AssetDatabase.SaveAssetIfDirty(topAsset);
+
+            var races = new FakeRaces();
+            races.replacements["RBTestFemale"] = "RBTestHuman3";
+            var plan = new UMARecipeBuilderPlan { Races = races, addToGlobalLibrary = false, addUma3Race = false };
+            plan.BuildFromRecipes(slots, overlays, saved);
+            RecipeBuilderRecipe top = Recipe(plan, "F_RBTest Top_Recipe");
+            CollectionAssert.AreEqual(new[] { "RBTestFemaleDCS" }, plan.RacesToRemove(top));
+
+            string slotsBefore = topAsset.recipeString;
+            RecipeBuilderResult result = plan.Process();
+            Assert.AreEqual(1, result.Updated.Count, "only the recipe with the retired race is written");
+            Assert.AreEqual(1, result.Unchanged.Count);
+            Assert.AreEqual(0, result.RacesAdded.Count, "the two options are independent");
+            CollectionAssert.AreEqual(new[] { "RBTestFemale" }, topAsset.compatibleRaces);
+            Assert.AreEqual(slotsBefore, topAsset.recipeString, "only its races are written");
+            Assert.IsFalse(EditorUtility.IsDirty(topAsset), "the recipe is saved");
+        }
+
+        [Test]
+        public void ARecipeIsWarnedAboutAReplacingRaceThatCannotWearOrConvertIt()
+        {
+            UMARecipeBuilderPlan plan = Plan(new[] { "M_RBTest Cape", "M_RBTest Top" }, new[] { "M_RBTest Cape", "M_RBTest Top" });
+            var races = (FakeRaces)plan.Races;
+            races.replacements["RBTestMale"] = "RBTestMale3";
+            RecipeBuilderRecipe cape = Recipe(plan, "M_RBTest Cape_Recipe");
+            RecipeBuilderRecipe top = Recipe(plan, "M_RBTest Top_Recipe");
+            Assert.AreEqual("Cape", cape.wardrobeSlot);
+            Assert.AreEqual("Chest", top.wardrobeSlot);
+
+            Assert.AreEqual(0, plan.Warnings(cape).Count, "a race that is not known is not judged");
+
+            // The replacing race has no Cape, and converts RBTestMale slots with its Legacy Rig.
+            races.known["RBTestMale3"] = Race("RBTestMale3", new[] { "None", "Chest", "Legs" }, "RBTestMale");
+            List<string> warnings = plan.Warnings(cape);
+            Assert.AreEqual(1, warnings.Count, string.Join(" | ", warnings));
+            StringAssert.Contains("Wardrobe slot 'Cape' is not one of RBTestMale3's wardrobe slots", warnings[0]);
+            Assert.AreEqual(0, plan.Warnings(top).Count);
+            Assert.AreEqual(0, plan.Issues(cape).Count, "a warning does not make the recipe incomplete");
+
+            // Nothing to warn about while the race is neither on the recipe nor about to be added.
+            plan.addUma3Race = false;
+            Assert.AreEqual(0, plan.Warnings(cape).Count);
+            cape.races.Add("RBTestMale3");
+            Assert.AreEqual(1, plan.Warnings(cape).Count, "it lists the race already");
+            cape.races.Remove("RBTestMale3");
+            plan.addUma3Race = true;
+
+            // A race paired by hand that has no Legacy Rig from the UMA 2 race.
+            races.known["RBTestOrc"] = Race("RBTestOrc", new[] { "None", "Chest", "Cape" });
+            plan.racePairs.Add(new RecipeBuilderRacePair { legacyRace = "RBTestMale", newRace = "RBTestOrc" });
+            warnings = plan.Warnings(top);
+            Assert.AreEqual(1, warnings.Count, string.Join(" | ", warnings));
+            StringAssert.Contains("RBTestOrc has no Legacy Rig baked from RBTestMale", warnings[0]);
+            Assert.AreEqual(2, plan.Warnings(cape).Count, "the wardrobe slot on RBTestMale3 and the Legacy Rig of RBTestOrc");
+
+            // A Legacy Rig baked from another race does not convert these slots either.
+            races.known["RBTestOrc"] = Race("RBTestOrc", new[] { "None", "Chest", "Cape" }, "RBTestFemale");
+            Assert.AreEqual(1, plan.Warnings(top).Count);
+            Assert.IsFalse(plan.ConvertsSlotsOf(races.known["RBTestOrc"], "RBTestMale"));
+            Assert.IsTrue(plan.ConvertsSlotsOf(races.known["RBTestOrc"], "RBTestFemale"));
+
+            // With the right one the warning is gone.
+            races.known["RBTestOrc"] = Race("RBTestOrc", new[] { "None", "Chest", "Cape" }, "RBTestMale");
+            Assert.AreEqual(0, plan.Warnings(top).Count);
+
+            // Process writes a recipe with a warning like any other.
+            tempFolder = "Assets/__UMARecipeBuilderTests_" + System.Guid.NewGuid().ToString("N");
+            plan.outputFolder = tempFolder + "/Recipes";
+            plan.addToGlobalLibrary = false;
+            RecipeBuilderResult result = plan.Process(true);
+            Assert.AreEqual(2, result.Created.Count);
+            Assert.AreEqual(0, result.Skipped.Count);
+        }
+
+        [Test]
+        public void TheWindowListsThePairsAndKeepsTheOnesSetByHand()
+        {
+            UMARecipeBuilderWindow window = Window(Plan(new[] { "M_RBTest Top" }, new[] { "M_RBTest Top" }));
+            var races = (FakeRaces)window.Plan.Races;
+            races.replacements["RBTestMale"] = "RBTestMale3";
+            List<KeyValuePair<string, string>> rigPairs = window.RigPairs();
+            Assert.AreEqual(1, rigPairs.Count);
+            Assert.AreEqual("RBTestMale", rigPairs[0].Key);
+            Assert.AreEqual("RBTestMale3", rigPairs[0].Value);
+
+            UMARecipeBuilderSettings.Scope = "Tests_";
+            try
+            {
+                UMARecipeBuilderSettings.Clear();
+                var fresh = new UMARecipeBuilderPlan { Races = new FakeRaces() };
+                UMARecipeBuilderSettings.Load(fresh, out _, out _);
+                Assert.IsTrue(fresh.removeRetiredRaces, "nothing kept: the default stays");
+                Assert.AreEqual(0, fresh.racePairs.Count);
+
+                var plan = new UMARecipeBuilderPlan { Races = new FakeRaces(), removeRetiredRaces = false };
+                plan.racePairs.Add(new RecipeBuilderRacePair { legacyRace = "RBTestMale", newRace = "RBTest Orc 3.0" });
+                plan.racePairs.Add(new RecipeBuilderRacePair { legacyRace = "RBTestFemale", newRace = string.Empty });
+                UMARecipeBuilderSettings.Save(plan);
+
+                var loaded = new UMARecipeBuilderPlan { Races = new FakeRaces() };
+                loaded.racePairs.Add(new RecipeBuilderRacePair { legacyRace = "RBTestOld", newRace = "RBTestGone" });
+                UMARecipeBuilderSettings.Load(loaded, out _, out _);
+                Assert.IsFalse(loaded.removeRetiredRaces);
+                Assert.AreEqual(1, loaded.racePairs.Count, "the kept pairs replace the list, and an unfinished pair is not kept");
+                Assert.AreEqual("RBTestMale", loaded.racePairs[0].legacyRace);
+                Assert.AreEqual("RBTest Orc 3.0", loaded.racePairs[0].newRace);
+            }
+            finally
+            {
+                UMARecipeBuilderSettings.Clear();
+                UMARecipeBuilderSettings.Scope = string.Empty;
+            }
         }
 
         // --- settings that are kept ----------------------------------------------------------------------

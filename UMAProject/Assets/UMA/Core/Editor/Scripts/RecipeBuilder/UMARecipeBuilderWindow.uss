@@ -64,3 +64,10 @@
 .rb-footer { flex-direction: row; margin-top: 5px; flex-shrink: 0; }
 .rb-footer Button { min-height: 26px; min-width: 90px; }
 .rb-spacer { flex-grow: 1; }
+
+.rb-pairs { margin-left: 3px; margin-bottom: 2px; }
+.rb-pair-row { flex-direction: row; align-items: center; margin-top: 1px; margin-bottom: 1px; }
+.rb-pair-name { min-width: 250px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+.rb-pair-race { width: 170px; flex-shrink: 1; margin-top: 0; margin-bottom: 0; }
+.rb-pair-arrow { margin-left: 4px; margin-right: 4px; }
+.rb-pair-info { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin-left: 8px; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; }

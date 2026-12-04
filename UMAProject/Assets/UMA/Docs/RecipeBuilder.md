@@ -2,7 +2,7 @@
 
 The Recipe Builder makes wardrobe recipes for a folder of slots and overlays that came without any. Older content packs often ship only the slots and overlays: before an avatar can wear them, every piece needs a wardrobe recipe with its slot, its overlays, a wardrobe slot and its compatible races. The Recipe Builder plans all of them at once, lets you rearrange the result, and writes nothing until you press **Process**.
 
-It also works on a folder that has its wardrobe recipes already: those are shown instead of new ones, so you can change them and save them again. In both cases it can give the slots a new UMA Material, add the UMA 3 race to recipes made for a UMA 2 race, and add the mesh hides that hide the UMA 3 body under the clothes, which is what bringing UMA 2 content to UMA 3 needs.
+It also works on a folder that has its wardrobe recipes already: those are shown instead of new ones, so you can change them and save them again. In both cases it can give the slots a new UMA Material, add the UMA 3 race to recipes made for a UMA 2 race, take the retired `...DCS` races off them, and make and add the mesh hides that hide the UMA 3 body under the clothes, which is what bringing UMA 2 content to UMA 3 needs. See [Bringing UMA 2 content to UMA 3](#bringing-uma-2-content-to-uma-3) for the steps.
 
 Open it with **UMA > Content Creation > Wardrobe > Recipe Builder**, or right-click a folder in the Project window and choose **UMA > Build Recipes For Slots In Folder**.
 
@@ -14,6 +14,17 @@ Open it with **UMA > Content Creation > Wardrobe > Recipe Builder**, or right-cl
 4. To give the slots another UMA Material, drop it on **UMA Material**. See [UMA Material](#uma-material).
 5. Add one or more **Test avatars** (pick one, press **Find in scene**, or drop a GameObject that has them as children) and press **Test** on a recipe to see it on every avatar whose race can wear it. Click an overlay's colour square to try an earthy green or brown on it.
 6. Press **Process**.
+
+## Bringing UMA 2 content to UMA 3
+
+For a folder of UMA 2 content, with or without wardrobe recipes, the window does the whole move:
+
+1. Drop the folder on the window. If it has no recipes, they are planned; if it has, they are shown.
+2. Open **UMA 2 races and the races that replace them** and check that every UMA 2 race of the content has a race that replaces it. Add a pair for a race of your own. See [Race pairs](#race-pairs).
+3. If a pair reads **no mesh hides yet**, press **Create mesh hides** on it. See [Making the mesh hides](#making-the-mesh-hides).
+4. Leave **Add the UMA 3 race**, **Remove retired races** and **Mesh hides for hidden slots** on.
+5. Look at the recipes with a yellow **!**. See [Warnings about the replacing race](#warnings-about-the-replacing-race).
+6. Add a UMA 3 test avatar, press **Test** on a few recipes, then press **Process**.
 
 ## What the scan does
 
@@ -62,7 +73,7 @@ The left side is a tree: recipes, the slots in each recipe, and the overlays on 
 
 | Row | Controls |
 |---|---|
-| Recipe | Shows the wardrobe slot and the races, with a race **Process** will add after a plus (`HumanFemale, +Human Female 3.0`). **Test** puts it on the test avatars; the button then reads **Remove** and takes it off again. The cross removes the recipe from the list. A yellow **!** means something is missing; hover it to read what. |
+| Recipe | Shows the wardrobe slot and the races, with a race **Process** will add after a plus (`HumanFemale, +Human Female 3.0`) and a race it will take off after a minus (`−HumanFemaleDCS`). **Test** puts it on the test avatars; the button then reads **Remove** and takes it off again. The cross removes the recipe from the list. A yellow **!** means something is missing, or that the race that replaces the recipe's UMA 2 race cannot wear or convert it; hover it to read what. |
 | Slot | Shows the slot's UMA Material, or `old → new` when **Process** will change it. **+ overlay** adds an overlay from the folder on top. The cross takes the slot out of its recipe. |
 | Overlay | **base** marks the bottom overlay. An overlay above it shows how much of the slot it draws on (**covers 68%**, or **covers nothing** in yellow). The colour square picks a test colour for it (see [Test colours](#test-colours)). The cross takes the overlay off the slot. |
 | Not used | Slots and overlays from the folder that are in no recipe. **New recipe** on a slot there makes a recipe for it. **Recipes for unused slots** above the list makes one for every slot there. |
@@ -130,15 +141,27 @@ With **Mesh hides for hidden slots** on (it is on by default), **Process** adds 
 - **Test** shows the recipe with the mesh hides, so on a UMA 3 test avatar the body under the piece is hidden as it will be after Process.
 - These are the same hides a UMA 2 recipe gets when it is added to the Global Library. The Recipe Builder also gives them to recipes that were in the library before.
 
-New recipes hide nothing, because the scan cannot know what a piece covers. Set the hides in the [Wardrobe Recipe Editor](WardrobeRecipeEditor.md) and press **Process** again. If a UMA 2 race has no Mesh Hide Assets yet, **UMA > Tools > Slot Tools > Convert Legacy Content** makes them (see [Slot Rig Conversion](SlotRigConversion.md)).
+New recipes hide nothing, because the scan cannot know what a piece covers. Set the hides in the [Wardrobe Recipe Editor](WardrobeRecipeEditor.md) and press **Process** again.
+
+### Making the mesh hides
+
+A UMA 2 race that did not come with UMA has no Mesh Hide Assets until they are made. Open **UMA 2 races and the races that replace them**: each pair shows how many mesh hides the project has for it, with a button.
+
+- **Create mesh hides** is on a pair that reads **no mesh hides yet**. It works out which part of the new race's body each body slot of the UMA 2 race covers and saves one Mesh Hide Asset for each, in `MeshHides/<UMA 2 race>` inside the scanned folder. Choose a folder first.
+- **Update mesh hides** is on a pair that has them. It works them out again where they are, for example after the body of either race changed. A hide whose **Locked** box is ticked is left as it is; changes made by hand to the others are lost.
+- Both ask before they write. Each hide is saved on its own, and no recipe is changed: **Process** then adds the hides to the recipes that hide those slots, and the rows show **+2 mesh hides** at once.
+- What was created and updated is listed in the Console, with a warning for a UMA 2 slot that no triangle of the new body lies nearest to.
+- A pair reads **10 mesh hides, shared with Human Male 3.0** when its new race is built from the same body slots as the new race of an earlier pair for that UMA 2 race. A hide is named after the UMA 2 race and the body slot it hides, so the two races use the same assets. They are worked out again on the first pair only.
+- **Update mesh hides** is off when the hides of a pair are in more than one folder, or were moved out of a `MeshHides/<UMA 2 race>` folder.
+- The hides are made for all body slots of both races (eyes, mouth, lashes, brows and hair are left out), with three passes of the filter that removes stray triangles along the seams. For other settings use **UMA > Tools > Slot Tools > Convert Legacy Content** (see [Slot Rig Conversion](SlotRigConversion.md)); the hides it writes to the same folder are found here.
 
 ## The UMA 3 race
 
 A recipe made for a UMA 2 race is only worn by the UMA 3 race when it lists that race too. With **Add the UMA 3 race** on (it is on by default), **Process** adds it: a recipe for `HumanMale` gets `Human Male 3.0`, and a recipe for `HumanFemale` gets `Human Female 3.0`.
 
-- Which race replaces which is read from the races in the Global Library: a UMA 3 race whose legacy rig names a UMA 2 race replaces that race.
+- Which race replaces which is read from the races in the Global Library: a UMA 3 race whose legacy rig names a UMA 2 race replaces that race. You can add pairs of your own: see [Race pairs](#race-pairs).
 - A recipe row shows the race it will get after a plus: `HumanFemale, +Human Female 3.0`. Select the recipe to read the same on the right. The status line after a scan says how many recipes get one.
-- A recipe that lists the UMA 3 race already is left as it is, and no race is ever taken off.
+- A recipe that lists the UMA 3 race already is left as it is. The only race ever taken off is a retired one: see [Retired races](#retired-races).
 - A recipe that puts a slot on the UMA 2 head (`F_High poly head`, `M_High poly Head`), also through a wildcard slot of that name as some hair recipes do, is left without the UMA 3 race. On a UMA 3 character it would add a second, UMA 2 head. The right side says so when you select it.
 - Adding the race counts as a change, so such a recipe is written. Only its races are written; its slots stay exactly as saved.
 - **Test** shows the recipe with the race, so a UMA 3 test avatar wears it before you process.
@@ -146,6 +169,37 @@ A recipe made for a UMA 2 race is only worn by the UMA 3 race when it lists that
 - This is what the Global Library does for a UMA 2 recipe that is added to it. The Recipe Builder also does it for recipes that were in the library before.
 
 Turn the option off to leave the races as they are in the list.
+
+### Race pairs
+
+**UMA 2 races and the races that replace them** lists the pairs the window goes by. Click it to open the list.
+
+- The pairs at the top are read from the Legacy Rigs of the races in the Global Library (`HumanMale → Human Male 3.0`, `HumanFemale → Human Female 3.0`). They cannot be changed here.
+- **Add pair** adds a row with two dropdowns: the UMA 2 race the recipes were made for, and the race that gets those recipes too. Use it for a race of your own that has no Legacy Rig yet, or to give the recipes of one UMA 2 race to a second race. The cross removes the pair; recipes keep the races they have.
+- A pair counts as soon as both races are chosen. The rows, the tested recipes and the status line follow at once.
+- A UMA 2 race can have several races that replace it. Its recipes get all of them.
+- Each pair shows its mesh hides and the button that makes them. See [Making the mesh hides](#making-the-mesh-hides).
+- A pair only says which recipes a race gets. The UMA 2 slots of those recipes are converted to the new race's rig only when that race has a Legacy Rig baked from the UMA 2 race (see [Slot Rig Conversion](SlotRigConversion.md)). Until it has, the recipes of the pair carry a warning.
+
+### Retired races
+
+Older UMA 2 recipes often list a second race named after the first with `DCS` at the end (`HumanMaleDCS`, `HumanFemaleDCS`). Those races are gone. With **Remove retired races** on (it is on by default), **Process** takes such a name off a recipe.
+
+- It is only taken off a recipe that also lists the race itself (`HumanMale, HumanMaleDCS`), and only when a race replaces that UMA 2 race. A recipe that lists only `HumanMaleDCS` keeps it: with no race left, the recipe would be for any race.
+- While a race of that name is in the Global Library, no recipe loses it.
+- The row shows the race after a minus (`HumanMale, HumanMaleDCS, +Human Male 3.0, −HumanMaleDCS`). The status line after a scan says how many recipes lose one.
+- Taking a race off counts as a change, so such a recipe is written. Only its races are written.
+
+### Warnings about the replacing race
+
+A recipe can get its UMA 3 race and still not work on it. Two things are checked for every race that replaces one of the recipe's races, and shown with a yellow **!** on the row and in a box on the right:
+
+| Message | What to do |
+|---|---|
+| Wardrobe slot '...' is not one of the race's wardrobe slots, so the recipe cannot be worn there. | Choose a wardrobe slot the new race has, or add this one to the race. Select several recipes to change them together. |
+| The race has no Legacy Rig baked from the UMA 2 race, so the recipe's UMA 2 slots are not converted to its rig when a character is built. | Bake a rig rest pose from the UMA 2 race and set it as the new race's **Legacy Rig** (see [Slot Rig Conversion](SlotRigConversion.md)). This only shows for a pair you added yourself. |
+
+These are warnings only. They do not make a recipe incomplete, and **Process** writes it without asking. The status line after a scan says how many recipes have one.
 
 ## Testing on avatars
 
@@ -194,11 +248,12 @@ Many older overlays are grey and meant to be tinted, so an untinted test looks c
 - A new recipe whose file already exists is updated in place after you confirm: its slots, overlays, wardrobe slot, races and display name are replaced, and everything else on it (hides, mesh hide assets, thumbnails) is kept. Its GUID does not change, so references to it stay valid.
 - A recipe that was read from the folder is written only when you changed it, and only as far as you changed it. See [A folder that already has recipes](#a-folder-that-already-has-recipes).
 - With **Add the UMA 3 race** on, a recipe for a UMA 2 race gets the UMA 3 race that replaces it. That counts as a change, so such a recipe is written. See [The UMA 3 race](#the-uma-3-race).
+- With **Remove retired races** on, a recipe that lists a UMA 2 race and its retired `...DCS` name loses the retired name. See [Retired races](#retired-races).
 - With **Mesh hides for hidden slots** on, a recipe that hides UMA 2 body slots gets the Mesh Hide Assets made for them. That counts as a change, so such a recipe is written. See [Mesh hides for hidden slots](#mesh-hides-for-hidden-slots).
 - With **Add to Global Library** on, the recipes are added to the Global Library, together with any of their slots and overlays that are not in it yet. Only those items are written to the library. A UMA 2 recipe that is new to the library is brought to the UMA 3 races there. That adds the UMA 3 race and the mesh hides to it even when the two options above are off; the list then shows that race too.
 - Each recipe and each overlay is saved on its own. Other unsaved assets in the project are not written.
 
-The status line then says how many recipes were created, updated and left unchanged, on how many overlays the UMA Material was set, how many recipes got the UMA 3 race, and how many mesh hides were added.
+The status line then says how many recipes were created, updated and left unchanged, on how many overlays the UMA Material was set, how many recipes got the UMA 3 race, how many lost a retired race, and how many mesh hides were added.
 
 The window stays open after processing. Change something and press **Process** again to update the same assets; a recipe you renamed in between has its asset renamed. **Cancel** (**Close** after processing) closes the window.
 
@@ -206,7 +261,8 @@ The window stays open after processing. Change something and press **Process** a
 
 The window keeps its settings between sessions, for each project:
 
-- **Add to Global Library**, **Add the UMA 3 race** and **Mesh hides for hidden slots**.
+- **Add to Global Library**, **Add the UMA 3 race**, **Remove retired races** and **Mesh hides for hidden slots**.
+- The race pairs you added. A pair with only one race chosen is not kept.
 - The **UMA Material** at the top.
 - The **Folder**, and the **Save recipes to** folder you chose for it. Opening the window from the menu scans that folder again. Opening it from a folder's right-click menu scans the folder you clicked.
 - Where the divider between the list and the right side is.
@@ -229,3 +285,5 @@ Not remembered: the test avatars, which belong to a scene, and the list itself. 
 - The Recipe Builder does not change slot assets, and on an overlay asset it changes only the UMA Material. An overlay without textures, or with fewer textures than its UMA Material has channels, has to be repaired first (see [Examine Overlays](ExamineOverlays.md)).
 - When a folder has recipes, the scan shows those only. It does not also plan recipes for the slots they leave out; use **Recipes for unused slots** for that.
 - Changing the slots of a saved recipe reads it through the Global Library. A slot or overlay of that recipe that is not in the library is written new, without the colours the recipe had for it.
+- The mesh hides made here are a starting point, as any generated hide is. Check them on a test avatar, repair one in the mesh hide editor and tick its **Locked** box to keep it through an update.
+- Only the retired name `<race>DCS` is taken off a recipe. To take off other races, select the recipes and edit **Compatible races**.

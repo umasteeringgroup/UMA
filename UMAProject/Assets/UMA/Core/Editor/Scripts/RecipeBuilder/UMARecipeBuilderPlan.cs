@@ -148,6 +148,29 @@ namespace UMA.Editors.RecipeBuilder
 
         /// <summary>The UMA 3 race that replaces a UMA 2 race (the race whose Legacy Rig converts its slots), or null when there is none.</summary>
         string ReplacementFor(string raceName);
+
+        /// <summary>The UMA 2 races that have such a replacement, by name.</summary>
+        List<string> LegacyRaces();
+
+        /// <summary>The race of that name, or null when it is not known.</summary>
+        RaceData Find(string raceName);
+    }
+
+    /// <summary>
+    /// A UMA 2 race and a race that replaces it, set by hand in the Recipe Builder. It adds to the pairs read
+    /// from the races' Legacy Rigs (<see cref="IRecipeBuilderRaces.ReplacementFor"/>), for a race that has none.
+    /// </summary>
+    [Serializable]
+    public sealed class RecipeBuilderRacePair
+    {
+        public string legacyRace = string.Empty;
+        public string newRace = string.Empty;
+
+        /// <summary>True when both races are named and they are not the same.</summary>
+        public bool IsComplete
+        {
+            get { return !string.IsNullOrEmpty(legacyRace) && !string.IsNullOrEmpty(newRace) && legacyRace != newRace; }
+        }
     }
 
     /// <summary>
@@ -235,6 +258,25 @@ namespace UMA.Editors.RecipeBuilder
             Load();
             return legacyMap.TryGetValue(raceName, out RaceData replacement) && replacement != null && replacement.raceName != raceName ? replacement.raceName : null;
         }
+
+        public List<string> LegacyRaces()
+        {
+            Load();
+            var names = new List<string>();
+            foreach (KeyValuePair<string, RaceData> pair in legacyMap)
+            {
+                if (pair.Value != null && pair.Value.raceName != pair.Key) names.Add(pair.Key);
+            }
+            names.Sort(StringComparer.OrdinalIgnoreCase);
+            return names;
+        }
+
+        public RaceData Find(string raceName)
+        {
+            if (string.IsNullOrEmpty(raceName)) return null;
+            Load();
+            return races.TryGetValue(raceName, out RaceData race) ? race : null;
+        }
     }
 
     /// <summary>
@@ -265,6 +307,12 @@ namespace UMA.Editors.RecipeBuilder
         private Dictionary<string, RaceData> raceMap;
         private List<string> hidePaths;
 
+        /// <summary>
+        /// Pairs of races set by hand, besides the ones read from the Legacy Rigs. The plan sets this to its own
+        /// (<see cref="UMARecipeBuilderPlan.racePairs"/>).
+        /// </summary>
+        public IList<RecipeBuilderRacePair> ExtraPairs;
+
         /// <summary>Reads the races and the hides again at the next use.</summary>
         public void Refresh()
         {
@@ -280,9 +328,20 @@ namespace UMA.Editors.RecipeBuilder
             var active = new List<string>();
             foreach (string race in raceNames)
             {
-                if (string.IsNullOrEmpty(race) || legacy.Contains(race) || !raceMap.TryGetValue(race, out RaceData replacement) || replacement == null) continue;
+                if (string.IsNullOrEmpty(race) || legacy.Contains(race)) continue;
+                // The races that replace it: the one whose Legacy Rig names it, and those paired with it by hand.
+                var replacements = new List<string>();
+                if (raceMap.TryGetValue(race, out RaceData replacement) && replacement != null) replacements.Add(replacement.raceName);
+                if (ExtraPairs != null)
+                {
+                    foreach (RecipeBuilderRacePair pair in ExtraPairs)
+                    {
+                        if (pair != null && pair.IsComplete && pair.legacyRace == race && !replacements.Contains(pair.newRace)) replacements.Add(pair.newRace);
+                    }
+                }
+                if (replacements.Count == 0) continue;
                 legacy.Add(race);
-                if (!usesLegacyHead || raceNames.Contains(replacement.raceName)) active.Add(race);
+                if (!usesLegacyHead || replacements.Exists(raceNames.Contains)) active.Add(race);
             }
             if (legacy.Count == 0) return new List<MeshHideAsset>();
             if (hidePaths == null) hidePaths = UMALegacyRecipeLibraryHook.FindMeshHidePaths();
@@ -308,6 +367,8 @@ namespace UMA.Editors.RecipeBuilder
         public readonly List<string> MeshHideRecipes = new List<string>();
         /// <summary>The recipes that got the UMA 3 race that replaces their UMA 2 race, each with the races added.</summary>
         public readonly List<string> RacesAdded = new List<string>();
+        /// <summary>The recipes that lost a retired race (HumanMaleDCS), each with the races removed.</summary>
+        public readonly List<string> RacesRemoved = new List<string>();
 
         /// <summary>The counts, in one line.</summary>
         public string Counts()
@@ -318,6 +379,7 @@ namespace UMA.Editors.RecipeBuilder
             if (Skipped.Count > 0) sb.Append(", ").Append(Skipped.Count).Append(" skipped");
             if (MaterialsSet.Count > 0) sb.Append("; UMA Material set on ").Append(MaterialsSet.Count).Append(MaterialsSet.Count == 1 ? " overlay" : " overlays");
             if (RacesAdded.Count > 0) sb.Append("; UMA 3 race added to ").Append(RacesAdded.Count).Append(RacesAdded.Count == 1 ? " recipe" : " recipes");
+            if (RacesRemoved.Count > 0) sb.Append("; retired race removed from ").Append(RacesRemoved.Count).Append(RacesRemoved.Count == 1 ? " recipe" : " recipes");
             if (MeshHidesAdded > 0)
             {
                 sb.Append("; ").Append(MeshHidesAdded).Append(MeshHidesAdded == 1 ? " mesh hide" : " mesh hides").Append(" added to ")
@@ -335,6 +397,7 @@ namespace UMA.Editors.RecipeBuilder
             foreach (string line in Skipped) sb.Append("\n  - ").Append(line);
             foreach (string path in MaterialsSet) sb.Append("\n  m ").Append(path);
             foreach (string line in RacesAdded) sb.Append("\n  r ").Append(line);
+            foreach (string line in RacesRemoved) sb.Append("\n  r ").Append(line);
             foreach (string line in MeshHideRecipes) sb.Append("\n  h ").Append(line);
             return sb.ToString();
         }
@@ -370,6 +433,22 @@ namespace UMA.Editors.RecipeBuilder
         /// </summary>
         public bool addUma3Race = true;
 
+        /// <summary>
+        /// Take the retired name of a UMA 2 race (HumanMaleDCS, HumanFemaleDCS) off each recipe that also lists
+        /// that race. See <see cref="RacesToRemove"/>.
+        /// </summary>
+        public bool removeRetiredRaces = true;
+
+        /// <summary>
+        /// UMA 2 races and the races that replace them, set by hand. They add to the pairs read from the races'
+        /// Legacy Rigs, so a race without a Legacy Rig can be given the recipes of a UMA 2 race too. See
+        /// <see cref="ReplacementsFor"/>.
+        /// </summary>
+        public List<RecipeBuilderRacePair> racePairs = new List<RecipeBuilderRacePair>();
+
+        /// <summary>The ending of a UMA 2 race's retired name: HumanMaleDCS is the old name of HumanMale.</summary>
+        public const string RetiredRaceSuffix = "DCS";
+
         /// <summary>How many of the recipes were read from the folder by the last scan. 0 when the scan planned them from the slots.</summary>
         public int recipesRead;
 
@@ -392,8 +471,20 @@ namespace UMA.Editors.RecipeBuilder
         /// <summary>The Mesh Hide Assets for hidden body slots. The project's legacy hides unless a test sets another.</summary>
         public IRecipeBuilderHides MeshHides
         {
-            get { return hideSource ?? (hideSource = new UMARecipeBuilderProjectHides()); }
+            get
+            {
+                if (hideSource == null) hideSource = new UMARecipeBuilderProjectHides();
+                // The project's hides go by the pairs set here as well.
+                if (hideSource is UMARecipeBuilderProjectHides projectHides) projectHides.ExtraPairs = racePairs;
+                return hideSource;
+            }
             set { hideSource = value; }
+        }
+
+        /// <summary>Looks for the project's mesh hides again at the next use: call after hides were made or deleted.</summary>
+        public void RefreshMeshHides()
+        {
+            if (hideSource is UMARecipeBuilderProjectHides projectHides) projectHides.Refresh();
         }
 
         public static string SlotName(SlotDataAsset slot)
@@ -1109,20 +1200,140 @@ namespace UMA.Editors.RecipeBuilder
             if (!addUma3Race || entry == null || entry.races.Count == 0 || UsesLegacyHead(entry)) return add;
             foreach (string race in entry.races)
             {
-                string replacement = Races.ReplacementFor(race);
-                if (!string.IsNullOrEmpty(replacement) && !entry.races.Contains(replacement) && !add.Contains(replacement)) add.Add(replacement);
+                foreach (string replacement in ReplacementsFor(race))
+                {
+                    if (!entry.races.Contains(replacement) && !add.Contains(replacement)) add.Add(replacement);
+                }
             }
             return add;
         }
 
-        /// <summary>The races a recipe has after Process: those in the list and <see cref="RacesToAdd"/>.</summary>
+        /// <summary>
+        /// The races that replace a UMA 2 race: the UMA 3 race whose Legacy Rig converts its slots
+        /// (<see cref="IRecipeBuilderRaces.ReplacementFor"/>), then the races paired with it by hand
+        /// (<see cref="racePairs"/>). Empty for a race that nothing replaces.
+        /// </summary>
+        public List<string> ReplacementsFor(string raceName)
+        {
+            var replacements = new List<string>();
+            if (string.IsNullOrEmpty(raceName)) return replacements;
+            string fromRig = Races.ReplacementFor(raceName);
+            if (!string.IsNullOrEmpty(fromRig)) replacements.Add(fromRig);
+            foreach (RecipeBuilderRacePair pair in racePairs)
+            {
+                if (pair != null && pair.IsComplete && pair.legacyRace == raceName && !replacements.Contains(pair.newRace)) replacements.Add(pair.newRace);
+            }
+            return replacements;
+        }
+
+        /// <summary>
+        /// The races Process takes off a recipe: the retired name of a UMA 2 race (the race's name with
+        /// <see cref="RetiredRaceSuffix"/>, such as HumanMaleDCS), when the recipe lists that UMA 2 race too, a
+        /// race replaces it (<see cref="ReplacementsFor"/>) and no race has the retired name any more. A recipe
+        /// that lists only the retired name keeps it: without it the recipe would be for any race. Empty when
+        /// <see cref="removeRetiredRaces"/> is off.
+        /// </summary>
+        public List<string> RacesToRemove(RecipeBuilderRecipe entry)
+        {
+            var remove = new List<string>();
+            if (!removeRetiredRaces || entry == null) return remove;
+            foreach (string race in entry.races)
+            {
+                if (string.IsNullOrEmpty(race) || race.Length <= RetiredRaceSuffix.Length || !race.EndsWith(RetiredRaceSuffix, StringComparison.Ordinal)) continue;
+                string legacy = race.Substring(0, race.Length - RetiredRaceSuffix.Length);
+                if (!entry.races.Contains(legacy) || remove.Contains(race)) continue;
+                if (ReplacementsFor(legacy).Count == 0) continue;
+                if (Races.Find(race) != null) continue; // a race of that name is still in use
+                remove.Add(race);
+            }
+            return remove;
+        }
+
+        /// <summary>The races a recipe has after Process: those in the list without <see cref="RacesToRemove"/>, and <see cref="RacesToAdd"/>.</summary>
         public List<string> RacesAfterProcess(RecipeBuilderRecipe entry)
         {
             var races = new List<string>();
             if (entry == null) return races;
-            races.AddRange(entry.races);
+            List<string> retired = RacesToRemove(entry);
+            foreach (string race in entry.races)
+            {
+                if (!retired.Contains(race)) races.Add(race);
+            }
             races.AddRange(RacesToAdd(entry));
             return races;
+        }
+
+        /// <summary>
+        /// What stands in the way of a recipe on the race that replaces its UMA 2 race, one line each. These do
+        /// not make the recipe incomplete: Process writes it all the same.
+        /// <list type="bullet">
+        /// <item>The replacing race has no wardrobe slot of the recipe's name (UMA 2's Cape, for example), so the
+        /// recipe is not worn there.</item>
+        /// <item>The replacing race has no Legacy Rig baked from the UMA 2 race, so the recipe's UMA 2 slots are
+        /// not converted to its rig when a character is built.</item>
+        /// </list>
+        /// Only races the recipe has after Process are looked at, and only races that are known
+        /// (<see cref="IRecipeBuilderRaces.Find"/>).
+        /// </summary>
+        public List<string> Warnings(RecipeBuilderRecipe entry)
+        {
+            var warnings = new List<string>();
+            if (entry == null || entry.races.Count == 0) return warnings;
+            List<string> after = RacesAfterProcess(entry);
+            var seen = new List<string>();
+            foreach (string legacy in entry.races)
+            {
+                foreach (string replacement in ReplacementsFor(legacy))
+                {
+                    if (!after.Contains(replacement)) continue;
+                    RaceData race = Races.Find(replacement);
+                    if (race == null) continue;
+
+                    if (!seen.Contains(replacement))
+                    {
+                        seen.Add(replacement);
+                        if (!IsNone(entry.wardrobeSlot) && race.wardrobeSlots != null && race.wardrobeSlots.Count > 0 && !race.wardrobeSlots.Contains(entry.wardrobeSlot))
+                        {
+                            warnings.Add("Wardrobe slot '" + entry.wardrobeSlot + "' is not one of " + replacement + "'s wardrobe slots, so the recipe cannot be worn there.");
+                        }
+                    }
+
+                    if (!ConvertsSlotsOf(race, legacy))
+                    {
+                        warnings.Add(replacement + " has no Legacy Rig baked from " + legacy + ", so this recipe's UMA 2 slots are not converted to its rig when a character is built.");
+                    }
+                }
+            }
+            return warnings;
+        }
+
+        /// <summary>
+        /// True when a race converts the slots of a UMA 2 race while a character is built: its Legacy Rig, or
+        /// when it has none that of a race it is cross-compatible with, was baked from that UMA 2 race.
+        /// </summary>
+        /// <remarks>
+        /// Read from the races' fields and not with <see cref="RaceData.GetLegacyRig(out UMASlotRigConversionProfile)"/>:
+        /// asking a race from before the cross-compatibility settings for its cross-compatible races converts
+        /// that race and saves the project, which a check must not do.
+        /// </remarks>
+        public bool ConvertsSlotsOf(RaceData race, string legacyRace)
+        {
+            if (race == null || string.IsNullOrEmpty(legacyRace)) return false;
+            if (race.legacyRig != null) return race.legacyRig.sourceRaceName == legacyRace;
+            if (IsFromBeforeCrossCompatibility(race)) return false;
+            foreach (string name in race.GetCrossCompatibleRaces())
+            {
+                RaceData other = Races.Find(name);
+                if (other != null && other != race && other.legacyRig != null && other.legacyRig.sourceRaceName == legacyRace) return true;
+            }
+            return false;
+        }
+
+        private static bool IsFromBeforeCrossCompatibility(RaceData race)
+        {
+#pragma warning disable 618
+            return race.backwardsCompatibleWith != null && race.backwardsCompatibleWith.Count > 0;
+#pragma warning restore 618
         }
 
         /// <summary>True when the recipe puts a slot on the UMA 2 head, so it is not worn on a UMA 3 body.</summary>
@@ -1433,12 +1644,18 @@ namespace UMA.Editors.RecipeBuilder
                     }
                 }
 
-                // The UMA 3 race goes into the list, so the list is what is written.
+                // The UMA 3 race goes into the list and the retired race out of it, so the list is what is written.
                 List<string> newRaces = RacesToAdd(entry);
+                List<string> retiredRaces = RacesToRemove(entry);
                 if (newRaces.Count > 0)
                 {
                     entry.races.AddRange(newRaces);
                     result.RacesAdded.Add(entry.name + ": +" + string.Join(", +", newRaces));
+                }
+                if (retiredRaces.Count > 0)
+                {
+                    entry.races.RemoveAll(retiredRaces.Contains);
+                    result.RacesRemoved.Add(entry.name + ": -" + string.Join(", -", retiredRaces));
                 }
 
                 string path = AssetPath(entry);
@@ -1591,7 +1808,7 @@ namespace UMA.Editors.RecipeBuilder
 
         // AssetDatabase.CreateFolder also saves the project's other unsaved assets; making the directory
         // and importing it does not.
-        private static void EnsureFolder(string projectFolder)
+        internal static void EnsureFolder(string projectFolder)
         {
             projectFolder = projectFolder.Replace('\\', '/').TrimEnd('/');
             if (AssetDatabase.IsValidFolder(projectFolder)) return;

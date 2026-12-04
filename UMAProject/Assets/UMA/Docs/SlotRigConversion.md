@@ -97,6 +97,8 @@ A hide only acts on a race whose base recipe has the slot it names, so the new h
 
 The fit is the same as an editor conversion with the same settings: see [Limits](#limits). For clothing that must sit closely, convert in the editor and adjust the result.
 
+The [Recipe Builder](RecipeBuilder.md) does these three steps from its own window, next to the rest of what a folder of UMA 2 content needs: recipes for slots that have none, a new UMA Material, and a test on avatars before anything is written. It makes the hides with this converter and its default settings, adds them and the new race to the recipes, and takes the `<legacy race>DCS` race off. Unlike this command it leaves a recipe that puts a slot on the UMA 2 head without the new race, and it saves each asset on its own. Use **Convert Legacy Content** when you need its settings: the seam smoothing, a choice of body slots, or other races to remove.
+
 ## Using it from code
 
 ```csharp

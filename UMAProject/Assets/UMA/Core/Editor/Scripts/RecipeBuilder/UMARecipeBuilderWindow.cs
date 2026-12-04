@@ -25,6 +25,7 @@ namespace UMA.Editors.RecipeBuilder
         private const string AddOverlayText = "+ overlay";
         private const string ChooseOverlayText = "Choose overlay...";
         private const string MixedText = "(mixed)";
+        private const string ChooseRaceText = "Choose race...";
 
         // Tree ids: recipes and slots use their own ids (positive, from the plan).
         private const int OverlayIdBase = 1 << 24;
@@ -75,6 +76,8 @@ namespace UMA.Editors.RecipeBuilder
         [SerializeField] private string status = string.Empty;
         [SerializeField] private bool processed;
         [SerializeField] private List<int> selectedIds = new List<int>();
+        // Whether "UMA 2 races and the races that replace them" is open. Its mesh hides are only looked up while it is.
+        [SerializeField] private bool pairsOpen;
 
         // Recipes shown on the avatar by Test: objects, not assets. previewIds holds the plan recipe each is for.
         [SerializeField] private List<UMAWardrobeRecipe> previews = new List<UMAWardrobeRecipe>();
@@ -100,6 +103,12 @@ namespace UMA.Editors.RecipeBuilder
         private ObjectField materialField;
         private Toggle meshHidesToggle;
         private Toggle raceToggle;
+        private Toggle retiredToggle;
+        private Foldout pairFoldout;
+        private VisualElement pairList;
+        // The project's mesh hides for each pair of races shown under "UMA 2 races", by "legacy\tnew". Looked up
+        // when the list is drawn open, and again after a scan or after hides were made.
+        private readonly Dictionary<string, RecipeBuilderHideSet> hideSets = new Dictionary<string, RecipeBuilderHideSet>();
         private Toggle libraryToggle;
         private VisualElement avatarList;
         private Button findButton;
@@ -318,6 +327,17 @@ namespace UMA.Editors.RecipeBuilder
             });
             settings.Add(raceToggle);
 
+            retiredToggle = new Toggle("Remove retired races") { value = plan.removeRetiredRaces };
+            retiredToggle.tooltip = "Takes the retired name of a UMA 2 race (HumanMaleDCS, HumanFemaleDCS) off each recipe that also lists that race. " +
+                                    "A recipe that lists only the retired name keeps it, and so does every recipe while a race of that name is in the Global Library.";
+            retiredToggle.RegisterValueChangedCallback(e =>
+            {
+                plan.removeRetiredRaces = e.newValue;
+                SaveSettings();
+                RetiredOptionChanged();
+            });
+            settings.Add(retiredToggle);
+
             meshHidesToggle = new Toggle("Mesh hides for hidden slots") { value = plan.applyMeshHides };
             meshHidesToggle.tooltip = "A UMA 2 recipe hides parts of the body by naming UMA 2 body slots (MaleTorso, FemaleFeet...), which does nothing on a UMA 3 body. " +
                                       "With this on, Process gives each recipe the Mesh Hide Assets that were made for the slots it hides " +
@@ -330,6 +350,19 @@ namespace UMA.Editors.RecipeBuilder
                 MeshHidesChanged();
             });
             settings.Add(meshHidesToggle);
+
+            pairFoldout = new Foldout { text = "UMA 2 races and the races that replace them", value = pairsOpen };
+            pairFoldout.tooltip = "Which race gets the recipes of which UMA 2 race, and the Mesh Hide Assets that hide the body of each under UMA 2 clothes.";
+            pairFoldout.RegisterValueChangedCallback(e =>
+            {
+                if (e.target != pairFoldout) return;
+                pairsOpen = e.newValue;
+                RebuildPairList();
+            });
+            pairList = new VisualElement();
+            pairList.AddToClassList("rb-pairs");
+            pairFoldout.Add(pairList);
+            settings.Add(pairFoldout);
 
             dropHint = Text("Drop a folder of slots and overlays here.", "rb-drop-hint");
             root.Add(dropHint);
@@ -484,6 +517,7 @@ namespace UMA.Editors.RecipeBuilder
             string sameFolder = (folder ?? string.Empty).Replace('\\', '/').TrimEnd('/');
             string keepOutput = sameFolder == plan.folder && IsProjectFolder(plan.outputFolder) ? plan.outputFolder : null;
             plan.Scan(folder);
+            hideSets.Clear(); // hides may have been made or deleted since
             if (keepOutput != null) plan.outputFolder = keepOutput;
             processed = false;
             selectedIds.Clear();
@@ -500,7 +534,7 @@ namespace UMA.Editors.RecipeBuilder
                          " and shown as saved; no new ones were planned." +
                          (unused > 0 ? " " + (unused == 1 ? "1 slot is" : unused + " slots are") + " in none of them: see Not used." : string.Empty) +
                          (incomplete > 0 ? " " + (incomplete == 1 ? "1 recipe names" : incomplete + " recipes name") + " slots or overlays that were not found: see its warning." : string.Empty) +
-                         PendingRacesNote() + PendingMeshHidesNote();
+                         PendingRacesNote() + PendingRetiredNote() + PendingMeshHidesNote() + WarningsNote();
             }
             else
             {
@@ -522,7 +556,9 @@ namespace UMA.Editors.RecipeBuilder
             materialField.SetValueWithoutNotify(plan.material);
             meshHidesToggle.SetValueWithoutNotify(plan.applyMeshHides);
             raceToggle.SetValueWithoutNotify(plan.addUma3Race);
+            retiredToggle.SetValueWithoutNotify(plan.removeRetiredRaces);
             libraryToggle.SetValueWithoutNotify(plan.addToGlobalLibrary);
+            RebuildPairList();
             RebuildAvatarList();
             bool hasContent = plan.allSlots.Count > 0 || plan.recipes.Count > 0;
             dropHint.EnableInClassList("rb-hidden", hasContent);
@@ -581,6 +617,258 @@ namespace UMA.Editors.RecipeBuilder
                 : note.Length > 0 ? note
                 : "No recipe needs a UMA 3 race.");
             RefreshTestState();
+        }
+
+        /// <summary>Call after "Remove retired races" changed.</summary>
+        internal void RetiredOptionChanged()
+        {
+            string note = PendingRetiredNote().Trim();
+            SetStatus(!plan.removeRetiredRaces ? "Process leaves retired races on the recipes."
+                : note.Length > 0 ? note
+                : "No recipe lists a retired race next to its UMA 2 race.");
+            RefreshTestState();
+        }
+
+        // " N recipes lose a retired race..." for the status line, or nothing.
+        private string PendingRetiredNote()
+        {
+            int recipes = plan.recipes.FindAll(r => plan.RacesToRemove(r).Count > 0).Count;
+            if (recipes == 0) return string.Empty;
+            return " " + (recipes == 1 ? "1 recipe loses" : recipes + " recipes lose") + " a retired race (such as HumanMaleDCS) when you press Process.";
+        }
+
+        // " N recipes have a warning..." for the status line, or nothing.
+        private string WarningsNote()
+        {
+            int recipes = plan.recipes.FindAll(r => plan.Warnings(r).Count > 0).Count;
+            if (recipes == 0) return string.Empty;
+            return " " + (recipes == 1 ? "1 recipe has" : recipes + " recipes have") + " a warning about the race that replaces " + (recipes == 1 ? "its" : "their") +
+                   " UMA 2 race: see the yellow !.";
+        }
+
+        // --- UMA 2 races and the races that replace them -----------------------------------------------
+
+        /// <summary>The pairs read from the Legacy Rigs of the races in the Global Library: UMA 2 race, the race that replaces it.</summary>
+        internal List<KeyValuePair<string, string>> RigPairs()
+        {
+            var pairs = new List<KeyValuePair<string, string>>();
+            foreach (string legacy in plan.Races.LegacyRaces())
+            {
+                string replacement = plan.Races.ReplacementFor(legacy);
+                if (!string.IsNullOrEmpty(replacement)) pairs.Add(new KeyValuePair<string, string>(legacy, replacement));
+            }
+            return pairs;
+        }
+
+        // The rows under "UMA 2 races and the races that replace them". Drawn only while it is open: looking up
+        // the mesh hides of a pair loads the base recipes of both races.
+        private void RebuildPairList()
+        {
+            if (pairList == null) return;
+            pairList.Clear();
+            if (!pairsOpen) return;
+
+            List<KeyValuePair<string, string>> rigPairs = RigPairs();
+            foreach (KeyValuePair<string, string> rigPair in rigPairs)
+            {
+                VisualElement row = Row(pairList, "rb-pair-row");
+                Label name = Text(rigPair.Key + "  →  " + rigPair.Value, "rb-pair-name");
+                name.tooltip = rigPair.Value + " has a Legacy Rig baked from " + rigPair.Key + ", so it converts that race's slots when a character is built. " +
+                               "This pair is read from the race and cannot be changed here.";
+                row.Add(name);
+                AddHideControls(row, rigPair.Key, rigPair.Value);
+            }
+            if (rigPairs.Count == 0)
+            {
+                pairList.Add(Text("No race in the Global Library has a Legacy Rig baked from a UMA 2 race.", "rb-detail-note"));
+            }
+
+            List<string> raceNames = plan.Races.AllRaceNames();
+            foreach (RecipeBuilderRacePair own in new List<RecipeBuilderRacePair>(plan.racePairs))
+            {
+                RecipeBuilderRacePair pair = own;
+                VisualElement row = Row(pairList, "rb-pair-row");
+                row.Add(RaceDropdown(pair.legacyRace, raceNames, "The UMA 2 race the recipes were made for.", value => { pair.legacyRace = value; PairsChanged(); }));
+                row.Add(Text("→", "rb-pair-arrow"));
+                row.Add(RaceDropdown(pair.newRace, raceNames, "The race that gets those recipes too.", value => { pair.newRace = value; PairsChanged(); }));
+                if (pair.IsComplete) AddHideControls(row, pair.legacyRace, pair.newRace);
+                else row.Add(Text("choose both races", "rb-pair-info"));
+                AddSmallButton(row, "×", "Removes this pair. Recipes keep the races they have.", true, () => { plan.racePairs.Remove(pair); PairsChanged(); });
+            }
+
+            VisualElement actions = Row(pairList, "rb-pair-row");
+            var addPair = new Button(() => { plan.racePairs.Add(new RecipeBuilderRacePair()); PairsChanged(); })
+            {
+                text = "Add pair",
+                name = "addPair",
+                tooltip = "Pairs a UMA 2 race with another race that should get its recipes, for a race that has no Legacy Rig. " +
+                          "The UMA 2 slots of the recipes are only converted to that race's rig once it has a Legacy Rig baked from the UMA 2 race."
+            };
+            addPair.AddToClassList("rb-small-button");
+            actions.Add(addPair);
+        }
+
+        private static DropdownField RaceDropdown(string current, List<string> names, string tooltip, Action<string> changed)
+        {
+            var choices = new List<string>(names);
+            if (!string.IsNullOrEmpty(current) && !choices.Contains(current)) choices.Add(current);
+            var field = new DropdownField { choices = choices, tooltip = tooltip };
+            field.SetValueWithoutNotify(string.IsNullOrEmpty(current) ? ChooseRaceText : current);
+            field.AddToClassList("rb-pair-race");
+            field.RegisterValueChangedCallback(e =>
+            {
+                if (!string.IsNullOrEmpty(e.newValue) && e.newValue != ChooseRaceText) changed(e.newValue);
+            });
+            return field;
+        }
+
+        // How many mesh hides a pair has, and the button that makes them or works them out again.
+        private void AddHideControls(VisualElement row, string legacy, string replacement)
+        {
+            RecipeBuilderHideSet set = HideSet(legacy, replacement);
+            string sharedWith = HidesSharedWith(legacy, replacement);
+            string shared = sharedWith == null ? null
+                : replacement + " is built from the same body slots as " + sharedWith + ", so the two races share these hides. Work them out again on the pair " +
+                  legacy + " → " + sharedWith + ".";
+            Label info = Text(set.problem ?? (!set.Exists ? "no mesh hides yet" : (set.paths.Count == 1 ? "1 mesh hide" : set.paths.Count + " mesh hides") +
+                                                                                 (sharedWith != null ? ", shared with " + sharedWith : string.Empty)), "rb-pair-info");
+            info.tooltip = !set.Exists ? "The Mesh Hide Assets that hide the body of " + replacement + " where a recipe hides a body slot of " + legacy + "."
+                : shared != null ? shared
+                : set.root != null ? "In " + set.root + "/" + UMALegacyContentConverter.HideFolderName + "."
+                : "They are in more than one folder, or not in a " + UMALegacyContentConverter.HideFolderName + "/" + legacy + " folder.";
+            row.Add(info);
+
+            bool hasFolder = IsProjectFolder(plan.folder) && AssetDatabase.IsValidFolder(plan.folder);
+            bool can = set.problem == null && shared == null && (set.Exists ? set.root != null : hasFolder);
+            var make = new Button(() => MakeHides(legacy, replacement, true)) { text = set.Exists ? "Update mesh hides" : "Create mesh hides", name = "makeHides" };
+            make.AddToClassList("rb-small-button");
+            make.SetEnabled(can);
+            make.tooltip = set.problem != null ? set.problem
+                : shared != null ? shared
+                : set.Exists && set.root == null ? "These hides are not all in one " + UMALegacyContentConverter.HideFolderName + "/" + legacy + " folder, so they cannot be worked out again here."
+                : set.Exists ? "Works the hides out again from the two bodies, where they are. A hide whose Locked box is ticked is left as it is."
+                : !hasFolder ? "Choose a folder first: the hides are saved in a " + UMALegacyContentConverter.HideFolderName + " folder inside it."
+                : "Works out which part of " + replacement + "'s body each body slot of " + legacy + " covers and saves a Mesh Hide Asset for each, in " +
+                  plan.folder + "/" + UMALegacyContentConverter.HideFolderName + ". Process then adds them to the recipes that hide those slots.";
+            row.Add(make);
+        }
+
+        /// <summary>The project's mesh hides for a pair of races. Looked up once, until a scan or until hides are made.</summary>
+        internal RecipeBuilderHideSet HideSet(string legacy, string replacement)
+        {
+            string key = legacy + "\t" + replacement;
+            if (!hideSets.TryGetValue(key, out RecipeBuilderHideSet set))
+            {
+                set = UMARecipeBuilderLegacyHides.Find(plan.Races.Find(legacy), plan.Races.Find(replacement));
+                hideSets[key] = set;
+            }
+            return set;
+        }
+
+        /// <summary>
+        /// The race a pair's mesh hides were made for, when that is another race: a hide is named after the UMA 2
+        /// race and the body slot it hides, so two races built from the same body slots share one set. The set
+        /// belongs to the first pair that has it (the pair read from a Legacy Rig, then the pairs set by hand in
+        /// order) and is only worked out again there. Null when the hides are this pair's own, or there are none.
+        /// </summary>
+        internal string HidesSharedWith(string legacy, string replacement)
+        {
+            RecipeBuilderHideSet set = HideSet(legacy, replacement);
+            if (!set.Exists) return null;
+            foreach (string other in plan.ReplacementsFor(legacy))
+            {
+                if (other == replacement) return null;
+                if (HideSet(legacy, other).paths.Exists(set.paths.Contains)) return other;
+            }
+            return null;
+        }
+
+        /// <summary>Call after the plan's own race pairs changed: the list, the tested recipes and the rows follow.</summary>
+        internal void PairsChanged()
+        {
+            SaveSettings();
+            RebuildPairList();
+            RetestAll();
+            string note = (PendingRacesNote() + PendingMeshHidesNote() + WarningsNote()).Trim();
+            SetStatus(note.Length > 0 ? note : "No recipe is changed by these pairs.");
+            RefreshTestState();
+        }
+
+        /// <summary>
+        /// Makes the Mesh Hide Assets for a pair of races, or works them out again where they are. New ones are
+        /// saved in a MeshHides folder inside the scanned folder. Nothing is added to a recipe before Process.
+        /// </summary>
+        /// <param name="interactive">Ask first.</param>
+        /// <returns>What was created and updated, or null when nothing was done.</returns>
+        internal UMALegacyContentConversionResult MakeHides(string legacy, string replacement, bool interactive)
+        {
+            RaceData legacyRace = plan.Races.Find(legacy);
+            RaceData newRace = plan.Races.Find(replacement);
+            hideSets.Remove(legacy + "\t" + replacement);
+            RecipeBuilderHideSet set = HideSet(legacy, replacement);
+            if (set.problem != null)
+            {
+                SetStatus("No mesh hides were made: " + set.problem);
+                return null;
+            }
+            string sharedWith = HidesSharedWith(legacy, replacement);
+            if (sharedWith != null)
+            {
+                SetStatus("No mesh hides were made: " + replacement + " is built from the same body slots as " + sharedWith + " and shares its mesh hides for " + legacy +
+                          ". Work them out again on the pair " + legacy + " → " + sharedWith + ".");
+                return null;
+            }
+            if (set.Exists && set.root == null)
+            {
+                SetStatus("The mesh hides for " + legacy + " on " + replacement + " are not all in one " + UMALegacyContentConverter.HideFolderName + "/" + legacy +
+                          " folder, so they cannot be worked out again here.");
+                return null;
+            }
+            string root = set.Exists ? set.root : plan.folder;
+            if (!IsProjectFolder(root) || !AssetDatabase.IsValidFolder(root))
+            {
+                SetStatus("Choose a folder first: the mesh hides are saved in a " + UMALegacyContentConverter.HideFolderName + " folder inside it.");
+                return null;
+            }
+            string folder = UMARecipeBuilderLegacyHides.FolderOf(root, legacyRace);
+            if (interactive && !EditorUtility.DisplayDialog("Recipe Builder",
+                    set.Exists
+                        ? "Work out the " + set.paths.Count + " Mesh Hide Assets for " + legacy + " on " + replacement + " again?\n\n" + folder +
+                          "\n\nA hide whose Locked box is ticked is left as it is. Changes made by hand to the others are lost."
+                        : "Make Mesh Hide Assets for the body slots of " + legacy + " on the body of " + replacement + "?\n\nThey are saved in " + folder +
+                          ".\n\nNo recipe is changed: Process adds them to the recipes that hide those slots.",
+                    set.Exists ? "Update" : "Create", "Cancel"))
+            {
+                return null;
+            }
+
+            UMALegacyContentConversionResult result;
+            try
+            {
+                result = UMARecipeBuilderLegacyHides.Create(legacyRace, newRace, root);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+                SetStatus("Failed: " + ex.GetType().Name + ": " + ex.Message);
+                return null;
+            }
+            var log = new System.Text.StringBuilder("[UMA] Recipe Builder: mesh hides for " + legacy + " on " + replacement + ": " +
+                                                    result.CreatedHides.Count + " created, " + result.UpdatedHides.Count + " updated");
+            foreach (string warning in result.Warnings) log.Append("\n  ! ").Append(warning);
+            foreach (string line in result.Lines) log.Append("\n").Append(line);
+            if (result.Warnings.Count > 0) Debug.LogWarning(log.ToString());
+            else Debug.Log(log.ToString());
+
+            hideSets.Clear();
+            plan.RefreshMeshHides();
+            RebuildPairList();
+            RetestAll();
+            SetStatus("Mesh hides for " + legacy + " on " + replacement + ": " + result.CreatedHides.Count + " created, " + result.UpdatedHides.Count + " updated" +
+                      (result.Warnings.Count > 0 ? ", " + (result.Warnings.Count == 1 ? "1 warning" : result.Warnings.Count + " warnings") + " (see the Console)" : string.Empty) +
+                      "." + PendingMeshHidesNote());
+            RefreshTestState();
+            return result;
         }
 
         // Tested recipes are built again after an option changed. One that no avatar can wear any more comes off.
@@ -996,6 +1284,13 @@ namespace UMA.Editors.RecipeBuilder
                     info.text = node.recipe.wardrobeSlot + (node.recipe.races.Count > 0 ? "  ·  " + string.Join(", ", node.recipe.races) : "  ·  any race") +
                                 (newRaces.Count > 0 ? ", +" + string.Join(", +", newRaces) : string.Empty);
                     if (newRaces.Count > 0) row.tooltip = "Process adds " + string.Join(", ", newRaces) + ": the UMA 3 race that replaces this recipe's UMA 2 race.";
+                    List<string> retiredRaces = plan.RacesToRemove(node.recipe);
+                    if (retiredRaces.Count > 0)
+                    {
+                        info.text += ", −" + string.Join(", −", retiredRaces);
+                        row.tooltip = (row.tooltip.Length > 0 ? row.tooltip + " " : string.Empty) + "Process takes off " + string.Join(", ", retiredRaces) +
+                                      ": the retired name of a UMA 2 race this recipe also lists.";
+                    }
                     int newHides = plan.MeshHidesToAdd(node.recipe).Count;
                     if (newHides > 0)
                     {
@@ -1009,6 +1304,7 @@ namespace UMA.Editors.RecipeBuilder
                         row.tooltip = "This recipe has only wildcard slots: it adds overlays to slots of other recipes. They are not shown here, and Process keeps them as they are.";
                     }
                     List<string> issues = plan.Issues(node.recipe);
+                    issues.AddRange(plan.Warnings(node.recipe));
                     Show(warn, issues.Count > 0);
                     warn.tooltip = string.Join("\n", issues);
                     Show(action, true);
@@ -1557,9 +1853,15 @@ namespace UMA.Editors.RecipeBuilder
                 detail.Add(Text("Process adds " + string.Join(", ", newRaces) + ": the UMA 3 race that replaces its UMA 2 race.", "rb-detail-note"));
             }
             else if (plan.addUma3Race && UMARecipeBuilderPlan.IsOnLegacyHead(recipe) &&
-                     recipe.races.Exists(r => { string n = plan.Races.ReplacementFor(r); return !string.IsNullOrEmpty(n) && !recipe.races.Contains(n); }))
+                     recipe.races.Exists(r => plan.ReplacementsFor(r).Exists(n => !recipe.races.Contains(n))))
             {
                 detail.Add(Text("It puts a slot on the UMA 2 head, so the UMA 3 race is not added: on a UMA 3 character it would add a second head.", "rb-detail-note"));
+            }
+
+            List<string> retiredRaces = plan.RacesToRemove(recipe);
+            if (retiredRaces.Count > 0)
+            {
+                detail.Add(Text("Process takes off " + string.Join(", ", retiredRaces) + ": the retired name of a UMA 2 race it also lists.", "rb-detail-note"));
             }
 
             string hideNote = MeshHideNote(recipe);
@@ -1573,6 +1875,9 @@ namespace UMA.Editors.RecipeBuilder
 
             List<string> issues = plan.Issues(recipe);
             if (issues.Count > 0) detail.Add(new HelpBox(string.Join("\n", issues), HelpBoxMessageType.Warning));
+            // About the race that replaces its UMA 2 race. The recipe is complete all the same.
+            List<string> warnings = plan.Warnings(recipe);
+            if (warnings.Count > 0) detail.Add(new HelpBox(string.Join("\n", warnings), HelpBoxMessageType.Warning) { name = "raceWarnings" });
 
             foreach (RecipeBuilderSlot slot in recipe.slots)
             {
@@ -1999,6 +2304,7 @@ namespace UMA.Editors.RecipeBuilder
             UMAWardrobeRecipe preview = UMARecipeBuilderPlan.BuildRecipe(recipe, null, true);
             // As Process will write it: with the UMA 3 race, and the body under the piece hidden on a UMA 3 avatar too.
             foreach (string race in plan.RacesToAdd(recipe)) preview.compatibleRaces.Add(race);
+            preview.compatibleRaces.RemoveAll(plan.RacesToRemove(recipe).Contains);
             plan.ApplyMeshHides(recipe, preview);
             preview.hideFlags = HideFlags.HideAndDontSave;
             previews.Add(preview);
@@ -2386,7 +2692,7 @@ namespace UMA.Editors.RecipeBuilder
         /// <summary>Tests set this, so they read and write keys of their own.</summary>
         internal static string Scope = string.Empty;
 
-        private static readonly string[] Names = { "AddToLibrary", "AddUma3Race", "MeshHides", "Material", "Folder", "OutputFolder" };
+        private static readonly string[] Names = { "AddToLibrary", "AddUma3Race", "RemoveRetired", "RacePairs", "MeshHides", "Material", "Folder", "OutputFolder" };
 
         private static string Key(string name)
         {
@@ -2397,6 +2703,14 @@ namespace UMA.Editors.RecipeBuilder
         {
             EditorPrefs.SetBool(Key("AddToLibrary"), plan.addToGlobalLibrary);
             EditorPrefs.SetBool(Key("AddUma3Race"), plan.addUma3Race);
+            EditorPrefs.SetBool(Key("RemoveRetired"), plan.removeRetiredRaces);
+            // One pair per line, the two race names with a tab between them. Unfinished pairs are not kept.
+            var pairs = new List<string>();
+            foreach (RecipeBuilderRacePair pair in plan.racePairs)
+            {
+                if (pair != null && pair.IsComplete) pairs.Add(pair.legacyRace + "\t" + pair.newRace);
+            }
+            EditorPrefs.SetString(Key("RacePairs"), string.Join("\n", pairs));
             EditorPrefs.SetBool(Key("MeshHides"), plan.applyMeshHides);
             string materialPath = plan.material != null ? AssetDatabase.GetAssetPath(plan.material) : null;
             EditorPrefs.SetString(Key("Material"), string.IsNullOrEmpty(materialPath) ? string.Empty : AssetDatabase.AssetPathToGUID(materialPath));
@@ -2409,6 +2723,22 @@ namespace UMA.Editors.RecipeBuilder
         {
             plan.addToGlobalLibrary = EditorPrefs.GetBool(Key("AddToLibrary"), plan.addToGlobalLibrary);
             plan.addUma3Race = EditorPrefs.GetBool(Key("AddUma3Race"), plan.addUma3Race);
+            plan.removeRetiredRaces = EditorPrefs.GetBool(Key("RemoveRetired"), plan.removeRetiredRaces);
+            if (EditorPrefs.HasKey(Key("RacePairs")))
+            {
+                plan.racePairs.Clear();
+                foreach (string line in EditorPrefs.GetString(Key("RacePairs"), string.Empty).Split('\n'))
+                {
+                    string[] names = line.Split('\t');
+                    var pair = new RecipeBuilderRacePair();
+                    if (names.Length == 2)
+                    {
+                        pair.legacyRace = names[0];
+                        pair.newRace = names[1];
+                    }
+                    if (pair.IsComplete) plan.racePairs.Add(pair);
+                }
+            }
             plan.applyMeshHides = EditorPrefs.GetBool(Key("MeshHides"), plan.applyMeshHides);
             string guid = EditorPrefs.GetString(Key("Material"), string.Empty);
             if (!string.IsNullOrEmpty(guid))
