@@ -76,7 +76,7 @@ Two textures drive it:
 | Input | Contents / import |
 |---|---|
 | `_WrinkleMap` | RG wrinkle normal X / Y in tangent space (0.5 = flat), B crease depth, A flush. A *delta* on top of the skin normal map, so it works with any face normal map. **Linear** |
-| `_WrinkleControlMap` | R zone id of layer A, G mask of layer A, B zone id of layer B, A mask of layer B. Ids are stored as id × 17. **Linear, uncompressed** |
+| `_WrinkleControlMap` | R zone id of layer A, G mask of layer A, B zone id of layer B, A mask of layer B. Ids 1 to 15 are stored as id × 17; ids 16 to 27 take the values halfway between (`UMAWrinkleZones.EncodeId`). **Linear, uncompressed** |
 
 Up to two zones can overlap on one texel. Each zone always uses the same layer, and the baker spreads every zone's id into the empty space around it, so ids only change where both masks are zero. Bilinear filtering, mipmaps and atlas scaling then never show the wrong zone.
 
@@ -89,14 +89,16 @@ Each zone has a weight on the material, **Wrinkle Zone Weights**, from −1 to 1
 | 4 | Nose root (horizontal frown lines) | 12 | Lip lines |
 | 5 | Bunny lines | 13 | Chin |
 | 6 / 7 | Crow's feet and lower lid left / right | 14 / 15 | Neck left / right (reserved; the UMA 3 neck is not on the head tile) |
+| 16 / 17 | Eyelid left / right (reserved; the UMA 3 maps have no wrinkles there yet) | 18 | Under chin (the fold when the jaw opens) |
+| 19 to 27 | Free, for a head's own zones | | |
 
 Left and right are the character's own sides. `UMAWrinkleZone` in code has the same numbers, and `UMAWrinkleZones.WeightProperty` gives each zone's property name.
 
-The two forehead zones meet at the midline with no gap, on the same layer, so the glabella can overlap both of them. Their ids are consecutive, so filtering at the join can only show one of the two (`UMAWrinkleControlMapPacker.TouchingPairs`). Each forehead line is one curve across the forehead, so with both brows raised it runs straight through the middle, fading to 65% there. Raising one brow also gives the other half 0.2 in the UMA 3 profile, so its lines fade across the midline instead of stopping.
+The two forehead zones meet at the midline with no gap, on the same layer, so the glabella can overlap both of them. Their ids are consecutive, and the shader gives a filtered id between them the mean of both weights (`UMAWrinkleControlMapPacker.TouchingPairs`; the two neck zones may touch the same way). There were 15 zone ids at first; zone maps made then read exactly as before. Each forehead line is one curve across the forehead, so with both brows raised it runs straight through the middle, fading to 65% there. Raising one brow also gives the other half 0.2 in the UMA 3 profile, so its lines fade across the midline instead of stopping.
 
 Other controls: **Wrinkle Depth** scales the wrinkle normals (default 1; the UMA 3 maps were tuned at 1.5, which gives deeper, more dramatic lines), **Crease Darkening** darkens ambient light inside creases, **Crease Flush** and **Flush Color** redden compressed skin slightly, **Wrinkle View** shows the zones, the wrinkle amount, the wrinkle normal or the crease depth.
 
-The UMA 3 head's maps, `UMA3_Wrinkles.1001.png` and `UMA3_WrinkleZones.1001.png` in `UMA3/Textures`, are made procedurally by **UMA → Skin → Bake Procedural Wrinkle Maps (UMA 3 Head)**. Every wrinkle is a curve laid out from facial landmarks on the head mesh and unwrapped around a vertical axis. The baker computes heights from 3D surface position, so nothing opens at UV seams. Each wrinkle has a narrow valley between broad rolls that keep the skin's volume, and depth and width wander along each line. Lines break, taper and fork, and the two sides of the face use different random streams.
+The UMA 3 head's maps, `UMA3_Wrinkles.1001.png` and `UMA3_WrinkleZones.1001.png` in `UMA3/Textures`, hold sculpted wrinkles made for the UMA 3 head by Sam3DX, converted from his three wrinkle normal maps, shading maps and region masks: every texel keeps the wrinkle of the expression that creases it most, and the zones are cut from his masks. **UMA → Skin → Bake Procedural Wrinkle Maps (UMA 3 Head)** can generate maps with no art instead: every wrinkle is a curve laid out from facial landmarks on the head mesh, with heights computed from 3D surface position so nothing opens at UV seams. The bake replaces the sculpted maps with plainer, generated lines, so keep a copy of the three texture files first.
 
 ### Editing the wrinkle map by hand
 
@@ -107,7 +109,7 @@ workflow) and [Painting Expression Wrinkle Maps in Overlay Painter](../../../Ove
 
 The wrinkle map's RG holds slopes, which cannot be painted sensibly, so edit its sources instead:
 
-1. **UMA → Skin → Export Wrinkle Map Sources (UMA 3 Head)** bakes the procedural wrinkles and writes four images to a folder you choose (by default `WrinkleSources` in the project folder, outside `Assets`, so they are not imported or shipped):
+1. **UMA → Skin → Export Wrinkle Map Sources (UMA 3 Head)** writes four images of the wrinkle map that is in the project now to a folder you choose (by default `WrinkleSources` in the project folder, outside `Assets`, so they are not imported or shipped):
    - `UMA3_Wrinkles.1001_height.png`: wrinkle height, 16-bit grayscale. Mid gray is flat; black is −2.5 mm and white +2.5 mm (`UMAWrinkleSourceMaps.HeightRangeMM`). The UMA 3 bake uses −1.2 to +2.1 mm. Paint valleys darker and rolls lighter.
    - `UMA3_Wrinkles.1001_crease.png`: crease depth (the map's B), 16-bit grayscale, 0 = none. It darkens ambient light, so paint it where you paint valleys.
    - `UMA3_Wrinkles.1001_flush.png`: flush (the map's A), 16-bit grayscale.
@@ -117,7 +119,7 @@ The wrinkle map's RG holds slopes, which cannot be painted sensibly, so edit its
 
 A wrinkle only shows inside its zone, at that zone's weight. The import does not change the zone map, so paint new lines inside the tinted areas of the guide. Gray and RGB images are both read (the first channel), as are 8-bit palette images. Interlaced PNGs are not.
 
-The rebuilt map takes the slope from neighbouring texels, while the bake computes it from the curves themselves, so lines finer than a texel come out a little softer. Importing the unedited sources gives a mean difference of about 1/255 from the bake. **Bake Procedural Wrinkle Maps** replaces an imported map. Keep your source images, and import them again after a bake.
+The rebuilt map takes the slope from neighbouring texels of the height. Importing the unedited sources gives back the shipped map (the largest difference is under 1/255). **Bake Procedural Wrinkle Maps** replaces the sculpted maps and an imported map. Keep your source images, and import them again after a bake.
 
 ### On an UMA character
 
@@ -146,13 +148,14 @@ A profile is a list of rules. Each rule names an expression, a zone, and the wei
 | Cheek squint, eye close | Crow's feet; a puffed cheek stretches the fold |
 | Smile | Nasolabial fold, crow's feet, mouth corner; a frown folds the mouth corners and chin |
 | Pucker, lower lip up | Lip lines, chin, mouth corners |
-| Jaw open | Stretches chin, lips and folds |
+| Jaw open | Stretches chin, lips and folds, and folds the skin under the chin |
+| Head down, neck down | Fold under the chin; tipping back pulls it flat |
 | Happy, Jovial, Sad, Sour, Despair, Stupid and Yawn faces | Their own rules, as these presets move the face themselves |
 | Visemes U, CH, O, RR, nn, kk, DD (lips pursed) | Lip lines, in proportion to how far each pulls the mouth corners in; U and CH also the chin and corners |
 | Visemes PP, FF (lips pressed, lower lip tucked) | Chin, and lip lines for PP |
 | Visemes E, I, SS (lips spread), aa (jaw open) | Stretch the lip lines and chin; spread lips deepen the folds slightly |
 
-The viseme amounts were measured on the full-strength viseme poses; with the Mild group the lips move less, so the wrinkles are slightly stronger than the motion. Copy the asset to tune it, or create one with **Assets → Create → UMA → Rendering → Expression Wrinkle Profile**. The neck zones have no rules yet.
+The viseme amounts were measured on the full-strength viseme poses; with the Mild group the lips move less, so the wrinkles are slightly stronger than the motion. Copy the asset to tune it, or create one with **Assets → Create → UMA → Rendering → Expression Wrinkle Profile**. The neck and eyelid zones have no rules yet.
 
 For the whole project, **Project Settings → UMA → Expression Wrinkles** has three choices:
 

@@ -20,6 +20,9 @@ half _WrinkleNormalStrength, _WrinkleCavityStrength, _WrinkleFlushStrength, _Wri
 half _WrinkleZone01, _WrinkleZone02, _WrinkleZone03, _WrinkleZone04, _WrinkleZone05;
 half _WrinkleZone06, _WrinkleZone07, _WrinkleZone08, _WrinkleZone09, _WrinkleZone10;
 half _WrinkleZone11, _WrinkleZone12, _WrinkleZone13, _WrinkleZone14, _WrinkleZone15;
+half _WrinkleZone16, _WrinkleZone17, _WrinkleZone18, _WrinkleZone19, _WrinkleZone20;
+half _WrinkleZone21, _WrinkleZone22, _WrinkleZone23, _WrinkleZone24, _WrinkleZone25;
+half _WrinkleZone26, _WrinkleZone27;
 #endif
 CBUFFER_END
 TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);

@@ -21,6 +21,9 @@ namespace UMA
 		}
         public List<UMAUVAttachedItem> pendingAttachedItemsList = new List<UMAUVAttachedItem>();
         private UMAData umaData;
+		private Mesh bakedMesh;
+		private readonly List<Vector3> bakedVertices = new List<Vector3>();
+		private readonly List<Vector3> bakedNormals = new List<Vector3>();
 		[NonSerialized]
 		public Dictionary<string, UMAUVAttachedItem> attachedItemLookup = new Dictionary<string, UMAUVAttachedItem>();
 
@@ -31,6 +34,13 @@ namespace UMA
 
         public void OnDestroy()
         {
+			if(avatar != null) {
+				avatar.CharacterUpdated.RemoveListener(UMAUpdated);
+				avatar.CharacterBegun.RemoveListener(UMABegun);
+			}
+			if(bakedMesh != null) {
+				Destroy(bakedMesh);
+			}
             //Debug.Log($"Destroy {GetUmaObjectId()}");
             if (gameObject != null)
             {
@@ -60,6 +70,9 @@ namespace UMA
 
         public void UMAUpdated(UMAData umaData)
         {
+#if UMA_VES
+			Debug.Log("UMAUVAttachedItemManager UMAUpdated");
+#endif
             UMAUVAttachedItemPreprocessor uMAUVAttachedItemPreprocessor = umaData.gameObject.GetComponent<UMAUVAttachedItemPreprocessor>();
 
             // Get all the hidden items. Manually call setup on them. They will be added to the
@@ -188,19 +201,42 @@ namespace UMA
             }
         }
 
-        public void LateUpdate()
-        {
-			if(umaData == null)
+		public void LateUpdate() {
+			if(umaData == null || avatar == null || attachedItemLookup.Count == 0) {
 				return;
-            SkinnedMeshRenderer skin = umaData.GetRenderer(0);
-            foreach(UMAUVAttachedItem item in attachedItems.Values)
-            {
-                item.DoLateUpdate(skin, transform, avatar);
-            }
-        }
+			}
+			SkinnedMeshRenderer skinnedMeshRenderer = umaData.GetRenderer(0);
+			if(skinnedMeshRenderer == null || skinnedMeshRenderer.sharedMesh == null) {
+				return;
+			}
+			int vertexCount = skinnedMeshRenderer.sharedMesh.vertexCount;
+			bool bakedThisFrame = false;
+			foreach(UMAUVAttachedItem attachedItem in attachedItemLookup.Values) {
+				if(!attachedItem.CanUpdatePose(vertexCount)) {
+					continue;
+				}
+				if(!bakedThisFrame) {
+					// One bake per frame, shared by every attachment on this avatar.
+					if(bakedMesh == null) {
+						bakedMesh = new Mesh();
+					}
+					skinnedMeshRenderer.BakeMesh(bakedMesh);
+					bakedMesh.GetVertices(bakedVertices);
+					bakedMesh.GetNormals(bakedNormals);
+					if(bakedVertices.Count != vertexCount || bakedNormals.Count != vertexCount) {
+						return;
+					}
+					bakedThisFrame = true;
+				}
+				attachedItem.DoLateUpdate(skinnedMeshRenderer, transform, avatar, bakedVertices, bakedNormals);
+			}
+		}
 
 		public void AddAttachedItem(UMAData umaData, UMAUVAttachedItemLauncher uMAUVAttachedItemLauncher, bool Activate) {
 			UMAUVAttachedItem existingItem = null;
+#if UMA_VES
+			Debug.Log($"UMAUV: Adding attached item request for slot {uMAUVAttachedItemLauncher.sourceSlot.slotName}, Activate: {Activate}");
+#endif
 
 			for(int i = 0; i < pendingAttachedItemsList.Count; i++) {
 				var pa = pendingAttachedItemsList[i];
@@ -219,15 +255,24 @@ namespace UMA
 				// it's either been deactivated, or something weird is going on. Just leave. 
 				if( Activate) 
 				{
+#if UMA_VES
+					Debug.LogWarning($"UMAUV Attached item for slot {uMAUVAttachedItemLauncher.sourceSlot.slotName} is already in the pending list. Not adding again.");
+#endif
 					return;		
 				}
 				// Don't add an item twice. if for some reason (not sure how) we got an active item
 				// before a deactivated item, just update it to be deactivated.
+#if UMA_VES
+				Debug.LogWarning($"UMAUV Attached item for slot {uMAUVAttachedItemLauncher.sourceSlot.slotName} is already in the pending list. Setting to deactivated.");
+#endif
 				existingItem.prefabStatus = UMAUVAttachedItem.PrefabStatus.ShouldBeDeactivated;
 				return;
 			}
 
 			//Debug.Log("Adding attached item: " + uMAUVAttachedItemLauncher.sourceSlot.slotName);
+#if UMA_VES
+			Debug.Log("UMAUV: Calling setup for slot: " + uMAUVAttachedItemLauncher.sourceSlot.slotName);
+#endif
 			UMAUVAttachedItem uvai = new UMAUVAttachedItem();
 			uvai.Setup(umaData, uMAUVAttachedItemLauncher, Activate);
 

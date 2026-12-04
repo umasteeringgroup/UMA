@@ -6,7 +6,7 @@ namespace UMA.Editors
     /// <summary>
     /// Packs one grayscale mask per <see cref="UMAWrinkleZone"/> into the RGBA control map of the
     /// "UMA/URP/Realistic Skin SSS Wrinkles" shader: R zone id of layer A, G mask of layer A, B zone id of layer B,
-    /// A mask of layer B. Ids are stored as id * 17.
+    /// A mask of layer B. Ids are stored as <see cref="UMAWrinkleZones.EncodeId"/> gives them.
     /// <para>
     /// Every zone is given one layer for the whole map, so an id never jumps between layers where a mask is not zero.
     /// Zones that overlap get different layers (a two-colouring of the overlap graph). Each layer's id is then spread
@@ -22,11 +22,15 @@ namespace UMA.Editors
         public const float EmptyMask = 0.5f / 255f;
 
         /// <summary>
-        /// Zone pairs that may touch on one layer without an empty gap: the two forehead halves, whose lines run
-        /// through the midline. Their ids are consecutive, so a filtered id between them can only decode to one of the
-        /// two, and either one is a forehead weight.
+        /// Zone pairs that may touch on one layer without an empty gap: the two forehead halves and the two neck
+        /// halves, whose lines run through the midline. Their ids are consecutive, so a filtered id between them decodes to one of the two or
+        /// to the code between them, which the shader weights with the mean of both.
         /// </summary>
-        public static readonly int[][] TouchingPairs = { new[] { (int)UMAWrinkleZone.ForeheadLeft, (int)UMAWrinkleZone.ForeheadRight } };
+        public static readonly int[][] TouchingPairs =
+        {
+            new[] { (int)UMAWrinkleZone.ForeheadLeft, (int)UMAWrinkleZone.ForeheadRight },
+            new[] { (int)UMAWrinkleZone.NeckLeft, (int)UMAWrinkleZone.NeckRight },
+        };
 
         static bool MayTouch(int a, int b)
         {
@@ -72,7 +76,7 @@ namespace UMA.Editors
         public static byte[] Pack(int width, int height, float[][] zoneMasks, out Report report, float requiredGap = 4f)
         {
             if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
-            if (zoneMasks == null || zoneMasks.Length > UMAWrinkleZones.IdLevels) throw new ArgumentException("One mask per zone id, at most 16.", nameof(zoneMasks));
+            if (zoneMasks == null || zoneMasks.Length > UMAWrinkleZones.IdLevels) throw new ArgumentException("One mask per zone id, at most " + UMAWrinkleZones.IdLevels + ".", nameof(zoneMasks));
             int n = width * height;
             report = new Report();
             for (int id = 0; id < report.Layer.Length; id++) report.Layer[id] = -1;

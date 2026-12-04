@@ -155,7 +155,7 @@ namespace UMA.Editors
             const UMAWrinkleZone FL = UMAWrinkleZone.ForeheadLeft, FR = UMAWrinkleZone.ForeheadRight, Gl = UMAWrinkleZone.Glabella,
                 NR = UMAWrinkleZone.NoseRoot, Bu = UMAWrinkleZone.BunnyLines, CL = UMAWrinkleZone.CrowsFeetLeft, CR = UMAWrinkleZone.CrowsFeetRight,
                 NL = UMAWrinkleZone.NasolabialLeft, NRt = UMAWrinkleZone.NasolabialRight, ML = UMAWrinkleZone.MouthCornerLeft,
-                MR = UMAWrinkleZone.MouthCornerRight, Li = UMAWrinkleZone.LipLines, Ch = UMAWrinkleZone.Chin;
+                MR = UMAWrinkleZone.MouthCornerRight, Li = UMAWrinkleZone.LipLines, Ch = UMAWrinkleZone.Chin, UC = UMAWrinkleZone.UnderChin;
             var rules = new System.Collections.Generic.List<UMAWrinkleProfile.Rule>();
             void Add(string expression, UMAWrinkleZone zone, float positive, float negative) => rules.Add(new UMAWrinkleProfile.Rule(expression, zone, positive, negative));
             foreach (var side in new[] { ("left", FL, CL, NL, ML), ("right", FR, CR, NRt, MR) })
@@ -210,6 +210,11 @@ namespace UMA.Editors
             Add("jawOpen_Close", Li, -0.4f, 0f);
             Add("jawOpen_Close", NL, -0.2f, 0f);
             Add("jawOpen_Close", NRt, -0.2f, 0f);
+            // The dropped jaw pushes the skin under the chin into a fold. Tipping the head or neck down does the same;
+            // tipping it back pulls that skin flat.
+            Add("jawOpen_Close", UC, 0.8f, 0f);
+            Add("headUp_Down", UC, -0.5f, 0.5f);
+            Add("neckUp_Down", UC, -0.5f, 0.5f);
             // Whole-face presets move the face themselves, not the channels above, so they need rules of their own.
             // Their values only go up from neutral. Amounts read from renders of each preset on the UMA 3 head.
             void Both(string expression, UMAWrinkleZone left, UMAWrinkleZone right, float amount) { Add(expression, left, amount, 0f); Add(expression, right, amount, 0f); }
@@ -219,7 +224,7 @@ namespace UMA.Editors
             Both("SourFace", FL, FR, 0.6f); Add("SourFace", Gl, 0.3f, 0f); Both("SourFace", ML, MR, 0.2f);
             Both("DespairFace", FL, FR, 0.7f); Both("DespairFace", NL, NRt, -0.3f); Add("DespairFace", Ch, -0.5f, 0f); Add("DespairFace", Li, -0.5f, 0f);
             Add("StupidFace", Gl, 0.3f, 0f); Add("StupidFace", Ch, -0.3f, 0f); Add("StupidFace", Li, -0.3f, 0f);
-            Both("YawnFace", CL, CR, 0.7f); Add("YawnFace", NR, 0.3f, 0f); Add("YawnFace", Ch, -0.4f, 0f); Add("YawnFace", Li, -0.4f, 0f); Both("YawnFace", FL, FR, -0.3f);
+            Both("YawnFace", CL, CR, 0.7f); Add("YawnFace", NR, 0.3f, 0f); Add("YawnFace", Ch, -0.4f, 0f); Add("YawnFace", Li, -0.4f, 0f); Both("YawnFace", FL, FR, -0.3f); Add("YawnFace", UC, 0.7f, 0f);
             // Visemes rest at 0 and only go up. Amounts follow how far each pose moves the lip bones on the UMA 3 head
             // (Full set): the mouth corners pull in by 12.5 mm for U and CH, 9 for O, 8 for nn, 6.5 for RR, 5 for kk and
             // 4 for DD (lips purse: lip lines, chin, corners); E, I and SS spread them by 3.6 mm and aa, O, E and I open
@@ -236,7 +241,7 @@ namespace UMA.Editors
             Add("viseme_FF", Ch, 0.3f, 0f);
             foreach (var spread in new[] { "viseme_E", "viseme_I" }) { Add(spread, Li, -0.3f, 0f); Both(spread, NL, NRt, 0.2f); Add(spread, Ch, -0.2f, 0f); }
             Add("viseme_SS", Li, -0.2f, 0f); Both("viseme_SS", NL, NRt, 0.15f);
-            Add("viseme_aa", Ch, -0.5f, 0f); Add("viseme_aa", Li, -0.4f, 0f); Both("viseme_aa", NL, NRt, -0.2f);
+            Add("viseme_aa", Ch, -0.5f, 0f); Add("viseme_aa", Li, -0.4f, 0f); Both("viseme_aa", NL, NRt, -0.2f); Add("viseme_aa", UC, 0.4f, 0f);
             return rules.ToArray();
         }
 

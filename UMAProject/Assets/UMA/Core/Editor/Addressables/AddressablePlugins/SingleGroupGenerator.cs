@@ -17,6 +17,7 @@ namespace UMA
     {
         public bool ClearMaterials = false; // should be set when generating during the build process, so the materials are cleared in the bundles
         public UMAAssetIndexer Index;
+        AddressableAssetGroup retainedSharedGroup; //VES added: Keep an existing group's GUID even when this run finds no entries.
         List<UMAPackedRecipeBase> Recipes;
         Dictionary<AssetItem, List<string>> AddressableItems = new Dictionary<AssetItem, List<string>>();
         Dictionary<string, List<string>> RecipeExtraLabels = new Dictionary<string, List<string>>();
@@ -228,9 +229,9 @@ namespace UMA
                 StringBuilder sb = new StringBuilder();
                 foreach (AssetItem ai in AddressableItems.Keys)
                 {
-                    if (!ai.Item)
+                    if (!LoadRequiredAsset(ai)) //VES changed
                     {
-                        Debug.LogError($"Asset \"{ai._Name}\" of type \"{ai._Type}\" doesn't exist anymore - did it get deleted?");
+                        Debug.LogError($"Cannot load required UMA asset '{ai._Name}' as {ai._Type} at '{ai._Path}' (GUID '{ai._Guid}').");
                         continue;
                     }
                     ai.IsAddressable = true;
@@ -281,6 +282,8 @@ namespace UMA
                                         // shaders are still on the materials. If we wait to do this after stripping, then the saver won't find any 
                                         // textures on the materials to save, and they will be lost when we swap in the error shader.
                                         saver.SaveTextureReferences(); //VES save texture references before stripping shaders, so they can be restored in the player
+                                        MakeAssetWritable(saver); //VES added: the prefab is Perforce read-only on the build server
+                                        MarkChanged(saver); //VES added: save the prefab so the texture references persist (Complete() only saves marked assets)
                                     }
                                     Debug.Log("Stripping UVAttachedItem shaders for slot " + sda.name);
                                     Renderer[] mrs = prefab.GetComponentsInChildren<Renderer>(true); //VES changed from prefab.GetComponentsInChildren<MeshRenderer>(): Renderer covers SkinnedMeshRenderer - skinned attachment prefabs (MS/IV/direct pressure) were never stripped and shipped URP Lit copies per bundle
@@ -466,7 +469,7 @@ namespace UMA
                     UMAAddressablesSupport.Instance.ReleaseReferences(t);
                 }
 
-                UMAAddressablesSupport.Instance.CleanupAddressables(true);
+                UMAAddressablesSupport.Instance.CleanupAddressables(true, false, retainedSharedGroup); //VES changed
             }
             finally
             {
@@ -484,6 +487,20 @@ namespace UMA
                 UMAAddressablesSupport.SaveAddressablesSettings();
 				Index.ForceSave();
             }
+        }
+
+        //VES added: Refresh a valid UMA source that Unity still recognizes only as a DefaultAsset.
+        static UnityEngine.Object LoadRequiredAsset(AssetItem item)
+        {
+            UnityEngine.Object asset = item.Item;
+            if (asset != null || string.IsNullOrEmpty(item._Guid)) return asset;
+
+            string path = AssetDatabase.GUIDToAssetPath(item._Guid);
+            if (string.IsNullOrEmpty(path) || !path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase) ||
+                AssetDatabase.GetMainAssetTypeAtPath(path) != typeof(DefaultAsset) || !File.Exists(path)) return null;
+
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            return item.Item;
         }
 
         AssetItem GetLocalAssetItemIfExist(string path, string name, string typename, AssetItem defaultItem)
@@ -510,12 +527,56 @@ namespace UMA
             return defaultItem;
         }
 
+        //VES added: Recover the shared group's schema assets after an interrupted deletion.
+        static void RestoreSharedGroupSchemas(AddressableAssetGroup group)
+        {
+            if (group.Schemas.RemoveAll(schema => schema == null) > 0)
+                group.SetDirty(AddressableAssetSettings.ModificationEvent.GroupSchemaRemoved, group, true, true);
+
+            foreach (AddressableAssetGroupSchema template in group.Settings.DefaultGroup.Schemas)
+            {
+                if (template == null || group.HasSchema(template.GetType())) continue;
+                string path = $"{group.Settings.GroupSchemaFolder}/{group.Name}_{template.GetType().Name}.asset";
+                bool existingFile = File.Exists(path);
+                if (existingFile)
+                {
+#if UMA_VES
+                    VesBuildCheckout.EnsureEditable(path); // VES checks the file out through its Perforce build helper
+#else
+                    AssetDatabase.MakeEditable(path);
+#endif
+                }
+                AddressableAssetGroupSchema restored = group.AddSchema(template);
+                if (restored == null)
+                    throw new InvalidOperationException($"Failed to restore UMA addressable schema {path}");
+                if (!existingFile && restored is BundledAssetGroupSchema bundledSchema)
+                    bundledSchema.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackSeparately;
+            }
+            if (!group.HasSchema<BundledAssetGroupSchema>())
+                throw new InvalidOperationException($"{group.Name} requires a BundledAssetGroupSchema in the shared group or default group.");
+        }
+
         public bool Prepare()
         {
 			if(Index == null) {
             Index = UMAAssetIndexer.Instance;
 			}
-            UMAAddressablesSupport.Instance.CleanupAddressables(false, true);
+            AddressableAssetSettings settings = AddressableUtility.AddressableSettings;
+            if (settings == null)
+            {
+                Debug.LogError("Addressable settings not found!");
+                return false;
+            }
+            retainedSharedGroup = settings.FindGroup(SharedGroupName);
+            if (retainedSharedGroup != null)
+            {
+                RestoreSharedGroupSchemas(retainedSharedGroup);
+                //VES added: Rebuild entries and labels in place to preserve the group's asset and schema GUIDs.
+                foreach (AddressableAssetEntry entry in new List<AddressableAssetEntry>(retainedSharedGroup.entries))
+                    retainedSharedGroup.RemoveAssetEntry(entry, false);
+            }
+            AddressableItems.Clear();
+            UMAAddressablesSupport.Instance.CleanupAddressables(false, true, retainedSharedGroup);
             foreach (Type t in Index.GetTypes())
             {
                 UMAAddressablesSupport.Instance.ClearAddressableFlags(t);

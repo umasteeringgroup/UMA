@@ -100,8 +100,15 @@ namespace UMA
 
         public void CleanupAddressables(bool OnlyEmpty = false, bool RemoveFlags = false)
         {
-            // delete all UMA groups
-            // RemoveGroup.
+            CleanupAddressables(OnlyEmpty, RemoveFlags, null);
+        }
+
+        /// <summary>
+        /// Deletes the UMA groups, except retainedGroup. A generator passes the group it rebuilds in
+        /// place, so that group's asset and schema GUIDs do not change on every generation.
+        /// </summary>
+        internal void CleanupAddressables(bool OnlyEmpty, bool RemoveFlags, AddressableAssetGroup retainedGroup) //VES added
+        {
             if (AddressableUtility.AddressableSettings == null)
             {
                 EditorUtility.DisplayDialog("Warning", "Addressable Asset Settings not found", "OK");
@@ -111,6 +118,8 @@ namespace UMA
 
             foreach (var group in AddressableUtility.AddressableSettings.groups)
             {
+                if (group == null || group == retainedGroup) continue; //VES added
+
                 if (IsUMAGroup(group.name))
                 {
                     if (OnlyEmpty)

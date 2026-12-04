@@ -65,6 +65,18 @@ Shader "UMA/URP/Realistic Skin SSS Wrinkles"
         _WrinkleZone13("13 Chin", Range(-1,1)) = 0
         _WrinkleZone14("14 Neck Left", Range(-1,1)) = 0
         _WrinkleZone15("15 Neck Right", Range(-1,1)) = 0
+        _WrinkleZone16("16 Eyelid Left", Range(-1,1)) = 0
+        _WrinkleZone17("17 Eyelid Right", Range(-1,1)) = 0
+        _WrinkleZone18("18 Under Chin", Range(-1,1)) = 0
+        _WrinkleZone19("19 Free", Range(-1,1)) = 0
+        _WrinkleZone20("20 Free", Range(-1,1)) = 0
+        _WrinkleZone21("21 Free", Range(-1,1)) = 0
+        _WrinkleZone22("22 Free", Range(-1,1)) = 0
+        _WrinkleZone23("23 Free", Range(-1,1)) = 0
+        _WrinkleZone24("24 Free", Range(-1,1)) = 0
+        _WrinkleZone25("25 Free", Range(-1,1)) = 0
+        _WrinkleZone26("26 Free", Range(-1,1)) = 0
+        _WrinkleZone27("27 Free", Range(-1,1)) = 0
         [Enum(Lit,0,Zones,1,Amount,2,Wrinkle Normal,3,Crease Depth,4)] _WrinkleDebug("Wrinkle View", Float) = 0
         [Header(Diagnostics)]
         [Enum(UMA.Editors.UMASkinSSSDebugView)] _SkinDebug("View", Float) = 0

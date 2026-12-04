@@ -33,7 +33,7 @@ namespace UMA
         public int subMeshNumber;
         public List<int> triangle = new List<int>();
         public SkinnedMeshRenderer skin;
-        private Mesh tempMesh;
+		private bool initialized;
         private UMAData umaData;
         private Transform mostestBone;
         public Vector3 originalPosition;
@@ -86,8 +86,8 @@ namespace UMA
         }
 
 		public void Setup(UMAData umaData, UMAUVAttachedItemLauncher bootstrap, bool Activate) {
-			if(tempMesh == null) {
-                tempMesh = new Mesh();
+			if(!initialized) {
+				initialized = true;
                 uvVerts = new UVVerts();
                 subMeshNumber = -1;
                 blendshapeAdjusters.Clear();
@@ -107,9 +107,59 @@ namespace UMA
                 useMostestBone = bootstrap.useMostestBone;
                 UVSet = bootstrap.UVSet;
                 this.umaData = umaData;
+				FixupMaterial(prefab);
             }
             this.prefabStatus = Activate ? PrefabStatus.ShouldBeActivated : PrefabStatus.ShouldBeDeactivated;
         }
+
+		//VES added: restore the original shaders on the source prefab's materials (the Addressables
+		// generator swaps them for the error shader and stores the original in the OriginalShader tag).
+		public void FixupMaterial(GameObject go)
+		{
+			if (go == null)
+			{
+				Debug.LogError("[UMAUVAttachedItem] FixupMaterial called with null GameObject.");
+				return;
+			}
+#if UMA_VES
+			Debug.Log($"[UMAUVAttachedItem] New: FixupMaterial called on GameObject '{go.name}'.");
+#endif
+			var renderers = go.GetComponentsInChildren<MeshRenderer>(true);
+			if (renderers == null || renderers.Length == 0)
+			{
+				return;
+			}
+			for (int r = 0; r < renderers.Length; r++)
+			{
+				var mr = renderers[r];
+				if (mr == null)
+				{
+					continue;
+				}
+				var mats = mr.sharedMaterials;
+				if (mats == null || mats.Length == 0)
+				{
+					continue;
+				}
+				for (int m = 0; m < mats.Length; m++)
+				{
+					var mat = mats[m];
+					if (mat == null || mat.shader == null)
+					{
+						continue;
+					}
+					string original = mat.GetTag("OriginalShader", false, "");
+					if (!string.IsNullOrEmpty(original))
+					{
+						var overridden = Shader.Find(original);
+						if (overridden != null)
+						{
+							mat.shader = overridden;
+						}
+					}
+				}
+			}
+		}
 
 		public void ProcessSlot(UMAData umaData, SlotData slotData, DynamicCharacterAvatar avatar) {
 			if(slotData != null) {
@@ -143,6 +193,7 @@ namespace UMA
                     mostestBone = GetMostestBone(uvVerts.positionVertex, mesh, smr);
                 }
 			} else {
+				subMeshNumber = -1;
                 uvVerts = new UVVerts();
                 triangle.Clear();
                 mostestBone = null;
@@ -167,6 +218,7 @@ namespace UMA
             }
             switch (prefabStatus) {
                 case PrefabStatus.ShouldBeActivated:
+					FixupShaders(prefabInstance); //VES added: a reactivated instance can still carry the stripped shader
                     prefabInstance.SetActive(true);
                     break;
                 case PrefabStatus.ShouldBeDeactivated:
@@ -178,28 +230,64 @@ namespace UMA
             }
         }
 
-        private void FixupShaders(GameObject go)
-        {
-            MeshRenderer[] mrs = go.GetComponentsInChildren<MeshRenderer>();
-            for (int i = 0; i < mrs.Length; i++)
-            {
-                Material[] mats = mrs[i].sharedMaterials;
-                for (int j = 0; j < mats.Length; j++)
-                {
-                    Material mat = mats[j];
-                    string shaderName = mat.GetTag("OriginalShader", false, "");
-                    if (!string.IsNullOrEmpty(shaderName))
-                    {
-                        Shader s = Shader.Find(shaderName);
-                        if (s != null)
-                        {
-                            mat.shader = s;
-                        }
-                    }
-                }
-                mrs[i].materials = mats;
-            }
-        }
+		//VES changed: null-safe, and only touches materials still on the stripped (error) shader.
+		private void FixupShaders(GameObject go)
+		{
+			if (go == null)
+			{
+				Debug.LogError("[UMAUVAttachedItem] FixupShaders called with null GameObject.");
+				return;
+			}
+			var renderers = go.GetComponentsInChildren<MeshRenderer>(true);
+			if (renderers == null || renderers.Length == 0)
+			{
+				return;
+			}
+			for (int r = 0; r < renderers.Length; r++)
+			{
+				var mr = renderers[r];
+				if (mr == null)
+				{
+					continue;
+				}
+				var mats = mr.sharedMaterials;
+				if (mats == null || mats.Length == 0)
+				{
+					continue;
+				}
+				for (int m = 0; m < mats.Length; m++)
+				{
+					var mat = mats[m];
+					if (mat == null)
+					{
+						continue;
+					}
+					var currentShader = mat.shader;
+					if (currentShader == null)
+					{
+						continue;
+					}
+					if (currentShader.name == "Hidden/InternalErrorShader")
+					{
+						string original = mat.GetTag("OriginalShader", false, "");
+						if (string.IsNullOrEmpty(original))
+						{
+							continue;
+						}
+
+						if(original.ToLower().Contains("internalerror")) {
+							Debug.LogWarning($"[UMAUVAttachedItem] GameObject '{go.name}' The tagged shader is the error shader '{original}'! This will always be pink!");
+						}
+
+						var restored = Shader.Find(original);
+						if (restored != null)
+						{
+							mat.shader = restored;
+						}
+					}
+				}
+			}
+		}
 
         private List<int> FindTriangle(int vert, Mesh.MeshData dat, Mesh mesh)
         {
@@ -337,121 +425,54 @@ namespace UMA
 			return result;
 		}
 
-        public void DoLateUpdate(SkinnedMeshRenderer skin, Transform transform, DynamicCharacterAvatar avatar)
-        {
-            if (avatar != null && prefabInstance != null && uvVerts.positionVertex >= 0 && subMeshNumber >= 0)
-            {
-                Vector3 VertexInLocalSpace;
-                int VertexNumber = uvVerts.positionVertex;
+		internal bool CanUpdatePose(int vertexCount) {
+			if(prefabInstance == null || !prefabInstance.activeInHierarchy || subMeshNumber < 0 || !IsValidVertex(uvVerts.positionVertex, vertexCount)) {
+				return false;
+			}
+			if(useMostestBone || triangle == null || triangle.Count == 0) {
+				return mostestBone != null;
+			}
+			return triangle.Count >= 3 && IsValidVertex(uvVerts.upVertex, vertexCount) &&
+				IsValidVertex(triangle[0], vertexCount) && IsValidVertex(triangle[1], vertexCount) && IsValidVertex(triangle[2], vertexCount);
+		}
 
-                skin.BakeMesh(tempMesh);
-                using (var dataArray = Mesh.AcquireReadOnlyMeshData(tempMesh))
-                {
-                    var data = dataArray[0];
-                    var allVerts = new NativeArray<Vector3>(tempMesh.vertexCount, Allocator.Temp);
-                    data.GetVertices(allVerts);
-                    var allNormals = new NativeArray<Vector3>(tempMesh.vertexCount, Allocator.Temp);
-                    data.GetNormals(allNormals);
-                    VertexInLocalSpace = allVerts[VertexNumber];
-                    normal = allNormals[VertexNumber];
+		static bool IsValidVertex(int vertexIndex, int vertexCount) {
+			return vertexIndex >= 0 && vertexIndex < vertexCount;
+		}
 
-
-                    if (useMostestBone)
-                    {
-						Vector3 newNormalAdjust = new Vector3(normalAdjust.x, normalAdjust.y, normalAdjust.z);
-						Vector3 newTranslation = new Vector3(translation.x, translation.y, translation.z);
-#if true
-
-						foreach (var bsAdjust in blendshapeAdjusters) 
-						{
-                            if (string.IsNullOrEmpty(bsAdjust.RaceName) || bsAdjust.RaceName == avatar.activeRace.name) 
-								{
-								SkinnedMeshRenderer smr = avatar.umaData.GetRenderer(0);
-								int bsIndex = smr.sharedMesh.GetBlendShapeIndex(bsAdjust.BlendshapeName);
-								if(bsIndex >= 0) {
-									float bsWeight = smr.GetBlendShapeWeight(bsIndex)/100.0f;
-									newTranslation = LerpVector(translation, bsAdjust.newOffset, bsWeight);
-									newNormalAdjust = LerpAngle(normalAdjust, bsAdjust.newOrientation, bsWeight);
-								}
-								else 
-								{
-									newTranslation = bsAdjust.newOffset;
-									newNormalAdjust = bsAdjust.newOrientation;
-								}
-							}
+		// bakedVertices/bakedNormals come from the manager's single BakeMesh for this frame. Call only after CanUpdatePose.
+		internal void DoLateUpdate(SkinnedMeshRenderer skin, Transform transform, DynamicCharacterAvatar avatar, List<Vector3> bakedVertices, List<Vector3> bakedNormals) {
+			Vector3 vertexInLocalSpace = bakedVertices[uvVerts.positionVertex];
+			normal = bakedNormals[uvVerts.positionVertex];
+			Transform attachmentTransform = prefabInstance.transform;
+			if(useMostestBone) {
+				Vector3 newNormalAdjust = normalAdjust;
+				Vector3 newTranslation = translation;
+				foreach(UMAUVAttachedItemBlendshapeAdjuster blendshapeAdjuster in blendshapeAdjusters) {
+					if(string.IsNullOrEmpty(blendshapeAdjuster.RaceName) || blendshapeAdjuster.RaceName == avatar.activeRace.name) {
+						int blendShapeIndex = skin.sharedMesh.GetBlendShapeIndex(blendshapeAdjuster.BlendshapeName);
+						if(blendShapeIndex >= 0) {
+							float blendShapeWeight = skin.GetBlendShapeWeight(blendShapeIndex) / 100f;
+							newTranslation = LerpVector(translation, blendshapeAdjuster.newOffset, blendShapeWeight);
+							newNormalAdjust = LerpAngle(normalAdjust, blendshapeAdjuster.newOrientation, blendShapeWeight);
+						} else {
+							newTranslation = blendshapeAdjuster.newOffset;
+							newNormalAdjust = blendshapeAdjuster.newOrientation;
 						}
- 
-                        Vector3 VertexInWorldSpace = transform.TransformPoint(VertexInLocalSpace);
-                        Vector3 VertexInBoneSpace  = mostestBone.transform.InverseTransformPoint(VertexInWorldSpace);
-
-                        prefabInstance.transform.localPosition = newTranslation + VertexInBoneSpace;
-                        prefabInstance.transform.localRotation = Quaternion.Euler(newNormalAdjust);
-#else
-
-                        Vector3 MostestLocalBonePosition  = transform.worldToLocalMatrix * mostestBone.position; 
-
-                        Vector3 BoneVector = VertexInLocalSpace - MostestLocalBonePosition;
-
-                        // if things get goofy with initial position, perhap try using the 
-                        // raw distance from the MeshData?
-                        if (!InitialFound)
-                        {
-                            InitialDistanceFromBone = (MostestLocalBonePosition - VertexInLocalSpace).magnitude;
-                            InitialFound = true;
-                        }
-
-                        float currentDistanceToBone = (MostestLocalBonePosition - VertexInLocalSpace).magnitude;
-                                                  // 5                   // 1
-                        float newPositionDelta = currentDistanceToBone - InitialDistanceFromBone;
-                        
-                        if (newPositionDelta != 0.0f)
-                        {
-                            Vector3 MoveVector = BoneVector.normalized;
-                            VertexInLocalSpace = MostestLocalBonePosition + (MoveVector * currentDistanceToBone);
-                        }
-
-                       
-                        Vector3 init = uvVerts.InitialPosition;
-                        prefabInstance.transform.localPosition = this.translation + VertexInLocalSpace; 
-                       // prefabInstance.transform.localRotation = this.rotation;
-                       // position = transform.TransformPoint(position);
-
-//                        normal = transform.TransformDirection(normal).normalized;
-                        // prefabInstance.transform.localPosition = position;
- //                       prefabInstance.transform.rotation = Quaternion.Euler(normal);
-#endif
-                    } 
-                    else
-                    {
-                        if (triangle.Count > 0)
-                        {
-                            Transform t = prefabInstance.transform;
-#if global
-                            Vector3 v1 = t.TransformPoint(allVerts[triangle[0]]);
-                            Vector3 v2 = t.TransformPoint(allVerts[triangle[1]]);
-                            Vector3 v3 = t.TransformPoint(allVerts[triangle[2]]);
-#else
-                            Vector3 v1 = allVerts[triangle[0]];
-                            Vector3 v2 = allVerts[triangle[1]];
-                            Vector3 v3 = allVerts[triangle[2]];
-                            Vector3 vUp = VertexInLocalSpace - allVerts[uvVerts.upVertex];
-#endif
-                            Plane plane = new Plane(v1, v2, v3);
-                            Vector3 newNormal = plane.normal;
-                            t.localPosition = VertexInLocalSpace;
-                            t.localRotation = Quaternion.FromToRotation(vUp,newNormal);
-                        }
-                        else
-                        {
-                            Vector3 newNormal = Vector3.Normalize(mostestBone.position - VertexInLocalSpace);                         
-                            prefabInstance.transform.localPosition = VertexInLocalSpace;
-                            prefabInstance.transform.localRotation = Quaternion.LookRotation(newNormal);
-                        }
-                    }
-                }
-                return;
-            }
-        }
+					}
+				}
+				Vector3 vertexInBoneSpace = mostestBone.InverseTransformPoint(transform.TransformPoint(vertexInLocalSpace));
+				attachmentTransform.localPosition = newTranslation + vertexInBoneSpace;
+				attachmentTransform.localRotation = Quaternion.Euler(newNormalAdjust);
+			} else if(triangle != null && triangle.Count >= 3) {
+				Plane plane = new Plane(bakedVertices[triangle[0]], bakedVertices[triangle[1]], bakedVertices[triangle[2]]);
+				attachmentTransform.localPosition = vertexInLocalSpace;
+				attachmentTransform.localRotation = Quaternion.FromToRotation(vertexInLocalSpace - bakedVertices[uvVerts.upVertex], plane.normal);
+			} else {
+				attachmentTransform.localPosition = vertexInLocalSpace;
+				attachmentTransform.localRotation = Quaternion.LookRotation(Vector3.Normalize(mostestBone.position - vertexInLocalSpace));
+			}
+		}
     }
 }
 

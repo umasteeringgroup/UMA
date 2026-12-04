@@ -166,6 +166,57 @@ namespace UMA.Editors.Tests
             }
             finally { AssetDatabase.DeleteAsset(folder); }
         }
+
+        [Test]
+        public void ExportCurrentSourcesWritesTheMapThatIsInTheProject()
+        {
+            const int size = 16; int n = size * size;
+            string dir = Path.Combine(Path.GetTempPath(), "UMAWrinkleExport_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            var map = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
+            var control = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
+            try
+            {
+                string mapPath = Path.Combine(dir, "Map.png"), controlPath = Path.Combine(dir, "Zones.png");
+                Assert.IsFalse(UMAWrinkleMapBaker.HasCurrentSources(mapPath));
+                var mapPixels = new Color32[n]; var controlPixels = new Color32[n];
+                for (int i = 0; i < n; i++)
+                {
+                    mapPixels[i] = new Color32(128, 128, (byte)(i % 200), (byte)(255 - i % 200));
+                    controlPixels[i] = new Color32(UMAWrinkleZones.EncodeId(3), 255, 0, 0);
+                }
+                map.SetPixels32(mapPixels); map.Apply(false, false); File.WriteAllBytes(mapPath, map.EncodeToPNG());
+                control.SetPixels32(controlPixels); control.Apply(false, false); File.WriteAllBytes(controlPath, control.EncodeToPNG());
+                var height = new float[n];
+                for (int i = 0; i < n; i++) height[i] = i / (float)(n - 1);
+                File.WriteAllBytes(UMAWrinkleMapBaker.HeightSourcePath(mapPath), UMAWrinkleMapBaker.EncodeGray16(height, size));
+                Assert.IsTrue(UMAWrinkleMapBaker.HasCurrentSources(mapPath));
+
+                string folder = Path.Combine(dir, "out");
+                UMAWrinkleMapBaker.ExportCurrentSources(folder, mapPath, controlPath);
+
+                var h = UMAPngReader.Read(File.ReadAllBytes(UMAWrinkleMapBaker.SourcePath(folder, mapPath, UMAWrinkleMapBaker.SourceHeightSuffix)));
+                var c = UMAPngReader.Read(File.ReadAllBytes(UMAWrinkleMapBaker.SourcePath(folder, mapPath, UMAWrinkleMapBaker.SourceCreaseSuffix)));
+                var f = UMAPngReader.Read(File.ReadAllBytes(UMAWrinkleMapBaker.SourcePath(folder, mapPath, UMAWrinkleMapBaker.SourceFlushSuffix)));
+                Assert.AreEqual(16, h.BitDepth, "the height keeps 16 bits");
+                Assert.AreEqual(size, h.Width);
+                var hv = h.FirstChannel(); var cv = c.FirstChannel(); var fv = f.FirstChannel();
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        int top = y * size + x, pixel = (size - 1 - y) * size + x; // sources are top row first, texture pixels bottom row first
+                        Assert.AreEqual(height[top], hv[top], 1f / 65535f, "height " + top);
+                        Assert.AreEqual(mapPixels[pixel].b / 255f, cv[top], 1f / 65535f, "crease is the map's blue " + top);
+                        Assert.AreEqual(mapPixels[pixel].a / 255f, fv[top], 1f / 65535f, "flush is the map's alpha " + top);
+                    }
+                Assert.IsTrue(File.Exists(UMAWrinkleMapBaker.SourcePath(folder, mapPath, UMAWrinkleMapBaker.SourceGuideSuffix)), "guide");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(map); UnityEngine.Object.DestroyImmediate(control);
+                Directory.Delete(dir, true);
+            }
+        }
     }
 }
 #endif

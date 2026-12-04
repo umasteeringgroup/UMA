@@ -50,17 +50,45 @@ namespace UMA.Editors.Tests
             Assert.That(report.Ok, Is.False);
         }
 
+        // Control maps made when there were 15 zones must read exactly as before: ids 1 to 15 keep the byte id * 17.
+        // The ids added later sit between them, and every id survives the rounding of an 8-bit channel.
+        [Test]
+        public void ZoneIdsKeepTheirFirstByteValuesAndDecodeBack()
+        {
+            var seen = new System.Collections.Generic.HashSet<byte>();
+            for (int id = 0; id <= UMAWrinkleZones.ZoneCount; id++)
+            {
+                byte b = UMAWrinkleZones.EncodeId(id);
+                Assert.That(seen.Add(b), Is.True, "id " + id + " shares its byte with another id");
+                if (id <= UMAWrinkleZones.ClassicZoneCount) Assert.That(b, Is.EqualTo(id * 17), "id " + id);
+                for (int error = -3; error <= 3; error++)
+                    Assert.That(UMAWrinkleZones.DecodeId(Mathf.Clamp(b + error, 0, 255) / 255f), Is.EqualTo(id), "id " + id + " byte " + (b + error));
+            }
+            foreach (UMAWrinkleZone zone in Enum.GetValues(typeof(UMAWrinkleZone)))
+                Assert.That((int)zone, Is.InRange(0, UMAWrinkleZones.ZoneCount), zone.ToString());
+            // Halfway between the two halves of a pair that may touch, the id reads as one of the pair, never as a third zone.
+            foreach (var pair in UMAWrinkleControlMapPacker.TouchingPairs)
+            {
+                float middle = (UMAWrinkleZones.EncodeId(pair[0]) + UMAWrinkleZones.EncodeId(pair[1])) / 510f;
+                Assert.That(UMAWrinkleZones.DecodeId(middle), Is.EqualTo(pair[0]).Or.EqualTo(pair[1]));
+                for (int id = 1; id <= UMAWrinkleZones.ZoneCount; id++)
+                    Assert.That(UMAWrinkleZones.CodeOf(id), Is.Not.EqualTo(UMAWrinkleZones.CodeOf(pair[0]) + 1), "the code between a touching pair belongs to no zone");
+            }
+        }
+
         // Reads the packed map the way the GPU does (bilinear, texel centres at +0.5) and checks that wherever a
         // layer's mask is visible, its filtered id decodes to a zone that really has a mask there.
         [Test]
         public void BilinearFilteringNeverShowsAWrongZone()
         {
             const int size = 64;
-            var masks = new float[16][];
+            var masks = new float[UMAWrinkleZones.IdLevels][];
             masks[4] = Disk(size, 18, 20, 9);
             masks[9] = Disk(size, 44, 20, 9);
             masks[12] = Disk(size, 31, 44, 9);
             masks[13] = Disk(size, 31, 30, 7); // overlaps 12, so it goes to the other layer
+            masks[(int)UMAWrinkleZone.UnderChin] = Disk(size, 9, 53, 6); // an id above 15, stored between the first ids
+            masks[UMAWrinkleZones.ZoneCount] = Disk(size, 54, 53, 6); // the last id
             var bytes = UMAWrinkleControlMapPacker.Pack(size, size, masks, out var report);
             Assert.That(report.Ok, Is.True, report.ToString());
             float Fetch(int x, int y, int c) { x = Mathf.Clamp(x, 0, size - 1); y = Mathf.Clamp(y, 0, size - 1); return bytes[(y * size + x) * 4 + c] / 255f; }
@@ -233,8 +261,9 @@ namespace UMA.Editors.Tests
                     Assert.That(rule.negative, Is.EqualTo(0f), rule.expression);
                 }
                 else Assert.That(System.Array.IndexOf(UMA.PoseTools.ExpressionPlayer.PoseNames, rule.expression), Is.GreaterThanOrEqualTo(0), rule.expression + " is not a classic Expression Player channel");
-                // The neck zones are reserved: the UMA 3 neck is not on the head tile.
-                Assert.That((int)rule.zone, Is.InRange(1, (int)UMAWrinkleZone.Chin), rule.expression);
+                // The neck zones are reserved (the UMA 3 neck is not on the head tile), and the shipped maps have no
+                // eyelid zones.
+                Assert.That((int)rule.zone, Is.InRange(1, (int)UMAWrinkleZone.Chin).Or.EqualTo((int)UMAWrinkleZone.UnderChin), rule.expression);
                 Assert.That(Mathf.Abs(rule.positive) <= 1f && Mathf.Abs(rule.negative) <= 1f, Is.True, rule.expression);
             }
         }
