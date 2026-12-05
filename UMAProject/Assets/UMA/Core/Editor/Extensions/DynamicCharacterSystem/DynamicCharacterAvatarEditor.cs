@@ -467,7 +467,7 @@ namespace UMA.CharacterSystem.Editors
             //
             //NewCharacterColors
             using (Panel("Colors",
-                "Choose shared colors from the race's matching color table first, including its Also Applies To names. Otherwise use the project's matching NameColors table or DefaultColors. Edit opens the full channel and shader-property editor. Advanced View also supports adding and removing shared colors. The avatar's colors are assigned to the overlays' shared colors as it is built.",
+                "Choose shared colors from the race's matching color table first, including its Also Applies To names. Otherwise use the project's matching NameColors table or DefaultColors. Edit opens the full channel and shader-property editor. Table opens the color table; with Live color updates on, a color edited in that table is put on the row's color and shown on the character at once. Advanced View also supports adding and removing shared colors. The avatar's colors are assigned to the overlays' shared colors as it is built.",
                 standard, true, out bool colorsOpen))
             if (colorsOpen)
             {
@@ -476,6 +476,7 @@ namespace UMA.CharacterSystem.Editors
                 {
                     SerializedProperty characterColors = serializedObject.FindProperty("characterColors");
                     SerializedProperty newCharacterColors = characterColors.FindPropertyRelative("_colors");
+                    SharedColorLiveUpdate.DrawAvatarToggle();
                     GUILayout.BeginHorizontal();
                     // Color entries use UMA's channel-aware add/remove workflow.
                     newCharacterColors.isExpanded = EditorGUILayout.Foldout(newCharacterColors.isExpanded, new GUIContent("Character Colors"));

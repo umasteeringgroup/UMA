@@ -121,6 +121,16 @@ The shared color name must match what the content expects. If a color control ap
 - The target color or channel is enabled in the material.
 - The avatar was rebuilt after the change.
 
+### Live color updates
+
+The **Table** button on a color row opens the Shared Color Table that row takes its palette from, in its own Inspector. Tick **Live color updates** in the avatar's **Colors** section to see a table color on the character while you edit it: the color you change in the table is put on that row's color, and the character is rebuilt.
+
+- The table is connected to the row whose **Table** button opened it, on that avatar. Other rows and other avatars are not changed. Pressing **Table** on another row that uses the same table moves the connection to that row.
+- The avatar's color is replaced by the table color, as when you pick it from the row's dropdown, and the avatar keeps it. The change is recorded for Undo together with the table edit.
+- Editing another color in the table shows that color instead. Renaming a color, ticking it, or adding, removing and reordering colors changes nothing on the avatar.
+- While a table is connected, its Inspector shows the same check box with the color and avatar it updates, for example **Live color updates: Hair on MyAvatar**.
+- The option is off by default and is remembered in the Editor's preferences. In Edit mode the avatar needs **Editor Time Generation** on to show the change; in Play mode its colors are updated with `UpdateColors`.
+
 ### Copying colors to a Shared Color Table
 
 In the avatar Inspector's **Edit Shared Color** dialog, **Copy** stores all channel multipliers and additive colors, material-parameter names and values, and property-block settings. It does not copy the color's name.

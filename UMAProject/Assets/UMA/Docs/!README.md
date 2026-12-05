@@ -85,6 +85,7 @@ You can open these guides inside Unity from `UMA > View Documentation`.
 - [Renderer Assets and Cloth](RendererAssetsAndCloth.md)
 - [Textures, UDIMs, and Texture Arrays](Textures-UDIM-Arrays.md)
 - [Realistic Skin and Realistic Skin SSS (URP)](../SRP/Shaders/Skin/README.md)
+- [Eye Iris shader: multi-colour irises (URP)](../SRP/Shaders/Eyes/README.md)
 - [Hair Cards Quick Start](../HairCards/Documentation/Hair%20Cards%20-%20Quick%20Start.md) — optional Hair Card Editor plugin.
 - [Dismemberment Artist Guide](../UMADismemberment/Documentation/ArtistGuide.md) — optional Dismemberment plugin.
 

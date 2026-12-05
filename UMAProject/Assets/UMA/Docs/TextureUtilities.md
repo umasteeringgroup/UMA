@@ -15,6 +15,7 @@ Resizing imports, converting to PNG, changing import settings and checking them 
 - `Save As PNG...` writes the current result to a new PNG.
 - `Quick Save and Overwrite` is enabled only when the current source has a safe writable target.
 - `Load From Disk` creates an editor working copy; it does not import the file automatically as a Unity asset.
+- `Revert` discards every change to the current texture and reloads it from the file saved on disk (the Project asset's file, or the file you loaded from disk). PNG and JPG files are read directly, so you get the file's own pixels at full size, not the importer's resized or compressed copy; other formats come back through the imported asset. It asks first when there are unsaved changes.
 
 Color adjustments are live preview values until `Apply` bakes them. Tool operations such as alpha fill, touchup, gradients, and details modify the working texture and mark it dirty.
 
@@ -65,7 +66,22 @@ Expands nearby opaque RGB into transparent padding without changing the original
 
 ## Touchup
 
-Touchup currently provides alpha erasing with round, square, or grayscale bitmap brushes. Brush size is measured in source texture pixels. For bitmap brushes, black has no effect and white has full effect.
+Touchup paints directly on the working texture with round, square, or grayscale bitmap brushes. Brush size is measured in source texture pixels. For bitmap brushes, black has no effect and white has full effect.
+
+| Mode | Effect |
+| --- | --- |
+| Erase | Lowers alpha. RGB is kept. |
+| Dodge | Lightens RGB, most in the midtones. Pure black and pure white do not change. |
+| Burn | Darkens RGB, most in the midtones. Pure black and pure white do not change. |
+| Contrast | Pushes colors away from the average brightness under the brush where the stroke starts. Turn on `Reduce` to pull them toward it instead. |
+| Tint | Moves the color toward `Tint Color` while each pixel keeps its own brightness, so detail stays. |
+
+Only Erase changes alpha; the other modes keep it.
+
+- `Hardness` sets the brush falloff. At 1 the brush has a hard edge. Lower values keep full strength inside the inner ring drawn on the brush outline and fade smoothly to nothing at the outer edge. Bitmap brushes use their own gray levels, so Hardness is disabled for them.
+- `Strength` is the effect at full brush coverage. Each mode keeps its own value.
+- One stroke never builds up on itself: going back and forth inside one drag gives the same result as a single pass. Release the mouse and paint again to strengthen an area.
+- `Undo Last Stroke` restores the pixels from before the last stroke. It is available until another change is made to the texture.
 
 Drag directly on the preview. Fit and Magnify map the input back to texture coordinates.
 
@@ -120,7 +136,7 @@ Brightness, contrast, saturation, and hue remain preview-only until `Apply`. Bac
 
 ### Reset Removed Several Edits
 
-Reset restores the working texture to its source, not merely the latest slider change. Save intermediate work to separate files.
+Reset restores the working texture to its source, not merely the latest slider change. Save intermediate work to separate files. For touchup mistakes, use `Undo Last Stroke` instead.
 
 ### Normal Output Looks Pink, Orange, or Flat
 

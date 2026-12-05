@@ -40,9 +40,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#222020FF;_Base_Color
+          stringRepresentation: Color;#060505FF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.13207549, g: 0.124184184, b: 0.124184184, a: 1}
+          Value: {r: 0.025157154, g: 0.021122513, b: 0.021122513, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -334,9 +334,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#331E1EFF;_Base_Color
+          stringRepresentation: Color;#4F2F2FFF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.2, g: 0.11764706, b: 0.11764706, a: 1}
+          Value: {r: 0.30817598, g: 0.18316117, b: 0.18316117, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -695,9 +695,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#5A3B31FF;_Base_Color
+          stringRepresentation: Color;#5D3123FF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.3529412, g: 0.23137255, b: 0.19215687, a: 1}
+          Value: {r: 0.36477977, g: 0.19391686, b: 0.1387998, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -1056,9 +1056,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#7B5148FF;_Base_Color
+          stringRepresentation: Color;#78534BFF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.48235294, g: 0.31956798, b: 0.28380987, a: 1}
+          Value: {r: 0.4716981, g: 0.326332, b: 0.2951821, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -1350,9 +1350,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#97786DFF;_Base_Color
+          stringRepresentation: Color;#8A6457FF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.59119487, g: 0.4687543, b: 0.4257346, a: 1}
+          Value: {r: 0.54088044, g: 0.3939971, b: 0.3418772, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -1644,9 +1644,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#E1BFB4FF;_Base_Color
+          stringRepresentation: Color;#D9B4AEFF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.8805031, g: 0.7496736, b: 0.70606375, a: 1}
+          Value: {r: 0.8509804, g: 0.70575386, b: 0.6842292, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -1912,8 +1912,8 @@ MonoBehaviour:
     showSelected: 1
     isSelected: 0
     showDisplayColor: 1
-    showSelectFromFoldout: 0
-    displayColor: {r: 0.68235296, g: 0.48627454, b: 0.41960788, a: 1}
+    showSelectFromFoldout: 1
+    displayColor: {r: 0.8078432, g: 0.63529414, b: 0.5568628, a: 1}
   - name: Light
     channelMask:
     - {r: 1, g: 1, b: 1, a: 1}
@@ -1938,9 +1938,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#FFCDE1FF;_Base_Color
+          stringRepresentation: Color;#F5DFE0FF;_Base_Color
           name: _Base_Color
-          Value: {r: 1, g: 0.80392164, b: 0.882353, a: 1}
+          Value: {r: 0.9622642, g: 0.87451047, b: 0.87841064, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -2207,7 +2207,7 @@ MonoBehaviour:
     isSelected: 0
     showDisplayColor: 1
     showSelectFromFoldout: 1
-    displayColor: {r: 0.7484276, g: 0.61712974, b: 0.58603287, a: 1}
+    displayColor: {r: 0.78823537, g: 0.7058824, b: 0.64705884, a: 1}
   - name: Fair
     channelMask:
     - {r: 1, g: 1, b: 1, a: 1}
@@ -2232,9 +2232,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#FFDAF3FF;_Base_Color
+          stringRepresentation: Color;#FFFFFFFF;_Base_Color
           name: _Base_Color
-          Value: {r: 1, g: 0.854902, b: 0.95294124, a: 1}
+          Value: {r: 1, g: 1, b: 1, a: 1}
         p9:
           stringRepresentation: 
           name: 

@@ -90,12 +90,22 @@ namespace UMA.Editors
 
         public override void OnInspectorGUI()
         {
-            if (inspectorView.DrawSelector())
+            bool changed = GUI.changed;
+            GUI.changed = false;
+            try
             {
-                DrawAdvancedInspector();
-                return;
+                bool advanced = inspectorView.DrawSelector();
+                SharedColorLiveUpdate.DrawTableToggle(target as SharedColorTable);
+                if (advanced) DrawAdvancedInspector();
+                else DrawStandardInspector();
             }
-            DrawStandardInspector();
+            finally
+            {
+                // Live color updates: show the color that was just edited on the avatar whose Table button opened
+                // this table. In a finally, so it also runs for a button that leaves the GUI early (Paste as New).
+                if (target is SharedColorTable table) SharedColorLiveUpdate.instance.TableDrawn(table, GUI.changed);
+                GUI.changed |= changed;
+            }
         }
 
         private void DrawStandardInspector()

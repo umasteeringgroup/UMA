@@ -519,7 +519,8 @@ namespace UMA.Editors
 
         /// <summary>
         /// "Table" on an avatar's color row: opens the color table that row's palette comes from in its own locked
-        /// Inspector, keeping the avatar selected, as the Standard view's Table button does.
+        /// Inspector, keeping the avatar selected, as the Standard view's Table button does. The row is connected to
+        /// the table for Live color updates.
         /// </summary>
         private static void DrawAvatarTableButton(string sharedColorName, DynamicCharacterAvatar dca)
         {
@@ -531,6 +532,7 @@ namespace UMA.Editors
                 if (GUILayout.Button(content, GUILayout.Width(48)))
                 {
                     SharedColorTable tableToEdit = table;
+                    SharedColorLiveUpdate.instance.Connect(tableToEdit, dca, sharedColorName);
                     EditorApplication.delayCall += () => InspectorUtlity.InspectTarget(tableToEdit, true);
                 }
                 GUI.changed = changed; // Opening a window is not an edit of the avatar's colors.

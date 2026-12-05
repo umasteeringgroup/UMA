@@ -18,6 +18,7 @@ namespace UMA.CharacterSystem.Editors
             bool guiChanged = GUI.changed;
             showAllStandardColors = EditorGUILayout.Toggle("Show all colors", showAllStandardColors);
             GUI.changed = guiChanged;
+            SharedColorLiveUpdate.DrawAvatarToggle();
             var colors = thisDCA.characterColors?._colors;
             if (colors == null || colors.Count == 0)
             {
@@ -82,6 +83,7 @@ namespace UMA.CharacterSystem.Editors
                         if (GUILayout.Button(tableContent, GUILayout.Width(48)))
                         {
                             var tableToEdit = table;
+                            SharedColorLiveUpdate.instance.Connect(tableToEdit, thisDCA, current.name);
                             // Own locked Inspector, keeping the avatar selected; deferred like the drawer's Inspect button.
                             EditorApplication.delayCall += () => InspectorUtlity.InspectTarget(tableToEdit, true);
                         }

@@ -120,6 +120,22 @@ namespace UMA
 			// and process all of them.
 			// The activating, deactivating, and deleting will happen in the ProcessSlot function.
 			var slots = umaData.umaRecipe.GetFirstIndexedSlotsByTag();
+#if UMA_VES_PERFTEST
+			// Same outcome as the loop below, in three passes so the mesh is read once for all items:
+			// find every item's vertices, collect their skinning data together, then create or switch the prefabs.
+			using(var buildContext = new UMAUVAttachedItemBuildContext()) {
+				foreach(var item in pendingAttachedItemsList) {
+					SlotData slotData;
+					slots.TryGetValue(item.slotName, out slotData);
+					item.FindAttachment(buildContext, umaData, slotData);
+				}
+				buildContext.Resolve();
+			}
+			foreach(var item in pendingAttachedItemsList) {
+				item.FinishAttachment(umaData);
+				attachedItemLookup.Add(item.sourceSlotName, item);
+			}
+#else
             foreach (var item in pendingAttachedItemsList)
             {
                 if (slots.ContainsKey(item.slotName))
@@ -132,7 +148,8 @@ namespace UMA
                 }
 				attachedItemLookup.Add(item.sourceSlotName, item);
             }
-			UmaUvAttachedItemManagerUpdated?.Invoke(umaData); 
+#endif
+			UmaUvAttachedItemManagerUpdated?.Invoke(umaData);
 		}
 
 
@@ -201,6 +218,57 @@ namespace UMA
             }
         }
 
+#if UMA_VES_PERFTEST
+		/// <summary>
+		/// UMA_VES_PERFTEST: when true (the default) each attached item is posed from its own few vertices, skinned by
+		/// hand. Set to false at runtime to pose every item from the whole-mesh bake again, for a side by side timing.
+		/// </summary>
+		public static bool DirectSkinning = true;
+
+		public void LateUpdate() {
+			if(umaData == null || avatar == null || attachedItemLookup.Count == 0) {
+				return;
+			}
+			bool direct = DirectSkinning;
+			bool rendererChecked = false;
+			bool bakedThisFrame = false;
+			SkinnedMeshRenderer skinnedMeshRenderer = null;
+			int vertexCount = 0;
+			foreach(UMAUVAttachedItem attachedItem in attachedItemLookup.Values) {
+				if(direct && attachedItem.CanUpdatePoseDirect()) {
+					attachedItem.DoLateUpdateDirect(transform, avatar);
+					continue;
+				}
+				// Whole-mesh bake, as without UMA_VES_PERFTEST: for an item that has no hand skinning data, or with DirectSkinning off.
+				if(!rendererChecked) {
+					rendererChecked = true;
+					skinnedMeshRenderer = umaData.GetRenderer(0);
+					if(skinnedMeshRenderer != null && skinnedMeshRenderer.sharedMesh != null) {
+						vertexCount = skinnedMeshRenderer.sharedMesh.vertexCount;
+					} else {
+						skinnedMeshRenderer = null;
+					}
+				}
+				if(skinnedMeshRenderer == null || !attachedItem.CanUpdatePose(vertexCount)) {
+					continue;
+				}
+				if(!bakedThisFrame) {
+					if(bakedMesh == null) {
+						bakedMesh = new Mesh();
+					}
+					skinnedMeshRenderer.BakeMesh(bakedMesh);
+					bakedMesh.GetVertices(bakedVertices);
+					bakedMesh.GetNormals(bakedNormals);
+					if(bakedVertices.Count != vertexCount || bakedNormals.Count != vertexCount) {
+						skinnedMeshRenderer = null;
+						continue;
+					}
+					bakedThisFrame = true;
+				}
+				attachedItem.DoLateUpdate(skinnedMeshRenderer, transform, avatar, bakedVertices, bakedNormals);
+			}
+		}
+#else
 		public void LateUpdate() {
 			if(umaData == null || avatar == null || attachedItemLookup.Count == 0) {
 				return;
@@ -231,6 +299,7 @@ namespace UMA
 				attachedItem.DoLateUpdate(skinnedMeshRenderer, transform, avatar, bakedVertices, bakedNormals);
 			}
 		}
+#endif
 
 		public void AddAttachedItem(UMAData umaData, UMAUVAttachedItemLauncher uMAUVAttachedItemLauncher, bool Activate) {
 			UMAUVAttachedItem existingItem = null;
