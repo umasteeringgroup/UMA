@@ -23,6 +23,7 @@
         "Assets/UMA2CompatibilityTests/Editor/UMA2CompatibilityTests.cs",
         "Assets/UMA2CompatibilityTests/Editor/UMA2FemaleBodyAreolaTests.cs",
         "Assets/UMA2CompatibilityTests/Editor/UMA2LegacyRecipeLibraryHookTests.cs",
+        "Assets/UMA2CompatibilityTests/Editor/UMA2RecipeBuilderLegacyHidesTests.cs",
         "Assets/UMA2CompatibilityTests/Editor/UMA2SkinDetailUVTests.cs",
         "Assets/UMA2CompatibilityTests/README.md",
         "Assets/UMA2CompatibilityTests/UMAContentManifest.json"
@@ -47,32 +48,40 @@
         {
             "path": "Assets/UMA2CompatibilityTests/Editor/UMA2CompatibilityTests.cs",
             "guid": "736b185f8736dc048aae7b822672102c",
-            "bytes": 10504,
-            "sha256": "656d9c4fa6114379b5c34e3788e236403a1afc2783819f9011de1a33da6853e4",
+            "bytes": 9489,
+            "sha256": "3d47443237879437cd2dfed8cc9c780f94e099b6fe457c9ede38697be5c3471e",
             "metaBytes": 60,
             "metaSha256": "2b4d4dede6a0cb575f67c1fb309c839810dbfee3d606e766e6ef8956a53b2a5c"
         },
         {
             "path": "Assets/UMA2CompatibilityTests/Editor/UMA2FemaleBodyAreolaTests.cs",
             "guid": "5e92b3d9da49d1543a3018fcfa331dad",
-            "bytes": 7368,
-            "sha256": "c0790bdc54d6ef827368a54a73657f9ef342a27aec668f12a576960bd293790b",
+            "bytes": 6034,
+            "sha256": "86c473a8ecec5307e1400bab2d61a16bbe06fb9b67b28a9d17e6bfb2ff175527",
             "metaBytes": 59,
             "metaSha256": "9993c1ff5a92a9364d54abd819344c89bfb25a84c41a9539510f9ed7965b61fa"
         },
         {
             "path": "Assets/UMA2CompatibilityTests/Editor/UMA2LegacyRecipeLibraryHookTests.cs",
             "guid": "697c5370c22fd6c40896454220679c4e",
-            "bytes": 26479,
-            "sha256": "e61208b0ab684bf0b9623a682f676e5d6c50bc63e4871ec65c45015475a81d4d",
+            "bytes": 25197,
+            "sha256": "4aa1486c7ab85a66e9f447927b458b264b9f437fccb1ffb0bcb24163457398cb",
             "metaBytes": 59,
             "metaSha256": "375b3ffa2ed0de30561949300c44b4463c48baa797acb65e089283d17316bb5d"
         },
         {
+            "path": "Assets/UMA2CompatibilityTests/Editor/UMA2RecipeBuilderLegacyHidesTests.cs",
+            "guid": "6ea042a9ad7bae44290f82bbc4830639",
+            "bytes": 8207,
+            "sha256": "b46e755d93440cf37250c887a862072aa2505b6d7ddaa128819a01c4b3171c5e",
+            "metaBytes": 59,
+            "metaSha256": "b794a5a23e410099384ab74a7d2cc1868c69e197b203e299527092f141ba3758"
+        },
+        {
             "path": "Assets/UMA2CompatibilityTests/Editor/UMA2SkinDetailUVTests.cs",
             "guid": "7d36ae13d9b54914cb942abb508dc163",
-            "bytes": 11243,
-            "sha256": "b4d46856837c391a232a6adba9971bd6c61a6c7d30c608a64fb947d4ef0a2384",
+            "bytes": 10376,
+            "sha256": "43e39e57f21c5610b23a8ac775ecba11ee01ccf2875fb66e26fab9037c3a77f2",
             "metaBytes": 59,
             "metaSha256": "4fa5a946f62d83fe9539f7f4de3cc3ca5ae19affd740c194b1dab686b136c695"
         },

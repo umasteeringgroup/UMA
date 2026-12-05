@@ -79,6 +79,8 @@ namespace UMA
             public float SpawnBudgetMilliseconds;
             public bool UseNPCBuilds;
             public bool ProcessAllPending, ConvertRenderTextures, AsyncConversion, GPUTextureCompression, SampleMemoryDuringGeneration;
+            /// <summary>Downsample Render Textures percentage, or 100 when it is off.</summary>
+            public int RenderTextureDownsamplePercent = 100;
             public int QualityLevel, VSyncCount, TargetFrameRate;
         }
 
@@ -449,6 +451,7 @@ namespace UMA
             ProcessAllPending = Generator != null && Generator.processAllPending, AtlasResolution = Generator != null ? Generator.atlasResolution : 0,
             ConvertRenderTextures = Generator != null && Generator.convertRenderTexture, AsyncConversion = Generator != null && Generator.useAsyncConversion,
             GPUTextureCompression = Generator != null && Generator.forceGPUTextureCompression,
+            RenderTextureDownsamplePercent = Generator != null && Generator.downsampleRenderTextures ? Generator.downsampleRenderTexturePercent : 100,
             SampleMemoryDuringGeneration = SampleMemoryDuringGeneration, QualityLevel = QualitySettings.GetQualityLevel(),
             VSyncCount = QualitySettings.vSyncCount, TargetFrameRate = Application.targetFrameRate
         };

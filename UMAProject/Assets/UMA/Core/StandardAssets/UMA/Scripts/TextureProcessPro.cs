@@ -368,6 +368,9 @@ namespace UMA
                                         continue;
                                     }
                                     umaGenerator.qualityTextures.LimitSize(ref ww, ref hh);
+                                    // Downsampled sizes are whole 4x4 blocks (or left as they were), so the
+                                    // alignment below only matters for textures that were not downsampled.
+                                    umaGenerator.DownsampleRenderTextureSize(ref ww, ref hh);
                                     if (gpuCompress)
                                     {
                                         // Block formats need whole 4x4 blocks. The UVs span the whole texture, so

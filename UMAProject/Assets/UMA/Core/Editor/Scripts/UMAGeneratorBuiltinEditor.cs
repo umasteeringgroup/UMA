@@ -522,10 +522,17 @@ namespace UMA.Editors
 					"Asynchronous Texture Conversion");
 			}
 			using (inspectorView.Section("Memory management",
-				"Automatic Scaling increases the atlas scale factor when reported GPU or system memory is below the configured cutoffs. Garbage Collection Rate schedules cleanup after a number of generated avatars; zero disables periodic cleanup. 32-bit buffers support meshes above the 16-bit index limit at a higher memory cost. Force GPU Texture Compression (experimental, off by default) compresses generated Atlas and No Atlas textures on the GPU to a quarter of their memory; devices without compute shaders, such as WebGL, ignore it."))
+				"Automatic Scaling increases the atlas scale factor when reported GPU or system memory is below the configured cutoffs. Garbage Collection Rate schedules cleanup after a number of generated avatars; zero disables periodic cleanup. 32-bit buffers support meshes above the 16-bit index limit at a higher memory cost. Force GPU Texture Compression (experimental, off by default) compresses generated Atlas and No Atlas textures on the GPU to a quarter of their memory; devices without compute shaders, such as WebGL, ignore it. Downsample Render Textures (off by default) renders generated textures at 50% to 100% of their width and height before conversion and compression, rounded down to whole 4x4 blocks and never below 256 texels."))
 			{
 				inspectorView.Field(serializedObject, "forceGPUTextureCompression",
 					UMAGeneratorBaseEditor.ForceGPUTextureCompressionLabel);
+				inspectorView.Field(serializedObject, "downsampleRenderTextures",
+					"Downsample Render Textures");
+				SerializedProperty downsample = inspectorView.Property(
+					serializedObject, "downsampleRenderTextures");
+				if (downsample != null && (downsample.boolValue || downsample.hasMultipleDifferentValues))
+					inspectorView.Field(serializedObject,
+						"downsampleRenderTexturePercent", "Downsample Size (%)");
 				DrawIfPresent(AutomaticScaling, "Automatic Scaling");
 				if (AutomaticScaling != null && AutomaticScaling.boolValue)
 				{

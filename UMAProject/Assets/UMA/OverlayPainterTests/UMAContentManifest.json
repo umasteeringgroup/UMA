@@ -33,7 +33,6 @@
         "Assets/UMA/OverlayPainterTests/Runtime/MakeupCoatingTests.cs",
         "Assets/UMA/OverlayPainterTests/Runtime/MaskAndMeshMapTests.cs",
         "Assets/UMA/OverlayPainterTests/Runtime/MaterialPresetModelTests.cs",
-        "Assets/UMA/OverlayPainterTests/Runtime/MirroringTests.cs",
         "Assets/UMA/OverlayPainterTests/Runtime/NormalTouchupTests.cs",
         "Assets/UMA/OverlayPainterTests/Runtime/PerformancePrecisionTests.cs",
         "Assets/UMA/OverlayPainterTests/Runtime/PluginApiV2Tests.cs",
@@ -131,40 +130,40 @@
         {
             "path": "Assets/UMA/OverlayPainterTests/AnatomicalRegionTests.cs",
             "guid": "51112f870b3aee346a6270f8e6698b90",
-            "bytes": 28262,
-            "sha256": "08ccd777bf1be198db89d3330a76892ba6dc021e9cc39f54707a78fff05e63cb",
+            "bytes": 25353,
+            "sha256": "d01d1a8577b3e9e9f1534a0d74adf88ea675f3df0b83512010c7e5fdea4b7f5e",
             "metaBytes": 60,
             "metaSha256": "b4215f74a49962bec95bfa5a47bcc9b68ee77f05ac25f9cb77b400580b348e89"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/ArtistGeneratorTests.cs",
             "guid": "3e9a98e22bee80848a421173e4eb928c",
-            "bytes": 7484,
-            "sha256": "7ceaef114c4149eaab7d459ee94e1008dc71b28108d0b6462398838af3cdbde9",
+            "bytes": 6397,
+            "sha256": "1cb68c79a9a1cacfb556bdb4f4d380a361215d1f3f31f0a75757b501c50fea0a",
             "metaBytes": 60,
             "metaSha256": "99668f58ce8de542752236ef1da135832ce7024dc7029ce681bb02aa58df169c"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/ClothingFinishAndGeometryTests.cs",
             "guid": "c1723c9d67d4cdb4a97c590e34eacc38",
-            "bytes": 12129,
-            "sha256": "f208272eec25d19c217edda5faaccc4ad217cc548e7f1d11a524c830120bd99b",
+            "bytes": 11920,
+            "sha256": "dbdd604037bad516417ee1dc79eb9d9e9d99bc330fe2245c660ef19068147874",
             "metaBytes": 60,
             "metaSha256": "e5bf1152164b433d4833e0ce093a696a5944674223f963d1abab0226618354bf"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/EyebrowPathGeneratorTests.cs",
             "guid": "39f011093b40c7e40ba7797f56eb8edd",
-            "bytes": 34395,
-            "sha256": "0a906d109bde80334dc065ce50162e38005486eb694d9b3fd8fadab03746f79a",
+            "bytes": 23645,
+            "sha256": "4cf332c75d6578ce367c261c29d042803e2f6f79c570ef7a4a44c0772ab8f1e7",
             "metaBytes": 60,
             "metaSha256": "76486ae6cc074343863256af817b40c232bda9b783aa7a8709cc5078a8f90855"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/OverlayPainterSpriteSetTests.cs",
             "guid": "911f3a81ee78422fb8e339b88fc8bfaf",
-            "bytes": 11037,
-            "sha256": "ed74305b7594e45c1c585c80665f76d7c9e9d6d8e26ff6da9d257c4e189fec5b",
+            "bytes": 5206,
+            "sha256": "fcb2861fbb5f190f8899322aaac9dcfc377a219e66e8f3e7a3eff23c37229a41",
             "metaBytes": 62,
             "metaSha256": "52e2230cf2e50f1dc7ba6447278c5022e9ea1e9569b0852c2f36aa40d87f0f82"
         },
@@ -187,64 +186,64 @@
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/ArtistGeneratorHostTests.cs",
             "guid": "f38047a6b87ae4843a721ab8e1a880cd",
-            "bytes": 2433,
-            "sha256": "214e40842f218dd5c5a437e647538ac64dd51c676933180c2ffc65cdc66e9cd9",
+            "bytes": 1320,
+            "sha256": "020dcd31ab7b16a758e27575c572a08ab6ae0eaa583d8717b20913087edcd0bc",
             "metaBytes": 60,
             "metaSha256": "266e5527344ef0463a2c8b6897ebe1978d02d8d0e6e3f93df4d5f705941c7a99"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/CoordinateMappingTests.cs",
             "guid": "a6ad5fca4e9e41944a3259c745d06940",
-            "bytes": 41554,
-            "sha256": "1cb4ec655a06b726828c3bc350a63baca044bf5bab1930f636bf8629358b8479",
+            "bytes": 28646,
+            "sha256": "061b63ef9760b701729ab8e8169616615ef47e341e1129c0e21174bf00388117",
             "metaBytes": 60,
             "metaSha256": "9f9031cc3b62e58f978888231392995fcc429c04788f4f8d67445550725ff1bc"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/DocumentModelTests.cs",
             "guid": "8fa3d4fc6f2b44de9eb8d33365519dc5",
-            "bytes": 26328,
-            "sha256": "fc7bd1d17d3c4a2e23a8330e9a31da14289af78d983bba6970e65aaf722ff16b",
+            "bytes": 10707,
+            "sha256": "882cb946cda8d752e944eeab9f532b3dbe3017fd7ef2a0aaeaeddfff3d4f5a23",
             "metaBytes": 251,
             "metaSha256": "f44959fdc211ce4c72cfcd7bc901b07032d405c2b6df4a185bb98db62cc43ed7"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/ExportModelTests.cs",
             "guid": "8cda0e7664284bd7bc6bd5ed06aecad7",
-            "bytes": 8784,
-            "sha256": "48225dfb2a33dbc24aba2c1a1eb097e9fbe25f28dfc8d2197418beac56a79cd4",
+            "bytes": 2994,
+            "sha256": "1ee7cfd78088d7eefc2655410fb61f1c18bcc35277500ac7ac4294863d6ebbff",
             "metaBytes": 62,
             "metaSha256": "d9487cb95128e517bb08c6a8decadb24dbb10c5e7821d5d94273b5da1b438baa"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/FabricFuzzGeneratorTests.cs",
             "guid": "a257199ba439b82439dece551405f03a",
-            "bytes": 11220,
-            "sha256": "642dd09b00df0044602a63646d52c111f0e558faaa1b74a9c94e78ef3eebc0ea",
+            "bytes": 7614,
+            "sha256": "06297931276b904d1727c3031c0264260d9fe4fbf3e791e72bd9f5fb6e503f53",
             "metaBytes": 60,
             "metaSha256": "cdb6992271b6a31b17cd1d84c7f3feeeab64ad0afc81bb6a577fdf4425c07473"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/LayerOrderingTests.cs",
             "guid": "640b58875833432ead6b5cb26721db9c",
-            "bytes": 5122,
-            "sha256": "287855904a719cdc59772448c349d88377ccb1be7572bf01bf2493784cef4120",
+            "bytes": 3933,
+            "sha256": "b16a7882d57907d1f365d635e0bb92400da3daa17c9dbb6459ebd04f10cba23c",
             "metaBytes": 62,
             "metaSha256": "bf062e39dfb064674d7971c2fdd03524a8518cca191039f1f4d52bd56fbd1e9d"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/MakeupCoatingTests.cs",
             "guid": "feef8502684695145b9fa407e01cdb43",
-            "bytes": 11944,
-            "sha256": "e37f11934f4fde1ded5ebfc5e9a44508024b4dd97378ae6303ef8fa0a25bab03",
+            "bytes": 11645,
+            "sha256": "30f2996679b497021711c24d0a638de5e44f24fa633adde915f6cfd0f9b983d5",
             "metaBytes": 60,
             "metaSha256": "e5830e51bc9682d8d12f50fc7f4adc8f18f362ab819a97b28ffd359be358083e"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/MaskAndMeshMapTests.cs",
             "guid": "c8d1bb0d94f94729be675cfc5dbc92d8",
-            "bytes": 10750,
-            "sha256": "dc1ab73c7260dac6bd97dd505f037af16deb5ec69a9079d3f08452b398dae3f7",
+            "bytes": 7863,
+            "sha256": "8405e51b6ecb7a87424661b6f364c26345d4d8b6ed1581ef71912058254f3d6a",
             "metaBytes": 251,
             "metaSha256": "53f00003dc085715cee4896cc0f01d632e9853e6fc1eaa85e1e3377729d7dc62"
         },
@@ -257,154 +256,146 @@
             "metaSha256": "9a25bff1e3a0defe08e2a4e56c31544bf81038af631a2b1b2b1e556f2a047c04"
         },
         {
-            "path": "Assets/UMA/OverlayPainterTests/Runtime/MirroringTests.cs",
-            "guid": "2b3728abc6ff4944c9721ee5aa4a4214",
-            "bytes": 626,
-            "sha256": "eb397c0523d2f39ebe666729e026a1426fd654f7255b2a9cd3b8a01904fc094d",
-            "metaBytes": 60,
-            "metaSha256": "eb082746ed9e1fb1a02fe69a8b1fcf171f775a593e5fcdc27a9ec4d1ae0f8b40"
-        },
-        {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/NormalTouchupTests.cs",
             "guid": "884d6094654376a4db74a81b30472417",
-            "bytes": 1122,
-            "sha256": "3dec3583fcdc24a6a8f3f45ef5fb4f96bef06273164671185235498321a07941",
+            "bytes": 619,
+            "sha256": "1948a3f219fee6b4eb1e4fae72905db5c5a54f7577d4ab6317425fcb36bc7078",
             "metaBytes": 60,
             "metaSha256": "03b9df833c1982cd572bd07e54818fc0feead8cceea81498e2d18d722cf5c96e"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/PerformancePrecisionTests.cs",
             "guid": "db464a8d7a114bc9933f01f14f5bef55",
-            "bytes": 8694,
-            "sha256": "580d05a1cbf983f939be7a3862f47cd81c68bd25aea292881558ec939995e590",
+            "bytes": 4838,
+            "sha256": "a2426cb203adf0e6678b8b1c080accd0acee8b9c66a43b73bc90294bb65e7844",
             "metaBytes": 251,
             "metaSha256": "05cff5915909bec75fbfae0695c6467b9904ce0b25a9acedf036299fd55c7000"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/PluginApiV2Tests.cs",
             "guid": "38cb5c34b51448aab83c0b4db5aa34aa",
-            "bytes": 95594,
-            "sha256": "e02837c377137dfc2a88f112ba3f0cef030ee6c4f3782706f8e5a3cf44230bad",
+            "bytes": 74071,
+            "sha256": "29104f721993e5033b2c0b6275c54f100d893fd283e3890f736eea880604b16b",
             "metaBytes": 62,
             "metaSha256": "3fa75da3eb2ef60d03da7311289313440fcad1707e53312b1fae97063e70e417"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/PluginClothColorTests.cs",
             "guid": "bf4fb3909945ed64088f3b082cd64d20",
-            "bytes": 3468,
-            "sha256": "135c4c8b37135dcf5191dc88535cce8651aa22d73b3e54366376ba1f5f53f5f6",
+            "bytes": 3359,
+            "sha256": "bf4292aa832c9e2b34df31568895810f7b35c6b33b62d733030327b28ebba146",
             "metaBytes": 60,
             "metaSha256": "e0fb56a47e4ae8fdea4fb8308c101dae8cb7f5d621f9a03f6409a2ae70e4627f"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/PluginGarmentMaterialTests.cs",
             "guid": "5727efaa500aabb4b8f064b43be1ee20",
-            "bytes": 9488,
-            "sha256": "0eab8b346cd92936befc91cd57f006bf829ed31cf2f7058bb2c9cb086de9456f",
+            "bytes": 9153,
+            "sha256": "d4dd2f9c81135b85fa67f16890b1d396186b3c66ad2fc9524a18981dde35e0e7",
             "metaBytes": 60,
             "metaSha256": "7cb09cb631707c8df892c8106c33307248c80eebb4cc7b696232198bf0a87a6e"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/PluginMeshMapContractTests.cs",
             "guid": "e963235cca42edb4e8ec9af120cc056e",
-            "bytes": 3793,
-            "sha256": "ae0db3d048b66fa159089e09db0d4670a92974721dd30b309412eb4e922ba648",
+            "bytes": 3692,
+            "sha256": "ade08d00ddedbe309083e57a64f7fd433c2ca88d38d30ee0dab16acf4b84e04d",
             "metaBytes": 60,
             "metaSha256": "42cc9baa0632ad5cb770e96241549f0aa7d609d67072199be215f46c3d2169e1"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/PluginParameterMigrationTests.cs",
             "guid": "8fd3b095eee553d479b7a2c8dda29f8b",
-            "bytes": 9152,
-            "sha256": "541e5c41ec4cc0cb99b23138fa19cc77f91aeb82824136a9974bafc04c83a583",
+            "bytes": 8053,
+            "sha256": "1eaef4e120f81f4c0ef8d4ccb5ca090319def3469bda97e007a981b358618b65",
             "metaBytes": 60,
             "metaSha256": "9c4d7c684061734595c185d8dda257b6328b11850bab1a23b291b64e24c7a366"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/PluginProjectionTests.cs",
             "guid": "f2405b4480dfb384a875c21a2f369947",
-            "bytes": 24807,
-            "sha256": "298df0166b2e576ecbe028a2d2ed8e81e060d886df2e40147c16a58a42308925",
+            "bytes": 20275,
+            "sha256": "ed8afb9df8e87d3234dc96b4800d0e6067af171fcc345d00e8bec7058776277b",
             "metaBytes": 60,
             "metaSha256": "a62b9c96fbbc51c560d9845c793a7d00c525375dce75a0031200c614f121fdff"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/PluginQuiltPuffTests.cs",
             "guid": "6f027f94ee9f4439a7a43045d97c47e2",
-            "bytes": 16599,
-            "sha256": "f743589dcf4f936e86efa15957df7a1de3d5f1b7cdd3aa15364cbfaa03f14d3a",
+            "bytes": 14318,
+            "sha256": "f0201fc4029490dc7a300cb0398011ed128a47c67feb9663e032b3fb42418246",
             "metaBytes": 62,
             "metaSha256": "31ee06afc5d877c7fbb1d41d456b43afc55ee028f39e2166850dab3ecfea0ec6"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/PluginQuiltSpriteSetTests.cs",
             "guid": "3734d53af4acfb549b16891c53013546",
-            "bytes": 11365,
-            "sha256": "95f753cf36414acc1764a6325f256a904c81f1d89863301874e9b638af891da6",
+            "bytes": 11152,
+            "sha256": "364fb652ba4e724977d930ee0ab850bcb1bbca5a5d2e12eebec0a5f2386dc29c",
             "metaBytes": 60,
             "metaSha256": "2992c2ae2f33120e271a9a2db590f3803aeea4394ad0ac3aa521ea317cf143a6"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/PluginSpriteReferenceTests.cs",
             "guid": "11f935c93a70b3148ab14c95f23151f2",
-            "bytes": 3900,
-            "sha256": "2bd8ff240c6a72791e4a317ba8a55b7ace1589bce054a8caf8f49e625ed1cf57",
+            "bytes": 3729,
+            "sha256": "81c1b7ce0b2f889775d76c6acf1fb27720d743ae0b68b803732dd4789aeec768",
             "metaBytes": 60,
             "metaSha256": "3c88229212ae0709fb85d26bf9b8ee92f49dfa41f552eb5d6df9e4042ea44e37"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/ReleaseQualityMatrixTests.cs",
             "guid": "e886f3c93a5c4de1947bb54b7a1736b8",
-            "bytes": 10251,
-            "sha256": "a9edfa253ffd9c78c88593395c5b7a2565d886111515e95609c29e72cbacef8b",
+            "bytes": 8273,
+            "sha256": "4f4b040dd2abbdab92904977d2641306dc766721b044b9952c18bc7ae3e5c3cf",
             "metaBytes": 62,
             "metaSha256": "682fdfe7ae96dac46d7f52934f15b8eaad429aa7d7d66956c2f1abd61542e649"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/SlotTargetTests.cs",
             "guid": "ebc4d6bb6c594ce4a65330b7b940b331",
-            "bytes": 22710,
-            "sha256": "d2eb36c893ee2d5358f930a34eb4cf858ded35236e5ac2a3c9f1760ce2417cd2",
+            "bytes": 15942,
+            "sha256": "f6aa72c599f0a3221be6d426290c5696a8de421d6e1606f2d8d7fb4aa413dd80",
             "metaBytes": 62,
             "metaSha256": "8bc8ac644b7fd15c7956120aa58a4c9352a6d550b82d9affe50af62823799020"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/SplineTests.cs",
             "guid": "cb559c505f4c5c44c84d867a08b2d556",
-            "bytes": 18420,
-            "sha256": "79100fcd01667dcc12d6ba81b6bbb3369c9d18688dd1c50d85c6f21a36392ded",
+            "bytes": 10188,
+            "sha256": "5705f6111a8177f262b02899c45cd7280d20af666ec8f58930bafc09e0b57027",
             "metaBytes": 60,
             "metaSha256": "6ec016ba4e3ad39f257fb8ca77fec18f3654c6a37a2d9ab5adcf7562dc068564"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/StrokeHistoryTests.cs",
             "guid": "db0ca84d76ad03343afd514261205433",
-            "bytes": 3469,
-            "sha256": "abd8af2381fb4a372963e31d8c5e0e367dba9020c057a1668066f0fc91e76d97",
+            "bytes": 2664,
+            "sha256": "8e7543d12a8fb0ca756641bb87a3a5d071f0ebdbbf316c60eb037f56201db994",
             "metaBytes": 60,
             "metaSha256": "225e6544a7b352e9e0f4b419ab4a1864a2a08fdb4abe2ff8d531ef80edfcfba6"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/StrokeSamplingTests.cs",
             "guid": "5f71a85f8fe34a64a32b611f5da0ea12",
-            "bytes": 3642,
-            "sha256": "68752fbd60542287d3699a35dc942ea28f6111d875fe967b56c46ca1580308c7",
+            "bytes": 2671,
+            "sha256": "17bc918c129b8490f787790e5d449d59a949011db80b3995d34fe5b7ef13534b",
             "metaBytes": 251,
             "metaSha256": "acf1bc1a9a159353e32a7547c02fb237ff45f582f171c824199860855dac8b3a"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/StubbleWorldDirectionTests.cs",
             "guid": "908bbac2239022b478338b5a61047d39",
-            "bytes": 9735,
-            "sha256": "8ec0f231f8327a3a87882054266d2900890e8b1eb006cdb75a48406172d34a50",
+            "bytes": 9328,
+            "sha256": "0ba1c7c5f952659977ee8a09a56df2c920141cbe5c9a40861efc7897ba625595",
             "metaBytes": 60,
             "metaSha256": "d6a3a175cab7ff06ea99a25976a057f1358606787b2515cb95230e72b245c64d"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/Runtime/SurfaceDetailHostTests.cs",
             "guid": "4328ef1bf9b1af54cb881426148c7e98",
-            "bytes": 4123,
-            "sha256": "b558cef50e2480423cdedc9223e53bb631f7c6a7507b7b3038d3bc92e7824a73",
+            "bytes": 4048,
+            "sha256": "db2814cf5c6547fa29b26b383736d5c4e1ff5f9f442a2e5238408af17e02c8a9",
             "metaBytes": 60,
             "metaSha256": "85b71ded8bfc1f61bea4e73e7b7f52cb5cde8afed357ffb8da6e33777a66c131"
         },
@@ -419,24 +410,24 @@
         {
             "path": "Assets/UMA/OverlayPainterTests/SpriteGridOptionsTests.cs",
             "guid": "3c24687cad6644f68d184ea990fe73cf",
-            "bytes": 29181,
-            "sha256": "f19c078b2ae9afc986e70a5bf44dd3c942da5ff610c9b8ac8d1ff8e771296216",
+            "bytes": 10992,
+            "sha256": "0e6244bdd58dd3bbaca1d2f7a998f6e0bc92afae0accabb7d4812bb2e39378cd",
             "metaBytes": 62,
             "metaSha256": "98716fc9e0b67c98b92c703123c81f28167913bf4c2d6facd69f9cdb63ecb7f7"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/SurfaceDetailGeneratorTests.cs",
             "guid": "4d08524b7eaa32542ac4149589ba48f4",
-            "bytes": 7166,
-            "sha256": "0d32feba4648d94a25a713b9889d0207cab015c472c52379921595630e38831c",
+            "bytes": 6524,
+            "sha256": "2219d7b532e35727d1db095a25b9141d774ed581b793d88085769249c335baa7",
             "metaBytes": 60,
             "metaSha256": "3c3eb6f61cb8146e7b1063dad1ed80e555110e26e902eab688fb152f1128327a"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintAuthoringTests.cs",
             "guid": "464afbad182a4d11adf18c5d5136c622",
-            "bytes": 75727,
-            "sha256": "a616a223e9e4a05a191790fbcdfda4fe652b5b09cdd5398962e69816a645b6aa",
+            "bytes": 60025,
+            "sha256": "14e89f90a1de9652ccabf3236bd47dd21f82048fc941fb9646ce3accbdf3106b",
             "metaBytes": 62,
             "metaSha256": "ae2300ca9948fe9c332e1405392427c22fcadd6e9834b8179db95ec918c83233"
         },
@@ -459,40 +450,40 @@
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintColorCorrectnessTests.cs",
             "guid": "f7f0cdad1184e3f45b5e4d0e6101532c",
-            "bytes": 16659,
-            "sha256": "35229cfdbff9dfb036e805d8a55a6d67fb9be5a3000fefe7f874ec596d194018",
+            "bytes": 15598,
+            "sha256": "4b26f0d164a8217db481399d3f13cea95b6dd49dccbbecfcfa1ec5e835828fd2",
             "metaBytes": 60,
             "metaSha256": "433f9d816354b80e0d0ac7dc0c2a7d50d93d28098d62a25ed750d945698510f0"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintCustomGuideTests.cs",
             "guid": "466de3026abd4daf82c2f499df942dce",
-            "bytes": 6457,
-            "sha256": "bb3b3f0f82ff558b823fa613f95d393808efa9b34307183b890438ff2860a8a8",
+            "bytes": 6304,
+            "sha256": "44206428b1b76e7546203b86a778cceeaa34d307391d3eff764eb59c28088f21",
             "metaBytes": 62,
             "metaSha256": "95b28df9dd8cbaa3995cdf505d3746e16008bcae1428341d15ba6f6d4acdf53f"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintDocumentPersistenceTests.cs",
             "guid": "9545e5e4e3d74aed9be7896d0f3cf6db",
-            "bytes": 49409,
-            "sha256": "ff87242df3ea0b159c3e85edf6fe3b0074199045986566a8e3403221972d2238",
+            "bytes": 36937,
+            "sha256": "91adb24a499bf85eacc9803b4fb233ee1238dbb3b00b923b8986fd9ab32c58bc",
             "metaBytes": 62,
             "metaSha256": "7d8b4a40997ab76806b7bcfd7a5987aa557d8f35eb05016d92fabecd1d01a0a9"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintExporterTests.cs",
             "guid": "8b495e7882894a14bade67508141eec5",
-            "bytes": 30716,
-            "sha256": "b5a07b6eb338b0936df40147ca28d1418240443dc985d6976704b25500e64a17",
+            "bytes": 27556,
+            "sha256": "d80027fb1c15cd726d0e5c9890f38f7e424398e4d096f8b6e4c10ddb4472d1dd",
             "metaBytes": 62,
             "metaSha256": "d4aa203d728c07b7525c0335e694bc39a881e422e876674effe50f79cbb48197"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintExposedEdgeTests.cs",
             "guid": "ca300aee7abe77b4788cb642270a7d4a",
-            "bytes": 14620,
-            "sha256": "abdacb5608096e35420fdb67dd5cfde32184d2784b9cc5ae33c835b4e2227e19",
+            "bytes": 12950,
+            "sha256": "15816a22ebbbeebb4c55cad7fadff112e44b9c87090bb17bfd47c0adbbcbcdb5",
             "metaBytes": 60,
             "metaSha256": "c5743731a3edeb94922c2c0c9018f1c0036e8a3efddc0a078f87f236788ad799"
         },
@@ -507,56 +498,56 @@
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintFillMappingTests.cs",
             "guid": "7a0536d38a3d89d458364c4354e60c5d",
-            "bytes": 9029,
-            "sha256": "5f49214f4d60bcd1c4c53c8bf94af82fdb401ca5a25d08b543ec64d470f3eb17",
+            "bytes": 8709,
+            "sha256": "ab2be3661524cbc05640cdc33775e588444367b11a56da30b69aed56cdfe22fa",
             "metaBytes": 60,
             "metaSha256": "48586bcc826ef2967d318c4742577d09d6d59f4e05f074e8be1dd6bb9c698359"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintGarmentConstructionTests.cs",
             "guid": "a89a5cb8a8e6e8c4a93eb9ba08a77bb2",
-            "bytes": 22641,
-            "sha256": "a280b092e381c6435e1cd06a4d719a6da9997f68a0b4ec39f16cd0246aeeaabe",
+            "bytes": 20406,
+            "sha256": "2d5c47dce76ee15d74caa6347416b20b2ca1146adc78ff724f64db12f67f7439",
             "metaBytes": 60,
             "metaSha256": "bc0d0358fae3804ac94a59cffb93f5dd6fc271b2cfe0403df828bfcfe620d580"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintGarmentDepthTests.cs",
             "guid": "fae9fd6d8abc92f468065c269469c3cc",
-            "bytes": 22196,
-            "sha256": "6e0fdd49a4fd69eec375cd46092fb49697ab7a30f641f852bf894f88f7873bc4",
+            "bytes": 19491,
+            "sha256": "0fc55c23bb89fbfefda020ce679545cc36e89d2fe4a0f2fdc780a013e3355a94",
             "metaBytes": 60,
             "metaSha256": "db9624b1a465ddf9658827a108740b6dd8457d9ba122ce4621c757a24c20cb3d"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintGarmentRealismTests.cs",
             "guid": "8596469c1eeabbb419532036c0c508ea",
-            "bytes": 11899,
-            "sha256": "bd505023712ffc5e050a727127571f7e284f1584cfadfb16b8e0c82d2ce0e22f",
+            "bytes": 11219,
+            "sha256": "ce12835213f09d280aa9f99e5abb0b6e50021d2c01864c4239e5bb8e2e735a17",
             "metaBytes": 60,
             "metaSha256": "84a9a91c81e8f233995976b77f5705593196f3207a2acc333ed203d26a3e2224"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintGarmentTests.cs",
             "guid": "42c092fe30be8cb4ebae4f3748adb8a7",
-            "bytes": 65455,
-            "sha256": "370cf35699351f3ae431df7018d2d89d2cb8ca50fb086b5259fbe2449dd00ced",
+            "bytes": 61107,
+            "sha256": "f439bd1e75bbe318a3d039f76d265b4ea713e3462e87e584bd1df6bdd4f970d2",
             "metaBytes": 60,
             "metaSha256": "d3a7324e5f51ed084a8891ca40eab49ae1195745faab013fac8556f68728f76f"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintGarmentWidthTests.cs",
             "guid": "51337a9fdbcea6942b3622885e20f329",
-            "bytes": 2890,
-            "sha256": "532cdd8168e15a2e68841de39fc19ef3e3fbe2e4b6100b0ecbacfe8bd674adcc",
+            "bytes": 1706,
+            "sha256": "3723bbc7d70d61c95ed83637605094b64b5fad275a18bfa960a2d8862cc59c97",
             "metaBytes": 60,
             "metaSha256": "825fe4e886e8956d20d122c49e37bbba59c1b840fd11c0452fb14eaefee3f900"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintGpuGoldenTests.cs",
             "guid": "8bd4cce9c6a047f6a75940a0a28f61fd",
-            "bytes": 77173,
-            "sha256": "81ee871a08ee54eb9a59b2a8097e332021c86d6f93be0245523a7bdd6554f712",
+            "bytes": 70118,
+            "sha256": "d9d03ec1872a6547cbe0419e88294a36cce16353badf471322be69cdb4db97e7",
             "metaBytes": 62,
             "metaSha256": "d8176f6bade79d1d138179ec24b24aa695bca07dd9b41ad7381708145cb46bca"
         },
@@ -579,56 +570,56 @@
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintHemDepthTests.cs",
             "guid": "c53db0292320aee41ab3ef71cf80a994",
-            "bytes": 4339,
-            "sha256": "105525625fb4a0b1b99dd62c4fd45bc886f4d81b4f2dcb127164a3232ce4060d",
+            "bytes": 4634,
+            "sha256": "80d594455fd1d3d8635f59a814314c72514bc3cbd759a338c944e65fffbefb09",
             "metaBytes": 60,
             "metaSha256": "36e483a5e7dd800981ded9fb8759ff9e6016aa8684006ff4f53c316bbbd8d119"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintHemSeamTests.cs",
             "guid": "723a901b1423a604486c0a9edf49b27d",
-            "bytes": 30384,
-            "sha256": "350a8eacecd5071b1ae83eb7499baa7825ae6ee206af001c56814097fb98f9ca",
+            "bytes": 19584,
+            "sha256": "0dd18b5be421110ec8663e11c2382c8bf3a2bfa7f1fe7c672b4b942de8186c67",
             "metaBytes": 60,
             "metaSha256": "791d7ecbbbe5f60e76eda07540f24f44c8dba31d2266ad637487e7ec361d2331"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintLayerMergeTests.cs",
             "guid": "1c6b562590e19cc4795d020fce22be16",
-            "bytes": 55816,
-            "sha256": "0beaadb5adce78a1ba0646bd78c75eba9c09caac8f8623f9591ce646d5f6e1a1",
+            "bytes": 53790,
+            "sha256": "502e4211c347a16c913f83609f1c35ece6cf7533d364d0edf5ad54b904820f53",
             "metaBytes": 60,
             "metaSha256": "4e29fd1815b30fc00172b347cc34810d8d63f26fb5158b026564a3adfee5b9d0"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintLayerMergeUITests.cs",
             "guid": "9027e9b11b06282458379d292c8b4f16",
-            "bytes": 4269,
-            "sha256": "4162328e097c7629d676404ed5afdda4b043fa7c5ce5ee2bd38a60986886df14",
+            "bytes": 4153,
+            "sha256": "133b0858920ffc700b632a7936d3aa40fa8103ddeb8da5b16ba724ab1da0fe9c",
             "metaBytes": 60,
             "metaSha256": "43f29ed75ed7873e58d95928615f8b82e54d52d27693845f64181ab8005f5e44"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintLayerPreviewTests.cs",
             "guid": "9ff22090ae6ee5046aac9892f677ea9b",
-            "bytes": 9307,
-            "sha256": "042835e257175ade0507099000a22d3b1701c0efdf99bc3c0d831f09d77f3c8d",
+            "bytes": 3277,
+            "sha256": "6bc1fd216cfac6421639d73bd18f90e2d6927fd7bf62f8efb02d880a4f95a932",
             "metaBytes": 60,
             "metaSha256": "18a0c2823caec2ffd1c71c8af639c44df09d6c86348870a42a2d79738b06bd18"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintLayerSymmetryTests.cs",
             "guid": "3743c36475b4b6b4a9b818a55b2b55db",
-            "bytes": 14936,
-            "sha256": "0cdc379c71424aad6751b2a76148744d53f49812279917927a83224089119050",
+            "bytes": 13672,
+            "sha256": "79d3df16c75bda9e41a618b7d25cd2e3f8ce8ea321d4d02090d1786c06e33966",
             "metaBytes": 60,
             "metaSha256": "02591769784e32bd23d72cd414927c53c48ef943e66d9030f9f5411e42bd84e1"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintMaskStackTests.cs",
             "guid": "bce0afb5fa4880d40bcd68546634532e",
-            "bytes": 23175,
-            "sha256": "48d9809b0fa490d9cea9987986a6dd1af4e25451cf755eb05e3363207bce2e9d",
+            "bytes": 21679,
+            "sha256": "c56a860ae08ecf653868d20448c0edf2e976d66bffb7376bfbeeca55dd6a67d0",
             "metaBytes": 60,
             "metaSha256": "2e3a4b9fb19d1e993d75af5d6ff9b3e8d53e3538b0b695b685596112d3f21f9e"
         },
@@ -651,32 +642,32 @@
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintMigrationTests.cs",
             "guid": "d30e82b6e11ade74ca69c56a2d5feedd",
-            "bytes": 3926,
-            "sha256": "59be03093875e12dbfc43a715b7264a22da30b569034e616c4ade5a08babee2b",
+            "bytes": 1713,
+            "sha256": "b87abe665d96217f97afb417e856dc8d49a1fff776a5d3996cbe972cd63f3695",
             "metaBytes": 60,
             "metaSha256": "86297edeed735cd8b420abb353d2174c34c5dc95e2e0dc0cfe48390400b3d730"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintNaturalStubbleTests.cs",
             "guid": "0744429a1ce36d0489af970d15720f81",
-            "bytes": 9775,
-            "sha256": "41f362280deecf5a4cbbc1efd286a0350229dd38cc78d253528134c74e7865b1",
+            "bytes": 7807,
+            "sha256": "dc0be397222f5c6f2e093966ff473bcdb4db23d66c384d3aefec76ecbae2b2c4",
             "metaBytes": 60,
             "metaSha256": "1fa153e99bd242f09c5bce90fecb056eec4238902986b32e2574bf0cd6dfd5d7"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintNormalControlTests.cs",
             "guid": "72d2376f02c74c3c8d85176acb730d97",
-            "bytes": 20802,
-            "sha256": "fc8b1f1daa636a16811ef45d79b57a35abbb64b34a154df82b04a4f527c6363d",
+            "bytes": 17253,
+            "sha256": "73fd80f7e878023516f3ec4d5d7a97ccb652ae94c3e0691d790b61536d1f29e5",
             "metaBytes": 251,
             "metaSha256": "07c9d5df79931666ffb3163b259f856ce849b52b89d544410623a5c231aa653c"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintOriginalOverlayTests.cs",
             "guid": "850214c312cc71e45bb63fb6c352fdcd",
-            "bytes": 5294,
-            "sha256": "95e3fe01e27de9fa1ae4559c59054e6323a1ed402684df4bcd0785c1654898f6",
+            "bytes": 5104,
+            "sha256": "39efdbd291ed4240dbee2a64ea2cff7c21200361e9b74c27abb650c61de7e3a5",
             "metaBytes": 60,
             "metaSha256": "4e190266dfe035c1e970ad4d5564bb72d44bb8c8684170cda7235db5dce6d04c"
         },
@@ -691,160 +682,160 @@
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPathFadeTests.cs",
             "guid": "3c801af211d1b34428382da2f268a0f2",
-            "bytes": 31458,
-            "sha256": "235e64155d8b05aa18d98d98d264db3f12154291f1958b5c0f9b4257a5a319fc",
+            "bytes": 30821,
+            "sha256": "b2f26be06e92b8cb997a0fe5bc7933537c208f02305b8bf31667a8e13bf57f31",
             "metaBytes": 60,
             "metaSha256": "67f8b23c1563bc9ea53bc2cea3002cedc1d790a0896d89e129d3bc880afc40c1"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPathGeneratorEditorTests.cs",
             "guid": "db770a2dcfb74a29b94d190e9cea9d6e",
-            "bytes": 7965,
-            "sha256": "4bddd162c51a7feea5877b25b4a724efafe115b0bce35bfd58ffcd3d8336fbc4",
+            "bytes": 6291,
+            "sha256": "09b1634a6878b85e77af94f77533d4ccfc983044e17c4331fb8ce9e81363a38d",
             "metaBytes": 62,
             "metaSha256": "5ebb958e2122a9d18c74bd5db28351c7c6492080ca2cae19886a7946486bde52"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPathGeneratorTests.cs",
             "guid": "373d9529bef3d6b4bbfb1f4e5218782e",
-            "bytes": 55299,
-            "sha256": "00fe164563c5b986ae0671b9ff64337911d86b995b4d30781a3663b1e1c82ef7",
+            "bytes": 51943,
+            "sha256": "ee457240e7e772fab6f2b1d34ee69cf4dc4dec8af54fe5ee200d3cd1022b1083",
             "metaBytes": 60,
             "metaSha256": "82202d1df751d37406b01ff9a4d825f246376dc68d27c0a3a4cc9076615c8911"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPathMirroringTests.cs",
             "guid": "ee6ef31575052c94486f3e562c175f61",
-            "bytes": 24417,
-            "sha256": "974be86683a5e3ce8686ee97151da5f1da90af7a253cb5131412e0caed32d835",
+            "bytes": 22908,
+            "sha256": "82ed25aa5090a0281e1db17f8593265560f9fb3da548e3c54b3de557111aaf2e",
             "metaBytes": 60,
             "metaSha256": "33d61fe25f8022326536e941f4f8e1cb3d377e0a2cf9219eed4876cac0088304"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPathSymmetryTests.cs",
             "guid": "f42b19933c8ef7547a4197d1597f46de",
-            "bytes": 19391,
-            "sha256": "d52b8f3d1beb29124785e554c70b102bbdddb90f313adfe1ab8adbe6400965c4",
+            "bytes": 17168,
+            "sha256": "4952653c306399b127c14b58d72d675f7ee327608a4a7603b9ffdd029dc2e7e3",
             "metaBytes": 60,
             "metaSha256": "a6695f7062fe77cc636f56a495c4440f0ed2229eb98add4453e60018b36301e2"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPbrImportTests.cs",
             "guid": "bcde842b1f150cf46a6045ef3da062f1",
-            "bytes": 5293,
-            "sha256": "870c3eacba4e0af45fc2bc9831ea88ae77527dfa1d12bd4ec7f2e0c148f179ee",
+            "bytes": 4876,
+            "sha256": "bb4a9f0dbdc5a142ec62c33f9365f57392560bf8177bb3435f5b439a8b4b558d",
             "metaBytes": 60,
             "metaSha256": "b2903f50ff229c0eddfb1306b545e2a0a57668246fc3bf470da26baead371595"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPluginInvalidationTests.cs",
             "guid": "ff58417f409b0ab4a9a44c457a20aae5",
-            "bytes": 3354,
-            "sha256": "5dcb0fec17f1fca874c6a2d3932f7bd05e9ddb0160139827fbaa6e3d2b2c1c3a",
+            "bytes": 3275,
+            "sha256": "46b2e291533cc747e04ef1d5f2c1841c10e6ed9eb9803d338c7b8d32a5ca751e",
             "metaBytes": 60,
             "metaSha256": "ee469404aef353d7c449ff3499f8d99e33458a0e16f095fd6f63e21f34991872"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPluginParameterUITests.cs",
             "guid": "40439faebb9b07b4da082265ecba6620",
-            "bytes": 12574,
-            "sha256": "bb5ea992ea1e5c0e92a55ee4e4d1691cac8c1d58e7eda3c12bb40869188600e0",
+            "bytes": 2052,
+            "sha256": "04e29a2e71fa764adeb1ca0ae456661b73d2113211d040cdeb327748ebe5a8cf",
             "metaBytes": 60,
             "metaSha256": "70df4b89486f6687857a605ff1cc44c26a95212c7918b3c1cf73a8060aaed98f"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPluginPreviewTests.cs",
             "guid": "853eda7d0a44e454f93a1c2b5ffed702",
-            "bytes": 38398,
-            "sha256": "b55e1735be43142c797dbbbffd305ac34daf7bec821f23c132a4fd69118b737b",
+            "bytes": 32595,
+            "sha256": "4d055ece0be57f2b55f40338da261dc3da815c56a751bd8b1e4822797506d39d",
             "metaBytes": 60,
             "metaSha256": "d6ec0ce507e722c583ded07c40bdcddc0d7718ca3704abe1d4081f18d15cc7bc"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPreviewMaterialTests.cs",
             "guid": "f46fa57e7f365d1418de9b47cda49fba",
-            "bytes": 9788,
-            "sha256": "6b745637306610bfb4d0aa578bd2f425134ebe178579e607a9d71da6a7199b79",
+            "bytes": 8861,
+            "sha256": "1e61aef947ec81b25f8be0bbe5da1c6cb06f694a755e7b8d5f88deb5d24cb82d",
             "metaBytes": 60,
             "metaSha256": "d9bfaa0c778c9e56db2e1c13cf2a2f59a47d5faa35dd132bff0e8353dce1fd0d"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPreviewOnlyMaterialTests.cs",
             "guid": "9a0dcc419cfd41d3b9b8f930eccb312a",
-            "bytes": 7772,
-            "sha256": "97ff70f4fc5040860b0041a41a45e6c270f9075d8438fb56e89cc355a4d99d70",
+            "bytes": 7600,
+            "sha256": "71d8d6090771f24cd4c9b80527d8747fe64fa230041783b59002718891d19e81",
             "metaBytes": 62,
             "metaSha256": "de8495b4a1e32e4f7aeb0023b80f7b03a4b0d5ed6c3e6d846ce03a8d686cefc6"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPreviewRenderingTests.cs",
             "guid": "27205caa8cdc3c64cb326b717bf41819",
-            "bytes": 9546,
-            "sha256": "77bd9ff3140e8dbd532541a311a489babfa51583d9cc1105140ead5bca9a4105",
+            "bytes": 6918,
+            "sha256": "9bfd2733e8915490ddc3ae606bfad314d90b10bfffb9c2b0edcfecde111fb285",
             "metaBytes": 60,
             "metaSha256": "46a8852b28a6f3ca88a0edf70c7914d553647f22fd9f322507f57cfc2f9f2fd1"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintProjectionTests.cs",
             "guid": "218812b8cdbc467bbdf4ca32fd08a3a0",
-            "bytes": 146736,
-            "sha256": "6ec871dd52926675f4d54971b3448b45470b06d6eaba74f02be79c09da77af0d",
+            "bytes": 123088,
+            "sha256": "2f44dec23eab7ba7e5932df87b83d9841040ac670ab1c9e1dba1beb6150ea61d",
             "metaBytes": 62,
             "metaSha256": "da369ea09242345d55c0e58b9116c9a4c712e40db889fabb15d114c22d1381b6"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintPropertiesWindowTests.cs",
             "guid": "667eb070133a48ef83ebba49d8e0c524",
-            "bytes": 4808,
-            "sha256": "f739e09b30a124ccf47c5cff9b3e8dae7004256ddb1a9307b2dcbf7b3d1fa9ac",
+            "bytes": 2780,
+            "sha256": "a4216ef15e867fac09fb4a915045450dce07996a6e582cc285604665eb7cde1d",
             "metaBytes": 62,
             "metaSha256": "ec8d548b552abe7f0dc4d81e2d2a826da4216c0549a874e35dd7393b0ef09255"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintReferenceTargetTests.cs",
             "guid": "1caf40359718ff14595908fb90b24ecd",
-            "bytes": 7232,
-            "sha256": "f8c5ebea16c998042197d1bd731072de7a3bae93998334184eb8bb7f3128f1f1",
+            "bytes": 6510,
+            "sha256": "7b76fb13fcd9772b5e11b91da0a50178f1ac0e7024da08da1b78f78493eb60f4",
             "metaBytes": 60,
             "metaSha256": "ffcdbb8e45e95d919ac394c2e717129ea3278da3c04a15c34e9146ffb40da566"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintReleaseIntegrationTests.cs",
             "guid": "c98a3f57a9a04ecda3b076d15a11b50d",
-            "bytes": 339288,
-            "sha256": "72a1049e3fd1168ab0646314d1f8f44ad4b07048329e4de3880d337a00c83c8d",
+            "bytes": 268782,
+            "sha256": "2f486cb2d56fea4dbb9502ffa9cd583812c9795d61f12be920b411aa48452176",
             "metaBytes": 62,
             "metaSha256": "e2305bb2487943386f86aaef98ff6858211e143899544d86edbc406f29d376d1"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintRibbonJoinTests.cs",
             "guid": "04c4e20617ff34645b7ef4fc2942f8cc",
-            "bytes": 37469,
-            "sha256": "0132790f56eac402748dcf085fab1019ac4163039ce4930fbb3e8c322d4fa11e",
+            "bytes": 35781,
+            "sha256": "a58ef49afaad53c1c6538a35aab8345bf83169b3dccc03e5a5f7adfa79d3b4e3",
             "metaBytes": 60,
             "metaSha256": "05a1918226ef8e693f65117e964f0c718a59c13675c2413cea1f798588cf9d5b"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintSavedLayoutTests.cs",
             "guid": "e1ae6345453ed9544bce9e4e72f806cd",
-            "bytes": 18247,
-            "sha256": "ff2ec6f337abc8aee92505fa4986ddec54a6ecff0f8a4c85f9669ee9fe7d46a0",
+            "bytes": 13194,
+            "sha256": "584caee4d29c67f372715d480d0f0bd2252376611aed455af0dfc5e1946ffaa7",
             "metaBytes": 60,
             "metaSha256": "7ab2de50429fbf9ba695253b73cc071d8a3b764df0b6d493210ab1317a990743"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintSceneNavigationTests.cs",
             "guid": "b4087b1af6b869e48a6891592fe7bbf8",
-            "bytes": 7036,
-            "sha256": "41a48949f8fa8204f0a4122320ae1ef3dad81b139503aaffd725cb255800a3b6",
+            "bytes": 5988,
+            "sha256": "be364653247f80c73b8b6d5ef05e997116fe827e426cb13468422e7dcc48b141",
             "metaBytes": 60,
             "metaSha256": "d1f4f8c0fdcd0a87d9cab8082e08b00798fe83824dce7eba90f720c1a30c7e88"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintScriptedSessionTests.cs",
             "guid": "e37f135a09088f0438e3e7d86a17635a",
-            "bytes": 1501,
-            "sha256": "d4aa5e8634d775e5dcece96b1545cde6dd6af44ad5037c3ebb15f1f46fbf6bd6",
+            "bytes": 1160,
+            "sha256": "66ba92aad739c06d19a6479c303a6cc73ec8cb3bcaeb156c6c793be87565cfdf",
             "metaBytes": 59,
             "metaSha256": "4421da6cb47070c701a0d7f4f483ac002de9a2ba8a7c48fc0085230f234de5e0"
         },
@@ -859,16 +850,16 @@
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintSkinFieldTests.cs",
             "guid": "fc48c86688a78c04ea2690a0cc22967f",
-            "bytes": 2618,
-            "sha256": "c29347e799f743fecd6ec3d551b70431cc4c136603579df2552e961f7dde351d",
+            "bytes": 2519,
+            "sha256": "b30a137bc3f5d3c9f7c440119734a73d4e3cbb3397c5f6fba42bb21ce28e9a4a",
             "metaBytes": 60,
             "metaSha256": "fa52afd77c61c410a946c61fd02659b67a7f7a0744fdc18ed356aa409de8fd89"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintSpriteMaterialsTests.cs",
             "guid": "0694916e649b9704380ff01d114315db",
-            "bytes": 8701,
-            "sha256": "47078ff2d8a719783d2e5cd586d02388c908e66118ead5752fb0fe1c4f8dfccb",
+            "bytes": 8523,
+            "sha256": "253a4ea9f7ed66e389e2feaf64cf35a95c693f9cf411e1d012319152a158cfba",
             "metaBytes": 60,
             "metaSha256": "8d86305e3c6c24307e43ad61d79940f01ce19235850c2d56ce3d812c1f3074e8"
         },
@@ -899,16 +890,16 @@
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintStubbleReliefTests.cs",
             "guid": "ce7acdf9407b54f4ab7e2ff535fafe95",
-            "bytes": 11731,
-            "sha256": "b6325cc13c1e3fb792655d6c44004118ccbef423959c66159866e7af902ba0df",
+            "bytes": 11460,
+            "sha256": "af8d5c486d09d8bc72cfe1e6eff4cade217966f4c301d75a075f79811256890c",
             "metaBytes": 60,
             "metaSha256": "d0e19bc6fc79269068c8145b5e2e3809b67763ac55603548ea17faf3859c5ea3"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintTileableMaterialTests.cs",
             "guid": "779e9b4947baedb45961554735d48c3e",
-            "bytes": 7469,
-            "sha256": "ad4ba9dd781643e951d9fc94f7ffab62ce1e87544b3a16d6005eb1ba54f6dc8c",
+            "bytes": 6421,
+            "sha256": "c792c8e8d1a8710ae0508fe1200af4bd684521b53b6339ec569c49dc686163cd",
             "metaBytes": 60,
             "metaSha256": "6d6a9e0af07f7a623de0be2dab459086439fbea1ca10a8201837d123b131c9c1"
         },
@@ -923,16 +914,16 @@
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintVDMTests.cs",
             "guid": "62d53406f1ed44846974d938c90c9e9c",
-            "bytes": 16963,
-            "sha256": "f5a8e3441eeb2f9f025afea9214a1c3ee04abf3643dd74a5d605b130e29f191d",
+            "bytes": 14523,
+            "sha256": "699cc91c86f847ad8a3709f51a54a7fe9a593a2e9ac013e74595ef26c02bbc18",
             "metaBytes": 60,
             "metaSha256": "174f10c9e93dc3b74d4167c705b800c2de3bf5979e3703795cb070824ff8268e"
         },
         {
             "path": "Assets/UMA/OverlayPainterTests/TexturePaintVeinTests.cs",
             "guid": "a2baf1d0a3e32d148b905ece488fb5c0",
-            "bytes": 4560,
-            "sha256": "398233c829fcc8d183713b67cf363c16f81d0c252d4a8476c6b379e7270af344",
+            "bytes": 3909,
+            "sha256": "80f586e49bb606266356769eb17659a10a4e4b931b26f9d415cf43573ccd6878",
             "metaBytes": 60,
             "metaSha256": "aefe3fb9b16f2278f0773b082bc36cd2114d98fcbc7479746ad9d12b35ec008c"
         },

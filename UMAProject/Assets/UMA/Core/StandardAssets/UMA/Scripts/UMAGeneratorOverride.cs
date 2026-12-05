@@ -44,6 +44,11 @@ namespace UMA
         public bool keepConvertedTexturesReadable = false;
         [Tooltip("Experimental. Compress generated textures on the GPU (BC3 on desktop, ETC2 on mobile). Takes the place of Convert Render Textures. Ignored on devices without compute shaders.")]
         public bool forceGPUTextureCompression = false;
+        [Tooltip("Render generated textures smaller than full size, before conversion and GPU compression. Never below 256 texels.")]
+        public bool downsampleRenderTextures = false;
+        [Range(UMAGeneratorBase.MinimumDownsamplePercent, 100)]
+        [Tooltip("Width and height of a downsampled texture, as a percentage of its full size.")]
+        public int downsampleRenderTexturePercent = 75;
 
         // Generation Settings
         public int MaxQueuedConversionsPerFrame = 8;
@@ -192,6 +197,8 @@ namespace UMA
             state.asyncMipRegen = asyncMipRegen;
             state.keepConvertedTexturesReadable = keepConvertedTexturesReadable;
             state.forceGPUTextureCompression = forceGPUTextureCompression;
+            state.downsampleRenderTextures = downsampleRenderTextures;
+            state.downsampleRenderTexturePercent = downsampleRenderTexturePercent;
             state.MaxQueuedConversionsPerFrame = MaxQueuedConversionsPerFrame;
             state.IterationCount = IterationCount;
             state.InterFrameDelay = InterFrameDelay;
