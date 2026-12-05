@@ -11,7 +11,7 @@ namespace UMA.HairCards.Editor.Tests
     /// <summary>Look Preview renderer: presets, readback, change detection and clean-up.</summary>
     public sealed class HairLookPreviewTests
     {
-        private const string ExampleGroomPath = "Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom.asset";
+        private const string ExampleGroomPath = "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom.asset";
         private readonly List<UnityEngine.Object> temporary = new List<UnityEngine.Object>();
         private HairLookPreview preview;
 

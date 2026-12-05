@@ -96,8 +96,8 @@
         {
             "path": "Assets/UMA/HairCardsTests/HairCardEditTests.cs",
             "guid": "2a1324a3d3d87fa4089a3e6141146813",
-            "bytes": 17611,
-            "sha256": "010e9c65c59770362396ef92fa3c52b5f268afade0d5c31cdbb6dc342fd41360",
+            "bytes": 17599,
+            "sha256": "f4991e250ade1211e0a278553aef99811ecfae788f44ab1cb6d8f1d70b7c8011",
             "metaBytes": 59,
             "metaSha256": "cb55b48b6d5b3b4f023fd73e1df5082815d1e1132f17368896a589cbe4571656"
         },
@@ -144,8 +144,8 @@
         {
             "path": "Assets/UMA/HairCardsTests/HairFormTests.cs",
             "guid": "ac3bac4a4d76408880f66b594906cceb",
-            "bytes": 19532,
-            "sha256": "1916e5250c7201455a23f9cb7371ba2d9a960faa2ab8bd2d5f1313a2504d6397",
+            "bytes": 19520,
+            "sha256": "5f93dd1f9cb7e83deffd1782405100ad5673c4379e05a7e8c79c06cbe3e317c9",
             "metaBytes": 62,
             "metaSha256": "6a4e7a430e1ce1995dae796d58eeb12e4f1c940e9a545bcb2f32f9b4f3f4c407"
         },
@@ -168,8 +168,8 @@
         {
             "path": "Assets/UMA/HairCardsTests/HairLookPreviewTests.cs",
             "guid": "f253797a42dbbe84d903ad730b6c68c0",
-            "bytes": 5233,
-            "sha256": "0da1994dc53df0d7af5c88e552be2b1011af4c4942d97ba73a29edea1cf52c83",
+            "bytes": 5221,
+            "sha256": "fb6d231adff58c24ee75177e180b67af581a58a6e84727d7bdc128f423ad4034",
             "metaBytes": 59,
             "metaSha256": "a2277021526e17d5fcc29675064c0d389ea0603a6e8165ffa73af96438854093"
         },
@@ -200,8 +200,8 @@
         {
             "path": "Assets/UMA/HairCardsTests/HairOutlinerTests.cs",
             "guid": "0425485a749ad1843889d9619587e26a",
-            "bytes": 7287,
-            "sha256": "fdc3ceb3a2b785eef7f064687fc96c4159d912bc7e1c8b3cac5c5ba64392cbd0",
+            "bytes": 7275,
+            "sha256": "49390cd0c014e7caf73e16bb7d140a34d1a73f03a814f90ccc1c75c04ae7a1a2",
             "metaBytes": 60,
             "metaSha256": "2c33ee65da071a7dd4d14fd6bc3e529dab1b32d4ee4d8b6e6ab925853bf72c84"
         },
@@ -216,8 +216,8 @@
         {
             "path": "Assets/UMA/HairCardsTests/HairPopulationTests.cs",
             "guid": "13a7128bed4ef8b409c9f02dbc1ba7f1",
-            "bytes": 28461,
-            "sha256": "2650e1588096379a013a350fc14fef92bc62c1f777927e316c45ed7e3500681b",
+            "bytes": 28449,
+            "sha256": "23b8b4f6d329248a5fd98f8fd7618cd856bad5d841c895a897edddf907184622",
             "metaBytes": 62,
             "metaSha256": "7e56856896f879947eae65cb16c786d351bb347ebe85d43a8037299871309fc3"
         },
@@ -232,8 +232,8 @@
         {
             "path": "Assets/UMA/HairCardsTests/HairRegularHaircutTests.cs",
             "guid": "fb645137b6254b2c8ea01391c85b1a9b",
-            "bytes": 8567,
-            "sha256": "4e4f0cec209b1e57160bd3b9c0829a8b9b4cd88a66edaf4ec4947890747dd11a",
+            "bytes": 8555,
+            "sha256": "2c211bf0ab565960f4cc0409c253675b6cac6997364c9deed81ce7c1ed6d5f38",
             "metaBytes": 62,
             "metaSha256": "7de6d2d3a35bc1c81f7004663218b604a80ed7e0660c289014c1a891d94faff0"
         },
@@ -248,8 +248,8 @@
         {
             "path": "Assets/UMA/HairCardsTests/HairRingletTests.cs",
             "guid": "e0180a4d31914bffb46c1e797a5f015b",
-            "bytes": 9480,
-            "sha256": "a7b4297f6d7f76f60c9c2076d78ed7bb8e354f0423e517789586fe42b6c44fa4",
+            "bytes": 9468,
+            "sha256": "8015f4d9c99b6ba699d6b56d2599a65883c7d066ee2e5119fc4d976686dca51a",
             "metaBytes": 62,
             "metaSha256": "f9810a800540780afdf2af162a605f6d55c00fbaa751867642f198f59429055a"
         },

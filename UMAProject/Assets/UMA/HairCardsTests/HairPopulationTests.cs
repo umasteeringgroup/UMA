@@ -18,7 +18,7 @@ namespace UMA.HairCards.Editor.Tests
             // Examples live outside the distributable Hair Cards source folder and
             // are optional in source-only projects. When present, test the folder
             // index as well as direct loading: either can work while the other fails.
-            const string root = "Assets/UMAProjectData/HairCards/Examples";
+            const string root = "Assets/UMA/HairCardsExamples";
             if (!Directory.Exists(root)) return;
             foreach (string directory in new[] { root }.Concat(Directory.GetDirectories(root, "*", SearchOption.AllDirectories)))
             {

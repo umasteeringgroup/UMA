@@ -1,6 +1,6 @@
 # Braided bun: painted roots, gather ring and wrapped bun
 
-Open **UMA → Hair Cards → Examples → Braided Bun → Classic**, **Loose**, or **Compact Copper**. Editable grooms, three-LOD preview prefabs, thumbnails and a neutral URP review scene are in `Assets/UMAProjectData/HairCards/Examples/BraidedBun`.
+Open **UMA → Hair Cards → Examples → Braided Bun → Classic**, **Loose**, or **Compact Copper**. Editable grooms, three-LOD preview prefabs, thumbnails and a neutral URP review scene are in `Assets/UMA/HairCardsExamples/BraidedBun`.
 
 Pointy Swept, Curly Volume and Short Hair Part retain their existing settings and resources.
 

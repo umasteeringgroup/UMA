@@ -4,6 +4,10 @@ Tasks/
 Tasks.meta
 UMA2/
 UMA2.meta
+UMA2CompatibilityExamples/
+UMA2CompatibilityExamples.meta
+UMA2CompatibilityTests/
+UMA2CompatibilityTests.meta
 UMA3/
 UMA3.meta
 Settings/
@@ -22,6 +26,8 @@ SRP/*
 **/.png
 HairCards/
 HairCards.meta
+HairCardsExamples/
+HairCardsExamples.meta
 OverlayPainter/
 OverlayPainter.meta
 OverlayPainterExamples/

@@ -120,7 +120,7 @@ namespace UMA.HairCards.Editor.Tests
         [Test]
         public void PackagedCurlyExampleHasEditableRingletsAndSelfContainedResources()
         {
-            const string folder = "Assets/UMAProjectData/HairCards/Examples/CurlyVolume/";
+            const string folder = "Assets/UMA/HairCardsExamples/CurlyVolume/";
             if (!System.IO.Directory.Exists(folder)) return; // Optional examples are not in source-only distributions.
             var example = AssetDatabase.LoadAssetAtPath<HairGroomAsset>(folder + "Curly_HairGroom.asset");
             Assert.That(example, Is.Not.Null);

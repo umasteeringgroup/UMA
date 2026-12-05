@@ -64,7 +64,7 @@ namespace UMA.HairCards.Editor.Tests
         [TestCase("ShortHairPart_HairGroom")]
         public void PackagedShortHairPartStaysWithinBudgetAndMatchesEditableGroom(string name)
         {
-            const string folder = "Assets/UMAProjectData/HairCards/Examples/ShortHairPart/";
+            const string folder = "Assets/UMA/HairCardsExamples/ShortHairPart/";
             if (!Directory.Exists(folder)) return; // Optional sample, but mandatory checks when installed.
             var example = AssetDatabase.LoadAssetAtPath<HairGroomAsset>(folder + name + ".asset");
             Assert.That(example, Is.Not.Null); Assert.That(example.Groups.Count, Is.EqualTo(2));

@@ -111,7 +111,8 @@ Direct UnityPackage import requires UMA with launcher API 1 already installed. A
 
 Select a scene avatar and use **Editors > Plugins > Hair Card Editor**. The existing **UMA > Hair Cards** menus and mesh/groom asset workflows remain available. Prefab assets and Prefab Mode cannot launch avatar authoring. Hair Cards includes its core data, runtime support, editor and shaders. The existing UMA render pipeline package supplies the hair atlas textures and optional URP hair shaders.
 
-**Hair Card Examples** contains the authored content under `Assets/UMAProjectData/HairCards/Examples`.
+**Hair Card Examples** contains the authored content under `Assets/UMA/HairCardsExamples`. UMA 3.1.6 and earlier
+installed it at `Assets/UMAProjectData/HairCards/Examples`; installing it again moves that copy (keeping its GUIDs).
 **Hair Card Tests** owns `Assets/UMA/HairCardsTests` and requires Unity Test Framework.
 The main Hair Cards archive excludes both. Reinstalling an older parent that bundled tests
 preserves the existing tests during the transition to companion ownership. UMA 3.1.5 and earlier
@@ -172,7 +173,7 @@ Clothes Designer type reference and compiles without the plugin.
 
 Install **UMA2Compatibility** from **UMA > Welcome to UMA > Plugins** when a project needs the
 legacy UMA 2 races, DNA, expressions, animations and random sets.
-It packages the main `Assets/UMA2` content with existing asset GUIDs and the `UMA2.Content`
+It packages the main `Assets/UMA/UMA2` content with existing asset GUIDs and the `UMA2.Content`
 assembly preserved. It supplies legacy content for current UMA on Unity 6.3+, rather than the
 old UMA 2 engine. Projects using only UMA 3 content do not require it.
 
@@ -190,19 +191,21 @@ the import has finished. **Not Now** stops it for the rest of the Editor session
 the Console.
 
 **UMA2Compatibility Examples** installs legacy clothing, hair, tattoos, utility-slot samples, male and female sample base recipes and a setup guide
-to `Assets/UMA2CompatibilityExamples`. **UMA2Compatibility Tests** installs optional archive,
-ownership, path-resolution and documentation tests to `Assets/UMA2CompatibilityTests`. Both
-are separate packages, shown directly beneath the parent. The parent works without Examples: resources required by its base characters live in `Assets/UMA2/Races/HumanShared/BaseResources`. Example utility scripts retain their original assembly through an assembly reference.
+to `Assets/UMA/UMA2CompatibilityExamples`. **UMA2Compatibility Tests** installs optional archive,
+ownership, path-resolution and documentation tests to `Assets/UMA/UMA2CompatibilityTests`. Both
+are separate packages, shown directly beneath the parent. The parent works without Examples: resources required by its base characters live in `Assets/UMA/UMA2/Races/HumanShared/BaseResources`. Example utility scripts retain their original assembly through an assembly reference.
 
 The Documentation Browser lists **UMA2Compatibility** separately; its guides and the original
-cloth-upgrade PDF live in `Assets/UMA2/UMA2Docs`. Installation registers the guide descriptor
+cloth-upgrade PDF live in `Assets/UMA/UMA2/UMA2Docs`. Installation registers the guide descriptor
 and removal unregisters it. The browser displays Markdown; the PDF can be opened as a project
-asset. See the [compatibility guide](../../UMA2/UMA2Docs/UMA2Compatibility.md).
+asset. See the [compatibility guide](../UMA2/UMA2Docs/UMA2Compatibility.md).
 
 The stable package ID remains `uma2`. The new archive is
 `Build/Plugins/UMA2Compatibility-<version>.unitypackage`. An existing source tree can be adopted
-by reinstalling a matching archive. Previous `Assets/UMA/UMA2` installations can be moved by the
-installer with their GUIDs preserved; competing trees require consolidation first. Remove
+by reinstalling a matching archive. UMA 3.1.5 and 3.1.6 installed the plugin beside the UMA folder, at
+`Assets/UMA2`, `Assets/UMA2CompatibilityExamples` and `Assets/UMA2CompatibilityTests`; until a package is installed again, Welcome shows it
+as **At its old location**, and installing it moves that copy under `Assets/UMA` with its GUIDs and local edits
+preserved; competing trees require consolidation first. Remove
 Examples and Tests before the parent. Modified and unowned files are preserved, but characters
 referencing removed legacy assets require reinstalling the plugin.
 

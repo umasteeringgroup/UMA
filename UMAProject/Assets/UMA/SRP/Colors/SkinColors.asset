@@ -664,7 +664,7 @@ MonoBehaviour:
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
-    colorsExpanded: 0
+    colorsExpanded: 1
     propertiesExpanded: 1
     showSelected: 1
     isSelected: 0
@@ -1319,7 +1319,7 @@ MonoBehaviour:
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
-    colorsExpanded: 0
+    colorsExpanded: 1
     propertiesExpanded: 1
     showSelected: 1
     isSelected: 0
@@ -1644,9 +1644,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#D9B4AEFF;_Base_Color
+          stringRepresentation: Color;#C3B4AEFF;_Base_Color
           name: _Base_Color
-          Value: {r: 0.8509804, g: 0.70575386, b: 0.6842292, a: 1}
+          Value: {r: 0.7647059, g: 0.70575386, b: 0.6842292, a: 1}
         p9:
           stringRepresentation: 
           name: 
@@ -2495,7 +2495,7 @@ MonoBehaviour:
     deleteThis: 0
     moveUpThis: 0
     moveDownThis: 0
-    colorsExpanded: 0
+    colorsExpanded: 1
     propertiesExpanded: 1
     showSelected: 1
     isSelected: 0

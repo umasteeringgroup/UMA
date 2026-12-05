@@ -19,7 +19,7 @@ namespace UMA.HairCards.Editor.Tests
         [TestCase("BraidedBun/BraidedBun_HairGroom", 121, 6031617313213036232UL)]
         public void OutlinerNodeStructureOfPackagedExamplesIsUnchanged(string name, int count, ulong fingerprint)
         {
-            string path = "Assets/UMAProjectData/HairCards/Examples/" + name + ".asset";
+            string path = "Assets/UMA/HairCardsExamples/" + name + ".asset";
             if (!File.Exists(path)) return; // Optional sample, but mandatory checks when installed.
             var example = AssetDatabase.LoadAssetAtPath<HairGroomAsset>(path);
             Assert.That(example, Is.Not.Null);

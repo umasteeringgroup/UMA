@@ -15,7 +15,7 @@ namespace UMA.Editors.Tests
     /// </summary>
     public sealed class UMASlotRigConverterBardTests
     {
-        private const string SourceRacePath = "Assets/UMA2/Races/HumanMale/RaceData/Human Male.asset";
+        private const string SourceRacePath = "Assets/UMA/UMA2/Races/HumanMale/RaceData/Human Male.asset";
         private const string TargetRacePath = "Assets/UMA/UMA3/Races/HumanMale30.asset";
         private const string BardFolder = UMA2ContentTestAssets.RpgStarter + "/MB1 Bard refit";
         private const string TempFolder = "Assets/UMA_RigConversionTestTemp";

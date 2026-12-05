@@ -19,7 +19,9 @@ namespace UMA
         public const string PackageName = "com.umasteeringgroup.uma";
         public const string LegacyInstallRoot = "Assets/UMA";
         public const string Uma3ContentRoot = LegacyInstallRoot + "/UMA3";
-        public const string Uma2ContentRoot = "Assets/UMA2";
+        public const string Uma2ContentRoot = LegacyInstallRoot + "/UMA2";
+        /// <summary>Where UMA 3.1.5 and 3.1.6 installed the UMA2Compatibility plugin, outside the UMA folder.</summary>
+        public const string LegacyUma2ContentRoot = "Assets/UMA2";
         public const string ProjectSrpRoot = LegacyInstallRoot + "/SRP";
         public const string ProjectDataRoot = "Assets/UMAProjectData";
         public const string ProjectResourcesRoot = ProjectDataRoot + "/Resources";
@@ -136,12 +138,11 @@ namespace UMA
         public static string ResolveLegacyInstallAssetPath(string assetPath)
         {
             string normalized = Normalize(assetPath);
-            const string oldUma2Root = "Assets/UMA/UMA2";
-            if (normalized.Equals(oldUma2Root, StringComparison.OrdinalIgnoreCase))
+            if (normalized.Equals(LegacyUma2ContentRoot, StringComparison.OrdinalIgnoreCase))
                 return Uma2ContentRoot;
-            if (normalized.StartsWith(oldUma2Root + "/",
+            if (normalized.StartsWith(LegacyUma2ContentRoot + "/",
                     StringComparison.OrdinalIgnoreCase))
-                return Uma2ContentRoot + normalized.Substring(oldUma2Root.Length);
+                return Uma2ContentRoot + normalized.Substring(LegacyUma2ContentRoot.Length);
             if (normalized.Equals(Uma3ContentRoot,
                     StringComparison.OrdinalIgnoreCase) ||
                 normalized.StartsWith(Uma3ContentRoot + "/",

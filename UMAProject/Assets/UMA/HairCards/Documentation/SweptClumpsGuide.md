@@ -8,7 +8,7 @@ All generation, grooming and shading are configured in UMA.
 ## Start here
 
 For a ready-to-edit reference, open
-`Assets/UMAProjectData/HairCards/Examples/PointySwept/Pointy_HairGroom.asset`.
+`Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom.asset`.
 The adjacent `Pointy_URP_Review.unity` is a standalone lit comparison scene;
 save your current scene before opening it. Its README explains the unrigged
 reference body and the review-only scalp slot binding.

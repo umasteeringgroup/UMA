@@ -194,6 +194,9 @@ namespace UMA.Editors
             if (UMAPathUtility.IsUma2ContentInstalled &&
                 (File.Exists(UMAContentCatalog.ManifestPath(UMAContentKind.Uma2)) || File.Exists(root + "/UMA2.Content.asmdef")))
                 return false;
+            // Installed by an earlier release outside the UMA folder: the plugin is there, it only has to move.
+            if (File.Exists(UMAPathUtility.LegacyUma2ContentRoot + "/UMA2.Content.asmdef"))
+                return false;
             try
             {
                 // An install of the plugin itself is on its way: its own races must not raise the question.

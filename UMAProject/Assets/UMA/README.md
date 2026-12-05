@@ -10,7 +10,7 @@ Updating from **3.1f6 / 3.1.6**? Read [What's New](Docs/!WhatsNewInUMA3.md#uma-3
 
 Install UMA Core through Package Manager using the published package or staged Core folder. Then open **UMA > Welcome to UMA > Install SRP Package** (shown as **Render Pipeline Support** once a pipeline is installed) to install the matching UMA URP or HDRP support and click **Install UMA 3 Content...** to import the matching `UMA3Content` archive. Legacy UMA 2 content is available from **Welcome > Plugins > UMA2Compatibility**.
 
-Core supports both source-tree (`Assets/UMA`) and UPM (`Packages/com.umasteeringgroup.uma`) installations. A UPM Core is read-only, while character content is deliberately project-owned and editable at `Assets/UMA/UMA3` and, for UMA2Compatibility, `Assets/UMA2`. Project-specific settings, the Global Library index, generated assets, tasks, and Overlay Painter recovery/export data are stored under `Assets/UMAProjectData`.
+Core supports both source-tree (`Assets/UMA`) and UPM (`Packages/com.umasteeringgroup.uma`) installations. A UPM Core is read-only, while character content is deliberately project-owned and editable at `Assets/UMA/UMA3` and, for UMA2Compatibility, `Assets/UMA/UMA2`. Project-specific settings, the Global Library index, generated assets, tasks, and Overlay Painter recovery/export data are stored under `Assets/UMAProjectData`.
 
 Do not install Core simultaneously as an imported `Assets/UMA` tree and as a local UPM package. The editable UMA3/UMA2 content folders are expected alongside a UPM Core.
 

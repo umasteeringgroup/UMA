@@ -53,7 +53,7 @@ Main-project results:
 
 ## Rebuilt sample
 
-`Assets/UMAProjectData/HairCards/Examples/ShortHairPart` replaces the old
+`Assets/UMA/HairCardsExamples/ShortHairPart` replaces the old
 RegularHaircut example. Classic, Relaxed and Close Cut each retain 39 authored
 guides in two groups. Their growth footprints were reconstructed from smooth
 surface regions, not simply upsampled from the coarse vertex masks. Tight surface

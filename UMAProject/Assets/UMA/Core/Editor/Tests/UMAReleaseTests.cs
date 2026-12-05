@@ -893,6 +893,10 @@ namespace UMA.Editors.Tests
             if (string.Equals(scope.name, "UMA3", StringComparison.OrdinalIgnoreCase) &&
                 IsInFolder(path, UMAPathUtility.Uma2ContentRoot))
                 return false;
+            // The optional UMA2 Examples companion lives under the UMA folder, but neither content scope may need it.
+            if (IsInFolder(path, UMA.Editors.PackageSupport.UMAContentCatalog.Root(
+                    UMA.Editors.PackageSupport.UMAContentKind.Uma2CompatibilityExamples)))
+                return false;
             for (int i = 0; i < scope.allowedFolders.Length; i++)
                 if (IsInFolder(path, scope.allowedFolders[i])) return true;
             return false;

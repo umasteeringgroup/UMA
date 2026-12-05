@@ -217,6 +217,13 @@ namespace UMA
             string detail = card.state == UMAContentInstallationState.Unmanaged
                 ? "Files are present, but the manifest, version, or dependencies could not be verified. Reinstall to repair or adopt them."
                 : status;
+            string legacyRoot = UMAContentCatalog.LegacyRoot(card.kind);
+            if (card.state == UMAContentInstallationState.Missing && legacyRoot != null && AssetDatabase.IsValidFolder(legacyRoot))
+            {
+                status = "At its old location";
+                detail = "Found at " + legacyRoot + ". Install moves it to " + UMAContentCatalog.Root(card.kind) +
+                         ", keeping its GUIDs and local edits.";
+            }
             if (pluginValidation.TryGetValue(card.kind, out UMAPluginValidationResult validation))
             {
                 status += !validation.Checked ? " · not validated" : validation.Matches ? " · matches" : " · " + validation.DifferingCount + " differ";

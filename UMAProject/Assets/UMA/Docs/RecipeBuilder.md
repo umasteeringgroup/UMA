@@ -128,7 +128,7 @@ The UMA Material itself is not added to the Global Library; it does not need to 
 
 ## Mesh hides for hidden slots
 
-A UMA 2 wardrobe recipe hides the body under the clothes by naming UMA 2 body slots in its **Hides** list (`MaleTorso`, `FemaleFeet`...). The UMA 3 body is made of other slots, so those hides do nothing there. Mesh Hide Assets that hide the same part of the UMA 3 body stand in for them: one set per UMA 2 race, named `Legacy<UMA 2 race>_<hidden slot>_<UMA 3 slot>`. The set for HumanMale and HumanFemale is in `Assets/UMA2/Races/MeshHides`.
+A UMA 2 wardrobe recipe hides the body under the clothes by naming UMA 2 body slots in its **Hides** list (`MaleTorso`, `FemaleFeet`...). The UMA 3 body is made of other slots, so those hides do nothing there. Mesh Hide Assets that hide the same part of the UMA 3 body stand in for them: one set per UMA 2 race, named `Legacy<UMA 2 race>_<hidden slot>_<UMA 3 slot>`. The set for HumanMale and HumanFemale is in `Assets/UMA/UMA2/Races/MeshHides`.
 
 With **Mesh hides for hidden slots** on (it is on by default), **Process** adds those Mesh Hide Assets to every recipe that hides such a slot.
 

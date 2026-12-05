@@ -9,14 +9,14 @@ Open it from `UMA > Testing > Release Asset Validation...`.
 The validator applies these boundaries:
 
 - Assets under `Assets/UMA/UMA3` may reference UMA Core and the selected SRP support, but never UMA2.
-- Assets in the optional UMA2Compatibility plugin under `Assets/UMA2` may reference UMA Core, the selected SRP support, UMA3, and other assets under `Assets/UMA2`.
+- Assets in the optional UMA2Compatibility plugin under `Assets/UMA/UMA2` may reference UMA Core, the selected SRP support, UMA3, and other assets under `Assets/UMA/UMA2`.
 - Unity built-in resources and Package Manager assets are treated as external prerequisites rather than exportable project content.
 
 The release scan includes T-poses, races, slots, overlays, textures, expression sets and groups, bone poses, and UMA DNA-related assets. It checks Unity dependency closure, serialized GUIDs, meta-file references, and loaded serialized object references. Missing scripts and unresolved GUIDs are also reported when their folder context identifies them as release data.
 
 ## Recipe Checks
 
-The recipe pass checks all packed recipes in the Global Library and recursively discovers recipes under `Assets/UMA/Content`, `Assets/UMA/UMA3`, and `Assets/UMA2`. Recipes found on disk but absent from the library are reported and still checked. Indexed recipes found by the folder scan are checked once.
+The recipe pass checks all packed recipes in the Global Library and recursively discovers recipes under `Assets/UMA/Content`, `Assets/UMA/UMA3`, and `Assets/UMA/UMA2`. Recipes found on disk but absent from the library are reported and still checked. Indexed recipes found by the folder scan are checked once.
 
 The scan includes both saved library entries and the active name lookup. When two indexed recipes share a lookup name, the library can display both while name lookup selects only one. The other recipe is reported as `Recipe name collision`, with its own path and the selected recipe's path; it is not reported as missing from the index. Both recipes' contents are checked. Use `Highlight Source` and `Highlight Referenced` to inspect the pair. Moving or copying the assets does not resolve the shared name, so those repair actions are disabled for this issue.
 

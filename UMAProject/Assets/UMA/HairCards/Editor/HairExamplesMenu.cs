@@ -33,7 +33,7 @@ namespace UMA.HairCards.Editor
 
         private static void Open(string relativePath)
         {
-            string path = "Assets/UMAProjectData/HairCards/Examples/" + relativePath;
+            string path = "Assets/UMA/HairCardsExamples/" + relativePath;
             var groom = AssetDatabase.LoadAssetAtPath<HairGroomAsset>(path);
             if (groom == null)
             {

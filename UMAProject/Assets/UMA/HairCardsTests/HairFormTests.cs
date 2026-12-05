@@ -134,7 +134,7 @@ namespace UMA.HairCards.Editor.Tests
         [TestCase("BraidedBun_HairGroom")]
         public void PackagedBunRebuildMatchesSavedLodsAndKeepsAllFormsEditable(string name)
         {
-            const string folder="Assets/UMAProjectData/HairCards/Examples/BraidedBun/";
+            const string folder="Assets/UMA/HairCardsExamples/BraidedBun/";
             if(!System.IO.Directory.Exists(folder))return;
             var sample=AssetDatabase.LoadAssetAtPath<HairGroomAsset>(folder+name+".asset");Assert.That(sample,Is.Not.Null);
             Assert.That(sample.Groups.Count,Is.EqualTo(6));

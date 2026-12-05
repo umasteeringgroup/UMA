@@ -12,7 +12,7 @@ namespace UMA.HairCards.Editor.Tests
     /// copy of an example groom; the asset itself is never changed or saved.</summary>
     public sealed class HairCardEditTests
     {
-        private const string ExamplePath = "Assets/UMAProjectData/HairCards/Examples/ShortHairPart/ShortHairPart_HairGroom.asset";
+        private const string ExamplePath = "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom.asset";
         // Surface fields are cached per group; sharing the workspace keeps the fixture fast.
         private static HairEvaluationWorkspace workspace;
         private HairGroomAsset groom;
