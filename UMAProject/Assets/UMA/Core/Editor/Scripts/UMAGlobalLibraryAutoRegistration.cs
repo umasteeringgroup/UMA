@@ -291,8 +291,10 @@ namespace UMA
                 for (int i = 0; i < deletes.Count; i++)
                 {
                     string path = deletes[i];
-                    if (AssetDatabase.GetMainAssetTypeAtPath(path) != null) continue; // re-created at the same path
-                    needsRebuild |= RemoveItemsAtPath(indexer, path, batch);
+                    // Another asset can be at the path now: the same one re-created (same GUID, kept), or a
+                    // different one moved or created there in the same import (the deleted one still goes).
+                    string guidAtPath = AssetDatabase.GetMainAssetTypeAtPath(path) != null ? AssetDatabase.AssetPathToGUID(path) : null;
+                    needsRebuild |= RemoveItemsAtPath(indexer, path, guidAtPath, batch);
                 }
 
                 for (int i = 0; i < imports.Count; i++)
@@ -530,7 +532,8 @@ namespace UMA
             return rebuild;
         }
 
-        static bool RemoveItemsAtPath(UMAAssetIndexer indexer, string path, List<Change> batch)
+        /// <param name="keepGuid">GUID of the asset that is at <paramref name="path"/> now, or null. Its entries are kept.</param>
+        static bool RemoveItemsAtPath(UMAAssetIndexer indexer, string path, string keepGuid, List<Change> batch)
         {
             bool removed = false;
             for (int t = 0; t < RemovedTypes.Length; t++)
@@ -540,7 +543,7 @@ namespace UMA
                 var matches = new List<AssetItem>();
                 foreach (AssetItem ai in dic.Values)
                 {
-                    if (ai != null && string.Equals(ai._Path, path, StringComparison.OrdinalIgnoreCase)) matches.Add(ai);
+                    if (ai != null && string.Equals(ai._Path, path, StringComparison.OrdinalIgnoreCase) && !IsKept(ai, keepGuid)) matches.Add(ai);
                 }
                 for (int i = 0; i < matches.Count; i++)
                 {
@@ -556,12 +559,22 @@ namespace UMA
             {
                 AssetItem ai = items[i];
                 if (ai == null || !string.Equals(ai._Path, path, StringComparison.OrdinalIgnoreCase)) continue;
-                if (!IsRemovedTypeName(ai._BaseTypeName)) continue;
+                if (!IsRemovedTypeName(ai._BaseTypeName) || IsKept(ai, keepGuid)) continue;
                 items[i] = null;
                 if (!removed) batch.Add(new Change { typeName = ai._BaseTypeName, name = ai._Name, path = ai._Path, kind = Removed });
                 removed = true;
             }
             return removed;
+        }
+
+        /// <summary>
+        /// True for an entry that may belong to the asset now at the deleted path: same GUID, or no GUID to
+        /// tell (such an entry is only removed when the path is empty).
+        /// </summary>
+        static bool IsKept(AssetItem ai, string keepGuid)
+        {
+            if (string.IsNullOrEmpty(keepGuid)) return false;
+            return string.IsNullOrEmpty(ai._Guid) || string.Equals(ai._Guid, keepGuid, StringComparison.OrdinalIgnoreCase);
         }
 
         static bool IsRemovedTypeName(string typeName)

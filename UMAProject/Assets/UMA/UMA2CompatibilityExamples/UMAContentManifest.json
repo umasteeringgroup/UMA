@@ -33,7 +33,6 @@
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/AdditionalSlots",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/AdditionalSlots/CapsuleCollider",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/AdditionalSlots/CapsuleCollider/CapsuleColliderScriptPrefab.prefab",
-        "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/AdditionalSlots/CapsuleCollider/U2CapsuleColliderSlot.asset",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/AdditionalSlots/CapsuleCollider/U2CapsuleColliderSlotScript.cs",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/AdditionalSlots/CapsuleCollider/UMA2CapsuleColliderRecipe.asset",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/AdditionalSlots/Expressions",
@@ -244,7 +243,6 @@
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Overlays/Clothing/MaleUnderwear02.asset",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Overlays/Clothing/Wrapped Pants.asset",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Overlays/Hair",
-        "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Overlays/Hair/M_Eyebrow.asset",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Overlays/Hair/M_Face 1 eyebrows.asset",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Overlays/Hair/MaleBeard01.asset",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Overlays/Hair/MaleBeard02.asset",
@@ -321,7 +319,6 @@
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Slots/Clothing/M_Freebie Robeset Hood/M_Freebie Robeset Hood_Slot.asset",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Slots/Clothing/M_Freebie Robeset Robe",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Slots/Clothing/M_Freebie Robeset Robe/M_Freebie Robeset Robe_Slot.asset",
-        "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Slots/Clothing/M_Freebie Robeset Robe/M_Freebie Robeset Robe_Slot_backup.asset",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Slots/Clothing/M_Gloves of Hammer_Slot.asset",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Slots/Clothing/M_Wrapped Pants_Slot_U2.asset",
         "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Slots/Clothing/MaleJeans01.asset",
@@ -673,14 +670,6 @@
             "sha256": "10d16e104dd71545072b2441e2baeb6cd792d8cc7062846c25983bc5ca110582",
             "metaBytes": 99,
             "metaSha256": "758922ab3a5b822fcc075cf11bfb860d0bf6644df3e358837293c1a03e2be5d6"
-        },
-        {
-            "path": "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/AdditionalSlots/CapsuleCollider/U2CapsuleColliderSlot.asset",
-            "guid": "04442629189f10a48bc3238f44aa9856",
-            "bytes": 20668,
-            "sha256": "88bda8faf8819f76a80ed76a217261cc8fe09d4036cb782af95897895c035c83",
-            "metaBytes": 211,
-            "metaSha256": "0a357bf2e569a3ff318095358b9062f4fcd1cf1be13f4b5aeb54529afa8220dc"
         },
         {
             "path": "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/AdditionalSlots/CapsuleCollider/U2CapsuleColliderSlotScript.cs",
@@ -2363,14 +2352,6 @@
             "metaSha256": "3286ef495bd687d2070b3e939cf868fd62abe5aff9fdcfe45878f471b085a175"
         },
         {
-            "path": "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Overlays/Hair/M_Eyebrow.asset",
-            "guid": "003cb0a4c438a284a8b2cfede83a305d",
-            "bytes": 3708,
-            "sha256": "bd5a9230db83f5ec6fb769f8a0cff9a5d39b563e420291368691d81563e7f888",
-            "metaBytes": 214,
-            "metaSha256": "69ada7310ce438aacd2a6266e4c171e354f2c80486ea066ebe62b1bbae79ce7e"
-        },
-        {
             "path": "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Overlays/Hair/M_Face 1 eyebrows.asset",
             "guid": "f40bf2e2d4087954bb4d86d0c4aa290f",
             "bytes": 3320,
@@ -2972,17 +2953,9 @@
         },
         {
             "path": "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Slots/Clothing/M_Freebie Robeset Robe/M_Freebie Robeset Robe_Slot.asset",
-            "guid": "8aae7e72162c0c74b9326dbca416651a",
-            "bytes": 225340,
-            "sha256": "95a3ef11aced4c843ddb7f0eb9214bca3e7bfbab4d2e30d55ed57bb1750cdd85",
-            "metaBytes": 211,
-            "metaSha256": "b1c81624dd0c3f68cd3138151c500e78c9bf7bca2527e968fe66a285095551f2"
-        },
-        {
-            "path": "Assets/UMA/UMA2CompatibilityExamples/Wearables/Example/HumanMale/Slots/Clothing/M_Freebie Robeset Robe/M_Freebie Robeset Robe_Slot_backup.asset",
             "guid": "3b1d787a6b6dfca43adf68734f09b5d1",
-            "bytes": 302084,
-            "sha256": "e4a8d3ecf1c1da70f0c9e67ed7eb33c20048e6e11bfc0170fbbbee65b34a2a56",
+            "bytes": 302076,
+            "sha256": "fea301e436f1041a9723c774bf3d0aa4c1733711757fdd07f5b795068bc5a1b2",
             "metaBytes": 197,
             "metaSha256": "5b488878f7465ca446e3ce231e8c49632aa6abb058b464fb3390198355ddbcdb"
         },

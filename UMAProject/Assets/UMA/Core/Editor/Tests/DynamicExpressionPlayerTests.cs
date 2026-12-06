@@ -576,6 +576,212 @@ namespace UMA.Editors.Tests
                  loaded.expressions[26].dna.effects[0]).bonePose);
         }
 
+        [Test]
+        [Category("UMA")]
+        [Category("DynamicExpression")]
+        public void RandomExpressionsAreOffByDefaultAndChangeNothing()
+        {
+            UMAExpressionGroup group = NewGroup(
+                Definition("smile", NewDNA("Smile", 0.5f)),
+                Definition("brow", NewDNA("Brow", 0.5f)));
+            DynamicExpressionPlayer player = NewPlayer(group, out _);
+            Assert.IsFalse(player.EnableRandomExpressions);
+            Assert.AreEqual(0, player.RandomExpressions.Count);
+            float[] before = player.GetValuesSnapshot();
+
+            // Enabled with an empty list: nothing plays.
+            player.EnableRandomExpressions = true;
+            AdvanceRandom(player, 60f, 0.1f);
+            Assert.AreEqual(-1, player.ActiveRandomExpressionIndex);
+            CollectionAssert.AreEqual(before, player.GetValuesSnapshot());
+
+            // Entries but disabled: nothing plays.
+            player.EnableRandomExpressions = false;
+            player.RandomExpressionIntervalMin = 0.5f;
+            player.RandomExpressionIntervalMax = 0.5f;
+            player.RandomExpressions.Add(RandomEntry("Smile", 0.2f, 1f, 0.5f,
+                ("smile", 0.9f)));
+            AdvanceRandom(player, 60f, 0.1f);
+            Assert.AreEqual(-1, player.ActiveRandomExpressionIndex);
+            CollectionAssert.AreEqual(before, player.GetValuesSnapshot());
+        }
+
+        [Test]
+        [Category("UMA")]
+        [Category("DynamicExpression")]
+        public void RandomExpressionEasesSyncedChannelsToTargetsAndBack()
+        {
+            UMAExpressionGroup group = NewGroup(
+                Definition("smile", NewDNA("Smile", 0.5f)),
+                Definition("brow", NewDNA("Brow", 0.5f)),
+                Definition("other", NewDNA("Other", 0.5f)));
+            DynamicExpressionPlayer player = NewPlayer(group, out _);
+            player.RandomExpressions.Add(RandomEntry("Smirk", 0.2f, 1f, 0.5f,
+                ("smile", 0.9f), ("brow", 0.2f)));
+            // The value the channel would otherwise have.
+            player.SetExpression("brow", 0.4f, ExpressionSource.Manual);
+
+            Assert.IsTrue(player.PlayRandomExpression(0));
+            player.AdvanceRandomExpressions(0.1f);
+            float smile = Value(player, "smile");
+            float brow = Value(player, "brow");
+            Assert.That(smile, Is.GreaterThan(0.5f).And.LessThan(0.9f));
+            Assert.That(brow, Is.GreaterThan(0.2f).And.LessThan(0.4f));
+            Assert.AreEqual((smile - 0.5f) / 0.4f, (0.4f - brow) / 0.2f,
+                0.001f, "Channels of one entry move in sync.");
+
+            player.AdvanceRandomExpressions(0.2f);
+            Assert.AreEqual(0.9f, Value(player, "smile"), 0.0001f);
+            Assert.AreEqual(0.2f, Value(player, "brow"), 0.0001f);
+            Assert.AreEqual(0.5f, Value(player, "other"), 0.0001f);
+            Assert.AreEqual(1f, player.ActiveRandomExpressionWeight, 0.0001f);
+
+            // Hold ends at 1.2 s; halfway through the 0.5 s ease-out.
+            player.AdvanceRandomExpressions(1.15f);
+            Assert.That(Value(player, "smile"),
+                Is.GreaterThan(0.5f).And.LessThan(0.9f));
+
+            player.AdvanceRandomExpressions(0.3f);
+            Assert.AreEqual(-1, player.ActiveRandomExpressionIndex);
+            Assert.AreEqual(0.5f, Value(player, "smile"), 0.0001f);
+            Assert.AreEqual(0.4f, Value(player, "brow"), 0.0001f,
+                "Eases back to the manual value, not to the default.");
+            Assert.IsTrue(player.TryGetExpressionIndex("brow", out int browIndex));
+            Assert.IsTrue(player.TryGetSourceValue(browIndex,
+                ExpressionSource.Manual, out _, out bool manualActive));
+            Assert.IsTrue(manualActive);
+        }
+
+        [Test]
+        [Category("UMA")]
+        [Category("DynamicExpression")]
+        public void RandomExpressionStartsAfterIntervalAndLetsBlinkClose()
+        {
+            UMAExpressionDefinition eye = Definition("eyeLeft",
+                NewDNA("EyeLeft", 0.5f));
+            eye.roles = ExpressionRole.BlinkLeft;
+            eye.blinkClosedValue = 0f;
+            UMAExpressionGroup group = NewGroup(eye,
+                Definition("smile", NewDNA("Smile", 0.5f)));
+            DynamicExpressionPlayer player = NewPlayer(group, out _);
+            player.EnableRandomExpressions = true;
+            player.RandomExpressionIntervalMin = 0.5f;
+            player.RandomExpressionIntervalMax = 0.5f;
+            player.RandomExpressions.Add(RandomEntry("Wide eyes", 0.2f, 1f,
+                0.5f, ("EYELEFT", 0.8f), ("missing", 1f)));
+
+            player.AdvanceRandomExpressions(0.4f);
+            Assert.AreEqual(-1, player.ActiveRandomExpressionIndex);
+            player.AdvanceRandomExpressions(0.2f);
+            Assert.AreEqual(0, player.ActiveRandomExpressionIndex);
+            player.AdvanceRandomExpressions(0.3f);
+            Assert.AreEqual(0.8f, Value(player, "eyeLeft"), 0.0001f);
+
+            player.SetProceduralBlinkAmount(1f);
+            Assert.AreEqual(0f, Value(player, "eyeLeft"), 0.0001f,
+                "A blink still closes the eye.");
+            player.SetProceduralBlinkAmount(0.5f);
+            Assert.AreEqual(0.4f, Value(player, "eyeLeft"), 0.0001f);
+            player.SetProceduralBlinkAmount(0f);
+            Assert.AreEqual(0.8f, Value(player, "eyeLeft"), 0.0001f);
+
+            // A rebind keeps the playing entry on the new channels.
+            player.Rebind();
+            Assert.AreEqual(0.8f, Value(player, "eyeLeft"), 0.0001f);
+
+            player.StopRandomExpression();
+            player.AdvanceRandomExpressions(0.6f);
+            Assert.AreEqual(-1, player.ActiveRandomExpressionIndex);
+            Assert.AreEqual(0.5f, Value(player, "eyeLeft"), 0.0001f);
+            Assert.That(player.NextRandomExpressionDelay,
+                Is.EqualTo(0.5f).Within(0.0001f));
+        }
+
+        [Test]
+        [Category("UMA")]
+        [Category("DynamicExpression")]
+        public void RandomExpressionPlaysAnyDNAIncludingDNAOutsideTheGroup()
+        {
+            DNA smileDNA = NewDNA("Smile", 0.5f);
+            UMAExpressionGroup group = NewGroup(
+                Definition("smile", smileDNA));
+            DynamicExpressionPlayer player = NewPlayer(group, out _);
+            Assert.AreEqual(1, player.ExpressionCount);
+
+            DNA winkDNA = NewDNA("Wink", 0.5f);
+            DynamicExpressionPlayer.RandomExpressionEntry entry =
+                RandomEntry("Wink and smile", 0.2f, 1f, 0.5f);
+            // Group DNA by asset, and DNA the group does not have.
+            entry.expressions.Add(
+                new DynamicExpressionPlayer.RandomExpressionChannel
+                { dna = smileDNA, targetValue = 0.8f });
+            entry.expressions.Add(
+                new DynamicExpressionPlayer.RandomExpressionChannel
+                { dna = winkDNA, targetValue = 0.9f });
+            player.RandomExpressions.Add(entry);
+
+            Assert.IsTrue(player.PlayRandomExpression(0));
+            Assert.AreEqual(2, player.ExpressionCount,
+                "Only the DNA outside the group adds a channel.");
+            Assert.IsTrue(player.TryGetExpressionIndex("Wink", out int wink));
+            Assert.IsTrue(player.IsRandomExpressionExtraChannel(wink));
+            Assert.AreSame(winkDNA, player.GetExpressionDNA(wink));
+            Assert.IsTrue(player.TryGetExpressionIndex("smile", out int smile));
+            Assert.IsFalse(player.IsRandomExpressionExtraChannel(smile));
+
+            player.AdvanceRandomExpressions(0.5f);
+            Assert.AreEqual(0.8f, Value(player, "smile"), 0.0001f);
+            Assert.AreEqual(0.9f, Value(player, "Wink"), 0.0001f);
+
+            player.AdvanceRandomExpressions(1.3f);
+            Assert.AreEqual(-1, player.ActiveRandomExpressionIndex);
+            Assert.AreEqual(0.5f, Value(player, "smile"), 0.0001f);
+            Assert.AreEqual(0.5f, Value(player, "Wink"), 0.0001f);
+
+            // Removing the entry removes the extra channel on the next bind.
+            player.RandomExpressions.Clear();
+            player.Rebind();
+            Assert.AreEqual(1, player.ExpressionCount);
+        }
+
+        private static DynamicExpressionPlayer.RandomExpressionEntry
+            RandomEntry(string name, float easeIn, float hold, float easeOut,
+                params (string id, float target)[] channels)
+        {
+            DynamicExpressionPlayer.RandomExpressionEntry entry =
+                new DynamicExpressionPlayer.RandomExpressionEntry
+                {
+                    name = name,
+                    easeInSeconds = easeIn,
+                    holdSecondsMin = hold,
+                    holdSecondsMax = hold,
+                    easeOutSeconds = easeOut,
+                    strengthMin = 1f,
+                    strengthMax = 1f
+                };
+            for (int i = 0; i < channels.Length; i++)
+                entry.expressions.Add(
+                    new DynamicExpressionPlayer.RandomExpressionChannel
+                    {
+                        expressionId = channels[i].id,
+                        targetValue = channels[i].target
+                    });
+            return entry;
+        }
+
+        private static void AdvanceRandom(DynamicExpressionPlayer player,
+            float seconds, float step)
+        {
+            for (float t = 0f; t < seconds; t += step)
+                player.AdvanceRandomExpressions(step);
+        }
+
+        private static float Value(DynamicExpressionPlayer player, string id)
+        {
+            Assert.IsTrue(player.TryGetExpression(id, out float value), id);
+            return value;
+        }
+
         private DynamicExpressionPlayer NewPlayer(UMAExpressionGroup group,
             out UMAData data, string boneName = null)
         {

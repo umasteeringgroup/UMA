@@ -401,9 +401,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#3F070100;_SubsurfaceColor
+          stringRepresentation: Color;#3F180E00;_SubsurfaceColor
           name: _SubsurfaceColor
-          Value: {r: 0.24528301, g: 0.02649035, b: 0.003856626, a: 0}
+          Value: {r: 0.24528301, g: 0.09411765, b: 0.05490196, a: 0}
         p9:
           stringRepresentation: 
           name: 
@@ -606,7 +606,7 @@ MonoBehaviour:
           name: 
           Value: {r: 0, g: 0, b: 0, a: 0}
         p9:
-          stringRepresentation: Vector;0.0000,0.7599,0.0000,0.0000;_Smoothness_Remap
+          stringRepresentation: Vector;0.0000,0.75986,0.0000,0.0000;_Smoothness_Remap
           name: _Smoothness_Remap
           Value: {x: 0, y: 0.75986, z: 0, w: 0}
         p8:
@@ -833,7 +833,7 @@ MonoBehaviour:
           name: 
           Value: {r: 0, g: 0, b: 0, a: 0}
         p9:
-          stringRepresentation: Vector;0.0000,0.7599,0.0000,0.0000;_Smoothness_Remap
+          stringRepresentation: Vector;0.0000,0.75986,0.0000,0.0000;_Smoothness_Remap
           name: _Smoothness_Remap
           Value: {x: 0, y: 0.75986, z: 0, w: 0}
         p8:
@@ -963,9 +963,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#6A1C1400;_SubsurfaceColor
+          stringRepresentation: Color;#6A281700;_SubsurfaceColor
           name: _SubsurfaceColor
-          Value: {r: 0.4150943, g: 0.110159405, b: 0.07701432, a: 0}
+          Value: {r: 0.4150943, g: 0.15686275, b: 0.09019608, a: 0}
         p9:
           stringRepresentation: 
           name: 
@@ -1257,9 +1257,9 @@ MonoBehaviour:
           name: 
           Value: 0
         p10:
-          stringRepresentation: Color;#E57E0800;_SubsurfaceColor
+          stringRepresentation: Color;#E57E3200;_SubsurfaceColor
           name: _SubsurfaceColor
-          Value: {r: 0.899371, g: 0.49265003, b: 0.031110214, a: 0}
+          Value: {r: 0.899371, g: 0.49265003, b: 0.19607843, a: 0}
         p9:
           stringRepresentation: 
           name: 

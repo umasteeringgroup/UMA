@@ -65,7 +65,9 @@ namespace UMA
         public bool addrStripTextures = false;
         public bool addrIncludeRecipes = false;
         public bool addrIncludeOther = false;
-        public bool addrStripUVAttachedShaders = false; 
+        public bool addrStripUVAttachedShaders = false;
+        [Tooltip("When generating the UMA Addressables group, also add every asset that two or more entries use (textures, materials, shaders, Shader Graphs, UMA materials) to the group, without labels. Each is then built once in its own bundle and loaded only with the entries that need it, instead of being copied into every bundle that uses it.")]
+        public bool addrShareDependencies = true; 
 
         public bool showWelcomeToUMA = true;
         [Tooltip("Show the UMA Toolbar overlay in the Scene view.")]
@@ -727,6 +729,7 @@ namespace UMA
         public static bool AddrStripMaterials { get { var settings = GetOrCreateSettings(); return settings.addrStripMaterials; } }
         public static bool AddrStripTextures { get { var settings = GetOrCreateSettings(); return settings.addrStripTextures; } }
         public static bool AddrStripUVAttachedShaders { get { var settings = GetOrCreateSettings(); return settings.addrStripUVAttachedShaders; } }
+        public static bool AddrShareDependencies { get { var settings = GetOrCreateSettings(); return settings.addrShareDependencies; } }
         public static bool AddrIncludeRecipes { get { var settings = GetOrCreateSettings(); return settings.addrIncludeRecipes; } }
         public static bool AddrIncludeOther { get { var settings = GetOrCreateSettings(); return settings.addrIncludeOther; } }
 #endif

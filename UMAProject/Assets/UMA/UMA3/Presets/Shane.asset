@@ -313,7 +313,7 @@ MonoBehaviour:
         aCol: 0
       shaderParms:
       - Color;#705148FF;_Base_Color
-      - Color;#9A322600;_SubsurfaceColor
+      - Color;#9A3B2600;_SubsurfaceColor
       - Float;0.5000;_SSSBlend
       - Float;1.0000;_Skinmask_Amount
     - name: Tires

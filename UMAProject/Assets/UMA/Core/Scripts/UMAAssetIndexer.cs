@@ -1198,6 +1198,14 @@ namespace UMA
                 CleanupTransientGenerationState();
             }
 
+#if UMA_ADDRESSABLES
+            if (obj == PlayModeStateChange.ExitingEditMode ||
+                obj == PlayModeStateChange.EnteredEditMode)
+            {
+                ResetAddressableReferences();
+            }
+#endif
+
             if (obj == PlayModeStateChange.ExitingEditMode)
             {
                 PrepareUMASForPlayMode();
@@ -1225,6 +1233,48 @@ namespace UMA
                 }
             }
         }
+
+#if UMA_ADDRESSABLES
+        /// <summary>
+        /// Reference counts and loaded references of addressable items belong to one
+        /// play session. With domain reload off the library object lives on between
+        /// sessions, so counts would pile up, keep items held, and the next session
+        /// would use them without going through Addressables. Builds start at zero
+        /// already (the build preprocessor frees these references).
+        /// </summary>
+        private static void ResetAddressableReferences()
+        {
+            UMAAssetIndexer indexer = theIndexer;
+            if (indexer == null)
+            {
+                UMAAssetIndexer[] loaded = Resources.FindObjectsOfTypeAll<UMAAssetIndexer>();
+                indexer = loaded.Length > 0 ? loaded[0] : null;
+            }
+            if (indexer == null || indexer.SerializedItems == null)
+            {
+                return;
+            }
+            for (int i = 0; i < indexer.SerializedItems.Count; i++)
+            {
+                AssetItem ai = indexer.SerializedItems[i];
+                if (ai != null && ai.IsAddressable && (ai.ReferenceCount != 0 || ai._SerializedItem != null))
+                {
+                    ai.FreeReference();
+                }
+            }
+            for (int i = 0; i < indexer.LoadedItems.Count; i++)
+            {
+                AsyncOp op = indexer.LoadedItems[i].Operation;
+                op.Completed -= indexer.ProcessItems;
+                if (op.IsValid())
+                {
+                    UMAAddressablesRuntimeBridge.Release(op);
+                }
+            }
+            indexer.LoadedItems.Clear();
+            indexer.Preloads.Clear();
+        }
+#endif
 
         private static void CleanupTransientGenerationState()
         {
@@ -3717,25 +3767,14 @@ namespace UMA
 
             BeforeProcessingLabels.Invoke(Keys);
 
+            // An empty key is never a valid Addressables key (it comes from an item
+            // that is not addressable), and one of them fails the whole request.
+            Keys.RemoveAll(string.IsNullOrEmpty);
+
             if (Keys.Count == 0)
             {
                 IList<UnityEngine.Object> emptyResult = new List<UnityEngine.Object>();
                 return UMAAddressablesRuntimeBridge.CreateCompleted(emptyResult);
-            }
-
-            foreach (string label in Keys)
-            {
-                if (!Preloads.ContainsKey(label))
-                {
-                    Preloads[label] = keepLoaded;
-                }
-                else
-                {
-                    if (keepLoaded) // only overwrite if keepLoaded = true. All "keepLoaded" take precedence.
-                    {
-                        Preloads[label] = keepLoaded;
-                }
-            }
             }
 
             AsyncOp op = UMAAddressablesRuntimeBridge.LoadAssets(Keys);
@@ -3744,11 +3783,29 @@ namespace UMA
                 string detail = op.OperationException != null
                     ? op.OperationException.Message
                     : "Addressables call failed but an exception was not specified.";
+                // Nobody gets this handle, so release it here or it is never released.
+                if (op.IsValid())
+                {
+                    UMAAddressablesRuntimeBridge.Release(op);
+                }
                 throw new UMAInvalidKeyException(
                     "Resources for the following recipes cannot be loaded from the Addressables System: " +
                     KeysToString(string.Empty, Keys) + ". " + detail,
                     Keys);
             }
+
+            foreach (string label in Keys)
+            {
+                if (!Preloads.ContainsKey(label))
+                {
+                    Preloads[label] = keepLoaded;
+                }
+                else if (keepLoaded) // only overwrite if keepLoaded = true. All "keepLoaded" take precedence.
+                {
+                    Preloads[label] = keepLoaded;
+                }
+            }
+
             op.Completed += ProcessItems;
             if (!keepLoaded)
             {
@@ -4176,17 +4233,35 @@ namespace UMA
 #if SUPER_LOGGING
             Debug.Log("Unloading AsyncOperationHandle<> in Indexer.Unload()");
 #endif
+            if (AssetOperation == null)
+            {
+                return;
+            }
+
             // Remove our bookkeeping before releasing the handle. A released handle can
             // become invalid immediately, but its value is still sufficient to find the
             // CachedOp while it is valid.
-            LoadedItems.RemoveAll(x => x.Operation.Equals(AssetOperation));
+            List<string> releasedKeys = null;
+            for (int i = LoadedItems.Count - 1; i >= 0; i--)
+            {
+                if (LoadedItems[i].Operation.Equals(AssetOperation))
+                {
+                    releasedKeys = LoadedItems[i].Keys;
+                    LoadedItems.RemoveAt(i);
+                }
+            }
+            ForgetUnheldPreloads(releasedKeys);
+
+            // If the load is still running, it must not add references when it
+            // finishes: nothing would ever release them.
+            AssetOperation.Completed -= ProcessItems;
 
             if (!AssetOperation.IsValid())
             {
                 return;
             }
 
-            if (AssetOperation.Status == UMAAddressableOperationStatus.Succeeded && AssetOperation.Result != null)
+            if (AssetOperation.IsDone && AssetOperation.Status == UMAAddressableOperationStatus.Succeeded && AssetOperation.Result != null)
             {
                 foreach(UnityEngine.Object obj in AssetOperation.Result)
                 {
@@ -4197,16 +4272,70 @@ namespace UMA
             UMAAddressablesRuntimeBridge.Release(AssetOperation);
         }
 
+        /// <summary>
+        /// Number of load operations the indexer still tracks (loads made with
+        /// keepLoaded = false that their owner has not unloaded yet). Use it to
+        /// look for leaks: it should go back down when avatars are destroyed.
+        /// </summary>
+        public int TrackedOperationCount
+        {
+            get { return LoadedItems.Count; }
+        }
+
+        private void ForgetUnheldPreloads(List<string> keys)
+        {
+            if (keys == null)
+            {
+                return;
+            }
+            for (int k = 0; k < keys.Count; k++)
+            {
+                string key = keys[k];
+                if (!Preloads.TryGetValue(key, out bool keep) || keep)
+                {
+                    continue;
+                }
+                bool stillHeld = false;
+                for (int i = 0; i < LoadedItems.Count && !stillHeld; i++)
+                {
+                    List<string> heldKeys = LoadedItems[i].Keys;
+                    stillHeld = heldKeys != null && heldKeys.Contains(key);
+                }
+                if (!stillHeld)
+                {
+                    Preloads.Remove(key);
+                }
+            }
+        }
+
         public void UnloadAll(bool forceResourceUnload)
 		{
 
             foreach (CachedOp op in LoadedItems)
 			{
+                op.Operation.Completed -= ProcessItems;
 				if (op.Operation.IsValid())
                 {
 				    UMAAddressablesRuntimeBridge.Release(op.Operation);
                 }
 			}
+
+            // Every indexed type can be addressable, not only slots and overlays.
+            foreach (System.Type type in Types)
+            {
+                if (type == typeof(SlotDataAsset) || type == typeof(OverlayDataAsset))
+                {
+                    continue; // handled below, as before
+                }
+                foreach (AssetItem ai in GetAssetDictionary(type).Values)
+                {
+                    if (ai._SerializedItem != null && ai.IsAddressable && ai.IsAlwaysLoaded == false)
+                    {
+                        ai.FreeReference();
+                    }
+                }
+            }
+
 			Dictionary<string, AssetItem> SlotDic = GetAssetDictionary(typeof(SlotDataAsset));
 			Dictionary<string, AssetItem> OverlayDic = GetAssetDictionary(typeof(OverlayDataAsset));
 

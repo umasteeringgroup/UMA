@@ -313,7 +313,7 @@ MonoBehaviour:
         aCol: 0
       shaderParms:
       - Color;#2D2422FF;_Base_Color
-      - Color;#3F070100;_SubsurfaceColor
+      - Color;#3F180E00;_SubsurfaceColor
       - Float;0.2000;_SSSBlend
       - Float;0.9200;_Skinmask_Amount
       - Vector;0.0000,0.7599,0.0000,0.0000;_Smoothness_Remap

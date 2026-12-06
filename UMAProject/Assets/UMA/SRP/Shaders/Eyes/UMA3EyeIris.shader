@@ -19,7 +19,7 @@ Shader "UMA/URP/Eye Iris"
         _IrisRingColor("Ring Colour - Collarette", Color) = (1,1,1,0)
         _IrisLimbalColor("Outer Ring Colour - Limbal", Color) = (0,0,0,0)
         [Header(Iris Pattern)]
-        [Enum(Custom,0,Plain,1,Hazel,2,Central,3,Collarette,4,Starburst,5,Halo,6,Rings,7)] _IrisPattern("Pattern", Float) = 2
+        [Enum(UMA.UMAIrisPattern)] _IrisPattern("Pattern", Float) = 2
         _IrisSeed("Variation Seed", Range(0,10)) = 0
         _IrisFibreInfluence("Follow Texture Fibres", Range(0,1)) = 0.35
         [Header(Custom Pattern   Used When Pattern Is Custom)]

@@ -256,6 +256,8 @@ namespace UMA.CharacterSystem
 #if UMA_ADDRESSABLES
         private Queue<AsyncOp> LoadedHandles = new Queue<AsyncOp>();
         private HashSet<AsyncOp> DelayedHandles = new HashSet<AsyncOp>();
+        [NonSerialized]
+        private AsyncOp lastForceUpdateHandle;
 #endif
         [Tooltip("Change to lower this specific DCA's atlas resolution. Leave 1.0f for resolution to be automatic.")]
         [Range(0.0f, 1.0f)]
@@ -747,8 +749,15 @@ namespace UMA.CharacterSystem
                 _wardrobeCollections = new Dictionary<string, UMAWardrobeCollection>();
             }
 #if UMA_ADDRESSABLES
-            LoadedHandles = new Queue<AsyncOp>();
-            DelayedHandles = new HashSet<AsyncOp>();
+            // Only the editor's play-mode preparation drops handles, and it releases
+            // them first. Start keeps them: a build requested before Start owns a
+            // queued handle and a pending LoadQueue entry, and replacing the queue
+            // here left that handle with no owner, so it was never released.
+            if (resetWardrobe)
+            {
+                UnloadAllQueuedHandles();
+                lastForceUpdateHandle = null;
+            }
 #endif
             SuppressedRecipes.Clear();
             HiddenSlots.Clear();
@@ -5854,7 +5863,67 @@ namespace UMA.CharacterSystem
             yield return new WaitForSeconds(DelayUnload);
             DelayedHandles.Remove(Op);
             UnloadOldestQueuedHandle(Op);
-        } 
+        }
+
+        private void OnDisable()
+        {
+            // Deactivating the GameObject stops CleanupAfterDelay, so the delayed
+            // releases would wait until the avatar is destroyed (a pooled avatar
+            // may never be). These handles are already superseded: release now.
+            if (gameObject.activeInHierarchy || DelayedHandles.Count == 0)
+            {
+                return;
+            }
+            foreach (AsyncOp Op in DelayedHandles)
+            {
+                UnloadOldestQueuedHandle(Op);
+            }
+            DelayedHandles.Clear();
+        }
+
+        private bool IsQueuedHandle(AsyncOp Op)
+        {
+            foreach (AsyncOp queuedOp in LoadedHandles)
+            {
+                if (queuedOp.Equals(Op))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Called when a ForceUpdate preload completes. Releases the handle of the
+        /// previous ForceUpdate, so repeated calls (LOD changes, expressions,
+        /// decals) keep at most one extra handle. Build handles are left alone:
+        /// the character is still built from them, and the next build releases
+        /// every older handle, ForceUpdate handles included.
+        /// </summary>
+        private void ReleaseSupersededForceUpdateHandle(AsyncOp Op)
+        {
+            if (!IsQueuedHandle(Op))
+            {
+                // Already released by a newer build or by Cleanup.
+                return;
+            }
+            AsyncOp previous = lastForceUpdateHandle;
+            lastForceUpdateHandle = Op;
+            if (previous == null || previous.Equals(Op) || !IsQueuedHandle(previous))
+            {
+                return;
+            }
+            RemoveQueuedHandle(previous);
+            if (gameObject.activeInHierarchy && DelayUnload > 0.0f)
+            {
+                DelayedHandles.Add(previous);
+                StartCoroutine(CleanupAfterDelay(previous));
+            }
+            else
+            {
+                UnloadOldestQueuedHandle(previous);
+            }
+        }
 #endif
         private void ApplyPredefinedDNA()
         {
@@ -7555,6 +7624,10 @@ namespace UMA.CharacterSystem
             {
                 // Preload all recipes for this avatar
                 var op = UMAAssetIndexer.Instance.Preload(this, false);
+                // The avatar owns this handle like a build handle, so the next build,
+                // Cleanup and OnDestroy release it. Without this only the indexer
+                // listed it, and nothing ever released it.
+                LoadedHandles.Enqueue(op);
                 // Capture dirty flags for use in callback
                 bool dnaDirtyCapture = DnaDirty;
                 bool textureDirtyCapture = TextureDirty;
@@ -7562,6 +7635,12 @@ namespace UMA.CharacterSystem
 
                 op.Completed += (AsyncOp) =>
                 {
+                    if (this == null)
+                    {
+                        // Destroyed while loading: Cleanup already released the handle.
+                        return;
+                    }
+                    ReleaseSupersededForceUpdateHandle(AsyncOp);
                     if (AsyncOp.Status == UMAAddressableOperationStatus.Succeeded)
                     {
                         Dirty(dnaDirtyCapture, textureDirtyCapture, meshDirtyCapture);

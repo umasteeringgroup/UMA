@@ -57,6 +57,8 @@ namespace UMA
             public ExpressionEffectPhase phases;
             public DNAInstanceCollection.DNABuildType buildType;
             public float previousHeadMotionValue;
+            public float randomTarget;
+            public float randomWeight;
         }
 
         private struct BuildValue
@@ -305,6 +307,7 @@ namespace UMA
             RemoveNaturalHeadMotion();
             RestoreControlledBones();
             Unsubscribe();
+            ResetRandomExpressionState();
             ResetProceduralSources();
             ResetNaturalHeadMotionState();
         }
@@ -332,6 +335,7 @@ namespace UMA
             buildDebounceSeconds = Mathf.Max(0f, buildDebounceSeconds);
             meshBuildMinimumInterval = Mathf.Max(0.01f,
                 meshBuildMinimumInterval);
+            ValidateRandomExpressions();
             if (isActiveAndEnabled)
             {
                 Initialize();
@@ -600,6 +604,7 @@ namespace UMA
                 try
                 {
                     UpdateBlinking();
+                    UpdateRandomExpressions(Time.deltaTime);
                     UpdateSaccadesAndGaze();
                 }
                 finally
@@ -686,7 +691,16 @@ namespace UMA
             }
         }
 
-        private static float ResolveSources(RuntimeExpression expression)
+        private static float ResolveSources(RuntimeExpression expression) =>
+            expression.randomWeight > 0f
+                ? ApplyRandomLayer(expression)
+                : ResolveSourceLanes(expression, -1);
+
+        /// <summary>
+        /// Resolves the source lanes, leaving out excludedSource (-1 for none).
+        /// </summary>
+        private static float ResolveSourceLanes(RuntimeExpression expression,
+            int excludedSource)
         {
             float defaultValue = expression.definition.DefaultValue;
             if (expression.definition.blendMode == ExpressionBlendMode.Additive)
@@ -695,7 +709,8 @@ namespace UMA
                 bool active = false;
                 for (int i = 0; i < SourceCount; i++)
                 {
-                    if (!expression.sourceActive[i]) continue;
+                    if (!expression.sourceActive[i] || i == excludedSource)
+                        continue;
                     result += expression.sourceValues[i] - defaultValue;
                     active = true;
                 }
@@ -705,7 +720,7 @@ namespace UMA
             {
                 float result = defaultValue;
                 for (int i = 0; i < SourceCount; i++)
-                    if (expression.sourceActive[i])
+                    if (expression.sourceActive[i] && i != excludedSource)
                         result = Mathf.Max(result, expression.sourceValues[i]);
                 return result;
             }
@@ -714,7 +729,7 @@ namespace UMA
             for (int i = 0; i < OverrideSourcePriority.Length; i++)
             {
                 int source = OverrideSourcePriority[i];
-                if (expression.sourceActive[source])
+                if (expression.sourceActive[source] && source != excludedSource)
                     return expression.sourceValues[source];
             }
             return defaultValue;
@@ -1452,10 +1467,12 @@ namespace UMA
                 AddLegacyExpressionSetDefinitions(
                     _resolvedLegacyExpressionSet);
             else AddLegacyDefinitions();
+            AddRandomExpressionDefinitions();
             _runtimeExpressions.Sort(CompareExpressions);
             RebuildLookup();
             RestoreSources(retained);
             ResolveRoleIndices();
+            BindRandomChannels();
             _bindingsValid = false;
             _immediateDirty = true;
             GroupRebound?.Invoke();

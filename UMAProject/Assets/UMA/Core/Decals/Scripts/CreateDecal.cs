@@ -226,10 +226,6 @@ namespace UMA.Decals
 
         void Start()
         {
-#if UNITY_EDITOR
-            EnsureTag("debugSphere");
-#endif
-
             if (StampField != null && Avatar != null)
             {
                 StampField.OnCharacterBegun(Avatar.umaData);
@@ -239,27 +235,29 @@ namespace UMA.Decals
 			// by requesting them via the indexers LoadLabelList function.
 			// use the last label assigned to the overlay asset
 			//
+			// Only overlays that are really addressable have an address. Asking
+			// Addressables for an empty address fails, and the old code then threw
+			// out of Start and never set up the orbit camera.
 			List<string> addresses = new List<string>();
-			if(MeshDecalOverlay != null) {
-				AssetItem ai = UMAAssetIndexer.Instance.GetAssetItem<OverlayDataAsset>(MeshDecalOverlay.overlayName);
-				if(ai != null) {
-					addresses.Add(ai.AddressableAddress);
-				}
-			}
-			if(TextureDecalOverlay != null) {
-				AssetItem ai = UMAAssetIndexer.Instance.GetAssetItem<OverlayDataAsset>(TextureDecalOverlay.overlayName);
-				if(ai != null) {
-					addresses.Add(ai.AddressableAddress);
-				}
-			}
+			AddOverlayAddress(MeshDecalOverlay, addresses);
+			AddOverlayAddress(TextureDecalOverlay, addresses);
 			if (addresses.Count == 0) {
 				InitializeOrbit();
 				return;
 			}
-			var op = UMAAssetIndexer.Instance.LoadLabelList(addresses,false);
-			op.Completed += (handle) =>
+			try {
+				overlayLoadOp = UMAAssetIndexer.Instance.LoadLabelList(addresses, false);
+			}
+			catch (System.Exception ex) {
+				Debug.LogException(ex, this);
+				InitializeOrbit();
+				return;
+			}
+			overlayLoadOp.Completed += (handle) =>
 			{
-				Debug.Log($"CreateDecal: Addressables load complete for overlays.");
+				if (this == null) {
+					return; // Destroyed while loading: OnDestroy already released the handle.
+				}
 				InitializeOrbit();
 			};
 #else
@@ -283,7 +281,36 @@ namespace UMA.Decals
         {
             controls?.Dispose();
             controls = null;
+#if UMA_ADDRESSABLES
+            // The overlays were loaded for this component; release them with it.
+            if (overlayLoadOp != null) {
+                UMAAddressableOperation op = overlayLoadOp;
+                overlayLoadOp = null;
+                UMAAssetIndexer indexer = UMAAssetIndexer.bareInstance;
+                if (indexer != null) {
+                    indexer.Unload(op);
+                }
+                else if (op.IsValid()) {
+                    UMAAddressablesRuntimeBridge.Release(op);
+                }
+            }
+#endif
         }
+
+#if UMA_ADDRESSABLES
+        private UMAAddressableOperation overlayLoadOp;
+
+        private static void AddOverlayAddress(OverlayDataAsset overlay, List<string> addresses)
+        {
+            if (overlay == null) {
+                return;
+            }
+            AssetItem ai = UMAAssetIndexer.Instance.GetAssetItem<OverlayDataAsset>(overlay.overlayName);
+            if (ai != null && ai.IsAddressable && !string.IsNullOrEmpty(ai.AddressableAddress)) {
+                addresses.Add(ai.AddressableAddress);
+            }
+        }
+#endif
 
         static void EnsureLineMaterial()
         {
@@ -321,26 +348,6 @@ namespace UMA.Decals
 			return false;
 		}
 
-#if UNITY_EDITOR
-		private static bool HasEditorTag(string tagName)
-		{
-			string[] tags = UnityEditorInternal.InternalEditorUtility.tags;
-			if (tags == null)
-			{
-				return false;
-			}
-
-			for (int tagIndex = 0; tagIndex < tags.Length; tagIndex++)
-			{
-				if (tags[tagIndex] == tagName)
-				{
-					return true;
-				}
-			}
-
-			return false;
-		}
-#endif
 
         void InitializeOrbit()
         {
@@ -605,10 +612,12 @@ namespace UMA.Decals
 									if(ReferenceEquals(CurrentStamp, stamp)) {
 										CurrentStamp = null;
 										ClearCurrent();
-										RebuildAvatar();
 									}
+									// Remove first, then rebuild for every stamp, not only the current one:
+									// stamps are drawn while the atlas is merged, so a removed stamp stays
+									// visible until the next rebuild.
 									StampField.RemoveStamp(stamp);
-
+									RebuildAvatar();
 								}
 							} finally {
 								GUILayout.EndHorizontal();
@@ -1804,34 +1813,18 @@ namespace UMA.Decals
 			}
 		}
 
-		private void ShowSpheres(bool show) {
+		// The debug spheres this component created. They used to be found by a
+		// "debugSphere" tag, which Start added to the Tag Manager on every Play
+		// (Unity reverts it when Play ends) followed by AssetDatabase.SaveAssets(),
+		// so entering Play wrote every unsaved asset in the project.
+		private readonly List<GameObject> debugSpheres = new List<GameObject>();
 
-			GameObject[] debugSpheres = GameObject.FindGameObjectsWithTag("debugSphere");
+		private void ShowSpheres(bool show) {
+			debugSpheres.RemoveAll(go => go == null);
 			foreach(var go in debugSpheres) {
 				go.SetActive(show);
 			}
 		}
-#if UNITY_EDITOR
-        public void EnsureTag(string tagName) {
-			if(!HasEditorTag(tagName)) {
-				var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
-				var tagsProp = tagManager.FindProperty("tags");
-				bool found = false;
-				for(int i = 0; i < tagsProp.arraySize; i++) {
-					SerializedProperty t = tagsProp.GetArrayElementAtIndex(i);
-					if(t.stringValue == tagName) { found = true; break; }
-				}
-				if(!found) {
-					tagsProp.InsertArrayElementAtIndex(tagsProp.arraySize);
-					SerializedProperty newTag = tagsProp.GetArrayElementAtIndex(tagsProp.arraySize - 1);
-					newTag.stringValue = tagName;
-					tagManager.ApplyModifiedPropertiesWithoutUndo();
-					//Debug.Log($"Added tag: { tagName } - Saving...");
-					AssetDatabase.SaveAssets();
-				}
-			}
-		}
-#endif
 
 
         private void CreateDebugSphere(Vector3 position, Vector3 direction) {
@@ -1842,9 +1835,9 @@ namespace UMA.Decals
 			go.transform.position = position;
 			go.transform.rotation = Quaternion.LookRotation(direction.sqrMagnitude > 1e-12f ? direction : Vector3.forward);
 			go.transform.localScale = 0.03f * Vector3.one;
-			// if "debugSphere" tag does not exist, then add it to the tags.
 			go.name = "debugSphere";
 			go.SetActive(debugShowSpheres);
+			debugSpheres.Add(go);
 
 			GameObject.DontDestroyOnLoad(go);
 		}

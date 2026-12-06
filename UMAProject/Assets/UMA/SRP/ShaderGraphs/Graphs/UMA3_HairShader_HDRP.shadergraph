@@ -340,12 +340,6 @@
             "m_Id": "91919617971f416ba195facf6fae11c7"
         },
         {
-            "m_Id": "874239926a8d41e0bdba92da3f134bec"
-        },
-        {
-            "m_Id": "6001192692694bd48f4824a67d451f07"
-        },
-        {
             "m_Id": "5a899810a1fd4d6886fbf8c67ca56e25"
         },
         {
@@ -446,6 +440,9 @@
         },
         {
             "m_Id": "9d4c2b7e1a3f4c6d8e0f1a2b3c4d5e03"
+        },
+        {
+            "m_Id": "74a48869498442e18866e789950804d4"
         }
     ],
     "m_GroupDatas": [
@@ -1371,48 +1368,6 @@
         {
             "m_OutputSlot": {
                 "m_Node": {
-                    "m_Id": "d46b6cff48634b7cb796ba19a39e53bc"
-                },
-                "m_SlotId": 0
-            },
-            "m_InputSlot": {
-                "m_Node": {
-                    "m_Id": "6658e8d7852d45de9135f84b2faa26e7"
-                },
-                "m_SlotId": 8
-            }
-        },
-        {
-            "m_OutputSlot": {
-                "m_Node": {
-                    "m_Id": "4e3c77a5fddc4fffb6e9885dd92d65e1"
-                },
-                "m_SlotId": 0
-            },
-            "m_InputSlot": {
-                "m_Node": {
-                    "m_Id": "6658e8d7852d45de9135f84b2faa26e7"
-                },
-                "m_SlotId": 9
-            }
-        },
-        {
-            "m_OutputSlot": {
-                "m_Node": {
-                    "m_Id": "5b9fbf97b22c4690a9056bc489f53343"
-                },
-                "m_SlotId": 0
-            },
-            "m_InputSlot": {
-                "m_Node": {
-                    "m_Id": "6658e8d7852d45de9135f84b2faa26e7"
-                },
-                "m_SlotId": 10
-            }
-        },
-        {
-            "m_OutputSlot": {
-                "m_Node": {
                     "m_Id": "6658e8d7852d45de9135f84b2faa26e7"
                 },
                 "m_SlotId": 11
@@ -1441,34 +1396,6 @@
         {
             "m_OutputSlot": {
                 "m_Node": {
-                    "m_Id": "6658e8d7852d45de9135f84b2faa26e7"
-                },
-                "m_SlotId": 13
-            },
-            "m_InputSlot": {
-                "m_Node": {
-                    "m_Id": "6001192692694bd48f4824a67d451f07"
-                },
-                "m_SlotId": 0
-            }
-        },
-        {
-            "m_OutputSlot": {
-                "m_Node": {
-                    "m_Id": "874239926a8d41e0bdba92da3f134bec"
-                },
-                "m_SlotId": 0
-            },
-            "m_InputSlot": {
-                "m_Node": {
-                    "m_Id": "5a899810a1fd4d6886fbf8c67ca56e25"
-                },
-                "m_SlotId": 1
-            }
-        },
-        {
-            "m_OutputSlot": {
-                "m_Node": {
                     "m_Id": "5a899810a1fd4d6886fbf8c67ca56e25"
                 },
                 "m_SlotId": 2
@@ -1492,20 +1419,6 @@
                     "m_Id": "49866b9ce5a341ff94c01ac4cc75bbd3"
                 },
                 "m_SlotId": 0
-            }
-        },
-        {
-            "m_OutputSlot": {
-                "m_Node": {
-                    "m_Id": "874239926a8d41e0bdba92da3f134bec"
-                },
-                "m_SlotId": 0
-            },
-            "m_InputSlot": {
-                "m_Node": {
-                    "m_Id": "49866b9ce5a341ff94c01ac4cc75bbd3"
-                },
-                "m_SlotId": 1
             }
         },
         {
@@ -1927,6 +1840,146 @@
                 },
                 "m_SlotId": 0
             }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "87a2484f3c0c4d75a1bf0427dd7bc75a"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "74a48869498442e18866e789950804d4"
+                },
+                "m_SlotId": 0
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "3a01ba9da4da47e99e3520d6fc8f15cc"
+                },
+                "m_SlotId": 2
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "74a48869498442e18866e789950804d4"
+                },
+                "m_SlotId": 1
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "3a01ba9da4da47e99e3520d6fc8f15cc"
+                },
+                "m_SlotId": 3
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "74a48869498442e18866e789950804d4"
+                },
+                "m_SlotId": 2
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "4f9be9848a33413bab455b408a1b80c7"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "74a48869498442e18866e789950804d4"
+                },
+                "m_SlotId": 3
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "1d782d3b4a444f5ea14587b8c44c186a"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "74a48869498442e18866e789950804d4"
+                },
+                "m_SlotId": 4
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "d46b6cff48634b7cb796ba19a39e53bc"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "74a48869498442e18866e789950804d4"
+                },
+                "m_SlotId": 5
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "4e3c77a5fddc4fffb6e9885dd92d65e1"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "74a48869498442e18866e789950804d4"
+                },
+                "m_SlotId": 6
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "5b9fbf97b22c4690a9056bc489f53343"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "74a48869498442e18866e789950804d4"
+                },
+                "m_SlotId": 7
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "74a48869498442e18866e789950804d4"
+                },
+                "m_SlotId": 8
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "5a899810a1fd4d6886fbf8c67ca56e25"
+                },
+                "m_SlotId": 1
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "74a48869498442e18866e789950804d4"
+                },
+                "m_SlotId": 8
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "49866b9ce5a341ff94c01ac4cc75bbd3"
+                },
+                "m_SlotId": 1
+            }
         }
     ],
     "m_VertexContext": {
@@ -1943,9 +1996,6 @@
             },
             {
                 "m_Id": "fe4907798c1644289607e0d2603a9a68"
-            },
-            {
-                "m_Id": "6001192692694bd48f4824a67d451f07"
             }
         ]
     },
@@ -9647,107 +9697,6 @@
 
 {
     "m_SGVersion": 0,
-    "m_Type": "UnityEditor.ShaderGraph.CustomInterpolatorNode",
-    "m_ObjectId": "874239926a8d41e0bdba92da3f134bec",
-    "m_Group": {
-        "m_Id": ""
-    },
-    "m_Name": "HairShade (Custom Interpolator)",
-    "m_DrawState": {
-        "m_Expanded": true,
-        "m_Position": {
-            "serializedVersion": "2",
-            "x": -110.0,
-            "y": 70.0,
-            "width": 160.0,
-            "height": 77.0
-        }
-    },
-    "m_Slots": [
-        {
-            "m_Id": "9ac4559eb31b49f9b44e2fb0dd3990d1"
-        }
-    ],
-    "synonyms": [],
-    "m_Precision": 0,
-    "m_PreviewExpanded": false,
-    "m_DismissedVersion": 0,
-    "m_PreviewMode": 0,
-    "m_CustomColors": {
-        "m_SerializableColors": []
-    },
-    "customBlockNodeName": "HairShade",
-    "serializedType": 1
-}
-
-{
-    "m_SGVersion": 0,
-    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
-    "m_ObjectId": "9ac4559eb31b49f9b44e2fb0dd3990d1",
-    "m_Id": 0,
-    "m_DisplayName": "Out",
-    "m_SlotType": 1,
-    "m_Hidden": false,
-    "m_ShaderOutputName": "Out",
-    "m_StageCapability": 2,
-    "m_Value": 0.0,
-    "m_DefaultValue": 0.0,
-    "m_Labels": [],
-    "m_LiteralMode": false
-}
-
-{
-    "m_SGVersion": 0,
-    "m_Type": "UnityEditor.ShaderGraph.BlockNode",
-    "m_ObjectId": "6001192692694bd48f4824a67d451f07",
-    "m_Group": {
-        "m_Id": ""
-    },
-    "m_Name": "VertexDescription.CustomInterpolator",
-    "m_DrawState": {
-        "m_Expanded": true,
-        "m_Position": {
-            "serializedVersion": "2",
-            "x": 0.0,
-            "y": 0.0,
-            "width": 0.0,
-            "height": 0.0
-        }
-    },
-    "m_Slots": [
-        {
-            "m_Id": "053498a6df38473481ecd9c0aa9ab178"
-        }
-    ],
-    "synonyms": [],
-    "m_Precision": 0,
-    "m_PreviewExpanded": true,
-    "m_DismissedVersion": 0,
-    "m_PreviewMode": 0,
-    "m_CustomColors": {
-        "m_SerializableColors": []
-    },
-    "m_SerializedDescriptor": "VertexDescription.HairShade#1#"
-}
-
-{
-    "m_SGVersion": 0,
-    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
-    "m_ObjectId": "053498a6df38473481ecd9c0aa9ab178",
-    "m_Id": 0,
-    "m_DisplayName": "HairShade",
-    "m_SlotType": 0,
-    "m_Hidden": false,
-    "m_ShaderOutputName": "HairShade",
-    "m_StageCapability": 1,
-    "m_Value": 1.0,
-    "m_DefaultValue": 1.0,
-    "m_Labels": [],
-    "m_LiteralMode": false
-}
-
-{
-    "m_SGVersion": 0,
     "m_Type": "UnityEditor.ShaderGraph.MultiplyNode",
     "m_ObjectId": "5a899810a1fd4d6886fbf8c67ca56e25",
     "m_Group": {
@@ -10523,22 +10472,10 @@
             "m_Id": "1e212830d1ad485aad19b925f7cfa1c5"
         },
         {
-            "m_Id": "7b014ccae9224035b9c14fbc98b99848"
-        },
-        {
-            "m_Id": "d5967393d6944901af1d4e5a94025028"
-        },
-        {
-            "m_Id": "e6db4d6799c04e15b627692a5bee1df0"
-        },
-        {
             "m_Id": "da42385116094fb389b829ac769f1cf6"
         },
         {
             "m_Id": "203775ce2ebd440ebb9d04c6c582a1c8"
-        },
-        {
-            "m_Id": "ac5005290e5e4635a9952f60bc22685a"
         },
         {
             "m_Id": "b091a9bb486e41f5840fbfc9d23ba4be"
@@ -10559,7 +10496,7 @@
     "m_FunctionName": "UMA_HairVolumeShading",
     "m_FunctionSource": "",
     "m_FunctionSourceUsePragmas": true,
-    "m_FunctionBody": "// Mesh center, in object space. By default it is the middle of the renderer bounds, moved by Center Offset.\n// On a skinned character those bounds cover the whole body, so the UMAHairControl component writes\n// the head position (world space, w = 1) into HairCenterWS and that is used instead. Center Offset is left\n// out then: it corrects the bounds center, and the component has an offset of its own.\n// HDRP renders camera-relative: the renderer bounds already are, and the component's head position is turned to match.\nfloat hasCenter = saturate(HairCenterWS.w);\nfloat3 centerWS = lerp((BoundsMin + BoundsMax) * 0.5, GetCameraRelativePositionWS(HairCenterWS.xyz), hasCenter);\nfloat3 centerOS = TransformWorldToObject(centerWS) + CenterOffset * (1.0 - hasCenter);\nfloat3 fromCenter = PositionOS - centerOS;\nfloat dist = length(fromCenter);\n\nNormal = NormalOS;\nTangent = TangentOS;\nif (Recalculate > 0.5)\n{\n    // Point the normal out from the center, so the cards shade as one volume\n    // instead of as separate flat cards facing every way.\n    float3 outward = fromCenter / max(dist, 1e-5);\n    // A card can face the center, so that its back is what you see. Turn its normal to the outer side first:\n    // left as it is, it cancels against the outward direction at a blend near 0.5 and the card goes dark.\n    float3 meshNormal = dot(NormalOS, outward) < 0.0 ? -NormalOS : NormalOS;\n    float3 n = lerp(meshNormal, outward, NormalBlend);\n    Normal = n * rsqrt(max(dot(n, n), 1e-8));\n    // Keep the tangent perpendicular to the new normal (normal map and anisotropy use it).\n    float3 t = TangentOS - Normal * dot(TangentOS, Normal);\n    Tangent = t * rsqrt(max(dot(t, t), 1e-8));\n}\n\n// Cards near the center lie under other cards: darken them a little.\n// Runs per vertex and reaches the fragment stage through the HairShade interpolator.\nfloat outer = saturate((dist - DarkenStart) / max(DarkenEnd - DarkenStart, 1e-5));\nShade = 1.0 - Darken * (1.0 - outer);\n"
+    "m_FunctionBody": "// Mesh center, in object space. By default it is the middle of the renderer bounds, moved by Center Offset.\n// On a skinned character those bounds cover the whole body, so the UMAHairControl component writes\n// the head position (world space, w = 1) into HairCenterWS and that is used instead. Center Offset is left\n// out then: it corrects the bounds center, and the component has an offset of its own.\n// HDRP renders camera-relative: the renderer bounds already are, and the component's head position is turned to match.\nfloat hasCenter = saturate(HairCenterWS.w);\nfloat3 centerWS = lerp((BoundsMin + BoundsMax) * 0.5, GetCameraRelativePositionWS(HairCenterWS.xyz), hasCenter);\nfloat3 centerOS = TransformWorldToObject(centerWS) + CenterOffset * (1.0 - hasCenter);\nfloat3 fromCenter = PositionOS - centerOS;\nfloat dist = length(fromCenter);\n\nNormal = NormalOS;\nTangent = TangentOS;\nif (Recalculate > 0.5)\n{\n    // Point the normal out from the center, so the cards shade as one volume\n    // instead of as separate flat cards facing every way.\n    float3 outward = fromCenter / max(dist, 1e-5);\n    // A card can face the center, so that its back is what you see. Turn its normal to the outer side first:\n    // left as it is, it cancels against the outward direction at a blend near 0.5 and the card goes dark.\n    float3 meshNormal = dot(NormalOS, outward) < 0.0 ? -NormalOS : NormalOS;\n    float3 n = lerp(meshNormal, outward, NormalBlend);\n    Normal = n * rsqrt(max(dot(n, n), 1e-8));\n    // Keep the tangent perpendicular to the new normal (normal map and anisotropy use it).\n    float3 t = TangentOS - Normal * dot(TangentOS, Normal);\n    Tangent = t * rsqrt(max(dot(t, t), 1e-8));\n}\n\n// The darkening of cards near the center is per pixel: UMA_HairVolumeShade, in the fragment stage.\n"
 }
 
 {
@@ -10732,54 +10669,6 @@
 
 {
     "m_SGVersion": 0,
-    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
-    "m_ObjectId": "7b014ccae9224035b9c14fbc98b99848",
-    "m_Id": 8,
-    "m_DisplayName": "Darken",
-    "m_SlotType": 0,
-    "m_Hidden": false,
-    "m_ShaderOutputName": "Darken",
-    "m_StageCapability": 3,
-    "m_Value": 0.0,
-    "m_DefaultValue": 0.0,
-    "m_Labels": [],
-    "m_LiteralMode": false
-}
-
-{
-    "m_SGVersion": 0,
-    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
-    "m_ObjectId": "d5967393d6944901af1d4e5a94025028",
-    "m_Id": 9,
-    "m_DisplayName": "DarkenStart",
-    "m_SlotType": 0,
-    "m_Hidden": false,
-    "m_ShaderOutputName": "DarkenStart",
-    "m_StageCapability": 3,
-    "m_Value": 0.0,
-    "m_DefaultValue": 0.0,
-    "m_Labels": [],
-    "m_LiteralMode": false
-}
-
-{
-    "m_SGVersion": 0,
-    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
-    "m_ObjectId": "e6db4d6799c04e15b627692a5bee1df0",
-    "m_Id": 10,
-    "m_DisplayName": "DarkenEnd",
-    "m_SlotType": 0,
-    "m_Hidden": false,
-    "m_ShaderOutputName": "DarkenEnd",
-    "m_StageCapability": 3,
-    "m_Value": 1.0,
-    "m_DefaultValue": 1.0,
-    "m_Labels": [],
-    "m_LiteralMode": false
-}
-
-{
-    "m_SGVersion": 0,
     "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
     "m_ObjectId": "da42385116094fb389b829ac769f1cf6",
     "m_Id": 11,
@@ -10822,22 +10711,6 @@
         "z": 0.0
     },
     "m_Labels": []
-}
-
-{
-    "m_SGVersion": 0,
-    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
-    "m_ObjectId": "ac5005290e5e4635a9952f60bc22685a",
-    "m_Id": 13,
-    "m_DisplayName": "Shade",
-    "m_SlotType": 1,
-    "m_Hidden": false,
-    "m_ShaderOutputName": "Shade",
-    "m_StageCapability": 3,
-    "m_Value": 0.0,
-    "m_DefaultValue": 0.0,
-    "m_Labels": [],
-    "m_LiteralMode": false
 }
 
 {
@@ -13735,5 +13608,251 @@
         "z": 0.0
     },
     "m_Labels": []
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.CustomFunctionNode",
+    "m_ObjectId": "74a48869498442e18866e789950804d4",
+    "m_Group": {
+        "m_Id": ""
+    },
+    "m_Name": "UMA_HairVolumeShade (Custom Function)",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -520.0,
+            "y": 40.0,
+            "width": 300.0,
+            "height": 230.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "a1f20c433a474d0bb13e6138d4f6a1a2"
+        },
+        {
+            "m_Id": "36b18946035c47f4a13eada5e1dd487c"
+        },
+        {
+            "m_Id": "37c9c74cc75c4eb1ba36564bee104cce"
+        },
+        {
+            "m_Id": "6501d3c4284340058d6852812d5d28af"
+        },
+        {
+            "m_Id": "e55980c5b1b4478c9b30b0b4e012aca9"
+        },
+        {
+            "m_Id": "07c1daa371fa49cbb853db78fd5f6879"
+        },
+        {
+            "m_Id": "3067012630ec494e88386fc842fbcf2e"
+        },
+        {
+            "m_Id": "8091e47a15ee4f91a351dccd4078de7f"
+        },
+        {
+            "m_Id": "b62538a9f8e2416eb616c11c045e2392"
+        }
+    ],
+    "synonyms": [
+        "code",
+        "HLSL"
+    ],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_SourceType": 1,
+    "m_FunctionName": "UMA_HairVolumeShade",
+    "m_FunctionSource": "",
+    "m_FunctionSourceUsePragmas": true,
+    "m_FunctionBody": "// Cards near the center lie under other cards: darken them a little. Per pixel, so the vertex stage\n// needs no custom interpolator (HDRP has none to spare: Shader Graph warns about any).\n// The center is found as in UMA_HairVolumeShading: the renderer bounds moved by Center Offset, or the\n// head position the UMAHairControl component writes into HairCenterWS (world space, w = 1).\n// HDRP renders camera-relative: the renderer bounds already are, and the head position is turned to match.\nfloat hasCenter = saturate(HairCenterWS.w);\nfloat3 centerWS = lerp((BoundsMin + BoundsMax) * 0.5, GetCameraRelativePositionWS(HairCenterWS.xyz), hasCenter);\nfloat3 centerOS = TransformWorldToObject(centerWS) + CenterOffset * (1.0 - hasCenter);\nfloat dist = length(PositionOS - centerOS);\nfloat outer = saturate((dist - DarkenStart) / max(DarkenEnd - DarkenStart, 1e-5));\nShade = 1.0 - Darken * (1.0 - outer);\n"
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "a1f20c433a474d0bb13e6138d4f6a1a2",
+    "m_Id": 0,
+    "m_DisplayName": "PositionOS",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "PositionOS",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "36b18946035c47f4a13eada5e1dd487c",
+    "m_Id": 1,
+    "m_DisplayName": "BoundsMin",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "BoundsMin",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "37c9c74cc75c4eb1ba36564bee104cce",
+    "m_Id": 2,
+    "m_DisplayName": "BoundsMax",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "BoundsMax",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "6501d3c4284340058d6852812d5d28af",
+    "m_Id": 3,
+    "m_DisplayName": "CenterOffset",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "CenterOffset",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot",
+    "m_ObjectId": "e55980c5b1b4478c9b30b0b4e012aca9",
+    "m_Id": 4,
+    "m_DisplayName": "HairCenterWS",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "HairCenterWS",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "07c1daa371fa49cbb853db78fd5f6879",
+    "m_Id": 5,
+    "m_DisplayName": "Darken",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Darken",
+    "m_StageCapability": 3,
+    "m_Value": 0.0,
+    "m_DefaultValue": 0.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "3067012630ec494e88386fc842fbcf2e",
+    "m_Id": 6,
+    "m_DisplayName": "DarkenStart",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "DarkenStart",
+    "m_StageCapability": 3,
+    "m_Value": 0.0,
+    "m_DefaultValue": 0.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "8091e47a15ee4f91a351dccd4078de7f",
+    "m_Id": 7,
+    "m_DisplayName": "DarkenEnd",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "DarkenEnd",
+    "m_StageCapability": 3,
+    "m_Value": 1.0,
+    "m_DefaultValue": 1.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "b62538a9f8e2416eb616c11c045e2392",
+    "m_Id": 8,
+    "m_DisplayName": "Shade",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Shade",
+    "m_StageCapability": 3,
+    "m_Value": 0.0,
+    "m_DefaultValue": 0.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
 }
 

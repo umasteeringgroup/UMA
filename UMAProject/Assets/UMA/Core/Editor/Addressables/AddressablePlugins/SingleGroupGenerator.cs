@@ -6,6 +6,7 @@ using System.IO;
 using System.Text;
 using UMA.CharacterSystem;
 using UnityEditor;
+using BuildContent = UnityEditor.Build.Content;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEditor.AddressableAssets.Settings.GroupSchemas;
 using UnityEngine;
@@ -150,7 +151,7 @@ namespace UMA
                             // search for the asset in the recipe path, including children.
                             // if it exists, then add the label to the asset.
 
-                            string path = AssetDatabase.GetAssetPath(ai.Item.GetUmaObjectId());
+                            string path = AssetDatabase.GetAssetPath(ai.Item);
                             string filename = System.IO.Path.GetFileName(path);
                             string basePath = System.IO.Path.GetDirectoryName(path);
 
@@ -247,7 +248,7 @@ namespace UMA
                     }
                     ai.AddressableLabels = sb.ToString();
 
-                    bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ai.Item.GetUmaObjectId(), out string itemGUID, out long localID);
+                    bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ai.Item, out string itemGUID, out long localID);
 
                     UMAAddressablesSupport.Instance.AddItemToSharedGroup(itemGUID, ai.AddressableAddress, AddressableItems[ai], sharedGroup);
 
@@ -339,9 +340,9 @@ namespace UMA
                                     var texAI = Index.GetAssetItemForObject(tex);
 
                                     // 2) Create or move the texture entry to the shared group with the same labels
-                                    string texPath = AssetDatabase.GetAssetPath(tex.GetUmaObjectId());
+                                    string texPath = AssetDatabase.GetAssetPath(tex);
                                     string address = AssetItem.AddressableFolder + "Texture2D-" + tex.name + "-" + texPath.GetHashCode();
-                                    bool texFound = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tex.GetUmaObjectId(), out string texGUID, out long texLocalId);
+                                    bool texFound = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tex, out string texGUID, out long texLocalId);
                                     if (texFound)
                                     {
                                         UMAAddressablesSupport.Instance.AddItemToSharedGroup(texGUID, address, overlayLabels, sharedGroup);
@@ -380,9 +381,9 @@ namespace UMA
                                 var tex = od.alphaMask;
                                 Index.AddIfIndexed(tex);
                                 var texAI = Index.GetAssetItemForObject(tex);
-                                string texPath = AssetDatabase.GetAssetPath(tex.GetUmaObjectId());
+                                string texPath = AssetDatabase.GetAssetPath(tex);
                                 string address = AssetItem.AddressableFolder + "Texture2D-" + tex.name + "-" + texPath.GetHashCode();
-                                bool texFound = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tex.GetUmaObjectId(), out string texGUID, out long texLocalId);
+                                bool texFound = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tex, out string texGUID, out long texLocalId);
                                 if (texFound)
                                 {
                                     UMAAddressablesSupport.Instance.AddItemToSharedGroup(texGUID, address, AddressableItems[ai], sharedGroup);
@@ -445,10 +446,10 @@ namespace UMA
                                 Debug.Log("Texture is not Texture2D!!! " + tex.name);
                                 continue;
                             }
-                            string path = AssetDatabase.GetAssetPath(tex.GetUmaObjectId());
+                            string path = AssetDatabase.GetAssetPath(tex);
                             string Address = "Texture2D-" + tex.name + "-" + path.GetHashCode();
 
-                            found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tex.GetUmaObjectId(), out string texGUID, out long texlocalID);
+                            found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tex, out string texGUID, out long texlocalID);
                             if (found)
                             {
                                 UMAAddressablesSupport.Instance.AddItemToSharedGroup(texGUID, AssetItem.AddressableFolder + Address, AddressableItems[ai], sharedGroup);
@@ -458,6 +459,11 @@ namespace UMA
 
                     }
                     pos += inc;
+                }
+
+                if (UMASettings.AddrShareDependencies)
+                {
+                    AddSharedDependencies(sharedGroup);
                 }
 
                 UMAAddressablesSupport.Instance.AssignAddressableInformation();
@@ -487,6 +493,268 @@ namespace UMA
                 UMAAddressablesSupport.SaveAddressablesSettings();
 				Index.ForceSave();
             }
+        }
+
+        /// <summary>
+        /// Adds the assets that two or more Addressables entries would each copy into their bundles
+        /// to the shared group (packed separately, no labels). Without this, Addressables copies such
+        /// an asset (a texture, a material, a shader) into every bundle that uses it. As an entry it is
+        /// built once, in its own bundle, which Addressables loads only while a loaded bundle depends
+        /// on it and releases with the last one.
+        /// The walk uses the build's own object dependencies (shader fallbacks included), so what it
+        /// finds is what the Addressables build would duplicate.
+        /// </summary>
+        void AddSharedDependencies(AddressableAssetGroup sharedGroup)
+        {
+            AddressableAssetSettings settings = sharedGroup.Settings;
+
+            // The build reads assets from disk. Write what this run stripped now instead of at the end
+            // (the finally block saves exactly these assets anyway), so the walk sees the stripped state.
+            foreach (UnityEngine.Object asset in changedAssets)
+            {
+                if (asset != null && EditorUtility.IsPersistent(asset))
+                {
+                    AssetDatabase.SaveAssetIfDirty(asset);
+                }
+            }
+
+            // Explicit entries are bundle roots: a bundle refers to another entry instead of copying it.
+            var explicitGuids = new HashSet<string>(StringComparer.Ordinal);
+            var roots = new List<string>();
+            var umaRoots = new HashSet<string>(StringComparer.Ordinal);
+            foreach (AddressableAssetGroup group in settings.groups)
+            {
+                if (group == null) continue;
+                BundledAssetGroupSchema schema = group.GetSchema<BundledAssetGroupSchema>();
+                if (schema == null || !schema.IncludeInBuild) continue;
+                foreach (AddressableAssetEntry entry in group.entries)
+                {
+                    if (entry == null || entry.IsFolder || string.IsNullOrEmpty(entry.guid)) continue;
+                    if (explicitGuids.Add(entry.guid)) roots.Add(entry.guid);
+                    if (group == sharedGroup) umaRoots.Add(entry.guid);
+                }
+            }
+
+            var walker = new BuildDependencyWalker(EditorUserBuildSettings.activeBuildTarget);
+            var rejected = new HashSet<string>(StringComparer.Ordinal);
+            var skipped = new SortedSet<string>(StringComparer.Ordinal);
+            int added = 0;
+
+            // Making an asset an entry changes what the bundles above it copy, so repeat until nothing
+            // is copied twice. Each round adds only the topmost duplicates (a shared material, not also
+            // the textures that only that material uses), which keeps the number of bundles down.
+            for (int round = 0; round < 16; round++)
+            {
+                // Count, for each asset, the bundles that would copy it in.
+                var useCount = new Dictionary<string, int>(StringComparer.Ordinal);
+                // Only assets a UMA entry uses go into the UMA group; other groups' content is left alone.
+                var usedByUma = new HashSet<string>(StringComparer.Ordinal);
+                for (int r = 0; r < roots.Count; r++)
+                {
+                    if ((r & 31) == 0)
+                        EditorUtility.DisplayProgressBar("Generating", "Finding shared dependencies", (float)r / roots.Count);
+                    bool umaRoot = umaRoots.Contains(roots[r]);
+                    foreach (string guid in walker.ImplicitAssets(roots[r], explicitGuids))
+                    {
+                        useCount.TryGetValue(guid, out int count);
+                        useCount[guid] = count + 1;
+                        if (umaRoot) usedByUma.Add(guid);
+                    }
+                }
+
+                var candidates = new HashSet<string>(StringComparer.Ordinal);
+                foreach (KeyValuePair<string, int> pair in useCount)
+                {
+                    if (pair.Value < 2 || !usedByUma.Contains(pair.Key) || rejected.Contains(pair.Key)) continue;
+                    string path = AssetDatabase.GUIDToAssetPath(pair.Key);
+                    string reason = string.IsNullOrEmpty(path) ? "" : SharedDependencySkipReason(path);
+                    if (reason != null)
+                    {
+                        rejected.Add(pair.Key);
+                        if (reason.Length > 0) skipped.Add(path + " (" + reason + ")");
+                        continue;
+                    }
+                    candidates.Add(pair.Key);
+                }
+                if (candidates.Count == 0) break;
+
+                // Topmost only: leave a candidate that another candidate's bundle contains to a later round.
+                var nested = new HashSet<string>(StringComparer.Ordinal);
+                foreach (string candidate in candidates)
+                {
+                    foreach (string guid in walker.ImplicitAssets(candidate, explicitGuids))
+                    {
+                        if (guid != candidate && candidates.Contains(guid)) nested.Add(guid);
+                    }
+                }
+                if (nested.Count == candidates.Count) nested.Clear(); // they contain each other
+
+                var toAdd = new List<string>();
+                foreach (string candidate in candidates)
+                {
+                    if (!nested.Contains(candidate)) toAdd.Add(candidate);
+                }
+                toAdd.Sort(StringComparer.Ordinal);
+
+                int addedThisRound = 0;
+                foreach (string guid in toAdd)
+                {
+                    AddressableAssetEntry entry = settings.FindAssetEntry(guid) == null ? CreateSharedDependencyEntry(settings, sharedGroup, guid) : null;
+                    if (entry == null)
+                    {
+                        rejected.Add(guid);
+                        continue;
+                    }
+                    explicitGuids.Add(guid);
+                    roots.Add(guid);
+                    umaRoots.Add(guid);
+                    added++;
+                    addedThisRound++;
+                }
+                if (addedThisRound == 0) break;
+            }
+
+            string message = $"UMA Addressables: {added} assets used by more than one entry were added to {sharedGroup.Name} as shared dependencies.";
+            if (skipped.Count > 0)
+            {
+                message += $" {skipped.Count} cannot be entries and are still copied into each bundle that uses them:\n  " + string.Join("\n  ", skipped);
+            }
+            bool projectAssetSkipped = false;
+            foreach (string item in skipped)
+            {
+                if (item.StartsWith("Assets/", StringComparison.Ordinal)) projectAssetSkipped = true;
+            }
+            // Package assets (such as Shader Graph's own error shader) cannot be moved, so they only rate a note.
+            if (projectAssetSkipped)
+                Debug.LogWarning(message);
+            else
+                Debug.Log(message);
+        }
+
+        static AddressableAssetEntry CreateSharedDependencyEntry(AddressableAssetSettings settings, AddressableAssetGroup sharedGroup, string guid)
+        {
+            // A new entry starts with its file path as address, and Addressables logs an error for a
+            // path with '[ ]' before SetAddress below replaces it with a bracket-free address.
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            bool bracketedPath = path.IndexOf('[') >= 0 && path.IndexOf(']') >= 0;
+            bool logWasEnabled = Debug.unityLogger.logEnabled;
+            AddressableAssetEntry entry;
+            try
+            {
+                if (bracketedPath) Debug.unityLogger.logEnabled = false;
+                entry = settings.CreateOrMoveEntry(guid, sharedGroup, false, false);
+            }
+            finally
+            {
+                Debug.unityLogger.logEnabled = logWasEnabled;
+            }
+            if (entry != null)
+            {
+                entry.SetAddress(UMAAddressablesSupport.SharedDependencyAddressPrefix + guid, false);
+            }
+            return entry;
+        }
+
+        /// <summary>
+        /// Finds what an asset's bundle would copy in, from the build's own object dependencies:
+        /// every asset its objects reach, stopping at explicit entries (other bundles, which are
+        /// referenced and not copied). References are cached, so repeated walks are cheap.
+        /// </summary>
+        sealed class BuildDependencyWalker
+        {
+            readonly BuildTarget target;
+            readonly Dictionary<BuildContent.ObjectIdentifier, BuildContent.ObjectIdentifier[]> references = new Dictionary<BuildContent.ObjectIdentifier, BuildContent.ObjectIdentifier[]>();
+            readonly HashSet<BuildContent.ObjectIdentifier> seen = new HashSet<BuildContent.ObjectIdentifier>();
+            readonly Stack<BuildContent.ObjectIdentifier> stack = new Stack<BuildContent.ObjectIdentifier>();
+
+            public BuildDependencyWalker(BuildTarget target)
+            {
+                this.target = target;
+            }
+
+            public List<string> ImplicitAssets(string rootGuid, HashSet<string> explicitGuids)
+            {
+                var result = new List<string>();
+                var found = new HashSet<string>(StringComparer.Ordinal);
+                seen.Clear();
+                stack.Clear();
+                foreach (BuildContent.ObjectIdentifier start in ObjectsIn(rootGuid))
+                {
+                    if (seen.Add(start)) stack.Push(start);
+                }
+                while (stack.Count > 0)
+                {
+                    foreach (BuildContent.ObjectIdentifier dependency in ReferencesOf(stack.Pop()))
+                    {
+                        if (!seen.Add(dependency)) continue;
+                        // Built-in resources and the like are not project assets.
+                        if (dependency.fileType != BuildContent.FileType.MetaAssetType && dependency.fileType != BuildContent.FileType.SerializedAssetType) continue;
+                        string guid = dependency.guid.ToString();
+                        if (guid != rootGuid)
+                        {
+                            if (explicitGuids.Contains(guid)) continue;
+                            if (found.Add(guid)) result.Add(guid);
+                        }
+                        stack.Push(dependency);
+                    }
+                }
+                return result;
+            }
+
+            BuildContent.ObjectIdentifier[] ObjectsIn(string guid)
+            {
+                try
+                {
+                    return BuildContent.ContentBuildInterface.GetPlayerObjectIdentifiersInAsset(new GUID(guid), target) ?? Array.Empty<BuildContent.ObjectIdentifier>();
+                }
+                catch (Exception)
+                {
+                    return Array.Empty<BuildContent.ObjectIdentifier>();
+                }
+            }
+
+            BuildContent.ObjectIdentifier[] ReferencesOf(BuildContent.ObjectIdentifier obj)
+            {
+                if (!references.TryGetValue(obj, out BuildContent.ObjectIdentifier[] result))
+                {
+                    try
+                    {
+                        result = BuildContent.ContentBuildInterface.GetPlayerDependenciesForObjects(new[] { obj }, target, null, BuildContent.DependencyType.ValidReferences)
+                                 ?? Array.Empty<BuildContent.ObjectIdentifier>();
+                    }
+                    catch (Exception)
+                    {
+                        result = Array.Empty<BuildContent.ObjectIdentifier>();
+                    }
+                    references[obj] = result;
+                }
+                return result;
+            }
+        }
+
+        /// <summary>
+        /// Null if the asset can be a shared-dependency entry; otherwise why not
+        /// (an empty string for assets that are never built into a bundle, such as scripts).
+        /// </summary>
+        static string SharedDependencySkipReason(string path)
+        {
+            if (!path.StartsWith("Assets/", StringComparison.Ordinal) && !path.StartsWith("Packages/", StringComparison.Ordinal))
+                return ""; // built-in resources
+            string extension = Path.GetExtension(path).ToLowerInvariant();
+            switch (extension)
+            {
+                case ".cs": case ".dll": case ".asmdef": case ".asmref": case ".hlsl": case ".cginc": case ".shadersubgraph":
+                case ".unity": case ".meta": case ".preset":
+                    return "";
+            }
+            Type mainType = AssetDatabase.GetMainAssetTypeAtPath(path);
+            if (mainType == null || mainType == typeof(MonoScript) || mainType == typeof(DefaultAsset) || mainType == typeof(SceneAsset))
+                return "";
+            string normalized = "/" + path;
+            if (normalized.Contains("/Editor/")) return "in an Editor folder";
+            if (normalized.Contains("/Resources/")) return "in a Resources folder";
+            if (path.StartsWith("Assets/StreamingAssets/", StringComparison.Ordinal)) return "in StreamingAssets";
+            return null;
         }
 
         //VES added: Refresh a valid UMA source that Unity still recognizes only as a DefaultAsset.

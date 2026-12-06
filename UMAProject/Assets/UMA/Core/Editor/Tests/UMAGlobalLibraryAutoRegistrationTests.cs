@@ -387,6 +387,33 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void DeletedItemIsRemovedWhenAnotherAssetIsMovedToItsPath()
+        {
+            // A duplicate is deleted and the copy that is kept takes over its file name, in one import.
+            // Slot names are set, so the move (which renames the asset to its new file name) keeps them.
+            SlotDataAsset deleted = Create<SlotDataAsset>("AutoRegSlotOld_" + id, s => s._oldSlotName = "AutoRegOldName_" + id);
+            SlotDataAsset kept = Create<SlotDataAsset>("AutoRegSlotKept_" + id, s => s._oldSlotName = "AutoRegKeptName_" + id);
+            UMAGlobalLibraryAutoRegistration.ProcessPending();
+            string deletedGuid = GuidOf(deleted);
+            string deletedName = deleted.slotName;
+            string keptGuid = GuidOf(kept);
+            string path = AssetDatabase.GetAssetPath(deleted);
+
+            Assert.That(AssetDatabase.DeleteAsset(path), Is.True);
+            Assert.That(AssetDatabase.MoveAsset(AssetDatabase.GetAssetPath(kept), path), Is.Empty);
+            UMAGlobalLibraryAutoRegistration.ProcessPending();
+
+            Assert.That(SerializedCountWithGuid(deletedGuid), Is.Zero, "The deleted slot leaves the library.");
+            Assert.That(indexer.GetAssetDictionary(typeof(SlotDataAsset)).ContainsKey(deletedName), Is.False);
+            AssetItem keptItem = ItemsWithGuid(typeof(SlotDataAsset), keptGuid).Single();
+            Assert.That(keptItem._Path, Is.EqualTo(path), "The moved slot keeps its entry, with the new path.");
+            Assert.That(keptItem._Name, Is.EqualTo("AutoRegKeptName_" + id));
+            Dictionary<string, StoredItem> file = ReadFile();
+            Assert.That(file.ContainsKey(nameof(SlotDataAsset) + "|" + deletedGuid), Is.False, "The removal is saved.");
+            Assert.That(file[nameof(SlotDataAsset) + "|" + keptGuid].path, Is.EqualTo(path), "The new path is saved.");
+        }
+
+        [Test]
         public void NoAutoAddAssetsAreSkipped()
         {
             int saves = UMAGlobalLibraryAutoRegistration.SaveCount;
