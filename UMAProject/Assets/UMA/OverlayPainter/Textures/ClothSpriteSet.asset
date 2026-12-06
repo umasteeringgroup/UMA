@@ -982,7 +982,7 @@ MonoBehaviour:
   - {fileID: -312010005523339889}
   - {fileID: 5243126872898907611}
   - {fileID: -8153305179308052217}
-  thumbnailSourceHash: f591cde01f3214701cb77e96c40def0d
+  thumbnailSourceHash: f5adde7a8b09b79274d14db80724dae5
   cubeThumbnails:
   - {fileID: -7103301190094006404}
   - {fileID: 4945393882570020686}
@@ -1000,7 +1000,7 @@ MonoBehaviour:
   - {fileID: -143397863869061897}
   - {fileID: -9046275353814775816}
   - {fileID: -6615666710641730526}
-  cubeThumbnailSourceHash: f591cde01f3214701cb77e96c40def0d|CutoutCube-1
+  cubeThumbnailSourceHash: f5adde7a8b09b79274d14db80724dae5|CutoutCube-1
 --- !u!28 &781408292217413417
 Texture2D:
   m_ObjectHideFlags: 1

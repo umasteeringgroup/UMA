@@ -1289,11 +1289,12 @@ namespace UMA.TexturePaint.Editor
             TexturePaintLayer activeLayer = maskMode ? set.layers[set.activeLayerIndex] : null;
             Texture texture = maskMode ? set.GetLayerMaskPreview(activeLayer) :
                 GetWorkspacePreviewTexture(set, uvPreviewBefore, true);
-            if (texture != null) GUI.DrawTexture(textureRect, texture, ScaleMode.StretchToFill, false);
-            else EditorGUI.DrawRect(textureRect, TexturePaintStoreFallback(selectedChannel));
-
+            // Clip before drawing the texture: zoomed or panned, it would otherwise
+            // cover the toolbars above the canvas.
             GUI.BeginClip(canvas);
             Rect localTexture = new Rect(textureRect.x - canvas.x, textureRect.y - canvas.y, textureRect.width, textureRect.height);
+            if (texture != null) GUI.DrawTexture(localTexture, texture, ScaleMode.StretchToFill, false);
+            else EditorGUI.DrawRect(localTexture, TexturePaintStoreFallback(selectedChannel));
             DrawUVWireframe(set.surface.mesh, localTexture);
             if (!maskMode) DrawUVGroupPaths(set, localTexture);
             if (!maskMode) DrawUVPaths(set, localTexture);

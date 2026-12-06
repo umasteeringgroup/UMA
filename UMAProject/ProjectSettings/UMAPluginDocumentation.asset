@@ -13,6 +13,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UMA_Editor::UMA.Editors.UMAPluginDocumentationRegistry
   registrations:
+  - pluginId: uma2
+    displayName: UMA2Compatibility
+    documentationGuid: 0490dc311142f92438ba060621c9ff36
+    descriptorGuid: f60fc75df3b6bef4184621af11594eef
   - pluginId: overlay-painter
     displayName: OverlayPainter
     documentationGuid: 8491d93be9b4bb0428a8a135d4cf26b7
@@ -29,7 +33,3 @@ MonoBehaviour:
     displayName: Clothes Designer
     documentationGuid: 8d8bcaef5f2d2f645923dffee0b47983
     descriptorGuid: 3e1c79e8703c67042be351c35bdafcd5
-  - pluginId: uma2
-    displayName: UMA2Compatibility
-    documentationGuid: 0490dc311142f92438ba060621c9ff36
-    descriptorGuid: f60fc75df3b6bef4184621af11594eef

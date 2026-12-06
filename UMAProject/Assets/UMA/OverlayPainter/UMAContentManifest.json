@@ -1757,8 +1757,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintWorkspace.cs",
             "guid": "b5e8e60c9f344d50a7a5f35a38eecb7a",
-            "bytes": 475711,
-            "sha256": "b16da9b94d8547fb2969f2eef2d9b26a925ef64fb8c3c06f363c262e4d0104bc",
+            "bytes": 475849,
+            "sha256": "f73bd2311f9c13d75e5c3d7d163f33fadae76ca02c7ad6c3f4ae2337ae69a15a",
             "metaBytes": 251,
             "metaSha256": "1887bdbd6583429c3a2acbee04ab1d11a47337b8a8a263e3258be9c34e3ad7d2"
         },
@@ -3245,8 +3245,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/ClothSpriteSet.asset",
             "guid": "62e87395b83d1ad4ebe57959cb3eb3cb",
-            "bytes": 12619266,
-            "sha256": "bc827b6025970834c5e4fcedc911602df5d6e6fb733784a3e6ced63dbe18c803",
+            "bytes": 12617711,
+            "sha256": "613bec5b68e6025bac602a3c34462bde2e71e4de2616bd035796b48a7fe5e1ee",
             "metaBytes": 197,
             "metaSha256": "e618e03afb9cb572542d97324778f474f5fe7e7ef4a2351240caaa49e55e6bd4"
         },
@@ -3773,8 +3773,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Knits and Soft Clothing Sprite Set.asset",
             "guid": "80a3b8a42bf4066439c8e8e13950ee41",
-            "bytes": 7099203,
-            "sha256": "e5e5f620dd3b9bec98e46f13140c83086c221c0a270cae0919e209906aa41b5d",
+            "bytes": 7098305,
+            "sha256": "ff879a1a6e5798513261cbbab6f0a0cdaed90f8c97f2284cf1567d942ed1e756",
             "metaBytes": 197,
             "metaSha256": "65d8d9b4b57ea9707e1e28e98f02d519e59a91e4e191f7690c25195e2daa60ae"
         },

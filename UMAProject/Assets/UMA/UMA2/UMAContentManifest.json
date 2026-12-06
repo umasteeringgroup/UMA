@@ -892,17 +892,6 @@
         "Assets/UMA/UMA2/Races/HumanShared/Textures/Hair/UMA2_Hair_NeutralID.png",
         "Assets/UMA/UMA2/Races/MeshHides",
         "Assets/UMA/UMA2/Races/MeshHides.zip",
-        "Assets/UMA/UMA2/Races/MeshHides/HumanFemale",
-        "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_F_High poly head_UMA30_Body_UDIM1001.asset",
-        "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_F_High poly head_UMA30_Body_UDIM1002.asset",
-        "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_F_High poly head_UMA30_Body_UDIM1003.asset",
-        "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleFeet_UMA30_Body_UDIM1004.asset",
-        "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleHands_UMA30_Body_UDIM1005.asset",
-        "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleLegs_UMA30_Body_UDIM1002.asset",
-        "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleLegs_UMA30_Body_UDIM1004.asset",
-        "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleTorso_UMA30_Body_UDIM1002.asset",
-        "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleTorso_UMA30_Body_UDIM1003.asset",
-        "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleTorso_UMA30_Body_UDIM1005.asset",
         "Assets/UMA/UMA2/Races/MeshHides/HumanMale",
         "Assets/UMA/UMA2/Races/MeshHides/HumanMale/LegacyHumanMale_M_High poly Head_UMA30_Body_UDIM1001.asset",
         "Assets/UMA/UMA2/Races/MeshHides/HumanMale/LegacyHumanMale_M_High poly Head_UMA30_Body_UDIM1002.asset",
@@ -7914,94 +7903,6 @@
             "sha256": "80f56ce4e54eee312c656f579e54bdaf8d6e013f3380b2df31f7fac5f582f963",
             "metaBytes": 155,
             "metaSha256": "904a1fdf5770600cc35e5ae5e35c77230e9ab9ff1bddae012b9bf96cbc970f5d"
-        },
-        {
-            "path": "Assets/UMA/UMA2/Races/MeshHides/HumanFemale",
-            "guid": "b98b98757287e73469be7d0cb35b0583",
-            "bytes": 0,
-            "sha256": "",
-            "metaBytes": 172,
-            "metaSha256": "c617fda8b8211b6f9ee1fb6c2dbcc1b98513ed3a782adc60a536799decb78777"
-        },
-        {
-            "path": "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_F_High poly head_UMA30_Body_UDIM1001.asset",
-            "guid": "989fa12f9a7d36b48a04c1a69837db3e",
-            "bytes": 9775,
-            "sha256": "7c38d542020856277d88a5c8b77446c357ac1ce4cee16bba3eba10c7d2b2ef9e",
-            "metaBytes": 189,
-            "metaSha256": "5f2c04f5720435dd63ed23b03fece878480a6a9f7295f8bc5b686e831de44ecc"
-        },
-        {
-            "path": "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_F_High poly head_UMA30_Body_UDIM1002.asset",
-            "guid": "3d1940564ad35c3438171ace1dea4e27",
-            "bytes": 2366,
-            "sha256": "671e106bab5b23cb342c1ca2e50641c1fcd647f61cbc9ef529d6a9fe60eb5499",
-            "metaBytes": 189,
-            "metaSha256": "7019a7e01dee9f85203107f87c8a967a29eda99f7a7d6309c06c4b489b392564"
-        },
-        {
-            "path": "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_F_High poly head_UMA30_Body_UDIM1003.asset",
-            "guid": "0112088325685994995e5b07714ffac9",
-            "bytes": 4746,
-            "sha256": "6db974ebfe052f2a4bbd88a5dc46fbf5cab992020b8d44d3f588fb21d55556cc",
-            "metaBytes": 189,
-            "metaSha256": "c8a3095833e16591b48f816b5f14734caab6d7c15b6b239f2e715f8f877611b9"
-        },
-        {
-            "path": "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleFeet_UMA30_Body_UDIM1004.asset",
-            "guid": "cee2e714e8857da4f939ca7571491267",
-            "bytes": 6169,
-            "sha256": "64cc3f19823c68d997e6b3eff1602c66bc7d32983e70c3a91d33ed283587d255",
-            "metaBytes": 189,
-            "metaSha256": "d7cd801cb90bc2316308ec80819142abdb21ae5a0aeb9fbba2aca1e908c2e836"
-        },
-        {
-            "path": "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleHands_UMA30_Body_UDIM1005.asset",
-            "guid": "fd10b8e4d4c0260418ef44cecbb471dd",
-            "bytes": 8837,
-            "sha256": "1837cfdb66ec91f8c97ba25f9ec867544536ce090d74eaec51d7f69c2985c0c9",
-            "metaBytes": 189,
-            "metaSha256": "d8fdcd16a1c7376f84d6f413850ba9f75468f69f4ffb934887e0e14a332ffc46"
-        },
-        {
-            "path": "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleLegs_UMA30_Body_UDIM1002.asset",
-            "guid": "cc083ed01a10b094d9486507b43d6b52",
-            "bytes": 4050,
-            "sha256": "daa275e669fdf4ab22017a3bbd54d8a0f9d6e758a49fa4670694c574dd4da054",
-            "metaBytes": 189,
-            "metaSha256": "2278d45f66787e79a7216d2f90544594c1b17cfa4c9de3e8c2422af184aa7291"
-        },
-        {
-            "path": "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleLegs_UMA30_Body_UDIM1004.asset",
-            "guid": "7a5d54546d768af4a8be5a4b07ed623a",
-            "bytes": 7995,
-            "sha256": "04b051c1bcc383359f9b91edc3dab948213d2a3fb8d019441ec1b870028a49ad",
-            "metaBytes": 189,
-            "metaSha256": "19a482f40a2f501b0c8655b42c192c7dbcf21bb417d9b3cf1a34de86bd1f860d"
-        },
-        {
-            "path": "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleTorso_UMA30_Body_UDIM1002.asset",
-            "guid": "5aae634b6e0bc5942ae469509e5097b2",
-            "bytes": 8833,
-            "sha256": "15a56c4a1b2b258e03ad3fd172227cbbcc881a9df04a14447ef9ebdb2436a627",
-            "metaBytes": 189,
-            "metaSha256": "4dce7cddc39703b7fa77f8574855bca5767c2731a679a27f4f53b1c8fd64ae72"
-        },
-        {
-            "path": "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleTorso_UMA30_Body_UDIM1003.asset",
-            "guid": "0844e8d3160ea2a47a8361370e7d89b7",
-            "bytes": 1361,
-            "sha256": "370c9c2575c9984c9b0a34a0a70ff736c3707d6fcbdb03c29d117871893a1cd2",
-            "metaBytes": 189,
-            "metaSha256": "b2925b673c1851ca16d8e0c06544af19e24e1d88966047a9115211944f320b9b"
-        },
-        {
-            "path": "Assets/UMA/UMA2/Races/MeshHides/HumanFemale/LegacyHumanFemale_FemaleTorso_UMA30_Body_UDIM1005.asset",
-            "guid": "733be6f972984e5479e583196efa6c07",
-            "bytes": 6741,
-            "sha256": "e99a40743ba3781bdff9b59514e16fe9718956330bb5e0532d7a07700ea55b45",
-            "metaBytes": 189,
-            "metaSha256": "a850c162d4b1aea738ca56b2beaa084dfb9d32d0dcde0952211774933e5a740b"
         },
         {
             "path": "Assets/UMA/UMA2/Races/MeshHides/HumanMale",
