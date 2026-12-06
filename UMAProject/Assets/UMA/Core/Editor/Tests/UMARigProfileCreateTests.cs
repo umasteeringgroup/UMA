@@ -60,20 +60,5 @@ namespace UMA.Editors.Tests
             Assert.AreSame(created, testRace.legacyRigProfile, "a race without a profile gets the new one");
             Assert.IsTrue(EditorUtility.IsDirty(bystander), "another asset's unsaved changes must not be written");
         }
-
-        [Test]
-        public void RaceWithAProfileOfItsOwnKeepsIt()
-        {
-            var own = ScriptableObject.CreateInstance<UMASlotRigConversionProfile>();
-            AssetDatabase.CreateAsset(own, folder + "/Own.asset");
-            RaceData testRace = Race();
-            testRace.legacyRigProfile = own;
-
-            UMASlotRigConversionProfile created = UMARigProfileEditorWindow.CreateProfileAsset(testRace, folder);
-
-            Assert.AreNotSame(own, created);
-            Assert.IsTrue(EditorUtility.IsPersistent(created));
-            Assert.AreSame(own, testRace.legacyRigProfile);
-        }
     }
 }

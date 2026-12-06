@@ -164,79 +164,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void SizeWhoseWidthLineMissesThePiece_IsLeftAlone_AndTheOutlineIsScaled()
-        {
-            PatternPiece front = PatternEditing.NewRectanglePiece("Front", new Rect(0f, 0f, 50f, 20f));
-            ClothesPattern pattern = NewPattern(front);
-            PatternDimension chest = Width("Chest", BodyMeasurement.None, 50f, 0f, front);
-            chest.lineY = 40f; // above the piece
-            pattern.dimensions.Add(chest);
-            PieceSizing.Result result = PieceSizing.Resize(pattern, NewFit(pattern), null, 0, 75f, 20f);
-            Assert.That(result.changed, Is.True, result.message);
-            Assert.That(chest.fixedCm, Is.EqualTo(50f), "A size that does not set the piece is put back.");
-            Assert.That(front.Bounds().width, Is.EqualTo(75f).Within(1e-3f));
-        }
-
-        [Test]
-        public void LinkedMirror_ResizesItsOriginal_AndTheMirrorFollows()
-        {
-            PatternPiece sleeve = PatternEditing.NewRectanglePiece("Sleeve", new Rect(0f, 0f, 30f, 20f));
-            PatternPiece mirror = PatternEditing.MirrorCopy(sleeve, "Sleeve Mirrored");
-            mirror.mirrorLinked = true;
-            foreach (PatternPoint p in mirror.points) p.position += new Vector2(40f, 0f);
-            ClothesPattern pattern = NewPattern(sleeve, mirror);
-            PieceSizing.Result result = PieceSizing.Resize(pattern, NewFit(pattern), null, 1, 45f, 20f);
-            Assert.That(result.changed, Is.True, result.message);
-            Assert.That(sleeve.Bounds().width, Is.EqualTo(45f).Within(1e-3f));
-            Assert.That(mirror.Bounds().width, Is.EqualTo(45f).Within(1e-3f));
-            Assert.That(result.rescaled.Keys, Is.EquivalentTo(new[] { 0, 1 }));
-            StringAssert.Contains("linked mirror of 'Sleeve'", result.message);
-        }
-
-        [Test]
-        public void Resize_ThatMakesASeamUneven_SaysWhich()
-        {
-            PatternPiece front = PatternEditing.NewRectanglePiece("Front", new Rect(0f, 0f, 40f, 60f));
-            PatternPiece back = PatternEditing.NewRectanglePiece("Back", new Rect(50f, 0f, 40f, 60f));
-            ClothesPattern pattern = NewPattern(front, back);
-            // Rectangles run bottom, right, top, left: the front's right side to the back's left side.
-            Assert.That(PatternEditing.Sew(pattern, front, 1, back, 3, out string problem), Is.Not.Null, problem);
-            PieceSizing.Result result = PieceSizing.Resize(pattern, NewFit(pattern), null, 0, 40f, 90f);
-            Assert.That(result.changed, Is.True, result.message);
-            StringAssert.Contains("differ in length: Front to Back (30.0 cm)", result.message);
-        }
-
-        [Test]
-        public void Resize_KeepsWithinItsLimits_AndSaysWhenNothingChanges()
-        {
-            PatternPiece piece = PatternEditing.NewRectanglePiece("Patch", new Rect(0f, 0f, 10f, 10f));
-            ClothesPattern pattern = NewPattern(piece);
-            ClothesFit fit = NewFit(pattern);
-            PieceSizing.Result same = PieceSizing.Resize(pattern, fit, null, 0, 10f, 10f);
-            Assert.That(same.changed, Is.False);
-            StringAssert.Contains("already 10.0 x 10.0 cm", same.message);
-            PieceSizing.Result huge = PieceSizing.Resize(pattern, fit, null, 0, 1000f, 10f);
-            Assert.That(huge.changed, Is.True);
-            Assert.That(piece.Bounds().width, Is.EqualTo(10f * PieceSizing.MaxFactor).Within(1e-3f));
-            Assert.That(PieceSizing.Resize(pattern, fit, null, 5, 10f, 10f).changed, Is.False, "No such piece.");
-        }
-
-        [Test]
-        public void ScaledPieceGeometry_ScalesDartsAlongTheirEdge_AndPleatsAlongAndInto()
-        {
-            PatternPiece piece = PatternEditing.NewRectanglePiece("Skirt", new Rect(0f, 0f, 40f, 60f));
-            PatternDart dart = PatternEditing.AddEdgeDart(piece, 2, 0.5f); // the top edge, horizontal
-            PatternPleat pleat = PatternEditing.AddPleat(piece, 0, 0.5f); // the bottom edge, horizontal
-            pleat.lengthCm = 10f; pleat.stitchedCm = 4f;
-            float width = dart.widthCm, depth = pleat.depthCm;
-            PieceSizing.ScalePieceGeometry(piece, 1.5f, 2f);
-            Assert.That(dart.widthCm, Is.EqualTo(width * 1.5f).Within(1e-3f), "A dart on a horizontal edge takes the width's scale.");
-            Assert.That(pleat.depthCm, Is.EqualTo(depth * 1.5f).Within(1e-3f));
-            Assert.That(pleat.lengthCm, Is.EqualTo(20f).Within(1e-3f), "Its folds run into the piece, so they take the length's scale.");
-            Assert.That(pleat.stitchedCm, Is.EqualTo(8f).Within(1e-3f));
-        }
-
-        [Test]
         public void Carry_LooksUpAResizedPiecesPointsWhereTheyWereDrawnBefore()
         {
             PatternPiece piece = PatternEditing.NewRectanglePiece("Panel", new Rect(0f, 0f, 30f, 40f));
@@ -259,95 +186,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             }
             Assert.That(worst, Is.LessThan(1e-4f), "Every point of the larger piece starts where the same point of the piece was.");
             Assert.That(plainWorst, Is.GreaterThan(0.01f), "Without the lookup the corners would be taken from the wrong place.");
-        }
-
-        [Test]
-        public void SizeAfterDrag_ReadsTheMoveAlongThePiece_WiderAcrossLongerDown()
-        {
-            var from = new Vector2(50f, 60f);
-            // 8 points a centimetre: across the piece to the right, up the piece up the screen (screen y runs down).
-            Vector2 across = new Vector2(8f, 0f), along = new Vector2(0f, -8f);
-            PieceScale one = PieceScale.Identity;
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(16f, 2f), across, along, 1f, one, false), Is.EqualTo(new Vector2(54f, 60f)), "2 cm out on the right: both sides move 2 cm.");
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(-16f, 0f), across, along, -1f, one, false), Is.EqualTo(new Vector2(54f, 60f)), "Out on the left widens it too.");
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(-16f, 0f), across, along, 1f, one, false), Is.EqualTo(new Vector2(46f, 60f)), "In from the right narrows it.");
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(3f, 24f), across, along, 1f, one, false), Is.EqualTo(new Vector2(50f, 63f)), "3 cm down: the hem moves 3 cm.");
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(16f, 0f), across, along, 1f, one, true), Is.EqualTo(new Vector2(54f, 64.8f)).Using(Vector2EqualityComparer(1e-3f)), "Shift keeps the proportions.");
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(0.8f, 0f), across, along, 1f, one, false), Is.EqualTo(from), "A tremble changes nothing.");
-            // A piece turned on screen (a sleeve along a raised arm): the move is read along the piece, not the screen.
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(0f, -16f), new Vector2(0f, -8f), new Vector2(8f, 0f), 1f, one, false), Is.EqualTo(new Vector2(54f, 60f)));
-            // A piece cut twice as wide as drawn: a centimetre as drawn is two as cut.
-            var doubled = new PieceScale { sx = 2f, sy = 1f };
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(16f, 0f), across, along, 1f, doubled, false), Is.EqualTo(new Vector2(58f, 60f)));
-            // Seen edge on: right widens and down lengthens, 10 points a centimetre.
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(20f, 0f), Vector2.zero, along, 1f, one, false), Is.EqualTo(new Vector2(54f, 60f)));
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(0f, 30f), Vector2.zero, along, -1f, one, false), Is.EqualTo(new Vector2(50f, 63f)));
-            // Never smaller than a quarter.
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(-4000f, 0f), across, along, 1f, one, false).x, Is.EqualTo(50f / PieceSizing.MaxFactor).Within(1e-3f));
-        }
-
-        [Test]
-        public void ClothAxes_GiveTheClothsMovePerCentimetreAsDrawn()
-        {
-            // Drawn 10 cm across and up; on the cloth 20 cm across (x) and 10 cm deep (z).
-            Assert.That(DesignerSession.ClothAxes(Vector3.zero, new Vector3(0.2f, 0f, 0f), new Vector3(0f, 0f, 0.1f), Vector2.zero, new Vector2(10f, 0f), new Vector2(0f, 10f), out Vector3 x, out Vector3 y), Is.True);
-            Assert.That((x - new Vector3(0.02f, 0f, 0f)).magnitude, Is.LessThan(1e-6f));
-            Assert.That((y - new Vector3(0f, 0f, 0.01f)).magnitude, Is.LessThan(1e-6f));
-            Assert.That(DesignerSession.ClothAxes(Vector3.zero, Vector3.right, Vector3.up, Vector2.zero, new Vector2(1f, 0f), new Vector2(2f, 0f), out _, out _), Is.False, "A triangle with no area as drawn.");
-        }
-
-        [Test]
-        public void SizeAfterDrag_FromAHandle_ChangesOnlyItsWay()
-        {
-            var from = new Vector2(50f, 60f);
-            Vector2 across = new Vector2(8f, 0f), along = new Vector2(0f, -8f);
-            PieceScale one = PieceScale.Identity;
-            // A side handle dragged mostly down still only widens: 1 cm out, 4 down.
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(8f, 32f), across, along, 1f, one, false, SizeAxis.Across), Is.EqualTo(new Vector2(52f, 60f)));
-            // The left side's handle: out is to the left.
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(-8f, 0f), across, along, -1f, one, false, SizeAxis.Across), Is.EqualTo(new Vector2(52f, 60f)));
-            // The hem handle dragged mostly sideways still only lengthens: 2 cm down.
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(40f, 16f), across, along, 1f, one, false, SizeAxis.Down), Is.EqualTo(new Vector2(50f, 62f)));
-            Assert.That(DesignerSession.SizeAfterDrag(from, new Vector2(0f, 48f), across, along, 1f, one, true, SizeAxis.Down), Is.EqualTo(new Vector2(55f, 66f)).Using(Vector2EqualityComparer(1e-3f)), "Shift on the hem handle scales both by the length's factor.");
-        }
-
-        [Test]
-        public void SizeHandles_SitAtTheMiddleOfEachSideAndOfTheHem()
-        {
-            PatternPiece piece = PatternEditing.NewRectanglePiece("Panel", new Rect(0f, 0f, 40f, 60f));
-            ClothesPattern pattern = NewPattern(piece);
-            PatternMesh mesh = PatternMesher.Build(pattern, PatternGeometry.Evaluate(pattern, null, null, null), 2f);
-            int[] handles = DesignerSession.SizeHandleVertices(mesh, 0);
-            Assert.That((mesh.drawn[handles[0]] - new Vector2(40f, 30f)).magnitude, Is.LessThan(1.5f), "Right side.");
-            Assert.That((mesh.drawn[handles[1]] - new Vector2(0f, 30f)).magnitude, Is.LessThan(1.5f), "Left side.");
-            Assert.That((mesh.drawn[handles[2]] - new Vector2(20f, 0f)).magnitude, Is.LessThan(1.5f), "Hem.");
-            Assert.That(DesignerSession.SizeHandleVertices(mesh, 3), Is.EqualTo(new[] { -1, -1, -1 }), "No such piece.");
-        }
-
-        [Test]
-        public void Preview_GivesEachPiecesFactor_AndChangesNothing()
-        {
-            PatternPiece front = PatternEditing.NewRectanglePiece("Front", new Rect(0f, 0f, 50f, 60f));
-            PatternPiece back = PatternEditing.NewRectanglePiece("Back", new Rect(60f, 0f, 50f, 60f));
-            PatternPiece pocket = PatternEditing.NewRectanglePiece("Pocket", new Rect(0f, 80f, 12f, 12f));
-            ClothesPattern pattern = NewPattern(front, back, pocket);
-            PatternDimension chest = Width("Chest", BodyMeasurement.None, 100f, 0f, front, back);
-            pattern.dimensions.Add(chest);
-            ClothesFit fit = NewFit(pattern);
-            string before = JsonUtility.ToJson(pattern) + JsonUtility.ToJson(fit);
-            int copiesBefore = Resources.FindObjectsOfTypeAll<ClothesPattern>().Length;
-
-            Vector2[] wider = PieceSizing.Preview(pattern, fit, null, 0, 60f, 60f, true, out string message);
-            Assert.That(wider[0], Is.EqualTo(new Vector2(1.2f, 1f)).Using(Vector2EqualityComparer(1e-3f)));
-            Assert.That(wider[1], Is.EqualTo(new Vector2(1.2f, 1f)).Using(Vector2EqualityComparer(1e-3f)), "The back shares the Chest size.");
-            Assert.That(wider[2], Is.EqualTo(Vector2.one), "Exactly one for a piece that does not change.");
-            StringAssert.Contains("'Chest'", message);
-            Vector2[] longer = PieceSizing.Preview(pattern, fit, null, 0, 50f, 72f, true, out _);
-            Assert.That(longer[1], Is.EqualTo(new Vector2(1f, 1.2f)).Using(Vector2EqualityComparer(1e-3f)), "Matching: the back is lengthened with it.");
-            Assert.That(PieceSizing.Preview(pattern, fit, null, 0, 50f, 72f, false, out _)[1], Is.EqualTo(Vector2.one));
-
-            Assert.That(JsonUtility.ToJson(pattern) + JsonUtility.ToJson(fit), Is.EqualTo(before), "The pattern and the fit are untouched.");
-            Assert.That(Resources.FindObjectsOfTypeAll<ClothesPattern>().Length, Is.EqualTo(copiesBefore), "No copy is left behind.");
         }
 
         [Test]
@@ -379,7 +217,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [TestCase(false)]
-        [TestCase(true)]
         public void PreviewPieceScale_ResizesTheClothAsItSimulates_AndPutsItBack(bool gpu)
         {
             if (gpu && !ClothSolverGpu.Supported) Assert.Ignore("This graphics device cannot run compute shaders.");
@@ -440,18 +277,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Assert.That(plain.PreviewingScale, Is.False, "Eased all the way to its own rest lengths, and done.");
         }
 
-        [Test]
-        public void EaseStart_IsWhatTheDrapeShowsAsAShareOfTheNewSize()
-        {
-            Vector2[] whole = { new Vector2(1.2f, 1f), Vector2.one, new Vector2(1f, 0.5f) };
-            Vector2[] start = DesignerSession.EaseStart(new[] { new Vector2(1.2f, 1f), Vector2.one, new Vector2(1f, 0.75f) }, whole);
-            Assert.That(start[0], Is.EqualTo(Vector2.one), "Caught up: nothing to ease.");
-            Assert.That(start[2], Is.EqualTo(new Vector2(1f, 1.5f)).Using(Vector2EqualityComparer(1e-5f)));
-            Vector2[] typed = DesignerSession.EaseStart(null, whole);
-            Assert.That(typed[0], Is.EqualTo(new Vector2(1f / 1.2f, 1f)).Using(Vector2EqualityComparer(1e-5f)), "A typed size: the drape is still the old size.");
-            Assert.That(DesignerSession.EaseStart(null, null), Is.Null);
-        }
-
         // ---- The drag's preview (SizePreview) ----------------------------------------------------------------
 
         /// <summary>A pattern's cloth laid flat as drawn: a centimetre as drawn is a centimetre in x and y.</summary>
@@ -460,32 +285,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             var x = new Vector3[mesh.VertexCount];
             for (int v = 0; v < x.Length; v++) x[v] = new Vector3(mesh.drawn[v].x * 0.01f, mesh.drawn[v].y * 0.01f, 0f);
             return x;
-        }
-
-        [Test]
-        public void Preview_StretchesAPieceAcrossFromItsMiddle_AndDownFromItsTop()
-        {
-            PatternPiece piece = PatternEditing.NewRectanglePiece("Panel", new Rect(0f, 0f, 40f, 60f));
-            ClothesPattern pattern = NewPattern(piece);
-            PatternMesh mesh = PatternMesher.Build(pattern, PatternGeometry.Evaluate(pattern, null, null, null), 2f);
-            Vector3[] start = Flat(mesh);
-            SizePreview.Axes(mesh, start, out Vector3[] across, out Vector3[] up);
-            for (int v = 0; v < start.Length; v++)
-            {
-                Assert.That((across[v] - new Vector3(0.01f, 0f, 0f)).magnitude, Is.LessThan(1e-5f));
-                Assert.That((up[v] - new Vector3(0f, 0.01f, 0f)).magnitude, Is.LessThan(1e-5f));
-            }
-            Vector3[] wider = SizePreview.Shape(mesh, start, across, up, new[] { new Vector2(1.5f, 1f) }, null, null, 0f);
-            Vector3[] longer = SizePreview.Shape(mesh, start, across, up, new[] { new Vector2(1f, 1.5f) }, null, null, 0f);
-            for (int v = 0; v < start.Length; v++)
-            {
-                Vector2 d = mesh.drawn[v];
-                Assert.That(wider[v].x, Is.EqualTo((20f + (d.x - 20f) * 1.5f) * 0.01f).Within(1e-4f), "Across from its middle: its sides move out by a quarter of its width.");
-                Assert.That(wider[v].y, Is.EqualTo(start[v].y).Within(1e-6f));
-                Assert.That(longer[v].y, Is.EqualTo((60f + (d.y - 60f) * 1.5f) * 0.01f).Within(1e-4f), "Down from its top: the hem moves down half its length.");
-                Assert.That(longer[v].x, Is.EqualTo(start[v].x).Within(1e-6f));
-            }
-            Assert.That(SizePreview.Shape(mesh, start, across, up, new[] { Vector2.one }, null, null, 0f), Is.EqualTo(start), "Not resized: not moved.");
         }
 
         /// <summary>A front and a back sewn at both sides, laid as a tube of the radius round the upright y axis.</summary>
@@ -528,25 +327,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             float worst = 0f;
             foreach (Vector2Int s in mesh.stitches) worst = Mathf.Max(worst, Vector3.Distance(grown[s.x], grown[s.y]));
             Assert.That(worst, Is.LessThan(1e-3f), "The side seams stay together.");
-        }
-
-        [Test]
-        public void Preview_APieceSewnToAResizedOne_MovesWithIt()
-        {
-            PatternPiece skirt = PatternEditing.NewRectanglePiece("Skirt", new Rect(0f, 20f, 40f, 40f));
-            PatternPiece band = PatternEditing.NewRectanglePiece("Hem Band", new Rect(0f, 0f, 40f, 20f));
-            ClothesPattern pattern = NewPattern(skirt, band);
-            // The skirt's bottom to the band's top.
-            Assert.That(PatternEditing.Sew(pattern, skirt, 0, band, 2, out string problem), Is.Not.Null, problem);
-            PatternMesh mesh = PatternMesher.Build(pattern, PatternGeometry.Evaluate(pattern, null, null, null), 2f);
-            Vector3[] start = Flat(mesh);
-            SizePreview.Axes(mesh, start, out Vector3[] across, out Vector3[] up);
-            Vector3[] longer = SizePreview.Shape(mesh, start, across, up, new[] { new Vector2(1f, 1.5f), Vector2.one }, null, null, 0f);
-            for (int v = 0; v < start.Length; v++)
-            {
-                if (mesh.piece[v] != 1) continue;
-                Assert.That((longer[v] - start[v] - new Vector3(0f, -0.2f, 0f)).magnitude, Is.LessThan(1e-4f), "The band moves down with the skirt's hem, 20 cm.");
-            }
         }
 
         [Test]

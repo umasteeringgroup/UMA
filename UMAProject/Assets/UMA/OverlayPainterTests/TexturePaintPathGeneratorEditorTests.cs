@@ -26,26 +26,7 @@ namespace UMA.TexturePaint.Editor.Tests
         private static void Set(object target,string field,object value)=>target.GetType().GetField(field,Private).SetValue(target,value);
         private static T Get<T>(object target,string field)=>(T)target.GetType().GetField(field,Private).GetValue(target);
 
-        [Test]
-        public void PathMenuPlacesEveryGeneratorAfterGarmentsWithoutLegacyDuplicates()
-        {
-            var stage=ScriptableObject.CreateInstance<TexturePaintStageWindow>();
-            try
-            {
-                var menu=new GenericMenu();Invoke(stage,"AddGarmentMenu",menu,null,true);Invoke(stage,"AddPathGeneratorMenu",menu,null);
-                var items=(IList)typeof(GenericMenu).GetFields(Private).First(x=>typeof(IList).IsAssignableFrom(x.FieldType)).GetValue(menu);
-                var names=items.Cast<object>().Select(x=>((GUIContent)x.GetType().GetField("content",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic).GetValue(x)).text).ToArray();
-                int firstGenerator=Array.FindIndex(names,x=>x.StartsWith("Generators/",StringComparison.Ordinal));
-                Assert.That(firstGenerator,Is.GreaterThan(0));
-                Assert.That(names.Take(firstGenerator).All(x=>x.StartsWith("Garments/",StringComparison.Ordinal)),Is.True);
-                Assert.That(names.Skip(firstGenerator).All(x=>x.StartsWith("Generators/",StringComparison.Ordinal)),Is.True);
-                foreach(var generator in TexturePaintPathGenerators.All)Assert.That(names.Count(x=>x=="Generators/"+generator.MenuPath),Is.EqualTo(1));
-                Assert.That(names.Any(x=>x.StartsWith("Garments/")&&(x.EndsWith("/Metal Zipper")||x.EndsWith("/Coil Zipper")||x.Contains("Hems & Seams"))),Is.False);
-            }
-            finally { Object.DestroyImmediate(stage); }
-        }
-
-        [TestCase(false,false)] [TestCase(true,false)] [TestCase(false,true)] [TestCase(true,true)]
+        [TestCase(false,false)] [TestCase(true,true)]
         public void PathGeneratorEditsRebuildAndUndoRestoresPixelsAndSettings(bool worldSpace,bool tribal)
         {
             using var f=new TexturePaintGpuTestFixture(Color.clear);

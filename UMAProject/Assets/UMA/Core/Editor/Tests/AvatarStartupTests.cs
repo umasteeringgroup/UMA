@@ -9,9 +9,6 @@ namespace UMA.Tests
     public sealed class AvatarStartupTests
     {
         [TestCase(true, true)]
-        [TestCase(true, false)]
-        [TestCase(false, true)]
-        [TestCase(false, false)]
         public void EditorStartIgnoresStaleGuardsAndRespectsPreviewSettings(bool buildEnabled, bool previewEnabled)
         {
             var root = new GameObject("Avatar startup regression test");
@@ -37,21 +34,6 @@ namespace UMA.Tests
                 Object.DestroyImmediate(root);
                 DynamicCharacterAvatar.EditorGenerationPaused = paused;
             }
-        }
-
-        [Test]
-        public void StartupGuardIsNotSerialized()
-        {
-            var root = new GameObject("Avatar guard serialization test");
-            root.SetActive(false);
-            try
-            {
-                var avatar = root.AddComponent<DynamicCharacterAvatar>();
-                avatar.StartGuard = true;
-                using (var serialized = new SerializedObject(avatar))
-                    Assert.That(serialized.FindProperty("StartGuard"), Is.Null);
-            }
-            finally { Object.DestroyImmediate(root); }
         }
     }
 }

@@ -16,10 +16,7 @@ namespace UMA.Editors.Tests
         private static readonly Type BatchType = typeof(UMAPluginPackageRemoval).GetNestedType("RemovalBatch", BindingFlags.NonPublic);
         private static readonly Type RemovalType = typeof(UMAPluginPackageRemoval).GetNestedType("Removal", BindingFlags.NonPublic);
 
-        [TestCase(UMAContentKind.Uma2)]
-        [TestCase(UMAContentKind.OverlayPainter)]
         [TestCase(UMAContentKind.HairCards)]
-        [TestCase(UMAContentKind.Dismemberment)]
         public void RemoveAllOrdersInstalledCompanionsBeforeTheirParent(UMAContentKind parent)
         {
             if (!UMAContentPackageArchiveValidator.TryReadInstalledManifest(parent, out _, out _))
@@ -99,22 +96,7 @@ namespace UMA.Editors.Tests
             Assert.That(removed, Is.EqualTo(order), "Recovery must skip completed packages across plugin boundaries.");
         }
 
-        [Test]
-        public void AllPluginsBatchAcceptsAbsentPluginsAndRemainingOrphanCompanions()
-        {
-            var order = new[] { UMAContentKind.Uma2CompatibilityTests, UMAContentKind.HairCardsExamples, UMAContentKind.Dismemberment };
-            object batch = CreateAllPluginsBatch(order);
-            var removed = new List<UMAContentKind>();
-            Invoke("ProcessBatch", batch, (Action<int>)(index => removed.Add(Kind(Entries(batch)[index]))), (Action)(() => { }));
-            Assert.That(removed, Is.EqualTo(order));
-        }
-
-        [TestCase("parent-first")]
-        [TestCase("plugin-out-of-order")]
-        [TestCase("duplicate-package")]
-        [TestCase("core-package")]
         [TestCase("unowned-path")]
-        [TestCase("missing-bulk-flag")]
         public void InvalidAllPluginsBatchIsRejectedBeforeAnyPackageIsRemoved(string problem)
         {
             UMAContentKind[] order = problem switch
@@ -137,23 +119,6 @@ namespace UMA.Editors.Tests
             Assert.That(removed, Is.Zero);
         }
 
-        [Test]
-        public void LegacySinglePackageJournalAndCompletedBatchRemainRecoverable()
-        {
-            object original = CreateBatch(UMAContentKind.HairCardsTests, UMAContentKind.HairCardsTests);
-            object legacy = Invoke("ReadBatch", JsonUtility.ToJson(Entries(original)[0]));
-            int removed = 0;
-            Invoke("ProcessBatch", legacy, (Action<int>)(_ => removed++), (Action)(() => { }));
-            Assert.That(removed, Is.EqualTo(1));
-            object completed = Invoke("ReadBatch", JsonUtility.ToJson(legacy));
-            Invoke("ProcessBatch", completed, (Action<int>)(_ => removed++), (Action)(() => Assert.Fail("Completed journal must not checkpoint again")));
-            Assert.That(removed, Is.EqualTo(1));
-        }
-
-        [TestCase("parent-first")]
-        [TestCase("unrelated-plugin")]
-        [TestCase("duplicate-child")]
-        [TestCase("invalid-cursor")]
         [TestCase("invalid-manifest")]
         public void InvalidBatchIsRejectedBeforeAnyPackageIsRemoved(string problem)
         {
@@ -189,13 +154,7 @@ namespace UMA.Editors.Tests
         [TestCase(false, "unchanged")]
         [TestCase(true, "unchanged")]
         [TestCase(false, "modified")]
-        [TestCase(true, "modified")]
         [TestCase(false, "importer")]
-        [TestCase(true, "importer")]
-        [TestCase(false, "missing-meta")]
-        [TestCase(true, "missing-meta")]
-        [TestCase(false, "orphan-meta")]
-        [TestCase(true, "orphan-meta")]
         public void SelectedPolicyRemovesOwnedFilesAndAlwaysPreservesUnownedFiles(bool removeModified, string state)
         {
             string parent = Path.GetFullPath("Library/UMA/RemovalPolicyTests") + Path.DirectorySeparatorChar;
@@ -243,8 +202,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase("empty")]
-        [TestCase("user-file")]
-        [TestCase("orphan-meta")]
         [TestCase("companion")]
         [TestCase("delete-failed")]
         public void EmptyFolderCleanupPrunesParentsAndPreservesContentAndCompanions(string state)

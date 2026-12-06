@@ -84,7 +84,7 @@ namespace UMA
         private int selectedLOD;
         private int originalLOD;
         [SerializeField]
-        private MeshHideAsset.TriangleHideStrategy lodGenerationStrategy = MeshHideAsset.TriangleHideStrategy.Strict;
+        private MeshHideAsset.TriangleHideStrategy lodGenerationStrategy = MeshHideAsset.TriangleHideStrategy.Weighted;
         private MeshHideAsset.TriangleHideStrategy savedLODGenerationStrategy;
 
         private Vector3[] bakedVertices;
@@ -935,6 +935,7 @@ namespace UMA
             if (thisDCA != null && thisDCA.umaData != null)
             {
                 thisDCA.umaData.currentLODLevel = originalLOD;
+                thisDCA.umaData.lodLevelHeld = false;
                 if (selectedLOD != originalLOD) RebuildMesh(false);
             }
 
@@ -1544,9 +1545,9 @@ namespace UMA
             v1 = vertices[v1b];
             v2 = vertices[v2b];
             Vector3 n = Vector3.Cross(v1 - v0, v2 - v0);
-            if (n.sqrMagnitude > 1e-12f)
+            if (n.sqrMagnitude > 1e-24f)
             {
-                n.Normalize();
+                n = UMAPreciseNormalize.Normalize(n);
                 Vector3 offset = n * OverlayVertexOffset;
                 v0 += offset;
                 v1 += offset;
@@ -2829,9 +2830,9 @@ namespace UMA
                 Vector3 v1 = FaceObject.transform.TransformPoint(verts[i1]);
                 Vector3 v2 = FaceObject.transform.TransformPoint(verts[i2]);
                 Vector3 faceNormal = Vector3.Cross(v1 - v0, v2 - v0);
-                if (faceNormal.sqrMagnitude > 1e-12f)
+                if (faceNormal.sqrMagnitude > 1e-24f)
                 {
-                    faceNormal.Normalize();
+                    faceNormal = UMAPreciseNormalize.Normalize(faceNormal);
                 }
                 else
                 {
@@ -3465,12 +3466,27 @@ namespace UMA
             if ((CurrentHideAsset != null || CurrentHideCollection != null) &&
                 GUILayout.Button(new GUIContent("Save Mesh Hide Assets (All Edited LODs)", "Write the hidden faces into the MeshHideAssets this editor was opened with.")))
             {
-                SaveSelections();
+                SaveSelectionsAfterGUI(false);
             }
             if (GUILayout.Button(new GUIContent("Create MeshHideAssets (Split by Slot)", "Create a new MeshHideAsset for each slot that has hidden faces.")))
             {
-                SaveSelections(true);
+                SaveSelectionsAfterGUI(true);
             }
+        }
+
+        // Saving can open a file panel or a dialog. A modal window opened while the panel's layout
+        // area is open resets the layout stack, and the panel's GUILayout.EndArea then throws
+        // "Stack empty", so the save runs once this GUI pass is over.
+        private void SaveSelectionsAfterGUI(bool saveAs)
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (closing || thisDCA == null)
+                {
+                    return;
+                }
+                SaveSelections(saveAs);
+            };
         }
 
         private void DrawPaintBrushOptions()
@@ -5796,6 +5812,8 @@ namespace UMA
 
             UMAGeneratorBuiltin gb = thisDCA.umaData.umaGenerator as UMAGeneratorBuiltin;
             thisDCA.umaData.currentLODLevel = closing ? originalLOD : selectedLOD;
+            // The stage shows the LOD picked in it; UMASimpleLOD must not move the character off it.
+            thisDCA.umaData.lodLevelHeld = !closing;
             if (gb != null)
             {
                 gb.Clear();

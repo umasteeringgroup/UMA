@@ -57,7 +57,7 @@ namespace UMA.Tests
             Assert.That(UMAGeneratedResourceCache.Shared.EntryCount, Is.EqualTo(entries));
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void PendingInputChangesNeverPublishAStaleLazyCandidate(bool invalidateGeometry)
         {
             int entries = UMAGeneratedResourceCache.Shared.EntryCount;

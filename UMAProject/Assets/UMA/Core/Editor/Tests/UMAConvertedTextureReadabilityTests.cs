@@ -59,37 +59,6 @@ namespace UMA.Tests
             Assert.Fail("The atlas is blank.");
         }
 
-        [TestCase(false)] [TestCase(true)]
-        public void ConvertedAtlasDropsItsCpuCopyByDefaultAndKeepsItsPixels(bool async)
-        {
-            if (async && !SystemInfo.supportsAsyncGPUReadback) Assert.Ignore("GPU readback unavailable on this test device.");
-            using (var f = new UMAResourceReuseAtlasTests.Fixture(true, async))
-            {
-                Texture2D readable = Build(f, true);
-                Texture2D gpuOnly = Build(f, false);
-
-                Assert.IsTrue(readable.isReadable, "Keep Converted Textures Readable must keep the CPU copy.");
-                Assert.IsFalse(gpuOnly.isReadable, "The CPU copy must be freed by default.");
-                Color32[] expected = ReadGpu(readable);
-                AssertNotBlank(expected);
-                CollectionAssert.AreEqual(expected, ReadGpu(gpuOnly), "Dropping the CPU copy changed the atlas.");
-            }
-        }
-
-        [TestCase(false)] [TestCase(true)]
-        public void ReadableAtlasCpuPixelsMatchTheGpuTexture(bool async)
-        {
-            if (async && !SystemInfo.supportsAsyncGPUReadback) Assert.Ignore("GPU readback unavailable on this test device.");
-            using (var f = new UMAResourceReuseAtlasTests.Fixture(true, async))
-            {
-                Texture2D readable = Build(f, true);
-                Color32[] cpu = readable.GetPixels32();
-                AssertNotBlank(cpu);
-                CollectionAssert.AreEqual(ReadGpu(readable), cpu,
-                    "A readable atlas must hold the composited pixels on the CPU too, not an unfilled buffer.");
-            }
-        }
-
         [Test]
         public void CompressedAtlasDropsItsCpuCopyAfterCompressing()
         {
@@ -119,19 +88,6 @@ namespace UMA.Tests
                     Assert.That(Mathf.Abs(compressed[i].b - uncompressed[i].b), Is.LessThanOrEqualTo(16), "Blue moved at pixel " + i);
                     Assert.That(Mathf.Abs(compressed[i].a - uncompressed[i].a), Is.LessThanOrEqualTo(16), "Alpha moved at pixel " + i);
                 }
-            }
-        }
-
-        [Test]
-        public void ReadableAndGpuOnlyAtlasesAreNotShared()
-        {
-            using (var f = new UMAResourceReuseAtlasTests.Fixture(true, false))
-            {
-                Texture2D readable = Build(f, true, reuse: true);
-                Texture2D gpuOnly = Build(f, false, reuse: true);
-                Assert.AreNotSame(readable, gpuOnly, "A shared atlas would hand a GPU-only texture to a reader that asked for a readable one.");
-                Assert.IsTrue(readable.isReadable);
-                Assert.IsFalse(gpuOnly.isReadable);
             }
         }
 

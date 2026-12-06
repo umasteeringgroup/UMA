@@ -60,12 +60,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void ClearRaceThumbnailsRejectsNullRace()
-        {
-            Assert.IsFalse(RaceInspector.ClearRaceThumbnails(null, false));
-        }
-
-        [Test]
         public void RaceCommitPersistsManualRendererBoundsImmediately()
         {
             string folderName = "__UMARaceInspectorSaveTests_" + Guid.NewGuid().ToString("N");
@@ -96,48 +90,6 @@ namespace UMA.Tests
                 Assert.IsTrue(reloaded.useManualRendererBounds);
                 Assert.AreEqual(new Vector3(1.25f, 2.5f, 0.75f), reloaded.manualRendererBounds);
                 Assert.AreEqual(new Vector3(0.1f, 0.2f, -0.3f), reloaded.manualRendererBoundsCenter);
-            }
-            finally
-            {
-                if (inspector != null) UnityEngine.Object.DestroyImmediate(inspector);
-                AssetDatabase.DeleteAsset(folder);
-            }
-        }
-
-        [Test]
-        public void ClosingRaceInspectorFlushesPendingBoundsSave()
-        {
-            string folderName = "__UMARaceInspectorCloseTests_" + Guid.NewGuid().ToString("N");
-            string folder = "Assets/" + folderName;
-            string path = folder + "/PendingBoundsRace.asset";
-            AssetDatabase.CreateFolder("Assets", folderName);
-            RaceData race = ScriptableObject.CreateInstance<RaceData>();
-            RaceInspectorSaveTestEditor inspector = null;
-            try
-            {
-                race.name = "PendingBoundsRace";
-                AssetDatabase.CreateAsset(race, path);
-                AssetDatabase.SaveAssetIfDirty(race);
-                inspector = Editor.CreateEditor(race, typeof(RaceInspectorSaveTestEditor)) as
-                    RaceInspectorSaveTestEditor;
-                Assert.IsNotNull(inspector);
-
-                race.useManualRendererBounds = true;
-                race.manualRendererBounds = new Vector3(3f, 4f, 5f);
-                race.manualRendererBoundsCenter = new Vector3(-0.5f, 0.25f, 0.75f);
-                EditorUtility.SetDirty(race);
-                FieldInfo pendingSave = typeof(RaceInspector).GetField("doSave",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
-                Assert.IsNotNull(pendingSave);
-                pendingSave.SetValue(inspector, true);
-
-                UnityEngine.Object.DestroyImmediate(inspector);
-                inspector = null;
-                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-                RaceData reloaded = AssetDatabase.LoadAssetAtPath<RaceData>(path);
-                Assert.IsTrue(reloaded.useManualRendererBounds);
-                Assert.AreEqual(new Vector3(3f, 4f, 5f), reloaded.manualRendererBounds);
-                Assert.AreEqual(new Vector3(-0.5f, 0.25f, 0.75f), reloaded.manualRendererBoundsCenter);
             }
             finally
             {

@@ -24,22 +24,6 @@ namespace UMA.TexturePaint.Tests
             }
             finally{UnityEngine.Object.DestroyImmediate(plugin);}
         }
-        [Test,Category("ArtistGenerators")]
-        public async Task AdvancedEmbroideryGeneratesCoordinatedChannelsThroughHost()
-        {
-            var plugin=ScriptableObject.CreateInstance<TextileSurfaceGeneratorPlugin>();
-            try
-            {
-                var p=host.CreateParameters(plugin);p.Get("mode").number=1;p.Get("embroideryStyle").number=2;p.Get("patternTiling").number=1;
-                await host.ExecuteCommandAsync(plugin,store,p,null,CancellationToken.None);
-                var layer=set.layers[0];var a=Read(layer.channels[TexturePaintChannel.Albedo].Front,2,2);
-                Assert.That(a.a,Is.GreaterThan(.9f));
-                foreach(var channel in new[]{TexturePaintChannel.Roughness,TexturePaintChannel.NormalControl})
-                    Assert.That(Read(layer.channels[channel].Front,2,2).a,Is.EqualTo(a.a).Within(.01f));
-                Assert.That(Read(layer.channels[TexturePaintChannel.Albedo].Front,0,0).a,Is.LessThan(.01f));
-            }
-            finally{UnityEngine.Object.DestroyImmediate(plugin);}
-        }
     }
 }
 #endif

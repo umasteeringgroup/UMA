@@ -60,14 +60,23 @@ namespace UMA
         protected int currentRendererIndex;
         protected SkinnedMeshRenderer[] renderers;
 
+        /// <summary>
+        /// True when this combiner copies the triangles of the character's current internal LOD.
+        /// The managed combine always copies LOD 0 triangles, so it must be given the LOD 0 mesh
+        /// hide masks: a mask made for another LOD has a different triangle count and order.
+        /// </summary>
+        protected virtual bool CombinesCurrentLOD => UMASettings.UseMeshAPICombiner;
+
         protected virtual void EnsureUMADataSetup(UMAData umaData)
         {
             umaData.ReconcileGeneratedRendererObjects();
+            UMA.Examples.UMASimpleLOD.PrepareBuildLOD(umaData);
 
             if (umaData.umaRecipe != null)
             {
-                umaData.umaRecipe.UpdateMeshHideMasks(umaData.currentLODLevel);
+                umaData.umaRecipe.UpdateMeshHideMasks(CombinesCurrentLOD ? umaData.currentLODLevel : 0);
             }
+            umaData.builtMeshLOD = CombinesCurrentLOD ? Mathf.Max(0, umaData.currentLODLevel) : 0;
 
             #region SetupSkeleton
             // First, ensure that the skeleton is setup, and if not,

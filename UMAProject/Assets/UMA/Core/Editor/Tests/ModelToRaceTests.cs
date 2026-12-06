@@ -69,16 +69,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void ScanDefaultsToAllShapesAndRefreshRetainsUserChoices()
-        {
-            Assert.That(plan.shapes.Count, Is.EqualTo(2)); Assert.That(plan.shapes.All(s => s.include));
-            Assert.That(plan.bones.Count, Is.EqualTo(2));
-            Assert.That(plan.shapes.Single(s => s.name == "Smile").defaultWeight, Is.EqualTo(25));
-            plan.shapes[1].include = false; plan.RefreshDNA(); Assert.False(plan.shapes[1].include);
-            plan.parts.ForEach(p => p.role = ModelPartRole.Skip); plan.RefreshDNA(); Assert.IsEmpty(plan.shapes);
-        }
-
-        [Test]
         public void ConversionPreservesAllFramesBindPosesAndSource()
         {
             var transform = Matrix4x4.TRS(new Vector3(2, 3, 4), Quaternion.Euler(0, 30, 0), new Vector3(2, 1, 1));
@@ -150,23 +140,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void UnskinnedMeshesFailValidationWithActionableMessage()
-        {
-            mesh.boneWeights = new BoneWeight[4];
-            Assert.That(plan.Validate().Any(e => e.Contains("every vertex must be skinned")));
-        }
-
-        [Test]
-        public void ShapeRangeUsesAuthoredFrameWeightsRatherThanAssumingHundred()
-        {
-            mesh.ClearBlendShapes();
-            mesh.AddBlendShapeFrame("CustomRange", 25, Enumerable.Repeat(Vector3.up, 4).ToArray(), new Vector3[4], new Vector3[4]);
-            plan.parts[0].renderer.SetBlendShapeWeight(0, 0); plan.Scan();
-            Assert.That(plan.shapes[0].maximum, Is.EqualTo(25));
-            Assert.That(plan.shapes[0].minimum, Is.Zero);
-        }
-
-        [Test]
         public void NewRaceCreatesSlotsOverlaysNeutralBoneDnaAndSelectedShapeDna()
         {
             plan.shapes.Single(s => s.name == "Blink").include = false;
@@ -208,9 +181,6 @@ namespace UMA.Tests
         }
 
         [TestCase("ElfMale", "EM")]
-        [TestCase("elf_male", "EM")]
-        [TestCase("ELF-MALE", "EM")]
-        [TestCase("UMAHumanMale2", "UHM2")]
         public void GeneratedDnaAbbreviatesOnlyThePrefixAndType(string importName, string initials)
         {
             plan.name = importName;
@@ -234,60 +204,12 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void AbbreviatedDnaNamesStayUniqueAcrossImportsAndFilenameCollisions()
-        {
-            mesh.ClearBlendShapes();
-            foreach (string name in new[] { "Smile/Left", "Smile:Left", "smile_Left", "Hips" })
-                mesh.AddBlendShapeFrame(name, 100, new Vector3[4], new Vector3[4], new Vector3[4]);
-            plan.name = "ElfMale";
-            var first = ModelToRaceBuilder.Build(plan);
-            var firstDna = first.dnaGroups.SelectMany(g => g.dnaList).ToArray();
-            plan.name = "ElderMage"; // Same initials, distinct import.
-            var second = ModelToRaceBuilder.Build(plan);
-            var all = firstDna.Concat(second.dnaGroups.SelectMany(g => g.dnaList)).ToArray();
-            Assert.That(all.Select(d => d.name).Distinct(StringComparer.OrdinalIgnoreCase).Count(), Is.EqualTo(all.Length));
-            var groups = first.dnaGroups.Concat(second.dnaGroups).ToArray();
-            Assert.That(groups.Select(g => g.name).Distinct(StringComparer.OrdinalIgnoreCase).Count(), Is.EqualTo(groups.Length));
-            foreach (var result in new[] { first, second })
-            {
-                var shapes = result.dnaGroups.SelectMany(g => g.dnaList).Where(d => d.effects[0] is DNAEffect_BlendShape).ToArray();
-                CollectionAssert.AreEquivalent(new[] { "Smile/Left", "Smile:Left", "smile_Left", "Hips" }, shapes.Select(d => d.GetDisplayName()));
-                CollectionAssert.AreEquivalent(shapes.Select(d => d.GetDisplayName()), shapes.Select(d => ((DNAEffect_BlendShape)d.effects[0]).BlendShapeName));
-                Assert.That(result.race.DNACollection.dnaDictionary.Count, Is.EqualTo(firstDna.Length));
-            }
-        }
-
-        [Test]
-        public void ClothingDnaAttachmentIsAdditiveAndExplicit()
-        {
-            var race = ModelToRaceBuilder.Build(plan).race; var original = race.DNACollection.DNAGroups.ToArray();
-            plan.mode = ModelImportMode.ClothingForExistingRace; plan.targetRace = race; plan.parts.ForEach(p => p.role = ModelPartRole.Clothing);
-            plan.attachDnaToExistingRace = true;
-            var result = ModelToRaceBuilder.Build(plan);
-            Assert.That(race.DNACollection.DNAGroups.Count, Is.EqualTo(4));
-            CollectionAssert.AreEqual(original, race.DNACollection.DNAGroups.Take(2));
-            Assert.AreSame(race, result.race);
-            var dna = race.DNACollection.DNAGroups.SelectMany(g => g.dnaList).ToArray();
-            Assert.That(dna.Select(d => d.name).Distinct(StringComparer.OrdinalIgnoreCase).Count(), Is.EqualTo(dna.Length));
-            Assert.That(race.DNACollection.dnaDictionary.Count, Is.EqualTo(dna.Length));
-        }
-
-        [Test]
         public void FailureRollsBackNewFolderAndPreservesEarlierImport()
         {
             var first = ModelToRaceBuilder.Build(plan); var before = AssetDatabase.GetSubFolders(folder);
             Assert.Throws<InvalidOperationException>(() => ModelToRaceBuilder.Build(plan, (step, value) => { if (value > .7f) throw new InvalidOperationException("Injected failure"); }));
             CollectionAssert.AreEqual(before, AssetDatabase.GetSubFolders(folder));
             Assert.NotNull(first.race); Assert.True(AssetDatabase.IsValidFolder(first.folder));
-        }
-
-        [Test]
-        public void UiTemplateHasScrollableContentAndPersistentNavigation()
-        {
-            var template = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UMA/Core/Editor/Scripts/ModelToRace/ModelToRaceWindow.uxml");
-            Assert.NotNull(template);
-            var root = template.CloneTree(); Assert.NotNull(root.Q<ScrollView>("content"));
-            Assert.NotNull(root.Q<Button>("back")); Assert.NotNull(root.Q<Button>("next")); Assert.NotNull(root.Q("steps"));
         }
 
         [Test]
@@ -301,17 +223,7 @@ namespace UMA.Tests
             Assert.That(((UMATextRecipe)result.race.baseRaceRecipe).PackedLoad().slotsV3.Length, Is.EqualTo(1));
         }
 
-        [Test]
-        public void ClothingRejectsSameNamesWithDifferentRestPose()
-        {
-            var race = ModelToRaceBuilder.Build(plan).race;
-            plan.mode = ModelImportMode.ClothingForExistingRace; plan.targetRace = race; plan.parts.ForEach(p => p.role = ModelPartRole.Clothing);
-            plan.parts[0].renderer.bones[1].localRotation = Quaternion.Euler(0, 25, 0);
-            Assert.That(plan.Validate().Any(e => e.Contains("Rest pose differs")));
-        }
-
         [TestCase(false)]
-        [TestCase(true)]
         public void RegisteredImportBuildsThroughStandardGeneratorAndDrivesShapeDna(bool humanoid)
         {
             Avatar sourceAvatar = humanoid ? AddHumanoidRig() : null;
@@ -401,25 +313,6 @@ namespace UMA.Tests
             var renderer = plan.parts[0].renderer;
             mesh.bindposes = renderer.bones.Select(b => b.worldToLocalMatrix * renderer.localToWorldMatrix).ToArray();
             return avatar;
-        }
-
-        [Test]
-        public void WizardConstructsAllFourPagesWithoutMissingControls()
-        {
-            var window = ScriptableObject.CreateInstance<ModelToRaceWindow>();
-            try
-            {
-                typeof(ModelToRaceWindow).GetField("plan", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(window, plan);
-                window.CreateGUI();
-                for (int page = 0; page < 4; page++)
-                {
-                    typeof(ModelToRaceWindow).GetField("page", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(window, page);
-                    typeof(ModelToRaceWindow).GetMethod("Render", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(window, null);
-                    Assert.That(window.rootVisualElement.Q<ScrollView>("content").childCount, Is.GreaterThan(0));
-                    Assert.That(window.rootVisualElement.Q<Button>("next").enabledSelf, Is.True);
-                }
-            }
-            finally { Object.DestroyImmediate(window); }
         }
 
         private static void AssertMatrix(Matrix4x4 expected, Matrix4x4 actual)

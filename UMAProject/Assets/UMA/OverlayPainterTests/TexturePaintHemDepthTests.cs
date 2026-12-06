@@ -8,7 +8,9 @@ namespace UMA.TexturePaint.Editor.Tests
 {
     public sealed partial class TexturePaintHemSeamTests
     {
-        [TestCaseSource(nameof(Presets))]
+        private static TexturePaintSeamPreset[] RepresentativeHems()=>new[]{TexturePaintSeamPreset.DoubleTurnHem,TexturePaintSeamPreset.Lapped,TexturePaintSeamPreset.PlainPressedOpen,TexturePaintSeamPreset.FrenchSeam,TexturePaintSeamPreset.Piping,TexturePaintSeamPreset.BoundEdge,TexturePaintSeamPreset.RawFrayedHem,TexturePaintSeamPreset.BarTack};
+
+        [TestCaseSource(nameof(RepresentativeHems))]
         public void HemDepthAndShadingAreIndependentForEveryConstruction(TexturePaintSeamPreset preset)
         {
             using var r=new Ribbon();

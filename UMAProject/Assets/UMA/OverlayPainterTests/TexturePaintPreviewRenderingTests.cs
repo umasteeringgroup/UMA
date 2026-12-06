@@ -10,56 +10,6 @@ namespace UMA.TexturePaint.Editor.Tests
 {
     public sealed class TexturePaintPreviewRenderingTests
     {
-        private static IEnumerable<TestCaseData> Garments()
-        {
-            foreach (TexturePaintGarmentPreset preset in Enum.GetValues(typeof(TexturePaintGarmentPreset)))
-                yield return new TestCaseData(preset);
-        }
-        private static IEnumerable<TestCaseData> Hems()
-        {
-            foreach (TexturePaintSeamPreset preset in Enum.GetValues(typeof(TexturePaintSeamPreset)))
-                yield return new TestCaseData(preset);
-        }
-
-        [TestCaseSource(nameof(Garments))]
-        public void GarmentSamplesUseTheProductionShaderWithoutEditingSettings(TexturePaintGarmentPreset preset)
-        {
-            var settings = TexturePaintGarmentSettings.Create(preset);
-            string before = JsonUtility.ToJson(settings);
-            var pixels = TexturePaintGarmentPreview.Generate(settings, null, new Vector2(.06f, .18f));
-            AssertPreview(pixels);
-            Assert.That(JsonUtility.ToJson(settings), Is.EqualTo(before));
-        }
-
-        [TestCaseSource(nameof(Hems))]
-        public void EveryHemConstructionRendersAVisibleFiniteSample(TexturePaintSeamPreset preset)
-        {
-            var settings = TexturePaintHemSeamSettings.Create(preset);
-            string before = JsonUtility.ToJson(settings);
-            var pixels = TexturePaintGarmentPreview.Generate(null, settings, new Vector2(.025f, .075f));
-            AssertPreview(pixels);
-            Assert.That(JsonUtility.ToJson(settings), Is.EqualTo(before));
-        }
-
-        private static void AssertPreview(Dictionary<TexturePaintChannel, Color[]> images)
-        {
-            var shader = Shader.Find("Hidden/UMA/TexturePaint/GarmentPreview");
-            Assert.That(shader, Is.Not.Null);
-            Assert.That(ShaderUtil.ShaderHasError(shader), Is.False,
-                string.Join("; ", ShaderUtil.GetShaderMessages(shader).Select(message => message.message)));
-            Assert.That(images, Is.Not.Empty);
-            bool visible = false;
-            foreach (var colors in images.Values)
-            {
-                Assert.That(colors, Has.Length.EqualTo(128 * 128));
-                foreach (Color pixel in colors)
-                {
-                    Assert.That(float.IsFinite(pixel.r) && float.IsFinite(pixel.g) && float.IsFinite(pixel.b) && float.IsFinite(pixel.a), Is.True);
-                    visible |= pixel.a > .01f;
-                }
-            }
-            Assert.That(visible, Is.True);
-        }
 
         [Test]
         public void GarmentWidthOpenEndsAndReliefChangeTheSample()

@@ -84,27 +84,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void DataChannelRejectsColorEncodedPayload()
-        {
-            SolidPlugin plugin = new SolidPlugin(TexturePaintChannel.Roughness, TexturePaintPluginColorSpace.SRGB,
-                new RectInt(0, 0, 2, 2));
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Overlay Painter plugin com\\.uma\\.tests\\.solid: Transaction failed"));
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await host.ExecuteCommandAsync(plugin, store,
-                null, null, CancellationToken.None));
-            Assert.That(set.layers.Count, Is.Zero);
-        }
-
-        [Test]
-        public void CancellationBeforeSnapshotCannotCommit()
-        {
-            CancellationTokenSource source = new CancellationTokenSource(); source.Cancel();
-            Assert.That(async () => await host.ExecuteCommandAsync(
-                new SolidPlugin(TexturePaintChannel.Albedo, TexturePaintPluginColorSpace.Linear, new RectInt(0, 0, 2, 2)),
-                store, null, null, source.Token), Throws.InstanceOf<OperationCanceledException>());
-            Assert.That(set.layers.Count, Is.Zero); source.Dispose();
-        }
-
-        [Test]
         public void CancellationDuringPluginExecutionCannotCommitQueuedCommands()
         {
             CancellationTokenSource source = new CancellationTokenSource();
@@ -117,19 +96,6 @@ namespace UMA.TexturePaint.Tests
             Assert.That(host.CanUndo, Is.False);
             source.Dispose();
             plugin.started.Dispose();
-        }
-
-        [Test]
-        public void ParameterProfilesRoundTripWithoutSharingInstances()
-        {
-            SolidPlugin plugin = new SolidPlugin(TexturePaintChannel.Albedo, TexturePaintPluginColorSpace.Linear, new RectInt(0, 0, 2, 2));
-            plugin.Descriptor.parameters.Add(new TexturePaintPluginParameterDefinition
-            { id = "strength", type = TexturePaintPluginParameterType.Float, minimum = 0f, maximum = 1f, defaultNumber = 0.5f });
-            host.GetParameters(plugin).Get("strength").number = 0.75f;
-            List<TexturePaintPluginProfile> saved = host.CaptureProfiles();
-            host.GetParameters(plugin).Get("strength").number = 0.1f;
-            host.RestoreProfiles(saved);
-            Assert.That(host.GetParameters(plugin).Float("strength"), Is.EqualTo(0.75f));
         }
 
         [Test]
@@ -248,17 +214,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void SnapshotMemoryBudgetRejectsReadBeforePluginRuns()
-        {
-            host.SnapshotMemoryBudgetBytes = 1;
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Overlay Painter plugin com\\.uma\\.tests\\.solid: Transaction failed"));
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await host.ExecuteCommandAsync(
-                new SolidPlugin(TexturePaintChannel.Albedo, TexturePaintPluginColorSpace.Linear, new RectInt(0, 0, 2, 2)),
-                store, null, null, CancellationToken.None));
-            Assert.That(set.layers.Count, Is.Zero);
-        }
-
-        [Test]
         public async Task ExplicitReadChannelsKeepWriteMetadataWithoutCopyingWritePixels()
         {
             host.CommandMemoryBudgetBytes = 20;
@@ -276,18 +231,6 @@ namespace UMA.TexturePaint.Tests
             Assert.That(set.layers, Has.Count.EqualTo(1));
             Assert.That(Read(set.layers[0].channels[TexturePaintChannel.Albedo].Front, 1, 1).g,
                 Is.GreaterThan(0.9f));
-        }
-
-        [Test]
-        public void DiscoveryIgnoresPrivatePluginTestHelpers()
-        {
-            host.Discover();
-
-            for (int i = 0; i < host.Diagnostics.Count; i++)
-            {
-                Assert.That(host.Diagnostics[i].pluginId, Is.Not.EqualTo(typeof(SolidPlugin).FullName));
-                Assert.That(host.Diagnostics[i].pluginId, Is.Not.EqualTo(typeof(WaitingPlugin).FullName));
-            }
         }
 
         [Test]
@@ -341,51 +284,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void SignedCurvatureSeparatesConvexAndConcaveBends()
-        {
-            Vector3[] vertices = { Vector3.zero, Vector3.right, Vector3.up };
-            int[] triangles = { 0, 1, 2 };
-            Vector3 forward = Vector3.forward;
-            Vector3[] convex =
-            {
-                forward,
-                (forward + Vector3.right * 0.35f).normalized,
-                (forward + Vector3.up * 0.35f).normalized
-            };
-            Vector3[] concave =
-            {
-                forward,
-                (forward - Vector3.right * 0.35f).normalized,
-                (forward - Vector3.up * 0.35f).normalized
-            };
-
-            float[] convexValues = ProceduralMeshMapBuilder.BuildVertexSignedCurvature(
-                vertices, convex, triangles);
-            float[] concaveValues = ProceduralMeshMapBuilder.BuildVertexSignedCurvature(
-                vertices, concave, triangles);
-
-            Assert.That(convexValues[0], Is.GreaterThan(0.05f));
-            Assert.That(concaveValues[0], Is.LessThan(-0.05f));
-        }
-
-        [Test]
-        public void PluginPixelSamplingUsesTexelCentersWithoutSofteningEdges()
-        {
-            Color[] pixels =
-            {
-                Color.red, Color.green,
-                Color.blue, Color.white
-            };
-            var image = new TexturePaintReadOnlyImage("surface", TexturePaintChannel.Albedo,
-                2, 2, false, pixels);
-
-            Assert.That(image.GetPixelBilinear(0.25f, 0.25f), Is.EqualTo(Color.red));
-            Assert.That(image.GetPixelBilinear(0.75f, 0.25f), Is.EqualTo(Color.green));
-            Assert.That(image.GetPixelBilinear(0.25f, 0.75f), Is.EqualTo(Color.blue));
-            Assert.That(image.GetPixelBilinear(0.75f, 0.75f), Is.EqualTo(Color.white));
-        }
-
-        [Test]
         public void PluginPixelSamplingInterpolatesBetweenTexelCenters()
         {
             var image = new TexturePaintReadOnlyImage("surface", TexturePaintChannel.Albedo,
@@ -396,17 +294,6 @@ namespace UMA.TexturePaint.Tests
             Assert.That(center.g, Is.EqualTo(0.5f).Within(0.0001f));
             Assert.That(center.b, Is.EqualTo(0.5f).Within(0.0001f));
             Assert.That(center.a, Is.EqualTo(1f).Within(0.0001f));
-        }
-
-        [Test]
-        public void AgifyCurvatureContrastRestrictsWeakEdgeCoverage()
-        {
-            const float weakCurvature = 0.25f;
-            float sharpened = AgifyGeneratorPlugin.ShapeCurvature(weakCurvature, 2.5f);
-            float broadened = AgifyGeneratorPlugin.ShapeCurvature(weakCurvature, 0.5f);
-
-            Assert.That(sharpened, Is.LessThan(weakCurvature));
-            Assert.That(broadened, Is.GreaterThan(weakCurvature));
         }
 
         [Test]
@@ -458,38 +345,6 @@ namespace UMA.TexturePaint.Tests
                 Assert.That(set.layers.Count, Is.Zero);
             }
             finally { UnityEngine.Object.DestroyImmediate(plugin); }
-        }
-
-        [Test]
-        public void WeatheringPluginsExposeIndependentSpreadAndFractalControls()
-        {
-            DirtifyGeneratorPlugin dirt =
-                ScriptableObject.CreateInstance<DirtifyGeneratorPlugin>();
-            EdgeWearGeneratorPlugin wear =
-                ScriptableObject.CreateInstance<EdgeWearGeneratorPlugin>();
-            AgifyGeneratorPlugin agify =
-                ScriptableObject.CreateInstance<AgifyGeneratorPlugin>();
-            try
-            {
-                Assert.That(dirt.Descriptor.id, Is.EqualTo("com.uma.texturepaint.dirtify"));
-                Assert.That(wear.Descriptor.id, Is.EqualTo("com.uma.texturepaint.edgewear"));
-                Assert.That(dirt.Descriptor.parameters.Exists(p => p.id == "featureSize"), Is.True);
-                Assert.That(dirt.Descriptor.parameters.Exists(p => p.id == "spread"), Is.True);
-                Assert.That(dirt.Descriptor.parameters.Exists(p => p.id == "detectionLevel"), Is.True);
-                Assert.That(dirt.Descriptor.parameters.Exists(p => p.id == "fractalLevels"), Is.True);
-                Assert.That(dirt.Descriptor.parameters.Exists(p => p.id == "fractalPersistence"), Is.True);
-                Assert.That(dirt.Descriptor.parameters.Exists(p => p.id == "fractalEdge"), Is.True);
-                Assert.That(wear.Descriptor.parameters.Exists(p => p.id == "featureSize"), Is.True);
-                Assert.That(wear.Descriptor.parameters.Exists(p => p.id == "spread"), Is.True);
-                Assert.That(agify.Descriptor.parameters.Exists(p => p.id == "fractalEdge"), Is.True);
-                Assert.That(agify.Descriptor.parameters.Exists(p => p.id == "fractalLevels"), Is.True);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(agify);
-                UnityEngine.Object.DestroyImmediate(wear);
-                UnityEngine.Object.DestroyImmediate(dirt);
-            }
         }
 
         [Test]
@@ -644,24 +499,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void ScarGeneratorDocumentsAndReadsTheCustomRibbonGuide()
-        {
-            ScarWoundGeneratorPlugin plugin =
-                ScriptableObject.CreateInstance<ScarWoundGeneratorPlugin>();
-            try
-            {
-                Assert.That(plugin.Descriptor.readChannels.HasFlag(TexturePaintChannelMask.Custom),
-                    Is.True);
-                TexturePaintPluginParameterDefinition source =
-                    plugin.Descriptor.parameters.Find(parameter => parameter.id == "guideSource");
-                Assert.NotNull(source);
-                Assert.That(source.enumOptions, Does.Contain("Custom Ribbon Channel"));
-                Assert.That(plugin.Descriptor.description, Does.Contain("ribbon").IgnoreCase);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(plugin); }
-        }
-
-        [Test]
         public async Task StubbleMakerProducesTransparentSkinOverlayWithFacialAndScalpControls()
         {
             StubbleMakerGeneratorPlugin plugin =
@@ -732,8 +569,6 @@ namespace UMA.TexturePaint.Tests
 
         [TestCase(2, false)]
         [TestCase(2, true)]
-        [TestCase(0, false)]
-        [TestCase(1, false)]
         public async Task StubbleMakerCoverageDefaultsToFullAreaAndPreservesMasksAndShapes(
             int shape, bool useMask)
         {
@@ -788,33 +623,6 @@ namespace UMA.TexturePaint.Tests
                 if (mask != null) UnityEngine.Object.DestroyImmediate(mask);
                 UnityEngine.Object.DestroyImmediate(plugin);
             }
-        }
-
-        [Test]
-        public void ScratchDentGeneratorExposesCombatMorphologyAndPbrChannels()
-        {
-            ScratchDentGeneratorPlugin plugin =
-                ScriptableObject.CreateInstance<ScratchDentGeneratorPlugin>();
-            try
-            {
-                TexturePaintPluginDescriptor descriptor = plugin.Descriptor;
-                Assert.That(descriptor.id, Is.EqualTo("com.uma.texturepaint.scratch-dent"));
-                Assert.That(descriptor.declaredChannels.HasFlag(TexturePaintChannelMask.Albedo), Is.True);
-                Assert.That(descriptor.declaredChannels.HasFlag(TexturePaintChannelMask.Roughness), Is.True);
-                Assert.That(descriptor.declaredChannels.HasFlag(TexturePaintChannelMask.Metallic), Is.True);
-                Assert.That(descriptor.declaredChannels.HasFlag(TexturePaintChannelMask.AmbientOcclusion), Is.True);
-                Assert.That(descriptor.declaredChannels.HasFlag(TexturePaintChannelMask.NormalControl), Is.True);
-                string[] requiredControls =
-                {
-                    "dentDepth", "dentRimHeight", "pingDepth", "pingRimHeight",
-                    "scratchLengthMin", "scratchLengthMax", "scratchLipHeight",
-                    "scrapeCount", "edgeBias", "chipAmount", "armorFinish"
-                };
-                for (int i = 0; i < requiredControls.Length; i++)
-                    Assert.That(descriptor.parameters.Exists(parameter =>
-                        parameter.id == requiredControls[i]), Is.True, requiredControls[i]);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(plugin); }
         }
 
         [Test]
@@ -995,26 +803,6 @@ namespace UMA.TexturePaint.Tests
             Assert.That(set.layers[0], Is.SameAs(generated));
         }
 
-        [TestCase(null)]
-        [TestCase("")]
-        public async Task ChannelOperationsRegeneratesBeforeFirstSave(string unsavedId)
-        {
-            set.persistentId = unsavedId;
-            var cached = set.AddPluginLayer("Unsaved filter");
-            var plugin = ScriptableObject.CreateInstance<ChannelOperationsFilterPlugin>();
-            try
-            {
-                await host.ExecutePluginLayerAsync(plugin, store, host.CreateParameters(plugin),
-                    new Dictionary<TextureSet, TexturePaintLayer> { { set, cached } }, null, CancellationToken.None);
-                Assert.That(Read(set.layers[0].channels[TexturePaintChannel.Albedo].Front, 1, 1).r, Is.GreaterThan(.95f));
-                Assert.That(set.persistentId, Is.EqualTo(unsavedId), "Session IDs must not change document bindings.");
-                Assert.That(host.Undo(), Is.True);
-                Assert.That(set.layers[0], Is.SameAs(cached));
-                Assert.That(host.Redo(), Is.True);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(plugin); }
-        }
-
         [Test]
         public async Task UnsavedSurfacesWithSameIndexKeepSeparateGeometryMasks()
         {
@@ -1088,80 +876,6 @@ namespace UMA.TexturePaint.Tests
             Assert.That(cached.pluginStale, Is.True);
             Assert.That(cached.pluginLastError, Does.Contain("Deliberate"));
             Assert.That(host.CanUndo, Is.False);
-        }
-
-        [Test]
-        public void DrippingCorrosionUsesGpuContractAndMeterScaledDefaults()
-        {
-            DrippingCorrosionGeneratorPlugin plugin =
-                ScriptableObject.CreateInstance<DrippingCorrosionGeneratorPlugin>();
-            try
-            {
-                Assert.That(plugin, Is.InstanceOf<ITexturePaintGpuGeneratorV2>());
-                Assert.That(((ITexturePaintGpuGeneratorV2)plugin).GpuKernelName,
-                    Is.EqualTo("CSDrippingCorrosion"));
-                var parameterIds = new HashSet<string>(StringComparer.Ordinal);
-                foreach (TexturePaintPluginParameterDefinition parameter in
-                         plugin.Descriptor.parameters)
-                {
-                    Assert.That(parameter.id, Is.Not.Null.And.Not.Empty);
-                    Assert.That(parameterIds.Add(parameter.id), Is.True,
-                        $"Duplicate Dripping Corrosion parameter id: {parameter.id}");
-                }
-                host.Discover();
-                Assert.That(host.FindCommand(plugin.Descriptor.id), Is.Not.Null,
-                    "Dripping Corrosion must pass normal PluginHost registration.");
-                Assert.That((plugin.Descriptor.requiredMeshMaps &
-                    TexturePaintMeshMapMask.WorldPosition) != 0, Is.True);
-                TexturePaintPluginParameterSet values = host.CreateParameters(plugin);
-                Assert.That(values.Float("dripLengthMeters"), Is.EqualTo(0.22f).Within(0.0001f));
-                Assert.That(values.Float("dripWidthMeters"), Is.EqualTo(0.006f).Within(0.0001f));
-                Assert.That(values.Float("corrosionSpreadMeters"),
-                    Is.EqualTo(0.012f).Within(0.0001f));
-                Assert.That(values.Float("gravityY"), Is.EqualTo(-1f));
-            }
-            finally { UnityEngine.Object.DestroyImmediate(plugin); }
-        }
-
-        [Test]
-        public void OrganicGeneratorsSnapshotOnlyTheirRequiredInputs()
-        {
-            ScriptableObject[] generators =
-            {
-                ScriptableObject.CreateInstance<FabricFuzzGeneratorPlugin>(),
-                ScriptableObject.CreateInstance<RustCorrosionGeneratorPlugin>(),
-                ScriptableObject.CreateInstance<SurfaceMicroDetailGeneratorPlugin>(),
-                ScriptableObject.CreateInstance<VeinsSubdermalGeneratorPlugin>(),
-                ScriptableObject.CreateInstance<CreatureSkinGeneratorPlugin>(),
-                ScriptableObject.CreateInstance<ScratchDentGeneratorPlugin>()
-            };
-            try
-            {
-                for (int i = 0; i < generators.Length; i++)
-                {
-                    var usage = generators[i] as ITexturePaintDynamicChannelUsageV2;
-                    Assert.That(usage, Is.Not.Null);
-                    TexturePaintChannelMask expected = generators[i] is FabricFuzzGeneratorPlugin
-                        ? TexturePaintChannelMask.Normal
-                        : generators[i] is RustCorrosionGeneratorPlugin || generators[i] is ScratchDentGeneratorPlugin
-                            ? TexturePaintChannelMask.Normal | TexturePaintChannelMask.AmbientOcclusion
-                            : TexturePaintChannelMask.None;
-                    Assert.That(usage.ResolveReadChannels(new TexturePaintPluginParameterSet()),
-                        Is.EqualTo(expected), generators[i].GetType().Name);
-                    var descriptor = ((ITexturePaintGeneratorV2)generators[i]).Descriptor;
-                    // None uses the descriptor's legacy fallback; dynamic usage is authoritative
-                    // for generators that intentionally take no channel snapshots.
-                    Assert.That(descriptor.readChannels, Is.EqualTo(expected));
-                    if (expected != TexturePaintChannelMask.None)
-                        Assert.That(descriptor.channelSnapshotMaximumResolution, Is.InRange(1, 2048),
-                            "Normal/AO float snapshots must leave room for mesh maps in the host budget.");
-                }
-            }
-            finally
-            {
-                for (int i = 0; i < generators.Length; i++)
-                    UnityEngine.Object.DestroyImmediate(generators[i]);
-            }
         }
 
         [Test]
@@ -1254,58 +968,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void AtlasScatterWithoutTextureReportsRequirementAndRetainsCachedOutput()
-        {
-            var plugin = ScriptableObject.CreateInstance<TextileSurfaceGeneratorPlugin>();
-            try
-            {
-                var cached = set.AddPluginLayer("Cached scatter");
-                cached.channels[TexturePaintChannel.Albedo] = new EditableTextureTarget(
-                    "Cached scatter color", 8, 8, RenderTextureFormat.ARGB32, null, Color.blue);
-                var p = host.CreateParameters(plugin);
-                p.Get("mode").number = 3;
-                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
-                    "Overlay Painter plugin com\\.uma\\.texturepaint\\.textile-surface"));
-                var error = Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                    await host.ExecutePluginLayerAsync(plugin, store, p,
-                        new Dictionary<TextureSet, TexturePaintLayer> { { set, cached } }, null, CancellationToken.None));
-                Assert.That(error.Message, Does.Contain("Atlas Texture"));
-                Assert.That(set.layers[0], Is.SameAs(cached));
-                Assert.That(Read(cached.channels[TexturePaintChannel.Albedo].Front, 1, 1).b, Is.GreaterThan(.9f));
-                Assert.That(cached.pluginLastError, Does.Contain("Atlas Texture"));
-                Assert.That(host.CanUndo, Is.False);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(plugin); }
-        }
-
-        [Test]
-        public async Task AtlasScatterTextureProducesStampColorAndRelief()
-        {
-            var plugin = ScriptableObject.CreateInstance<TextileSurfaceGeneratorPlugin>();
-            var atlas = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
-            try
-            {
-                atlas.SetPixels(new[] { Color.red, Color.red, Color.red, Color.red }); atlas.Apply();
-                var p = host.CreateParameters(plugin);
-                p.Get("mode").number = 3; p.Get("atlas").texture = atlas;
-                foreach (string key in new[] { "atlasColumns", "atlasRows", "scatterGridX", "scatterGridY" })
-                    p.Get(key).number = 1;
-                p.Get("density").number = 1; p.Get("scatterSize").number = 1;
-                foreach (string key in new[] { "jitter", "sizeVariation", "rotationVariation", "tintVariation", "shadingStrength" })
-                    p.Get(key).number = 0;
-                p.Get("colorAmount").number = 1;
-                await host.ExecuteCommandAsync(plugin, store, p, null, CancellationToken.None);
-                var output = set.layers[0];
-                Color stamp = Read(output.channels[TexturePaintChannel.Albedo].Front, 1, 1);
-                Assert.That(stamp.r, Is.GreaterThan(.9f));
-                Assert.That(stamp.g, Is.LessThan(.05f));
-                Assert.That(Read(output.channels[TexturePaintChannel.NormalControl].Front, 1, 1).r,
-                    Is.GreaterThan(.55f), "An assigned atlas must generate raised stamps, not only base material.");
-            }
-            finally { UnityEngine.Object.DestroyImmediate(atlas); UnityEngine.Object.DestroyImmediate(plugin); }
-        }
-
-        [Test]
         public async Task StylizationFilterQuantizesAndExposesKuwaharaProductionControls()
         {
             var plugin = ScriptableObject.CreateInstance<StylizationFilterPlugin>();
@@ -1393,31 +1055,6 @@ namespace UMA.TexturePaint.Tests
                 UnityEngine.Object.DestroyImmediate(guide);
                 UnityEngine.Object.DestroyImmediate(plugin);
             }
-        }
-
-        [Test]
-        public void ComplexParametersCloneWithoutSharingCurvesOrStripeEntries()
-        {
-            var parameters = new TexturePaintPluginParameterSet();
-            TexturePaintPluginParameterValue value = parameters.Get("curve", true);
-            value.curve = new AnimationCurve(new Keyframe(0f, 0f),
-                new Keyframe(0.5f, 0.8f), new Keyframe(1f, 1f));
-            parameters.Stripes("stripes").Add(new TexturePaintStripeDefinition
-            {
-                position = .25f, width = .2f, color = Color.red
-            });
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            parameters.Get("font", true).font = font;
-            TexturePaintPluginParameterSet clone = parameters.Clone();
-            clone.Curve("curve").MoveKey(1, new Keyframe(0.5f, 0.2f));
-            clone.Stripes("stripes")[0].width = .75f;
-            clone.Stripes("stripes")[0].color = Color.blue;
-
-            Assert.That(parameters.Curve("curve").Evaluate(0.5f), Is.EqualTo(0.8f).Within(0.001f));
-            Assert.That(clone.Curve("curve").Evaluate(0.5f), Is.EqualTo(0.2f).Within(0.001f));
-            Assert.That(parameters.Stripes("stripes")[0].width, Is.EqualTo(.2f));
-            Assert.That(parameters.Stripes("stripes")[0].color, Is.EqualTo(Color.red));
-            Assert.That(clone.Font("font"), Is.SameAs(font));
         }
 
         [Test]

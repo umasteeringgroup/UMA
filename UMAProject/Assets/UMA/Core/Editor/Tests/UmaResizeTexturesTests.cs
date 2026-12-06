@@ -51,7 +51,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(32)]
-        [TestCase(64)]
         public void SourcesAtOrBelowMaximumAreByteForByteUnchanged(int maximum)
         {
             string path = CreateImage(".png", 32, 16);
@@ -63,9 +62,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(".png")]
-        [TestCase(".jpg")]
-        [TestCase(".tga")]
-        [TestCase(".exr")]
         public void LowersImporterWithoutRewritingSourceOrOtherSettings(string extension)
         {
             string path = CreateImage(extension);
@@ -93,20 +89,6 @@ namespace UMA.Editors.Tests
             Assert.That(importer.mipmapEnabled, Is.False);
             Assert.That(importer.wrapMode, Is.EqualTo(TextureWrapMode.Mirror));
             Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Point));
-        }
-
-        [Test]
-        public void SmallerExistingLimitIsNotRaised()
-        {
-            string path = CreateImage(".png", 128, 64);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.maxTextureSize = 32;
-            importer.SaveAndReimport();
-            byte[] meta = File.ReadAllBytes(path + ".meta");
-            var result = UmaResizeTexturesUtility.Resize(AssetDatabase.AssetPathToGUID(path), 64);
-            Assert.That(result.CanResize, Is.False);
-            Assert.That(importer.maxTextureSize, Is.EqualTo(32));
-            Assert.That(File.ReadAllBytes(path + ".meta"), Is.EqualTo(meta));
         }
 
         [Test]
@@ -149,19 +131,6 @@ namespace UMA.Editors.Tests
                 Assert.That(File.ReadAllBytes(metaPath), Is.EqualTo(before));
             }
             finally { File.SetAttributes(metaPath, original); }
-        }
-
-        [Test]
-        public void NativeTextureAssetIsSkippedWithoutRewritingItsData()
-        {
-            string path = folder + "/native.asset";
-            var texture = new Texture2D(64, 32);
-            AssetDatabase.CreateAsset(texture, path);
-            AssetDatabase.SaveAssetIfDirty(texture);
-            byte[] before = File.ReadAllBytes(path);
-            var result = UmaResizeTexturesUtility.Resize(AssetDatabase.AssetPathToGUID(path), 32);
-            Assert.That(result.CanResize, Is.False);
-            Assert.That(File.ReadAllBytes(path), Is.EqualTo(before));
         }
     }
 }

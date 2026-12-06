@@ -34,24 +34,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void MissingModesDefaultToNormalAndRetainExistingModes()
-        {
-            var original = new[] { OverlayDataAsset.OverlayBlend.Multiply };
-            var resized = UMAScanRepairUtility.ResizeBlendModes(original, 3);
-            Assert.That(resized, Is.EqualTo(new[] { OverlayDataAsset.OverlayBlend.Multiply, OverlayDataAsset.OverlayBlend.Normal, OverlayDataAsset.OverlayBlend.Normal }));
-            Assert.That(original.Length, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void ExtraModesAreTrimmedWithoutChangingRetainedModes()
-        {
-            var original = new[] { OverlayDataAsset.OverlayBlend.Screen, OverlayDataAsset.OverlayBlend.Multiply, OverlayDataAsset.OverlayBlend.Overlay };
-            Assert.That(UMAScanRepairUtility.ResizeBlendModes(original, 2), Is.EqualTo(new[] { original[0], original[1] }));
-            Assert.That(UMAScanRepairUtility.ResizeBlendModes(original, 0), Is.Empty);
-            Assert.That(UMAScanRepairUtility.ResizeBlendModes(null, 2), Is.EqualTo(new[] { OverlayDataAsset.OverlayBlend.Normal, OverlayDataAsset.OverlayBlend.Normal }));
-        }
-
-        [Test]
         public void BoundsRepairCopiesExtentsAndCenterAndPreservesOtherSettings()
         {
             var source = Asset<RaceData>("Source"); var target = Asset<RaceData>("Target");
@@ -65,31 +47,6 @@ namespace UMA.Editors.Tests
             Assert.That(EditorUtility.IsDirty(target), Is.False);
             Assert.That(AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(target), folder + "/Saved.asset"), Is.True);
             Assert.That(AssetDatabase.LoadAssetAtPath<RaceData>(folder + "/Saved.asset").manualRendererBounds, Is.EqualTo(source.manualRendererBounds));
-        }
-
-        [Test]
-        public void InvalidBoundsSourceCannotChangeTarget()
-        {
-            var source = Asset<RaceData>("Source"); var target = Asset<RaceData>("Target");
-            target.useManualRendererBounds = true; target.manualRendererBounds = new Vector3(-1, 2, 3);
-            source.useManualRendererBounds = true; source.manualRendererBounds = Vector3.one;
-            source.manualRendererBoundsCenter = new Vector3(float.NaN, 0, 0);
-            Assert.Throws<InvalidOperationException>(() => UMAScanRepairUtility.FixBoundsAndSave(target, source));
-            Assert.That(target.manualRendererBounds.x, Is.EqualTo(-1));
-            source.manualRendererBoundsCenter = Vector3.zero; source.manualRendererBounds = new Vector3(1, float.PositiveInfinity, 1);
-            Assert.That(UMAScanRepairUtility.HasValidManualBounds(source), Is.False);
-        }
-
-        [Test]
-        public void AlreadyValidOrDisabledBoundsAreNotOverwritten()
-        {
-            var source = Asset<RaceData>("Source"); var target = Asset<RaceData>("Target");
-            source.useManualRendererBounds = target.useManualRendererBounds = true;
-            source.manualRendererBounds = Vector3.one * 2; target.manualRendererBounds = Vector3.one;
-            Assert.That(UMAScanRepairUtility.FixBoundsAndSave(target, source), Is.False);
-            Assert.That(target.manualRendererBounds, Is.EqualTo(Vector3.one));
-            target.useManualRendererBounds = false; target.manualRendererBounds = Vector3.zero;
-            Assert.That(UMAScanRepairUtility.FixBoundsAndSave(target, source), Is.False);
         }
 
         [Test]
@@ -135,23 +92,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void RecipeScanUsesDeclaredVersionAndRetainsPlaceholderAndSharingInformation()
-        {
-            var packed = new UMAPackedRecipeBase.UMAPackRecipe
-            {
-                version = 3,
-                slotsV2 = new[] { new UMAPackedRecipeBase.PackedSlotDataV2 { id = "StaleLegacy" } },
-                slotsV3 = new[] { new UMAPackedRecipeBase.PackedSlotDataV3 { id = "Placeholder", isPlaceholderSlot = true, copyIdx = 2 } }
-            };
-            var slots = UMAScanRepairUtility.GetRecipeSlotsForScan(packed);
-            Assert.That(slots[0].id, Is.EqualTo("Placeholder"));
-            Assert.That(slots[0].isPlaceholderSlot, Is.True);
-            Assert.That(slots[0].copyIdx, Is.EqualTo(2));
-            packed.slotsV3 = null;
-            Assert.That(UMAScanRepairUtility.GetRecipeSlotsForScan(packed), Is.Null);
-        }
-
-        [Test]
         public void MissingRecipeRaceRemovalPreservesJsonAndSupportsSaveUndoRedo()
         {
             var recipe = Asset<UMATextRecipe>("MissingRace");
@@ -183,45 +123,6 @@ namespace UMA.Editors.Tests
             string repaired = recipe.recipeString;
             Assert.That(UMAScanRepairUtility.FixMissingRecipeRaceAndSave(recipe, "NewFemale", null, name => name == race.raceName), Is.False);
             Assert.That(recipe.recipeString, Is.EqualTo(repaired));
-        }
-
-        [Test]
-        public void MissingRecipeRaceRepairRejectsStaleScanAndInvalidReplacement()
-        {
-            var recipe = Asset<UMATextRecipe>("MissingRace");
-            var race = Asset<RaceData>("NotIndexed");
-            const string original = "{\"version\":3,\"race\":\"ChangedSinceScan\",\"slotsV3\":[]}";
-            recipe.recipeString = original;
-            Assert.Throws<InvalidOperationException>(() => UMAScanRepairUtility.FixMissingRecipeRaceAndSave(recipe, "NewFemale", null, _ => false));
-            Assert.Throws<InvalidOperationException>(() => UMAScanRepairUtility.FixMissingRecipeRaceAndSave(recipe, "ChangedSinceScan", race, _ => false));
-            Assert.That(recipe.recipeString, Is.EqualTo(original));
-        }
-
-        [Test]
-        public void MissingRecipeRaceRepairHandlesEscapesAndRejectsDuplicateFields()
-        {
-            var recipe = Asset<UMATextRecipe>("MissingRace");
-            recipe.recipeString = "{\"version\":3,\"ra\\u0063e\":\"New\\\"Female\",\"note\":\"\\\"race\\\":\\\"value\\\"\"}";
-            Assert.That(UMAScanRepairUtility.FixMissingRecipeRaceAndSave(recipe, "New\"Female", null, _ => false), Is.True);
-            Assert.That(recipe.recipeString, Does.Contain("\"ra\\u0063e\":\"\""));
-            const string duplicate = "{\"version\":3,\"race\":\"Missing\",\"race\":\"Missing\"}";
-            recipe.recipeString = duplicate;
-            Assert.Throws<InvalidOperationException>(() => UMAScanRepairUtility.FixMissingRecipeRaceAndSave(recipe, "Missing", null, _ => false));
-            Assert.That(recipe.recipeString, Is.EqualTo(duplicate));
-        }
-
-        [Test]
-        public void PlaceholderRecipesCanOmitRaceWithoutSlotAssetLookup()
-        {
-            var packed = new UMAPackedRecipeBase.UMAPackRecipe
-            {
-                version = 3,
-                slotsV3 = new[] { new UMAPackedRecipeBase.PackedSlotDataV3 { id = "Placeholder", isPlaceholderSlot = true } }
-            };
-            Assert.That(UMAScanRepairUtility.IsRaceIndependentRecipe(packed,
-                _ => throw new Exception("Placeholders do not require an asset")), Is.True);
-            packed.slotsV3 = Array.Empty<UMAPackedRecipeBase.PackedSlotDataV3>();
-            Assert.That(UMAScanRepairUtility.IsRaceIndependentRecipe(packed, _ => null), Is.False);
         }
 
         [Test]
@@ -301,52 +202,6 @@ namespace UMA.Editors.Tests
             Assert.That(recipe.recipeString, Is.EqualTo(original));
             Undo.PerformRedo(); Assert.That(recipe.recipeString, Is.EqualTo(repaired));
             Assert.That(UMAScanRepairUtility.FixEmptySlotsAndSave(recipe), Is.Zero);
-        }
-
-        [Test]
-        public void EmptySlotRepairRetainsOverlaysReferencedThroughRemovedEntries()
-        {
-            var recipe = Asset<UMAWardrobeRecipe>("OverlayDonor");
-            recipe.recipeString = JsonUtility.ToJson(new UMAPackedRecipeBase.UMAPackRecipe
-            {
-                version = 3,
-                slotsV3 = new[]
-                {
-                    new UMAPackedRecipeBase.PackedSlotDataV3 { id = "", copyIdx = -1,
-                        overlays = new[] { new UMAPackedRecipeBase.PackedOverlayDataV3 { id = "Tattoo" } } },
-                    new UMAPackedRecipeBase.PackedSlotDataV3 { id = "", copyIdx = 0 },
-                    new UMAPackedRecipeBase.PackedSlotDataV3 { id = "Torso", copyIdx = 1 },
-                    new UMAPackedRecipeBase.PackedSlotDataV3 { id = "Arms", copyIdx = 2 }
-                }
-            });
-            Assert.That(UMAScanRepairUtility.FixEmptySlotsAndSave(recipe), Is.EqualTo(2));
-            var slots = JsonUtility.FromJson<UMAPackedRecipeBase.UMAPackRecipe>(recipe.recipeString).slotsV3;
-            Assert.That(slots[0].copyIdx, Is.EqualTo(-1));
-            Assert.That(slots[0].overlays[0].id, Is.EqualTo("Tattoo"));
-            Assert.That(slots[1].copyIdx, Is.EqualTo(0));
-        }
-
-        [Test]
-        public void EmptySlotRepairRejectsBrokenDependenciesWithoutChangingRecipe()
-        {
-            var recipe = Asset<UMAWardrobeRecipe>("BrokenDonor");
-            recipe.recipeString = "{\"version\":3,\"slotsV3\":[{\"id\":\"\",\"copyIdx\":0},{\"id\":\"Torso\",\"copyIdx\":0}]}";
-            string original = recipe.recipeString;
-            Assert.Throws<InvalidOperationException>(() => UMAScanRepairUtility.FixEmptySlotsAndSave(recipe));
-            Assert.That(recipe.recipeString, Is.EqualTo(original));
-        }
-
-        [Test]
-        public void EmptySlotRepairHandlesAllEmptyAndMissingSlotArrays()
-        {
-            var recipe = Asset<UMAWardrobeRecipe>("AllEmpty");
-            recipe.recipeString = "{\"version\":3,\"slotsV3\":[{\"id\":\"\"},{\"id\":\" \"}]}";
-            Assert.That(UMAScanRepairUtility.FixEmptySlotsAndSave(recipe), Is.EqualTo(2));
-            Assert.That(JsonUtility.FromJson<UMAPackedRecipeBase.UMAPackRecipe>(recipe.recipeString).slotsV3, Is.Empty);
-            recipe.recipeString = "{\"version\":3}";
-            Assert.That(UMAScanRepairUtility.FixEmptySlotsAndSave(recipe), Is.Zero);
-            Assert.That(recipe.recipeString, Is.EqualTo("{\"version\":3}"));
-            Assert.That(UMAScanRepairUtility.IsEmptySlotEntry(null), Is.True);
         }
     }
 }

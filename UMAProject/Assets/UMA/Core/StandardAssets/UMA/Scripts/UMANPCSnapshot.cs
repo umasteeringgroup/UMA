@@ -22,6 +22,8 @@ namespace UMA
         private UMASkeleton.BoneData[] boneStates;
         private int[] boneIndices;
         private int rootBoneHash;
+        // Wardrobe Override DNA in effect when the template was built, so later DNA edits on a copy read it too.
+        private Dictionary<string, float> dnaValueOverrides;
         internal bool IsAlive => scaffold != null;
 
         internal static string Validate(UMAData data)
@@ -77,6 +79,7 @@ namespace UMA
             {
                 applyInputs = source.CaptureNPCInputs();
                 recipe = CloneRecipe(source.umaRecipe);
+                dnaValueOverrides = source.CaptureDNAValueOverrides();
                 scaffold = new GameObject("UMA NPC Template") { hideFlags = HideFlags.HideAndDontSave };
                 scaffold.SetActive(false);
                 Object.DontDestroyOnLoad(scaffold);
@@ -140,6 +143,7 @@ namespace UMA
                 var renderers = container.GetComponentsInChildren<SkinnedMeshRenderer>(true);
                 target.umaRoot = root.gameObject;
                 target.umaRecipe = CloneRecipe(recipe);
+                target.RestoreDNAValueOverrides(dnaValueOverrides);
                 if (!target.keepPredefinedDNA) target.predefinedDNA?.Clear();
                 target.SetRenderers(renderers); target.SetRendererAssets((UMARendererAsset[])rendererAssets.Clone());
                 target.generatedMaterials = CloneMaterials(materials, recipe, target.umaRecipe, renderers);

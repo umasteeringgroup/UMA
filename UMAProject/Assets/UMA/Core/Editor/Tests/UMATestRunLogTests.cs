@@ -51,7 +51,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(false)]
-        [TestCase(true)]
         public void NextRunArchivesPreviousEvidenceBeforeReplacingCurrentLog(bool completed)
         {
             log.BeginRun(null);

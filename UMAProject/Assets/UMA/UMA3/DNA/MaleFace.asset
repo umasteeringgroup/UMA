@@ -56,4 +56,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: bcf6a807efc015244b90744423451c36, type: 2}
   - {fileID: 11400000, guid: 90142ea0852bbea4dbb612f495ffd7ef, type: 2}
   MaxTotalValue: 0
-  editorFoldout: 1
+  editorFoldout: 0

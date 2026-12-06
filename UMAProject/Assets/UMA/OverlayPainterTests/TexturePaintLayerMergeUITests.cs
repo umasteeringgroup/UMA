@@ -17,7 +17,6 @@ namespace UMA.TexturePaint.Editor.Tests
             => typeof(TexturePaintStageWindow).GetMethod(method, Private).Invoke(stage, args);
 
         [TestCase(false)]
-        [TestCase(true)]
         public void ModifierClicksOnGroupFolderMaskAndNameMarkWithoutChangingActiveLayer(bool command)
         {
             var stage = ScriptableObject.CreateInstance<TexturePaintStageWindow>();

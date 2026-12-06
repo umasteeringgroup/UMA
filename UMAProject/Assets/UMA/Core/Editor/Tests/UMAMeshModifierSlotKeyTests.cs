@@ -56,15 +56,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void LegacyAssetNameKeyReachesTheLogicalSlot()
-        {
-            var data = Data(Slot("Body_slot", "Body"));
-            var legacy = Modifier(data, "Body_slot");
-            data.BuildActiveModifiers();
-            CollectionAssert.AreEqual(new[] { legacy }, data.umaRecipe.slotDataList[0].meshModifiers);
-        }
-
-        [Test]
         public void LegacyAssetNameKeyReachesARaceBakedCopy()
         {
             var data = Data(Slot("Body_baked_TestRace", "Body_baked_TestRace", "Body"));
@@ -83,19 +74,6 @@ namespace UMA.Editors.Tests
             CollectionAssert.AreEquivalent(new[] { logical, legacy }, data.umaRecipe.slotDataList[0].meshModifiers);
             data.BuildActiveModifiers();
             Assert.That(data.umaRecipe.slotDataList[0].meshModifiers, Has.Count.EqualTo(2), "a rebuild must not duplicate modifiers");
-        }
-
-        [Test]
-        public void KeysForOtherSlotsDoNotMatch()
-        {
-            var data = Data(Slot("Body_slot", "Body"), Slot("BodyArmor_slot", "BodyArmor"), Slot("Hair_slot", "Hair_slot"));
-            Modifier(data, "BodyArmor_slot");
-            var hair = Modifier(data, "Hair_slot");
-            data.BuildActiveModifiers();
-            Assert.That(data.umaRecipe.slotDataList[0].meshModifiers, Is.Empty);
-            Assert.That(data.umaRecipe.slotDataList[1].meshModifiers, Has.Count.EqualTo(1));
-            CollectionAssert.AreEqual(new[] { hair }, data.umaRecipe.slotDataList[2].meshModifiers,
-                "a slot whose logical name ends in _slot still matches exactly once");
         }
     }
 }

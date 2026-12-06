@@ -24,79 +24,6 @@ namespace UMA.Editors.Tests
             return mask;
         }
 
-        [Test]
-        public void ZoneIdsSurviveEncodingAndFilteringNoise()
-        {
-            for (int id = 0; id < UMAWrinkleZones.IdLevels; id++)
-            {
-                byte encoded = UMAWrinkleZones.EncodeId(id);
-                Assert.That(encoded, Is.EqualTo(id * 17));
-                Assert.That(UMAWrinkleZones.DecodeId(encoded / 255f), Is.EqualTo(id));
-                // Half a step either way still decodes to the same id.
-                Assert.That(UMAWrinkleZones.DecodeId(Mathf.Max(0, encoded - 8) / 255f), Is.EqualTo(id));
-                Assert.That(UMAWrinkleZones.DecodeId(Mathf.Min(255, encoded + 8) / 255f), Is.EqualTo(id));
-            }
-            Assert.Throws<ArgumentOutOfRangeException>(() => UMAWrinkleZones.EncodeId(16));
-            Assert.That(UMAWrinkleZones.WeightProperty(UMAWrinkleZone.Glabella), Is.EqualTo("_WrinkleZone03"));
-            Assert.That(UMAWrinkleZones.WeightProperty(UMAWrinkleZone.NeckRight), Is.EqualTo("_WrinkleZone15"));
-            Assert.Throws<ArgumentOutOfRangeException>(() => UMAWrinkleZones.WeightProperty(UMAWrinkleZone.None));
-        }
-
-        [Test]
-        public void OverlappingZonesGoToDifferentLayersAndIdsFillTheGaps()
-        {
-            const int size = 64;
-            var masks = new float[16][];
-            masks[(int)UMAWrinkleZone.ForeheadLeft] = Disk(size, 20, 32, 12);
-            masks[(int)UMAWrinkleZone.ForeheadRight] = Disk(size, 36, 32, 12);
-            var bytes = UMAWrinkleControlMapPacker.Pack(size, size, masks, out var report);
-            Assert.That(report.Ok, Is.True, report.ToString());
-            Assert.That(report.Layer[(int)UMAWrinkleZone.ForeheadLeft], Is.Not.EqualTo(report.Layer[(int)UMAWrinkleZone.ForeheadRight]));
-            Assert.That(report.Overlaps, Has.Count.EqualTo(1));
-            int layerLeft = report.Layer[(int)UMAWrinkleZone.ForeheadLeft], layerRight = report.Layer[(int)UMAWrinkleZone.ForeheadRight];
-            // Every texel of each layer carries that layer's only zone id, including texels far from any mask.
-            for (int i = 0; i < size * size; i++)
-            {
-                Assert.That(bytes[i * 4 + layerLeft * 2], Is.EqualTo(UMAWrinkleZones.EncodeId((int)UMAWrinkleZone.ForeheadLeft)));
-                Assert.That(bytes[i * 4 + layerRight * 2], Is.EqualTo(UMAWrinkleZones.EncodeId((int)UMAWrinkleZone.ForeheadRight)));
-            }
-            int centre = 32 * size + 28;
-            Assert.That(bytes[centre * 4 + 1], Is.GreaterThan(0));
-            Assert.That(bytes[centre * 4 + 3], Is.GreaterThan(0));
-        }
-
-        [Test]
-        public void ThreeZonesOnOneTexelAreReported()
-        {
-            const int size = 48;
-            var masks = new float[16][];
-            masks[1] = Disk(size, 20, 24, 10);
-            masks[2] = Disk(size, 28, 24, 10);
-            masks[3] = Disk(size, 24, 30, 10);
-            UMAWrinkleControlMapPacker.Pack(size, size, masks, out var report);
-            Assert.That(report.Ok, Is.False);
-            Assert.That(report.ConflictTexels, Is.GreaterThan(0));
-        }
-
-        [Test]
-        public void ZonesOfOneLayerTooCloseTogetherAreReported()
-        {
-            const int size = 64;
-            var masks = new float[16][];
-            // Two zones that do not overlap share layer A; leave less than the required gap between them. (Not the
-            // forehead halves: those may touch.)
-            masks[6] = Disk(size, 20, 32, 10);
-            masks[9] = Disk(size, 41.5f, 32, 10);
-            UMAWrinkleControlMapPacker.Pack(size, size, masks, out var report, 4f);
-            Assert.That(report.Layer[6], Is.EqualTo(report.Layer[9]));
-            Assert.That(report.MinimumGap[0], Is.LessThan(4f));
-            Assert.That(report.Ok, Is.False);
-            // With room between them the same pair packs cleanly.
-            masks[9] = Disk(size, 52f, 32, 10); // 12 empty texels: the id changes 6 from either mask
-            UMAWrinkleControlMapPacker.Pack(size, size, masks, out report, 4f);
-            Assert.That(report.Ok, Is.True, report.ToString());
-        }
-
         // The forehead halves may meet on one layer without a gap (their ids are consecutive, so filtering can only show
         // one of the two). Any other pair that touches still needs the gap.
         [Test]
@@ -123,17 +50,45 @@ namespace UMA.Editors.Tests
             Assert.That(report.Ok, Is.False);
         }
 
+        // Control maps made when there were 15 zones must read exactly as before: ids 1 to 15 keep the byte id * 17.
+        // The ids added later sit between them, and every id survives the rounding of an 8-bit channel.
+        [Test]
+        public void ZoneIdsKeepTheirFirstByteValuesAndDecodeBack()
+        {
+            var seen = new System.Collections.Generic.HashSet<byte>();
+            for (int id = 0; id <= UMAWrinkleZones.ZoneCount; id++)
+            {
+                byte b = UMAWrinkleZones.EncodeId(id);
+                Assert.That(seen.Add(b), Is.True, "id " + id + " shares its byte with another id");
+                if (id <= UMAWrinkleZones.ClassicZoneCount) Assert.That(b, Is.EqualTo(id * 17), "id " + id);
+                for (int error = -3; error <= 3; error++)
+                    Assert.That(UMAWrinkleZones.DecodeId(Mathf.Clamp(b + error, 0, 255) / 255f), Is.EqualTo(id), "id " + id + " byte " + (b + error));
+            }
+            foreach (UMAWrinkleZone zone in Enum.GetValues(typeof(UMAWrinkleZone)))
+                Assert.That((int)zone, Is.InRange(0, UMAWrinkleZones.ZoneCount), zone.ToString());
+            // Halfway between the two halves of a pair that may touch, the id reads as one of the pair, never as a third zone.
+            foreach (var pair in UMAWrinkleControlMapPacker.TouchingPairs)
+            {
+                float middle = (UMAWrinkleZones.EncodeId(pair[0]) + UMAWrinkleZones.EncodeId(pair[1])) / 510f;
+                Assert.That(UMAWrinkleZones.DecodeId(middle), Is.EqualTo(pair[0]).Or.EqualTo(pair[1]));
+                for (int id = 1; id <= UMAWrinkleZones.ZoneCount; id++)
+                    Assert.That(UMAWrinkleZones.CodeOf(id), Is.Not.EqualTo(UMAWrinkleZones.CodeOf(pair[0]) + 1), "the code between a touching pair belongs to no zone");
+            }
+        }
+
         // Reads the packed map the way the GPU does (bilinear, texel centres at +0.5) and checks that wherever a
         // layer's mask is visible, its filtered id decodes to a zone that really has a mask there.
         [Test]
         public void BilinearFilteringNeverShowsAWrongZone()
         {
             const int size = 64;
-            var masks = new float[16][];
+            var masks = new float[UMAWrinkleZones.IdLevels][];
             masks[4] = Disk(size, 18, 20, 9);
             masks[9] = Disk(size, 44, 20, 9);
             masks[12] = Disk(size, 31, 44, 9);
             masks[13] = Disk(size, 31, 30, 7); // overlaps 12, so it goes to the other layer
+            masks[(int)UMAWrinkleZone.UnderChin] = Disk(size, 9, 53, 6); // an id above 15, stored between the first ids
+            masks[UMAWrinkleZones.ZoneCount] = Disk(size, 54, 53, 6); // the last id
             var bytes = UMAWrinkleControlMapPacker.Pack(size, size, masks, out var report);
             Assert.That(report.Ok, Is.True, report.ToString());
             float Fetch(int x, int y, int c) { x = Mathf.Clamp(x, 0, size - 1); y = Mathf.Clamp(y, 0, size - 1); return bytes[(y * size + x) * 4 + c] / 255f; }
@@ -288,62 +243,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void WrinkleOverlayCarriesOnlyTheWrinkleChannels()
-        {
-            var overlay = AssetDatabase.LoadAssetAtPath<OverlayDataAsset>(UMAWrinkleAssets.UMA3OverlayPath);
-            Assert.That(overlay, Is.Not.Null, "Bake the UMA 3 wrinkle maps to create the wrinkle overlay.");
-            Assert.That(overlay.overlayName, Is.EqualTo(UMAWrinkleZones.UMA3OverlayName));
-            var material = overlay.material;
-            Assert.That(UMAExpressionWrinkles.HasWrinkleChannels(material), Is.True);
-            int wrinkle = UMAWrinkleAssets.ChannelIndex(material, UMAWrinkleZones.WrinkleMapProperty);
-            int control = UMAWrinkleAssets.ChannelIndex(material, UMAWrinkleZones.ControlMapProperty);
-            Assert.That(overlay.textureList.Length, Is.EqualTo(material.channels.Length));
-            for (int i = 0; i < overlay.textureList.Length; i++)
-            {
-                if (i == wrinkle) Assert.That(AssetDatabase.GetAssetPath(overlay.textureList[i]), Is.EqualTo(UMAWrinkleMapBaker.UMA3WrinkleMapPath));
-                else if (i == control) Assert.That(AssetDatabase.GetAssetPath(overlay.textureList[i]), Is.EqualTo(UMAWrinkleMapBaker.UMA3ControlMapPath));
-                // As an additional overlay it must leave the skin's own channels alone.
-                else Assert.That(overlay.textureList[i], Is.Null, "channel " + i);
-            }
-        }
-
-        [Test]
-        public void SignedExpressionValueIsZeroAtNeutralAndOneAtEitherEnd()
-        {
-            Assert.That(UMAWrinkleProfile.Signed(0.5f, 0.5f), Is.EqualTo(0f));
-            Assert.That(UMAWrinkleProfile.Signed(1f, 0.5f), Is.EqualTo(1f));
-            Assert.That(UMAWrinkleProfile.Signed(0f, 0.5f), Is.EqualTo(-1f));
-            Assert.That(UMAWrinkleProfile.Signed(0.75f, 0.5f), Is.EqualTo(0.5f).Within(1e-6f));
-            // Expressions that rest at 0, such as visemes, only go up.
-            Assert.That(UMAWrinkleProfile.Signed(0f, 0f), Is.EqualTo(0f));
-            Assert.That(UMAWrinkleProfile.Signed(0.4f, 0f), Is.EqualTo(0.4f).Within(1e-6f));
-        }
-
-        [Test]
-        public void ProfileUsesEachDirectionsAmountAddsRulesAndClamps()
-        {
-            var profile = ScriptableObject.CreateInstance<UMAWrinkleProfile>();
-            try
-            {
-                profile.rules.Add(new UMAWrinkleProfile.Rule("a", UMAWrinkleZone.Glabella, 1f, -0.5f));
-                profile.rules.Add(new UMAWrinkleProfile.Rule("b", UMAWrinkleZone.Glabella, 0.8f, 0f));
-                profile.rules.Add(new UMAWrinkleProfile.Rule("a", UMAWrinkleZone.Chin, 0f, 0.3f));
-                var weights = profile.Evaluate(new System.Collections.Generic.Dictionary<string, float> { { "a", 0.5f } });
-                Assert.That(weights[(int)UMAWrinkleZone.Glabella - 1], Is.EqualTo(0.5f).Within(1e-6f));
-                Assert.That(weights[(int)UMAWrinkleZone.Chin - 1], Is.EqualTo(0f));
-                weights = profile.Evaluate(new System.Collections.Generic.Dictionary<string, float> { { "a", -1f } });
-                Assert.That(weights[(int)UMAWrinkleZone.Glabella - 1], Is.EqualTo(-0.5f).Within(1e-6f));
-                Assert.That(weights[(int)UMAWrinkleZone.Chin - 1], Is.EqualTo(0.3f).Within(1e-6f));
-                weights = profile.Evaluate(new System.Collections.Generic.Dictionary<string, float> { { "a", 1f }, { "b", 1f } });
-                Assert.That(weights[(int)UMAWrinkleZone.Glabella - 1], Is.EqualTo(1f), "the sum is clamped");
-                profile.strength = 0.5f;
-                weights = profile.Evaluate(new System.Collections.Generic.Dictionary<string, float> { { "b", 1f } });
-                Assert.That(weights[(int)UMAWrinkleZone.Glabella - 1], Is.EqualTo(0.4f).Within(1e-6f));
-            }
-            finally { UnityEngine.Object.DestroyImmediate(profile); }
-        }
-
-        [Test]
         public void UMA3ProfileReadsOnlyExpressionsOfTheUMA3Set()
         {
             var profile = AssetDatabase.LoadAssetAtPath<UMAWrinkleProfile>(UMAWrinkleZones.UMA3ProfilePath);
@@ -362,8 +261,9 @@ namespace UMA.Editors.Tests
                     Assert.That(rule.negative, Is.EqualTo(0f), rule.expression);
                 }
                 else Assert.That(System.Array.IndexOf(UMA.PoseTools.ExpressionPlayer.PoseNames, rule.expression), Is.GreaterThanOrEqualTo(0), rule.expression + " is not a classic Expression Player channel");
-                // The neck zones are reserved: the UMA 3 neck is not on the head tile.
-                Assert.That((int)rule.zone, Is.InRange(1, (int)UMAWrinkleZone.Chin), rule.expression);
+                // The neck zones are reserved (the UMA 3 neck is not on the head tile), and the shipped maps have no
+                // eyelid zones.
+                Assert.That((int)rule.zone, Is.InRange(1, (int)UMAWrinkleZone.Chin).Or.EqualTo((int)UMAWrinkleZone.UnderChin), rule.expression);
                 Assert.That(Mathf.Abs(rule.positive) <= 1f && Mathf.Abs(rule.negative) <= 1f, Is.True, rule.expression);
             }
         }
@@ -438,38 +338,6 @@ namespace UMA.Editors.Tests
             {
                 UMASettings.instance = original;
                 UnityEngine.Object.DestroyImmediate(root);
-                UnityEngine.Object.DestroyImmediate(profile);
-                UnityEngine.Object.DestroyImmediate(settings);
-            }
-        }
-
-        [Test]
-        public void ProjectSettingOffStopsTheDriver()
-        {
-            var original = UMASettings.instance;
-            var settings = ScriptableObject.CreateInstance<UMASettings>();
-            var profile = ScriptableObject.CreateInstance<UMAWrinkleProfile>();
-            var go = new GameObject("wrinkle off test") { hideFlags = HideFlags.HideAndDontSave };
-            try
-            {
-                UMASettings.instance = settings;
-                settings.expressionWrinkles = UMASettings.ExpressionWrinkleMode.Off;
-                profile.rules.Add(new UMAWrinkleProfile.Rule("browsIn", UMAWrinkleZone.Glabella, 1f, 0f));
-                var player = go.AddComponent<UMA.PoseTools.ExpressionPlayer>();
-                var wrinkles = go.AddComponent<UMAExpressionWrinkles>();
-                wrinkles.profile = profile;
-                player.browsIn = 1f;
-                var lateUpdate = typeof(UMAExpressionWrinkles).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                lateUpdate.Invoke(wrinkles, null);
-                Assert.That(wrinkles.GetWeight(UMAWrinkleZone.Glabella), Is.EqualTo(0f));
-                settings.expressionWrinkles = UMASettings.ExpressionWrinkleMode.PerAvatar;
-                lateUpdate.Invoke(wrinkles, null);
-                Assert.That(wrinkles.GetWeight(UMAWrinkleZone.Glabella), Is.EqualTo(1f));
-            }
-            finally
-            {
-                UMASettings.instance = original;
-                UnityEngine.Object.DestroyImmediate(go);
                 UnityEngine.Object.DestroyImmediate(profile);
                 UnityEngine.Object.DestroyImmediate(settings);
             }

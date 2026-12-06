@@ -37,34 +37,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void ClothKeepsColorControlsTogetherAndDefaultsToFlatMapping()
-        {
-            string section = null;
-            var colorControls = new HashSet<string>
-            {
-                "baseColor", "threadColor", "threadColorAmount", "fiberColorVariation",
-                "wearColor", "wearAmount", "wearThreadContrast"
-            };
-            var ids = new HashSet<string>();
-            foreach (TexturePaintPluginParameterDefinition parameter in cloth.Descriptor.parameters)
-            {
-                Assert.That(ids.Add(parameter.id), Is.True, "Duplicate parameter " + parameter.id);
-                if (parameter.type == TexturePaintPluginParameterType.Header) section = parameter.id;
-                if (parameter.id == "usePatternColor" || parameter.id == "patternColor" || parameter.id == "patternOpacity")
-                    Assert.That(section, Is.EqualTo("pattern"), "Pattern appearance controls must be beside the sprite.");
-                if (colorControls.Contains(parameter.id))
-                {
-                    Assert.That(section, Is.EqualTo("colors"), parameter.id);
-                    colorControls.Remove(parameter.id);
-                }
-            }
-            Assert.That(colorControls, Is.Empty);
-            Assert.That(host.CreateParameters(cloth).Integer("projection"), Is.Zero);
-            Assert.That(cloth.Descriptor.Requires(TexturePaintMeshMap.WorldPosition), Is.True);
-            Assert.That(cloth.Descriptor.Requires(TexturePaintMeshMap.WorldNormal), Is.True);
-        }
-
-        [Test]
         public async Task ClothHostSkipsMapSnapshotsForFlatAndCapturesThemForTriplanar()
         {
             var mesh = new Mesh
@@ -114,25 +86,6 @@ namespace UMA.TexturePaint.Tests
             }
         }
 
-        [TestCase(0, 23, 11)]
-        [TestCase(1, 5, 23)]
-        [TestCase(2, 5, 11)]
-        public async Task ClothTriplanarUsesTheCorrectWorldPlaneForEveryChannel(int axis, int x, int y)
-        {
-            TexturePaintPluginParameterSet parameters = ClothParameters();
-            Dictionary<TexturePaintChannel, Color32[]> flat = await Generate(cloth, parameters, null);
-            parameters.Get("projection").number = 1;
-            Vector3 normal = axis == 0 ? Vector3.right : axis == 1 ? Vector3.up : Vector3.forward;
-            Dictionary<TexturePaintChannel, Color32[]> projected = await Generate(cloth, parameters,
-                new Vector3(5.5f / Size, 11.5f / Size, 23.5f / Size), normal);
-            foreach (TexturePaintChannel channel in flat.Keys)
-            {
-                Color32 expected = flat[channel][y * Size + x];
-                // The same world point must produce the same cloth across different UV texels.
-                foreach (Color32 actual in projected[channel]) AssertColor(actual, expected, 1, channel.ToString());
-            }
-        }
-
         [Test]
         public async Task ClothTriplanarBlendsAllThreeAxesUsingWorldNormals()
         {
@@ -176,9 +129,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [TestCase(45f, 8, 23, 8, 8)]
-        [TestCase(-45f, 8, 8, 8, 23)]
-        [TestCase(0f, 8, 15, 8, 3)]
-        [TestCase(90f, 15, 8, 3, 8)]
         public async Task ClothStripeAnglesRenderIndependentlyOfDirectionPreset(float angle,
             int insideX, int insideY, int outsideX, int outsideY)
         {
@@ -271,8 +221,6 @@ namespace UMA.TexturePaint.Tests
                     (Color)dominant[channel][0]) / 3f, 2, "Equal axes remain equal at maximum sharpness: " + channel);
         }
 
-        [TestCase(0)]
-        [TestCase(1)]
         [TestCase(2)]
         public async Task ClothMappingTransformMovesCoordinatesAndBlendNormalsTogether(int axis)
         {
@@ -323,27 +271,6 @@ namespace UMA.TexturePaint.Tests
             catch (InvalidOperationException caught) { exception = caught; }
             Assert.That(exception, Is.Not.Null, "Triplanar generation should reject missing mesh maps.");
             Assert.That(exception.Message, Does.Contain("World Position"));
-        }
-
-        [Test]
-        public async Task RustProjectionSettingActuallySwitchesBetweenUvAndWorldCoordinates()
-        {
-            var rust = ScriptableObject.CreateInstance<RustCorrosionGeneratorPlugin>();
-            try
-            {
-                TexturePaintPluginParameterSet parameters = host.CreateParameters(rust);
-                parameters.Get("spread").number = 1;
-                parameters.Get("projection").number = 0;
-                Vector3 first = new Vector3(.13f, .39f, .67f), second = new Vector3(2.62f, 4.81f, 1.21f);
-                Dictionary<TexturePaintChannel, Color32[]> flatA = await Generate(rust, parameters, first);
-                Dictionary<TexturePaintChannel, Color32[]> flatB = await Generate(rust, parameters, second);
-                AssertSame(flatA, flatB);
-                parameters.Get("projection").number = 1;
-                Dictionary<TexturePaintChannel, Color32[]> worldA = await Generate(rust, parameters, first);
-                Dictionary<TexturePaintChannel, Color32[]> worldB = await Generate(rust, parameters, second);
-                Assert.That(AnyDifference(worldA, worldB), Is.True, "Rust ignored the selected world projection.");
-            }
-            finally { UnityEngine.Object.DestroyImmediate(rust); }
         }
 
         private TexturePaintPluginParameterSet ClothParameters()

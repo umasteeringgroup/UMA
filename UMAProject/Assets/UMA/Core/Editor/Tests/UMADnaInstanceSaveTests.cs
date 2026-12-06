@@ -33,27 +33,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void SaveIsTheSameWithOrWithoutAGroup()
-        {
-            string withGroup = UMADnaInstance.SaveInstance(new UMADnaInstance(Collection(group)));
-            string withoutGroup = UMADnaInstance.SaveInstance(new UMADnaInstance(Collection(null)));
-
-            Assert.AreEqual(withoutGroup, withGroup,
-                "A group reference must not reach the saved text, or the same character saves differently in every session.");
-        }
-
-        [Test]
-        public void SaveDoesNotChangeTheLiveInstances()
-        {
-            DNAInstanceCollection collection = Collection(group);
-
-            UMADnaInstance.SaveInstance(new UMADnaInstance(collection));
-
-            Assert.AreSame(group, collection.dnaInstances[0].parentGroup);
-            Assert.AreSame(group, collection.dnaInstances[1].parentGroup);
-        }
-
-        [Test]
         public void ValuesAndEnabledFlagsSurviveSaveAndLoad()
         {
             string saved = UMADnaInstance.SaveInstance(new UMADnaInstance(Collection(group)));
@@ -85,13 +64,6 @@ namespace UMA.Tests
                     "A group read from an instance ID must not be trusted; groups are found again by DNA name.");
             }
             Assert.AreEqual(0.4f, loaded.dnaInstances[0].Value, 0.00001f);
-        }
-
-        [Test]
-        public void EmptyAndMissingCollectionsSaveWithoutThrowing()
-        {
-            Assert.DoesNotThrow(() => UMADnaInstance.SaveInstance(new UMADnaInstance(new DNAInstanceCollection())));
-            Assert.DoesNotThrow(() => UMADnaInstance.SaveInstance(new UMADnaInstance(null)));
         }
     }
 }

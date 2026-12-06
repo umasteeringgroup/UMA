@@ -452,7 +452,7 @@ The deltas are stored in the slot's own mesh space. The stage sculpts the charac
 4. If that name already exists on any target slot, choose **Replace** to replace its existing blendshape data or **Cancel** to leave every target unchanged.
 5. Regenerate the avatar before testing the saved blendshape.
 
-The operation supports one or several editable slots and **Autosculpt Editable Slots** results. Only slots with nonzero sculpt deltas are changed. Saving is registered as one Unity Undo operation and writes only the affected `SlotDataAsset` assets.
+The operation supports one or several editable slots and **Autosculpt Editable Slots** results. Only slots with nonzero sculpt deltas are changed. A slot where only UVs or normals were changed, with no vertex moved, gets no blendshape, since a blendshape that changes nothing is not stored; a blendshape of that name the slot already has is left as it is, and the status line names the slots that were left out. Saving is registered as one Unity Undo operation and writes only the affected `SlotDataAsset` assets.
 
 Two changed slot instances cannot save different results to the same source `SlotDataAsset`. UMA stops the entire operation in that ambiguous case; give the instances independent slot assets and save again.
 
@@ -465,7 +465,7 @@ The blendshape stores only deformation introduced during the current sculpt sess
 1. Choose the **Blendshape**. The list holds every blendshape the character's slots have in the project.
 2. Select **Edit '\<name\>'**. Every slot that has the shape, the body included, is shown with it fully dialled in. Finish or discard any other sculpt first; the button is disabled while there are unsaved strokes.
 3. Make the slots to change editable in the **Slots** panel and sculpt as usual. Lock the body to sculpt clothing against it. Masks, X Symmetry and AutoSculpt work as they do for any sculpt.
-4. Select **Save to '\<name\>'** in the Save panel of the Vertex Editor window. The strokes made since loading are added to the blendshape on every slot they touched. A slot that did not have the shape gets it.
+4. Select **Save to '\<name\>'** in the Save panel of the Vertex Editor window. The strokes made since loading are added to the blendshape on every slot they touched. A slot that did not have the shape gets it. A blendshape that changes nothing on a slot (no vertex moved, no normal or tangent changed) is not stored there: if the strokes take a slot's shape all the way back to rest, the blendshape is removed from that slot, and a slot without the shape is not given an empty one. The status line says how many slots were written, cleared or left without it.
 5. Keep sculpting and save again, or select **Stop Editing** to show the character at rest. Strokes that were not saved are dropped, after a confirmation.
 
 What is saved:

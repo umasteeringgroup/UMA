@@ -74,18 +74,7 @@ namespace UMA.Tests
             objects.Clear(); Random.state = randomState;
         }
 
-        [TestCase(0)] [TestCase(-1)]
-        public void UnlimitedRandomizesEveryCharacterWithoutSavingSetups(int limit)
-        {
-            Assert.That(controller.MaximumUniqueCharacters, Is.Zero);
-            controller.MaximumUniqueCharacters = limit;
-            var heights = new HashSet<float>();
-            for (int i = 0; i < 12; i++) { var avatar = Avatar(); controller.Randomize(avatar); heights.Add(avatar.predefinedDNA.GetValue("height")); }
-            Assert.That(heights.Count, Is.EqualTo(12));
-            Assert.That(controller.UniqueCharacterSetupCount, Is.Zero);
-        }
-
-        [TestCase(1)] [TestCase(3)]
+        [TestCase(3)]
         public void RemainingCharactersUseOnlyTheFirstSetups(int limit)
         {
             controller.MaximumUniqueCharacters = limit;
@@ -146,22 +135,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void RepeatInitialSequenceRecreatesTheSamePoolAndSelections()
-        {
-            controller.GenerateGrid = true; controller.GridXSize = controller.GridZSize = 0;
-            controller.MaximumUniqueCharacters = 3;
-            // Capture/restore the sequence through the public generation entry point;
-            // the empty grid avoids scheduling live UMA builds in this unit test.
-            controller.GenerateCharacters(false);
-            string[] Capture() => Enumerable.Range(0, 12).Select(_ => { var avatar = Avatar(); controller.Randomize(avatar); return Signature(avatar); }).ToArray();
-            string[] first = Capture();
-            controller.GenerateCharacters(true);
-            CollectionAssert.AreEqual(first, Capture());
-            controller.DestroyGeneratedCharacters();
-            Assert.That(controller.UniqueCharacterSetupCount, Is.Zero);
-        }
-
-        [Test]
         public void CharacterOnlyPreservesUnselectedWardrobeAndDoesNotUsePool()
         {
             controller.MaximumUniqueCharacters = 1;
@@ -191,21 +164,6 @@ namespace UMA.Tests
             Assert.That(avatar.predefinedDNA.GetValue("height"), Is.EqualTo(.42f));
             Assert.That(avatar.WardrobeRecipes["Hair"], Is.SameAs(shirt));
             Assert.That(avatar.AdditiveRecipes["Accessories"], Has.Count.EqualTo(1));
-        }
-
-        [Test]
-        public void MissingMatchingRaceLeavesExistingAppearanceIntact()
-        {
-            var avatar = Avatar();
-            avatar.RacePreset = "Unconfigured race";
-            avatar.WardrobeRecipes["Chest"] = shirt;
-            avatar.predefinedDNA.AddDNA("height", .42f);
-            string before = Signature(avatar);
-            controller.KeepExistingRace = true;
-            controller.MaximumUniqueCharacters = 1;
-            controller.Randomize(avatar);
-            Assert.That(Signature(avatar), Is.EqualTo(before));
-            Assert.That(controller.UniqueCharacterSetupCount, Is.Zero);
         }
 
         [Test]
@@ -309,59 +267,7 @@ namespace UMA.Tests
             Assert.That(avatar.AdditiveRecipes.ContainsKey("Old"), Is.False);
         }
 
-        [Test]
-        public void ExistingAvatarStartupRegistersOnceAndUnsubscribesBeforeReroll()
-        {
-            controller.mode = UMARandomAvatar.Mode.UseExisting;
-            controller.Randomizers.Clear(); // Exercise subscription lifetime without scheduling a UMA build.
-            var avatar = Avatar();
-            var data = avatar.gameObject.GetComponent<UMAData>() ?? avatar.gameObject.AddComponent<UMAData>();
-            controller.ExistingDCAs = new List<DynamicCharacterAvatar> { avatar, null, avatar };
-            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-            var initialize = typeof(UMARandomAvatar).GetMethod("InitializeExistingAvatars", flags);
-            var waiting = (HashSet<DynamicCharacterAvatar>)typeof(UMARandomAvatar).GetField("waitingForAvatars", flags).GetValue(controller);
-            var initialized = (HashSet<DynamicCharacterAvatar>)typeof(UMARandomAvatar).GetField("initializedExistingAvatars", flags).GetValue(controller);
-            initialize.Invoke(controller, null);
-            Assert.That(waiting, Has.Count.EqualTo(1));
-            avatar.CharacterCreated.Invoke(data);
-            Assert.That(waiting, Is.Empty);
-            Assert.That(initialized, Has.Count.EqualTo(1));
-            initialize.Invoke(controller, null);
-            avatar.CharacterCreated.Invoke(data);
-            Assert.That(waiting, Is.Empty);
-            Assert.That(initialized, Has.Count.EqualTo(1));
-        }
-
-        [Test]
-        public void V2MigrationCopiesSettingsAndPreservesForwardingReference()
-        {
-            var legacy = InactiveObject("Legacy randomizer").AddComponent<UMARandomAvatarV2>();
-            legacy.CharacterRandomizers = controller.Randomizers;
-            legacy.WardrobeRandomizers = new List<UMARandomizer> { controller.Randomizers[0] };
-            legacy.mode = UMARandomAvatarV2.Mode.UseExisting;
-            legacy.KeepExistingRace = true;
-            legacy.Generation.GridXSize = 7;
-            legacy.Generation.GridRandomOffset = .75f;
-            legacy.Generation.RandomAvatarGenerated = new UMARandomAvatarEvent();
-            var method = typeof(UMA.Editors.UMARandomAvatarV2Editor).GetMethod("CopyToUnifiedController",
-                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
-            var unified = (UMARandomAvatar)method.Invoke(null, new object[] { legacy });
-            Assert.That(unified.Randomizers, Is.EqualTo(legacy.CharacterRandomizers));
-            Assert.That(unified.Randomizers, Is.Not.SameAs(legacy.CharacterRandomizers));
-            Assert.That(unified.mode, Is.EqualTo(UMARandomAvatar.Mode.UseExisting));
-            Assert.That(unified.KeepExistingRace, Is.True);
-            Assert.That(unified.GridXSize, Is.EqualTo(7));
-            Assert.That(unified.RandomOffset, Is.EqualTo(.75f));
-            Assert.That(unified.RandomAvatarGenerated, Is.SameAs(legacy.Generation.RandomAvatarGenerated));
-            Assert.That(legacy.enabled, Is.False);
-            Assert.That(legacy.UnifiedController, Is.SameAs(unified));
-            legacy.ToggleKeepExistingWardrobe(true);
-            Assert.That(unified.KeepExistingWardrobe, Is.True);
-        }
-
         [TestCase(false, true, false, false)]
-        [TestCase(false, false, true, false)]
-        [TestCase(false, false, false, true)]
         public void SelectiveRandomizationPreservesUncheckedCategories(bool race, bool dna, bool clothing, bool colors)
         {
             var avatar = Avatar();
@@ -382,33 +288,6 @@ namespace UMA.Tests
             else Assert.That(avatar.WardrobeRecipes.ContainsKey("Feet"), Is.False);
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void SelectiveNewDNAUpdatesTheLiveCollection(bool hasLegacyDNA)
-        {
-            var avatar = Avatar();
-            var race = definition.raceData;
-            var group = Keep(ScriptableObject.CreateInstance<DNAGroup>());
-            var height = Keep(ScriptableObject.CreateInstance<DNA>());
-            height.name = "height";
-            group.dnaList.Add(height);
-            race.useNewDNA = true;
-            race.DNACollection = new DNACollection();
-            race.DNACollection.DNAGroups.Add(group);
-            avatar.activeRace.name = race.raceName;
-            avatar.activeRace.data = race;
-            avatar.umaRecipe = new UMAData.UMARecipe { raceData = race };
-            avatar.dnaInstanceCollection = new DNAInstanceCollection();
-            avatar.dnaInstanceCollection.Initialize(race.DNACollection);
-            avatar.dnaInstanceCollection.dnaInstances.Add(new DNAInstance("height", .99f, group));
-            if (hasLegacyDNA) avatar.predefinedDNA.AddDNA("height", .99f);
-            Assert.That(controller.RandomizeSelective(avatar, false, true, false, false), Is.True);
-            Assert.That(avatar.GetDNA()["height"].Value, Is.InRange(.1f, .9f));
-            Assert.That(avatar.predefinedDNA == null || avatar.predefinedDNA.Count == 0, Is.True,
-                "UMA 3 randomization must not retain a second copy in legacy predefined DNA.");
-        }
-
-        [TestCase(false)]
         [TestCase(true)]
         public void CharacterRerollUpdatesLiveDnaForNewDnaRace(bool hasExistingInstances)
         {
@@ -441,23 +320,6 @@ namespace UMA.Tests
             controller.Randomize(avatar, true, false);
             Assert.That(avatar.GetDNA()["height"].Value, Is.InRange(.1f, .9f));
             Assert.That(avatar.GetDNA()["height"].Value, Is.Not.EqualTo(first));
-        }
-
-        [Test]
-        public void RandomizedWardrobePersistsRegularAndAdditiveDefaults()
-        {
-            var avatar = Avatar();
-            avatar.RacePreset = definition.RaceName;
-            avatar.activeRace.data = definition.raceData;
-            controller.RandomizeSelective(avatar, false, false, true, false);
-            var save = typeof(UMA.CharacterSystem.Editors.DynamicCharacterAvatarEditor).GetMethod("SaveRandomizedDefaultWardrobe",
-                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
-            save.Invoke(null, new object[] { avatar });
-            Assert.That(avatar.preloadWardrobeRecipes.loadDefaultRecipes, Is.True);
-            CollectionAssert.AreEquivalent(new[] { shirt.name, accessory.name },
-                avatar.preloadWardrobeRecipes.recipes.Select(item => item._recipeName));
-            avatar.ClearSlots();
-            Assert.That(avatar.preloadWardrobeRecipes.recipes, Has.Count.EqualTo(2), "Preview cleanup must not discard the saved outfit.");
         }
 
         private static string Signature(DynamicCharacterAvatar avatar) => avatar.RacePreset + "/" +

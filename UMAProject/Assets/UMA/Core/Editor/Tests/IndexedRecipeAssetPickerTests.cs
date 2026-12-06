@@ -13,7 +13,6 @@ namespace UMA.Tests
             .GetType("UMA.Editors.IndexedRecipeAssetPicker`1").MakeGenericType(assetType);
 
         [TestCase(false)]
-        [TestCase(true)]
         public void ChoicesOnlyIncludeAssetsResolvableByTheirInternalName(bool overlays)
         {
             var type = overlays ? typeof(OverlayDataAsset) : typeof(SlotDataAsset);

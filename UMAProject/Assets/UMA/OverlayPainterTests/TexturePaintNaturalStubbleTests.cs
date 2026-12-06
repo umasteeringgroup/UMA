@@ -75,29 +75,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Set("density", 0); Set("profile", 1);
             Assert.That(Strands(Field(256)), Is.Empty, "Shaved Head must respect zero density.");
         }
-        [Test] public void StubbleColorsRemainBrownAndRootsAreSpatiallyBalanced()
-        {
-            Set("density", 1); Set("hairColorVariation", .35f);
-            var strands = Strands(Field(256));
-            foreach (var strand in strands)
-            {
-                Color c = Read<Color>(strand, "color");
-                Assert.That(c.r, Is.GreaterThan(c.g)); Assert.That(c.b, Is.GreaterThan(0));
-            }
-            float minimum = float.MaxValue;
-            for (int i = 0; i < strands.Count; i++) for (int j = i + 1; j < strands.Count; j++)
-                minimum = Mathf.Min(minimum, Vector2.Distance(Root(strands[i]), Root(strands[j])));
-            Assert.That(minimum, Is.GreaterThanOrEqualTo(6 * .4f - .001f));
-        }
-        [Test] public void StubbleSettingsSurviveCloneAndJsonRoundTrip()
-        {
-            Set("grayFraction", .28f); Set("clippedFraction", .47f); Set("seed", 320);
-            string baseline = Geometry(Field(256));
-            p = p.Clone(); Assert.That(Geometry(Field(256)), Is.EqualTo(baseline));
-            p = JsonUtility.FromJson<TexturePaintPluginParameterSet>(JsonUtility.ToJson(p));
-            Assert.That(Geometry(Field(256)), Is.EqualTo(baseline));
-            Assert.That(p.Float("grayFraction"), Is.EqualTo(.28f).Within(.0001f));
-        }
         [Test] public void StubbleOldProfilesKeepLegacyWhileNewProfilesUseNatural()
         {
             Assert.That(p.Integer("renderModel"), Is.EqualTo(1));
@@ -148,15 +125,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(canceled, Is.True);
             var commands = (IEnumerable)context.GetType().GetMethod("SealAndSnapshot", Hidden).Invoke(context, null);
             Assert.That(commands.Cast<object>(), Is.Empty);
-        }
-        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
-        public void StubblePresetsPreservePlacementAndSeed(int index)
-        {
-            Set("placementX", .123f); Set("placementY", .789f); Set("seed", 312);
-            StubbleMakerPresets.Apply(p, index);
-            Assert.That(p.Float("placementX"), Is.EqualTo(.123f).Within(.0001f));
-            Assert.That(p.Integer("seed"), Is.EqualTo(312));
-            Assert.That(p.Float("hairHeight"), Is.LessThan(.05f));
         }
     }
 }

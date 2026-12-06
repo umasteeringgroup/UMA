@@ -20,7 +20,7 @@ if (-not (Test-Path -LiteralPath $sourceRoot -PathType Container)) {
 $issues = [Collections.Generic.List[string]]::new()
 $hairGuids = @{}
 $metadata = @(Get-ChildItem -LiteralPath $sourceRoot -Recurse -File -Filter '*.meta')
-$exampleRoot = Join-Path $ProjectPath 'Assets/UMAProjectData/HairCards/Examples'
+$exampleRoot = Join-Path $ProjectPath 'Assets/UMA/HairCardsExamples'
 if (Test-Path -LiteralPath $exampleRoot -PathType Container) {
     $metadata += @(Get-ChildItem -LiteralPath $exampleRoot -Recurse -File -Filter '*.meta')
     if (Test-Path -LiteralPath ($exampleRoot + '.meta')) { $metadata += Get-Item -LiteralPath ($exampleRoot + '.meta') }

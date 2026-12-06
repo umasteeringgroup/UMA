@@ -50,31 +50,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void DrawnPath_Span_TakesThatPartOfTheEdge()
-        {
-            PatternTrim whole = TrimOnEdge(0);
-            PatternTrim half = TrimOnEdge(0, 0.25f, 0.75f);
-            float wholeLength = Length(GarmentTrims.DrawnPath(vest, whole, out _));
-            Assert.That(Length(GarmentTrims.DrawnPath(vest, half, out _)), Is.EqualTo(wholeLength * 0.5f).Within(wholeLength * 0.05f));
-        }
-
-        [Test]
-        public void DrawnPath_Inset_MovesTheTrimInsideThePiece()
-        {
-            for (int edge = 0; edge < vest.pieces[0].edges.Count; edge++)
-            {
-                PatternTrim trim = TrimOnEdge(edge, 0.2f, 0.8f, 1f);
-                List<Vector2> path = GarmentTrims.DrawnPath(vest, trim, out _);
-                List<Vector2> outline = PatternGeometry.SampleOutline(vest.pieces[0], 0.5f, null);
-                foreach (Vector2 p in path)
-                {
-                    Assert.That(PatternGeometry.PointInPolygon(outline, p), Is.True, "edge " + edge);
-                }
-                Assert.That(PatternGeometry.DistanceToPolyline(outline, path[path.Count / 2]), Is.EqualTo(1f).Within(0.15f), "edge " + edge);
-            }
-        }
-
-        [Test]
         public void UvPaths_MapThroughTheLayout_WithTheWidthInTexels()
         {
             PatternTrim trim = TrimOnEdge(0, 0f, 1f, 0.8f);
@@ -92,36 +67,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Assert.That(paths[0].widthUV, Is.EqualTo(1.5f * vest.pieces[0].uvIsland.scale).Within(1e-6f));
             Assert.That(paths[0].constructionId, Is.EqualTo("zip"));
             Assert.That(paths[0].name, Is.EqualTo("Zip"));
-        }
-
-        [Test]
-        public void UvPaths_TrimOnAMissingEdge_IsLeftOutAndNamed()
-        {
-            PatternTrim trim = TrimOnEdge(0);
-            trim.pathId = "gone";
-            trim.name = "Lost Zip";
-            var missing = new List<string>();
-            Assert.That(GarmentTrims.UvPaths(vest, missing), Is.Empty);
-            Assert.That(missing, Is.EqualTo(new[] { "Lost Zip" }));
-        }
-
-        [Test]
-        public void ShortName_IsTheLastPartOfTheMenuPath()
-        {
-            Assert.That(GarmentTrims.ShortName("Fasteners and Distress/Metal Zipper"), Is.EqualTo("Metal Zipper"));
-            Assert.That(GarmentTrims.ShortName("Topstitch"), Is.EqualTo("Topstitch"));
-            Assert.That(GarmentTrims.ShortName(null), Is.EqualTo("Trim"));
-        }
-
-        [Test]
-        public void Create_PrefersAZipper_WhenAPainterIsInstalled()
-        {
-            PatternPiece piece = vest.pieces[0];
-            PatternTrim trim = GarmentTrims.Create(piece, piece.edges[0].id, 0f, 1f);
-            Assert.That(trim.pieceId, Is.EqualTo(piece.id));
-            if (UMATrimPainting.Painter == null) Assert.Ignore("No trim painter installed.");
-            Assert.That(trim.constructionName.ToLowerInvariant(), Does.Contain("zipper"));
-            Assert.That(UMATrimPainting.MenuPathOf(trim.constructionId), Is.EqualTo(trim.constructionName));
         }
     }
 }

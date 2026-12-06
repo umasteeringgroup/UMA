@@ -19,6 +19,8 @@ namespace UMA
         public bool asyncMipRegen = true;
         public bool keepConvertedTexturesReadable = false;
         public bool forceGPUTextureCompression = false;
+        public bool downsampleRenderTextures = false;
+        public int downsampleRenderTexturePercent = 75;
         public int MaxQueuedConversionsPerFrame = 8;
         public int IterationCount = 1;
         public int InterFrameDelay = 0;
@@ -61,6 +63,8 @@ namespace UMA
             asyncMipRegen = generator.asyncMipRegen,
             keepConvertedTexturesReadable = generator.keepConvertedTexturesReadable,
             forceGPUTextureCompression = generator.forceGPUTextureCompression,
+            downsampleRenderTextures = generator.downsampleRenderTextures,
+            downsampleRenderTexturePercent = generator.downsampleRenderTexturePercent,
             MaxQueuedConversionsPerFrame = generator.MaxQueuedConversionsPerFrame,
             IterationCount = generator.IterationCount,
             InterFrameDelay = generator.InterFrameDelay,
@@ -102,6 +106,8 @@ namespace UMA
             generator.asyncMipRegen = asyncMipRegen;
             generator.keepConvertedTexturesReadable = keepConvertedTexturesReadable;
             generator.forceGPUTextureCompression = forceGPUTextureCompression;
+            generator.downsampleRenderTextures = downsampleRenderTextures;
+            generator.downsampleRenderTexturePercent = downsampleRenderTexturePercent;
             generator.MaxQueuedConversionsPerFrame = MaxQueuedConversionsPerFrame;
             generator.IterationCount = IterationCount;
             generator.InterFrameDelay = InterFrameDelay;
@@ -135,6 +141,7 @@ namespace UMA
             InitialScaleFactor = Mathf.Clamp(InitialScaleFactor, 1, 16);
             editorInitialScaleFactor = Mathf.Clamp(editorInitialScaleFactor, 1, 16);
             sourceUVCropPadding = Mathf.Clamp(sourceUVCropPadding, 4, 256);
+            downsampleRenderTexturePercent = Mathf.Clamp(downsampleRenderTexturePercent, UMAGeneratorBase.MinimumDownsamplePercent, 100);
             FitPercentageDecrease = Finite(FitPercentageDecrease, .5f, .1f, .9f);
             MaxMultiStepWorkMilliseconds = Finite(MaxMultiStepWorkMilliseconds, 2, 0, 1000);
             MaxQueuedConversionsPerFrame = Mathf.Clamp(MaxQueuedConversionsPerFrame, 1, 1024);
@@ -171,6 +178,8 @@ namespace UMA
                 asyncMipRegen == other.asyncMipRegen &&
                 keepConvertedTexturesReadable == other.keepConvertedTexturesReadable &&
                 forceGPUTextureCompression == other.forceGPUTextureCompression &&
+                downsampleRenderTextures == other.downsampleRenderTextures &&
+                (!downsampleRenderTextures || downsampleRenderTexturePercent == other.downsampleRenderTexturePercent) &&
                 InitialScaleFactor == other.InitialScaleFactor &&
                 SaveAndRestoreIgnoredItems == other.SaveAndRestoreIgnoredItems &&
                 CleanupUnusedBones == other.CleanupUnusedBones &&

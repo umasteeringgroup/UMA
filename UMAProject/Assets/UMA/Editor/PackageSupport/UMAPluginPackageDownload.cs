@@ -11,6 +11,10 @@ namespace UMA.Editors.PackageSupport
     {
         private UnityWebRequest request;
         private readonly string temporaryPath;
+        private string fallbackUrl;
+        /// <summary>The address being asked now: the fallback one once <see cref="TryFallback"/> has switched to it.</summary>
+        public string Url { get; private set; }
+        public bool UsedFallback { get; private set; }
         public bool IsDone => request == null || request.isDone;
         public bool Succeeded => request != null && request.result == UnityWebRequest.Result.Success;
         public float Progress => request == null ? 0 : Mathf.Clamp01(request.downloadProgress);
@@ -18,19 +22,43 @@ namespace UMA.Editors.PackageSupport
         public long ResponseCode => request?.responseCode ?? 0;
         public string Error => request?.error;
 
-        public UMAPluginPackageTransfer(string url, string temporaryPath)
+        public UMAPluginPackageTransfer(string url, string temporaryPath, string fallbackUrl = null)
         {
             this.temporaryPath = temporaryPath;
+            this.fallbackUrl = fallbackUrl;
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(temporaryPath));
-                request = new UnityWebRequest(url, UnityWebRequest.kHttpVerbGET);
-                request.downloadHandler = new DownloadHandlerFile(temporaryPath) { removeFileOnAbort = true };
-                request.timeout = 300;
-                request.redirectLimit = 8;
-                request.SendWebRequest();
+                Send(url);
             }
             catch { Dispose(); throw; }
+        }
+
+        private void Send(string url)
+        {
+            Url = url;
+            request = new UnityWebRequest(url, UnityWebRequest.kHttpVerbGET);
+            request.downloadHandler = new DownloadHandlerFile(temporaryPath) { removeFileOnAbort = true };
+            request.timeout = 300;
+            request.redirectLimit = 8;
+            request.SendWebRequest();
+        }
+
+        /// <summary>
+        /// When the first address answered 404 and a fallback address was given, asks that one instead.
+        /// Returns true when the new request was started; the fallback is tried once only.
+        /// </summary>
+        public bool TryFallback()
+        {
+            if (request == null || !request.isDone || request.responseCode != 404 || string.IsNullOrEmpty(fallbackUrl)) return false;
+            string url = fallbackUrl;
+            fallbackUrl = null;
+            request.Dispose(); request = null;
+            // The 404 page was written to the temporary file: it must not be left in front of the package.
+            if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            UsedFallback = true;
+            Send(url);
+            return true;
         }
 
         public void CloseCompletedRequest()
@@ -57,7 +85,7 @@ namespace UMA.Editors.PackageSupport
 
         public sealed class Location
         {
-            public readonly string UmaVersion, PackageVersion, FileName, Url, ReleasePage, CachePath;
+            public readonly string UmaVersion, PackageVersion, FileName, Url, FallbackUrl, ReleasePage, CachePath;
             public Location(UMAContentKind kind, string installedVersion)
             {
                 if (!UMAContentCatalog.IsPlugin(kind)) throw new ArgumentException("Only optional plugins use this download source.", nameof(kind));
@@ -66,6 +94,9 @@ namespace UMA.Editors.PackageSupport
                 FileName = UMAContentCatalog.PackageStem(kind) + "-" + PackageVersion + ".unitypackage";
                 string tag = Uri.EscapeDataString("V" + UmaVersion);
                 Url = ReleasesUrl + "/download/" + tag + "/" + Uri.EscapeDataString(FileName);
+                // GitHub compares tags by case, and releases have been tagged with a small "v" as well:
+                // that tag is asked when the first one is not found.
+                FallbackUrl = ReleasesUrl + "/download/" + Uri.EscapeDataString("v" + UmaVersion) + "/" + Uri.EscapeDataString(FileName);
                 ReleasePage = ReleasesUrl + "/tag/" + tag;
                 CachePath = Path.GetFullPath(Path.Combine("Library/UMA/PluginDownloads", "V" + UmaVersion, FileName));
             }
@@ -76,7 +107,9 @@ namespace UMA.Editors.PackageSupport
             public UMAContentKind Kind;
             public Location Location;
             public string Message;
-            public string DownloadPage => Location?.ReleasePage ?? ReleasesUrl;
+            /// <summary>Set when the release page of <see cref="Location"/> is not the place to send the user to.</summary>
+            public string Page;
+            public string DownloadPage => Page ?? Location?.ReleasePage ?? ReleasesUrl;
         }
 
         private static UMAPluginPackageTransfer transfer;
@@ -120,7 +153,7 @@ namespace UMA.Editors.PackageSupport
                 if (settings == null || string.IsNullOrEmpty(AssetDatabase.GetAssetPath(settings)))
                     throw new InvalidOperationException("A saved UMASettings asset is required to choose the plugin release.");
                 location = new Location(kind, settings.UMAVersion);
-                transfer = new UMAPluginPackageTransfer(location.Url, location.CachePath + ".part");
+                transfer = new UMAPluginPackageTransfer(location.Url, location.CachePath + ".part", location.FallbackUrl);
                 onDownloaded = completed;
                 EditorApplication.update += Update;
             }
@@ -149,10 +182,14 @@ namespace UMA.Editors.PackageSupport
                     location.FileName + " — " + (transfer.DownloadedBytes / (1024f * 1024f)).ToString("F1") + " MB", transfer.Progress))
                 { Cancel(); return; }
                 if (!transfer.IsDone) return;
+                if (transfer.TryFallback()) return;
                 if (!transfer.Succeeded)
                 {
-                    string reason = transfer.ResponseCode == 404 ? "This package was not found in the GitHub release." : "The package could not be downloaded.";
-                    Fail(reason + "\n" + (transfer.ResponseCode > 0 ? "HTTP " + transfer.ResponseCode + ": " : "") + transfer.Error);
+                    bool missing = transfer.ResponseCode == 404;
+                    string reason = missing ? "This package was not found in the GitHub release." : "The package could not be downloaded.";
+                    // Not found under either tag: the release page itself may not exist, so the list of releases is given.
+                    Fail(reason + "\n" + (transfer.ResponseCode > 0 ? "HTTP " + transfer.ResponseCode + ": " : "") + transfer.Error,
+                        missing && transfer.UsedFallback ? ReleasesUrl : null);
                     return;
                 }
                 transfer.CloseCompletedRequest();
@@ -170,9 +207,9 @@ namespace UMA.Editors.PackageSupport
             completed?.Invoke(completedKind, path);
         }
 
-        private static void Fail(string message)
+        private static void Fail(string message, string page = null)
         {
-            LastFailure = new Failure { Kind = kind, Location = location, Message = message };
+            LastFailure = new Failure { Kind = kind, Location = location, Message = message, Page = page };
             Cleanup();
         }
 

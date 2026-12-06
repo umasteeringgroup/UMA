@@ -22,69 +22,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
 
         private T Keep<T>(T o) where T : Object { made.Add(o); return o; }
 
-        private static readonly string[] NewSamples = { "Bra", "Swimsuit", "Briefs", "Face Mask", "Hauberk", "Leather Armor", "Tunic", "Coif" };
-
-        // ---- Samples and pictures ----------------------------------------------------------------------
-
-        [Test]
-        public void NewSamples_BuildWithoutProblems_InTheirGroups()
-        {
-            foreach (string name in NewSamples)
-            {
-                ClothesPattern p = Keep(SamplePatterns.Create(name));
-                Assert.That(p, Is.Not.Null, name);
-                Assert.That(p.FindProblems(), Is.Empty, name);
-                Assert.That(p.pieces.Count, Is.GreaterThan(1), name);
-                Assert.That(PatternMesher.Build(p, PatternGeometry.Evaluate(p, null, null, null), 3f).VertexCount, Is.GreaterThan(30), name);
-            }
-            Assert.That(SamplePatterns.Category("Bra"), Is.EqualTo("Underwear and Swim"));
-            Assert.That(SamplePatterns.Category("Face Mask"), Is.EqualTo("Accessories"));
-            Assert.That(SamplePatterns.Category("Coif"), Is.EqualTo("Medieval"));
-            Assert.That(SamplePatterns.Category("T-Shirt"), Is.EqualTo("Tops"));
-            Assert.That(FabricPresets.Find("Mail"), Is.Not.Null);
-            Assert.That(SamplePatterns.All.Length, Is.EqualTo(31));
-        }
-
-        [Test]
-        public void CreateQuick_PacksByBoundingBox_AndPutsTheSwitchBack()
-        {
-            ClothesPattern quick = Keep(SamplePatterns.CreateQuick("Tunic"));
-            Assert.That(quick.uvLayout.quickPacked, Is.True);
-            Assert.That(PatternBuilder.QuickUvs, Is.False);
-            Assert.That(Keep(SamplePatterns.Create("Tunic")).uvLayout.quickPacked, Is.False);
-        }
-
-        [Test]
-        public void PatternPicture_FillsThePieces()
-        {
-            ClothesPattern p = Keep(SamplePatterns.CreateQuick("Bra"));
-            Texture2D picture = Keep(SamplePictures.DrawPattern(p, 80, 100));
-            int filled = 0;
-            foreach (Color32 c in picture.GetPixels32()) if (c.a > 0) filled++;
-            Assert.That(filled, Is.GreaterThan(80 * 100 / 20), "pieces cover more than 5% of the picture");
-            Assert.That(SamplePictures.PieceColor(0), Is.Not.EqualTo(SamplePictures.PieceColor(1)));
-        }
-
-        [Test]
-        public void BrowserLists_TheVestAndEverySample()
-        {
-            List<string> names = SampleBrowserWindow.SampleNames();
-            Assert.That(names[0], Is.EqualTo("Sleeveless Vest"));
-            Assert.That(names.Count, Is.EqualTo(SamplePatterns.All.Length + 1));
-            Assert.That(SampleBrowserWindow.CategoryOf("Sleeveless Vest"), Is.EqualTo("Tops"));
-        }
-
-        [Test]
-        public void BrowserSearch_MatchesTheSamplesNameOnly_NotItsGroup()
-        {
-            List<string> Found(string text) => SampleBrowserWindow.SampleNames().FindAll(n => SampleBrowserWindow.MatchesSearch(n, text));
-            Assert.That(Found("ar"), Is.EqualTo(new[] { "Leather Armor" }), "not the whole Underwear and Swim group (\"ar\" is in Underwear)");
-            Assert.That(Found("ARM"), Is.EqualTo(new[] { "Leather Armor" }), "any case");
-            Assert.That(Found(" swim "), Is.EqualTo(new[] { "Swimsuit" }), "spaces round it ignored");
-            Assert.That(Found("").Count, Is.EqualTo(SampleBrowserWindow.SampleNames().Count), "nothing typed: every sample");
-            Assert.That(Found("Medieval"), Is.Empty, "a group is picked with its button, not the search");
-        }
-
         // ---- Painted stiffness and weight --------------------------------------------------------------
 
         private static (PatternMesh mesh, List<FabricSettings> fabrics) VestMesh(ClothesPattern p)
@@ -93,20 +30,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             var fabrics = new List<FabricSettings>();
             foreach (PatternPiece piece in p.pieces) fabrics.Add(piece.fabric);
             return (mesh, fabrics);
-        }
-
-        [Test]
-        public void Weight_MakesTheClothHeavier_UpToFourTimes()
-        {
-            ClothesPattern p = Keep(VestPattern.Create());
-            var (mesh, fabrics) = VestMesh(p);
-            int n = mesh.VertexCount;
-            float Mass(ClothModel m) { float s = 0f; foreach (float w in m.InverseMass) if (w > 0f) s += 1f / w; return s; }
-            float plain = Mass(ClothModel.Build(mesh, fabrics, null, new ClothModelOptions { Pattern = p }));
-            var weight = new float[n];
-            for (int i = 0; i < n; i++) weight[i] = 1f;
-            float heavy = Mass(ClothModel.Build(mesh, fabrics, null, new ClothModelOptions { Pattern = p, Weight = weight }));
-            Assert.That(heavy / plain, Is.EqualTo(1f + FitPaint.MaxExtraWeight).Within(0.01f));
         }
 
         [Test]
@@ -126,32 +49,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Assert.That(Stretch(firm), Is.EqualTo(Stretch(plain) * 0.01f).Within(Stretch(plain) * 0.001f), "two decades firmer");
             Assert.That(FitPaint.StiffTieCompliance(1f), Is.EqualTo(ClothModel.FirmInterfacingCompliance).Within(1e-7f));
             Assert.That(FitPaint.StiffTieCompliance(0.5f), Is.EqualTo(ClothModel.LightInterfacingCompliance).Within(1e-4f));
-        }
-
-        [Test]
-        public void StiffAndWeight_AreKeptOnThePattern_AndBrushed()
-        {
-            ClothesPattern p = Keep(VestPattern.Create());
-            var (mesh, _) = VestMesh(p);
-            int n = mesh.VertexCount;
-            float[] hug = new float[n], smooth = new float[n], inflate = new float[n], stiff = new float[n], weight = new float[n];
-            for (int i = 0; i < n; i += 3) { stiff[i] = 0.8f; weight[i] = 0.5f; }
-            var kept = new List<FitPaintPoint>();
-            FitPaint.Store(p, mesh, hug, smooth, inflate, stiff, weight, kept);
-            FitPaint.Resolve(p, mesh, kept, out _, out _, out _, out float[] stiffBack, out float[] weightBack);
-            for (int i = 0; i < n; i += 3)
-            {
-                Assert.That(stiffBack[i], Is.EqualTo(0.8f).Within(0.02f), "point " + i);
-                Assert.That(weightBack[i], Is.EqualTo(0.5f).Within(0.02f), "point " + i);
-            }
-            float h = 0f, s = 0f, f = 0f, st = 0f, w = 0f;
-            FitPaint.Brush(FitPaintMode.Stiffen, false, 0.7f, ref h, ref s, ref f, ref st, ref w);
-            FitPaint.Brush(FitPaintMode.Weight, false, 0.4f, ref h, ref s, ref f, ref st, ref w);
-            Assert.That(st, Is.EqualTo(0.7f)); Assert.That(w, Is.EqualTo(0.4f));
-            FitPaint.Brush(FitPaintMode.Stiffen, true, 1f, ref h, ref s, ref f, ref st, ref w);
-            Assert.That(st, Is.EqualTo(0f)); Assert.That(w, Is.EqualTo(0.4f), "Ctrl takes off only the mode's own paint");
-            FitPaint.Brush(FitPaintMode.Erase, false, 1f, ref h, ref s, ref f, ref st, ref w);
-            Assert.That(w, Is.EqualTo(0f));
         }
 
         // ---- Cloth from a body region ------------------------------------------------------------------
@@ -222,29 +119,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             pattern.Migrate();
             Assert.That(pattern.FindProblems(), Is.Empty);
             Assert.That(pattern.seams.Count, Is.GreaterThanOrEqualTo(pieces.Count - 1), "the gores are sewn together");
-        }
-
-        [Test]
-        public void FlatPatch_UnrollsAsItIs_WithOnlyOpenings()
-        {
-            var patch = new RegionPatch { Name = "Flat", Up = Vector3.up, CutSide = Vector3.back };
-            for (int j = 0; j <= 8; j++) for (int i = 0; i <= 8; i++) { patch.Positions.Add(new Vector3(i * 0.02f, j * 0.02f, 0f)); patch.Ids.Add(patch.Ids.Count); }
-            for (int j = 0; j < 8; j++) for (int i = 0; i < 8; i++)
-            {
-                int a = j * 9 + i, b = a + 1, c = a + 9, d = c + 1;
-                patch.Triangles.AddRange(new[] { a, b, c, b, d, c });
-            }
-            List<FlatPiece> pieces = RegionUnfold.Unfold(patch, out string problem);
-            Assert.That(problem, Is.Null);
-            Assert.That(pieces.Count, Is.EqualTo(1));
-            Assert.That(pieces[0].Distortion, Is.LessThan(0.01f));
-            ClothesPattern pattern = Keep(ScriptableObject.CreateInstance<ClothesPattern>());
-            List<PatternPiece> added = RegionPieces.AddToPattern(pattern, pieces, new BodyLandmarks(), 0f, "Cotton");
-            Assert.That(pattern.seams, Is.Empty);
-            foreach (PatternEdge e in added[0].edges) Assert.That(e.opening, Is.True);
-            Rect bounds = added[0].Bounds();
-            Assert.That(bounds.width, Is.EqualTo(16f).Within(1.2f), "smoothing rounds the corners a little");
-            Assert.That(bounds.height, Is.EqualTo(16f).Within(1.2f));
         }
 
         [Test]

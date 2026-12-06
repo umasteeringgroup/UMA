@@ -43,6 +43,8 @@ namespace UMA
         internal static readonly ProfilerMarker Merge = new ProfilerMarker("UMA.Recipe.Merge");
         internal static readonly ProfilerMarker MergeSlot = new ProfilerMarker("UMA.Recipe.MergeSlot");
         internal static readonly ProfilerMarker MergeMatchingOverlays = new ProfilerMarker("UMA.Recipe.MergeMatchingOverlays");
+        internal static readonly ProfilerMarker MergeNewSlotOverlays = new ProfilerMarker("UMA.Recipe.MergeNewSlotOverlays");
+        internal static readonly ProfilerMarker MergeChangedSlotOverlays = new ProfilerMarker("UMA.Recipe.MergeChangedSlotOverlays");
         internal static readonly ProfilerMarker GetAsset = new ProfilerMarker("UMA.Assets.GetAsset");
         internal static readonly ProfilerMarker LoadAsset = new ProfilerMarker("UMA.Assets.LoadFromAssetDatabase");
     }

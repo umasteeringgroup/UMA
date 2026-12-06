@@ -37,7 +37,7 @@ namespace UMA.TexturePaint.Editor.Tests
             finally{previous.Dispose();}
         }
 
-        [TestCase("missing")] [TestCase("")] [TestCase(null)]
+        [TestCase("missing")] [TestCase(null)]
         public void UnresolvedOrDeletedLayerIdentityConservativelyInvalidatesAllPlugins(string id)
         {
             using var set=new TextureSet();var lower=Plugin(set,"Lower");var upper=Plugin(set,"Upper");

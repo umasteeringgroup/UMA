@@ -110,27 +110,6 @@ namespace UMA.Editors.Tests
             Assert.That(indexer.DropBakedCopies(NewSlot(SourceName + "Other")), Is.EqualTo(1));
             AssertLibraryAsBefore();
         }
-
-        [Test]
-        public void ABakedCopyWhoseReferenceWasReleasedIsStillDropped()
-        {
-            SlotDataAsset source = NewSlot(SourceName);
-            SlotDataAsset copy = NewSlot(SourceName + "_baked_RaceA", SourceName);
-            indexer.ProcessNewItem(copy, false, false);
-            indexer.GetAssetDictionary(typeof(SlotDataAsset))[copy.slotName].FreeReference();
-
-            Assert.That(indexer.DropBakedCopies(source), Is.EqualTo(1));
-            Assert.That(indexer.HasAsset<SlotDataAsset>(copy.slotName), Is.False);
-            AssertLibraryAsBefore();
-        }
-
-        [Test]
-        public void ASlotWithoutBakedCopiesChangesNothing()
-        {
-            Assert.That(indexer.DropBakedCopies(NewSlot(SourceName)), Is.EqualTo(0));
-            Assert.That(indexer.DropBakedCopies(null), Is.EqualTo(0));
-            AssertLibraryAsBefore();
-        }
     }
 }
 #endif

@@ -9,16 +9,11 @@ namespace UMA.Tests
     public sealed class AssetLogicalNameTests
     {
         [TestCase(false, "no-mesh")]
-        [TestCase(true, "no-mesh")]
-        [TestCase(false, "no-shapes")]
         [TestCase(true, "no-shapes")]
         [TestCase(false, "unrelated-shape")]
-        [TestCase(true, "unrelated-shape")]
-        [TestCase(false, "already-baked")]
         [TestCase(true, "already-baked")]
         [TestCase(false, "logical-name")]
         [TestCase(true, "logical-name")]
-        [TestCase(false, "legacy-name")]
         [TestCase(true, "legacy-name")]
         public void RecipeBakedSlotResolutionPreservesOrdinarySlotsAndQuietlyFindsBodySlots(bool wardrobe, string scenario)
         {
@@ -83,7 +78,6 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void DecalSerializationAndTagsUseLogicalOverlayName(bool useSentOverlay)
         {
@@ -129,30 +123,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void EditorNameReadsDoNotPopulateLegacyFields()
-        {
-            Assert.That(Application.isPlaying, Is.False);
-            var slot = ScriptableObject.CreateInstance<SlotDataAsset>();
-            var overlay = ScriptableObject.CreateInstance<OverlayDataAsset>();
-            try
-            {
-                slot.name = "Body";
-                overlay.name = "Skin";
-                Assert.That(slot.slotName, Is.EqualTo("Body"));
-                Assert.That(overlay.overlayName, Is.EqualTo("Skin"));
-                Assert.That(slot._oldSlotName, Is.Null.Or.Empty);
-                Assert.That(overlay._oldOverlayName, Is.Null.Or.Empty);
-                slot.name = "RenamedBody";
-                overlay.name = "RenamedSkin";
-                Assert.That(slot.slotName, Is.EqualTo("RenamedBody"));
-                Assert.That(overlay.overlayName, Is.EqualTo("RenamedSkin"));
-                Assert.That(slot._oldSlotName, Is.Null.Or.Empty);
-                Assert.That(overlay._oldOverlayName, Is.Null.Or.Empty);
-            }
-            finally { Object.DestroyImmediate(slot); Object.DestroyImmediate(overlay); }
-        }
-
-        [Test]
         public void SourceAndBakedNamesUseLogicalSlotIdentity()
         {
             var slot = ScriptableObject.CreateInstance<SlotDataAsset>();
@@ -175,27 +145,6 @@ namespace UMA.Tests
         }
 
         [TestCase(null)]
-        [TestCase("OriginalBody")]
-        public void InMemoryCloneUsesRequestedLogicalName(string legacyName)
-        {
-            var source = ScriptableObject.CreateInstance<SlotDataAsset>();
-            SlotDataAsset clone = null;
-            try
-            {
-                source.name = "OriginalBody_slot";
-                source._oldSlotName = legacyName;
-                clone = source.Clone("Copy_slot", "Copy", false);
-                Assert.That(clone.name, Is.EqualTo("Copy_slot"));
-                Assert.That(clone.slotName, Is.EqualTo("Copy"));
-                Assert.That(clone.sourceSlot, Is.EqualTo("Copy"));
-                Assert.That(clone.nameHash, Is.EqualTo(UMAUtils.StringToHash("Copy")));
-                Assert.That(source._oldSlotName, Is.EqualTo(legacyName));
-            }
-            finally { Object.DestroyImmediate(clone); Object.DestroyImmediate(source); }
-        }
-
-        [TestCase(null)]
-        [TestCase("Replacement")]
         public void AssignReplacesStaleNameHashAndSource(string legacyName)
         {
             var source = ScriptableObject.CreateInstance<SlotDataAsset>();

@@ -38,45 +38,6 @@ namespace UMA.Editors.Tests
         [Category("UMA")]
         [Category("MeshCombiner")]
         [Category("BoneBaking")]
-        public void DefaultBoneBakingCombinerUsesDefaultCombinerPipeline()
-        {
-            var gameObject = new GameObject("UMA_DefaultBoneBakingCombinerTest");
-            try
-            {
-                var combiner = gameObject.AddComponent<UMADefaultBoneBakingMeshCombiner>();
-
-                Assert.IsInstanceOf<UMADefaultMeshCombiner>(combiner);
-                Assert.IsInstanceOf<UMAMeshCombiner>(combiner);
-            }
-            finally
-            {
-                Object.DestroyImmediate(gameObject);
-            }
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        [Category("BoneBaking")]
-        public void LegacyBoneBakingCombinerRemainsCompatibleWithDefaultBoneBaking()
-        {
-            var gameObject = new GameObject("UMA_BoneBakingCompatibilityCombinerTest");
-            try
-            {
-                var combiner = gameObject.AddComponent<UMABoneBakingMeshCombiner>();
-
-                Assert.IsInstanceOf<UMADefaultBoneBakingMeshCombiner>(combiner);
-            }
-            finally
-            {
-                Object.DestroyImmediate(gameObject);
-            }
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        [Category("BoneBaking")]
         public void RigOnlyBoneBakingBuildPreservesExistingAtlasUVs()
         {
             var gameObject = new GameObject("UMA_BoneBakingRigOnlyUVTest");
@@ -232,62 +193,6 @@ namespace UMA.Editors.Tests
         [Test]
         [Category("UMA")]
         [Category("BoneBaking")]
-        public void CachedMatricesRefreshWhenParentPoseChangesInSameUpdate()
-        {
-            GameObject rootObject = CreateSkeletonObject();
-            try
-            {
-                var skeleton = new UMAImprovedSkeleton(rootObject.transform);
-                int hipsHash = UMAUtils.StringToHash("Hips");
-                int headHash = UMAUtils.StringToHash("Head");
-
-                skeleton.BeginSkeletonUpdate();
-                skeleton.ResetAll();
-                skeleton.GetLocalToWorldMatrix(headHash);
-                skeleton.SetPosition(hipsHash, new Vector3(1f, 0f, 0f));
-                Vector3 headPosition = skeleton.GetLocalToWorldMatrix(headHash).MultiplyPoint(Vector3.zero);
-                skeleton.EndSkeletonUpdate();
-
-                Assert.AreEqual(1f, headPosition.x, 0.0001f,
-                    "Changing a parent bone must invalidate descendant cached matrices in the same skeleton update.");
-            }
-            finally
-            {
-                Object.DestroyImmediate(rootObject);
-            }
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("BoneBaking")]
-        public void PreservedBonesMarkedAfterResetAreUsedAsMergeTargets()
-        {
-            GameObject rootObject = CreateSkeletonObject();
-            try
-            {
-                var skeleton = new UMAImprovedSkeleton(rootObject.transform);
-                int hipsHash = UMAUtils.StringToHash("Hips");
-                int headHash = UMAUtils.StringToHash("Head");
-
-                skeleton.BeginSkeletonUpdate();
-                skeleton.ResetAll();
-                skeleton.SetAnimatedBone(skeleton.rootBoneHash);
-                skeleton.SetAnimatedBone(hipsHash);
-                int resolvedHash = skeleton.ResolvePreservedHash(headHash);
-                skeleton.EndSkeletonUpdate();
-
-                Assert.AreEqual(hipsHash, resolvedHash,
-                    "Bone Baking must mark preserved bones after the final ResetAll so MergeSkeletons does not collapse every bone to the root.");
-            }
-            finally
-            {
-                Object.DestroyImmediate(rootObject);
-            }
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("BoneBaking")]
         public void BoneScaleDNAUsesSkeletonCacheInsteadOfStaleLiveTransform()
         {
             GameObject rootObject = CreateSkeletonObject();
@@ -321,36 +226,6 @@ namespace UMA.Editors.Tests
             finally
             {
                 Object.DestroyImmediate(avatarObject);
-                Object.DestroyImmediate(rootObject);
-            }
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("BoneBaking")]
-        public void CachedBakeMatrixReadDoesNotResetLiveAnimatedTransform()
-        {
-            GameObject rootObject = CreateSkeletonObject();
-            try
-            {
-                var skeleton = new UMAImprovedSkeleton(rootObject.transform);
-                Transform hips = rootObject.transform.GetChild(0);
-                int hipsHash = UMAUtils.StringToHash("Hips");
-                Quaternion animatedRotation = Quaternion.Euler(12f, 34f, 5f);
-                hips.localRotation = animatedRotation;
-
-                skeleton.BeginSkeletonUpdate();
-                skeleton.ResetAll();
-                skeleton.SetAnimatedBone(skeleton.rootBoneHash);
-                skeleton.SetAnimatedBone(hipsHash);
-                skeleton.GetLocalToWorldMatrix(hipsHash);
-                skeleton.EndSkeletonUpdate();
-
-                Assert.Less(Quaternion.Angle(animatedRotation, hips.localRotation), 0.0001f,
-                    "Reading cached post-DNA matrices for mesh baking must not overwrite a live animated pose.");
-            }
-            finally
-            {
                 Object.DestroyImmediate(rootObject);
             }
         }

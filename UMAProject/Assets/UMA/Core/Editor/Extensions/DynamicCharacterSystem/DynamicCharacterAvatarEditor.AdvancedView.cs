@@ -44,6 +44,7 @@ namespace UMA.CharacterSystem.Editors
 
         private const string GenerationAdvancedHelp =
             "Editor Time Generation keeps the scene preview in step while you edit. Turn it off to make several changes before rebuilding.\n\n" +
+            "Don't Save Generated Objects (Editor only) leaves the built skeleton and renderers out of the saved scene or prefab; they are rebuilt when it is opened, and a prefab instance does not have to be unpacked to build.\n\n" +
             "Generate UMA rebuilds only the parts that are switched on (Rig, Texture, Mesh). Regenerate Avatar rebuilds it from the current " +
             "race, wardrobe, colors and DNA.\n\n" +
             "Save Preset and Load Preset write and read .umapreset files. Save AvatarDef exports the avatar's current appearance as an .adf file. " +

@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "overlay-painter",
-    "contentVersion": "3.1.6",
-    "umaVersion": "3.1.6",
-    "requiredCoreVersion": "3.1.6",
-    "minimumCoreVersion": "3.1.6",
+    "contentVersion": "3.1.7",
+    "umaVersion": "3.1.7",
+    "requiredCoreVersion": "3.1.7",
+    "minimumCoreVersion": "3.1.7",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/OverlayPainter",
     "dependencies": [
@@ -501,16 +501,16 @@
         {
             "path": "Assets/UMA/OverlayPainter/Brushes/BrushTextures/Grunge.png",
             "guid": "62076e4020e2d144ca5d69798f4c1a83",
-            "bytes": 2036910,
-            "sha256": "be4345177010e61d073f808ded9d06b6b4a0cec721fada0715ddf9da269ef505",
+            "bytes": 1266572,
+            "sha256": "597fcfa248d794e40b38029a6b78e0970b22e4c4a11ca688b0aad52b97e3df88",
             "metaBytes": 23164,
             "metaSha256": "7902c2801be67036b536dc2d280e62cb5f7c661014d3230f63f6bd21abf962ef"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Brushes/BrushTextures/Splotches.png",
             "guid": "7d61c9d89fb3a3548a922c5301745b67",
-            "bytes": 826283,
-            "sha256": "f56a9cc11d5d1438927c974689e4a6c547e5dad84b5d12d06e05283c041d225b",
+            "bytes": 458162,
+            "sha256": "3aa7c8143d6c800ba3f2dc78bb9bc03633a2b4e6ef40014f05fc8f00e2e38426",
             "metaBytes": 23353,
             "metaSha256": "a3628ada7ed4b3f0b823baff42c243d7b8cb740c43f391432ceb3dc7f3a01fee"
         },
@@ -1757,8 +1757,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintWorkspace.cs",
             "guid": "b5e8e60c9f344d50a7a5f35a38eecb7a",
-            "bytes": 475711,
-            "sha256": "b16da9b94d8547fb2969f2eef2d9b26a925ef64fb8c3c06f363c262e4d0104bc",
+            "bytes": 475849,
+            "sha256": "f73bd2311f9c13d75e5c3d7d163f33fadae76ca02c7ad6c3f4ae2337ae69a15a",
             "metaBytes": 251,
             "metaSha256": "1887bdbd6583429c3a2acbee04ab1d11a47337b8a8a263e3258be9c34e3ad7d2"
         },
@@ -2053,8 +2053,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Clothing Finishes/Black Coated Fabric.png",
             "guid": "fc3cc2102729fe0439d500f53c8af8c9",
-            "bytes": 74291,
-            "sha256": "3ca76cdc193d2cd3de7126ed86ff3aae6d28184ea42bdf9da57f3f44709da110",
+            "bytes": 44700,
+            "sha256": "05443159aa7a93edf4ec44495b65cb81ebce79a627ecd92cdc7d352c3d21edfa",
             "metaBytes": 3507,
             "metaSha256": "9303925640c850023114aa18638e5e2abd6115c53a368378e4362d7865eeda6e"
         },
@@ -2069,8 +2069,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Clothing Finishes/Chestnut Soft Leather.png",
             "guid": "e85498f6ff54705419de292a803359a9",
-            "bytes": 82710,
-            "sha256": "e399d52eb796bb92029c78dfbef415cab6a3dd64948c440a229900a2364b2545",
+            "bytes": 61910,
+            "sha256": "7af239422fa6a5a2da9a9d5d5bea435adeaa315006349e714c83b02e454480a8",
             "metaBytes": 3507,
             "metaSha256": "579c6be8004b36c5e79ef440bacf3214ff2b2f4a1f4bda4b6054c7044ebc1eff"
         },
@@ -2085,8 +2085,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Clothing Finishes/Dried Salt on Charcoal Cotton.png",
             "guid": "29f08ea869ec2ef4d9e488564277c27c",
-            "bytes": 69767,
-            "sha256": "92cb58223c096bc34fd9327bff783b26f30794a5c24e0b5d884ec70028d2ae9d",
+            "bytes": 47621,
+            "sha256": "a4cc14ee06469771c73109ff28ed50f7eacc020ede5fb369f4a3b9a04c02e60e",
             "metaBytes": 3507,
             "metaSha256": "e3a9f65670d1a57003fd79042c270a74926bb23de689c2154953d8b77ffb515e"
         },
@@ -2101,8 +2101,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Clothing Finishes/Rain-soaked Navy Cotton.png",
             "guid": "c28109b90a7a64a4c9d699f142fa53ad",
-            "bytes": 60030,
-            "sha256": "39705adb028e38afda361e826513330b6a117e8d7acc467ccdea36e42dfb498a",
+            "bytes": 27297,
+            "sha256": "bedf1ae6880b7f43b59eec480ef0144afc5488ae7599ff02106f207c4b1410d4",
             "metaBytes": 3507,
             "metaSha256": "3d83d97b9f55ae92e8d677c55170e2ffe8e352505d642abfdb6fd6fd65eb323c"
         },
@@ -2117,8 +2117,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Clothing Finishes/Sand Suede.png",
             "guid": "b32d0bdd0e7f8954a981159a0b34a4dd",
-            "bytes": 66976,
-            "sha256": "d882e9dd7c8f5a5e796dddb21cb8cdf6f87e03d2ed3d69f1314765f1db1a8ee3",
+            "bytes": 48168,
+            "sha256": "44961df0fa94a43aedd285c1b6000ef6296570f08962bd621d0100e127d7c8c6",
             "metaBytes": 3507,
             "metaSha256": "504a0f2177d73eb43f5d5183b4380c358fdad1598b0cc5519151571d9bde4714"
         },
@@ -2133,8 +2133,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Clothing Finishes/Sweat-darkened Jersey.png",
             "guid": "eb440ec5b8d556542828ae0171a267a7",
-            "bytes": 65598,
-            "sha256": "3bedd1867df0911b18652ef7210645e77a108cbfe0a25d3f001d36e894e5718a",
+            "bytes": 43648,
+            "sha256": "07820ff4511880bb5da5e7118de85596a5bc3e6ee6f24cf519ade00df4b07747",
             "metaBytes": 3507,
             "metaSha256": "2191cfa55a09a2677b79ceb689f965cc4a18bafc14b4aa2d90af6208cc6bd865"
         },
@@ -2173,8 +2173,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Face and Coatings/Aged Black Coated Canvas.png",
             "guid": "e40ebc84b1bf87a469d4cc07d484ce59",
-            "bytes": 107364,
-            "sha256": "9e21e18b43a85a0cfb6310b929e15b7e3436a41a1e1a811d44789b7fe5acf073",
+            "bytes": 82337,
+            "sha256": "85ec4c91538d69bc7babc321e288835d366cc93a09954c0c450bffa840856e67",
             "metaBytes": 3507,
             "metaSha256": "076b7b7bbda84a18140898ce7885b60486bd59ee5f527bfc4fea3adbf28596b0"
         },
@@ -2189,8 +2189,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Face and Coatings/Blistered Naval Paint.png",
             "guid": "0556747105cd23440b7a38934af8be31",
-            "bytes": 109061,
-            "sha256": "aee989f599354d078449ebbba4815c1663190ab73ecd21fc5e1be206f92363eb",
+            "bytes": 74688,
+            "sha256": "d30f7aab2cafb1e9f3993de4f95e7dc437e747c7d2e6db45a84602609531c12f",
             "metaBytes": 3507,
             "metaSha256": "e2db157d9632046066830ae1a6dcf2cbf16550079b38b775e29594d77746cf86"
         },
@@ -2205,8 +2205,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Face and Coatings/Bronze Editorial.png",
             "guid": "9b870de3fb5283d4f9890b84a09584f8",
-            "bytes": 91222,
-            "sha256": "9f6cdeaba76ca9e2c0a895f564efd388dd699ad87f71eee68920e8644528b7a1",
+            "bytes": 69756,
+            "sha256": "0e6336a4446d29931ca87c35b7004801e686914e4dc96962ed065593ac11349d",
             "metaBytes": 3507,
             "metaSha256": "ba1c766980156c219c8e1f51233172498990cf89d2b486da0bd9bb7b0512e4c3"
         },
@@ -2221,8 +2221,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Face and Coatings/Chipped Ivory Enamel.png",
             "guid": "f6e300b45fc9fc0448f5399b02926c99",
-            "bytes": 123185,
-            "sha256": "4d352fa75f263bcb3514cb246596f63ac7c0a2004c5eb3ecbd811f3b15b456eb",
+            "bytes": 94207,
+            "sha256": "05f115048f602d8d681e5944aeb2771368bf6b9c82c843e48f27609c3afe2ef8",
             "metaBytes": 3507,
             "metaSha256": "c35d7740f28d05dea7e93f22979cccd4415ed3557ef74b929736c3f8f43b41ea"
         },
@@ -2237,8 +2237,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Face and Coatings/Evening Berry.png",
             "guid": "3909c0c327445e54e9e7712b77fbcbef",
-            "bytes": 91255,
-            "sha256": "6e0437fd1931529c066263def7d6781d56b8343827d0885ac21c992230050e9d",
+            "bytes": 69864,
+            "sha256": "6ae0a02bb19578e2e38b74c17385fedc80bd424ba39bca0f062b8c62c7d2328e",
             "metaBytes": 3507,
             "metaSha256": "de55a675fe8eeacc1adc0c073e68d0a0b682ceaa3fbd90eab66f53b04590359d"
         },
@@ -2253,8 +2253,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Face and Coatings/Festival Color.png",
             "guid": "cb7930d5f99d26445a1a5eac46e03134",
-            "bytes": 92769,
-            "sha256": "ac6b515e070c862638d76a4a43c8822fe4fac607b92f88e228ea137e6e772217",
+            "bytes": 70788,
+            "sha256": "56c473e11e4cb0ad0179ffd115097c882f73176f778196edc332db771fe02a16",
             "metaBytes": 3507,
             "metaSha256": "f050e0441d35ab366ea625e5a6cc3ba6b3648fa1c178f6e15a53dd51af1dc0e0"
         },
@@ -2269,8 +2269,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Face and Coatings/Gothic Velvet.png",
             "guid": "3a86cf3afe42ddc439aca38b947b261d",
-            "bytes": 91152,
-            "sha256": "1ea2dd22c61344d0149fe78a06260cd1e2fdd1a0130a95efc651a4db01b094c5",
+            "bytes": 69834,
+            "sha256": "19df59f91da4610929c2b2963e2e6bfd86f95520dc6796c9cba6c290ea1be4b3",
             "metaBytes": 3507,
             "metaSha256": "9c1018622a833b88a4a6fed5ce9d5656bf02c0c635d5251654d34191e9c37ecd"
         },
@@ -2285,8 +2285,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Face and Coatings/Natural Rose.png",
             "guid": "4b0c4f1786d57b24aa3b82c3cfe6a60f",
-            "bytes": 91110,
-            "sha256": "d36e4c75aa44972160b2c512d53b534a2c339bffb29edd504a8aca6f55abc8f3",
+            "bytes": 69755,
+            "sha256": "18a4bc94b54d07358dac714311c5edc17d2405a6bbbb1c9b96637cbb4e9de877",
             "metaBytes": 3507,
             "metaSha256": "abeb267730720d7e68f2f9a03ce1e01476dd194592bcfa1de137f56627e4da2d"
         },
@@ -2301,8 +2301,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Face and Coatings/Peeling Oxblood Leather.png",
             "guid": "d0d5dc4795bafe64bbfa200f29f3d5d9",
-            "bytes": 87923,
-            "sha256": "ce6d51553427f8b765ef909fac707375962a18b31983c7b7ae00ad96ff7f95ec",
+            "bytes": 60419,
+            "sha256": "48bf91c67206b7f10ccde0121e8e3e2e787ea302a74d1a051112cb35a4a7f7cc",
             "metaBytes": 3507,
             "metaSha256": "89de6dbd9c7d46c8f8b45575baff22a6cec1b4ed4c717974b71d1ed96b808add"
         },
@@ -2317,8 +2317,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Face and Coatings/Salt-worn Brown Leather.png",
             "guid": "d259276b6e69bd44ab46930eca60c80a",
-            "bytes": 86632,
-            "sha256": "ab5dcfe752f4424f62bcf14cd2270ab3b5111271ba4a9ca2b34488947da3ba82",
+            "bytes": 60258,
+            "sha256": "579a1e8dfe52530b885286fa9966e8031a47b4d5b8838711b6d33492b3364f6d",
             "metaBytes": 3507,
             "metaSha256": "c86e04e37300d86f3002ab875340053115e07f9a89410e9e584f97cf383e8857"
         },
@@ -2365,8 +2365,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Stubble/Coarse Stubble-Preview.png",
             "guid": "caabc36e97c0400409e9e0be58d1e20a",
-            "bytes": 60992,
-            "sha256": "7f5418a38031d288b7e93c3ebd13e2dea724640d44ac3a3a0b8bb3a5d30146a1",
+            "bytes": 56307,
+            "sha256": "5cbbd89478680781c721bca3d7c29ec15e76d9d4ff59f4d73bb14873652ff5a8",
             "metaBytes": 3507,
             "metaSha256": "7a640cb6becb1e0e6b6d1bdf82afba25928e61dc9a121bfa29999e71db9f58bb"
         },
@@ -2381,8 +2381,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Stubble/Five O Clock-Preview.png",
             "guid": "1b68a95270d7eb441af61a05972c18b0",
-            "bytes": 59231,
-            "sha256": "82b24b35a0efb28950cd6ac8e6862573d54d6cad8094138c104ed578f12bcd99",
+            "bytes": 54580,
+            "sha256": "9ee5840ed4fa4a9fe62a043d86acc07ab4f431b395c7026a6cb50255f13b632e",
             "metaBytes": 3507,
             "metaSha256": "7cff0b028e9ea24210e1f2c87ab32df48a3e32c828f8ceb96c2fb5c12cccbeed"
         },
@@ -2397,8 +2397,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Stubble/Natural Short-Preview.png",
             "guid": "c84353408cb93bf41bd845329b4b6cd6",
-            "bytes": 59742,
-            "sha256": "09fca7e109d39f58ef3e11c7d8241355f1b168c80b8c04435d5e097872e9c9fc",
+            "bytes": 55118,
+            "sha256": "b8251c9cc5dc6a2728990762c77894b6e2410a83679d3b7778e35448a83b3aac",
             "metaBytes": 3507,
             "metaSha256": "7b0a340012a751f8592bf95aaf0a266477158df7c7e6cf451ba8a562ba047d07"
         },
@@ -2413,8 +2413,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Presets/Stubble/Salt and Pepper-Preview.png",
             "guid": "57d70a4737a266c4dbd770d96b729c70",
-            "bytes": 59682,
-            "sha256": "d6edd77c5194819a2ccd568fc5224011ea5e2a91ed845561b3b731137109e403",
+            "bytes": 54987,
+            "sha256": "08243dbd82ddf8024b1eb7e764dd46490a4907f3b3a10eb568ef73b047fc26ca",
             "metaBytes": 3507,
             "metaSha256": "9773a38920fb923af22c11aca72c1705a5abc0833a5135d75063e782de40c3a8"
         },
@@ -3205,8 +3205,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Stamps/PrussianEagle.png",
             "guid": "7398427da08e2dc46a84a97b70b7faf1",
-            "bytes": 260910,
-            "sha256": "5e5d7cfe3c97d999e3747e422b7438b1a031326837c9ccfb4913ddccf83b9b74",
+            "bytes": 97117,
+            "sha256": "2f54e125c2ac8a7ae4605152760bacdc2318bc0e2de300822263681871833dd7",
             "metaBytes": 3507,
             "metaSha256": "b42b3502c186505c95695f11e420ccace37c23155f7df6df1ce2a2b31383a5ad"
         },
@@ -3221,40 +3221,40 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/ClothSpriteAlbedoMap.png",
             "guid": "a86add6ad58cac142b5fbcf7e62262df",
-            "bytes": 4725610,
-            "sha256": "93284a01757b014a3c5a3a0831a5f3cfb012549c5b3246b270515936b3ae95cf",
+            "bytes": 3961774,
+            "sha256": "859c8df2de0e788f98f33db8341183b92930915225ae0dd9dabcf37fc9a80fe4",
             "metaBytes": 23880,
             "metaSha256": "580f4de2f8d8ce0c299dc778ed66f6a80c9721df1f22e94b8fb5fea28c84cc56"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/ClothSpriteNormalMap.png",
             "guid": "61b5cd3cdd1d0514d90180daf6c47a90",
-            "bytes": 4880080,
-            "sha256": "3d2457495af499981ab054dbd76e32bf39cdfc4c5a4d37c3f5d701476e94b0c5",
+            "bytes": 3970126,
+            "sha256": "833d7bf430b923e0318b1fc74ef89635269766408afdda48c3b3d3f5af9bf603",
             "metaBytes": 23880,
             "metaSha256": "5272dd6816247b94de73043cabb4e3c3feabf40fdc40e1a1d6f7d53eeb529b10"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/ClothSpriteRoughnessMap.png",
             "guid": "98bacc8a0f10878498ab01e9d8187bf3",
-            "bytes": 3712028,
-            "sha256": "1e1be180d89bed2f74c077e4d5a98cf89291a2627ee30e4e2c41ef5042446f80",
+            "bytes": 3006584,
+            "sha256": "52425bdf168f167c6a62febafbe80e9fe6744e0ad90d45f41b361a299e0b15c3",
             "metaBytes": 23972,
             "metaSha256": "9e141a72ef2d0e499ca3b8107903ab6df9d0d853ebd095e07178c6cb98eeb481"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/ClothSpriteSet.asset",
             "guid": "62e87395b83d1ad4ebe57959cb3eb3cb",
-            "bytes": 12619266,
-            "sha256": "bc827b6025970834c5e4fcedc911602df5d6e6fb733784a3e6ced63dbe18c803",
+            "bytes": 12617711,
+            "sha256": "613bec5b68e6025bac602a3c34462bde2e71e4de2616bd035796b48a7fe5e1ee",
             "metaBytes": 197,
             "metaSha256": "e618e03afb9cb572542d97324778f474f5fe7e7ef4a2351240caaa49e55e6bd4"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Decorations.png",
             "guid": "2c5e171e389629544a0bd36b82c50a81",
-            "bytes": 1417750,
-            "sha256": "6a6fe12fadffbaca7fca3e131e8187f7be8727f280d528577d95598007a2f499",
+            "bytes": 994748,
+            "sha256": "3165787a7d7bfc0b5280ad88a525364a35b9fa9f9c51a85b4f78277cba7c00b7",
             "metaBytes": 23474,
             "metaSha256": "090e8e6c994c24e500e4f66d3766cd2eb5333ac09c931866fbf9d40916381a4f"
         },
@@ -3269,32 +3269,32 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/LeatherStampsAlbedoMap.png",
             "guid": "56620daab9d7d1b4e99f5743a72f3f96",
-            "bytes": 3761050,
-            "sha256": "bb49cec0ef6fd954387a1865daecf2679b6cc300ed27d430c16532f4a2b32f9d",
+            "bytes": 3218098,
+            "sha256": "84bae6f7f772e44cdb93608de73eebdab94b21995491f0f81fc3d4231b273cf9",
             "metaBytes": 12811,
             "metaSha256": "8f3e09282913cd66e67fbe0a0fe39d97f1cf522c21bc5823d5e6b38bb70b2c55"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/LeatherStampsGlossMap.png",
             "guid": "b53bff0ab88afa046b0a5d7f10ba3a0e",
-            "bytes": 3710805,
-            "sha256": "f309d35a0de36aac283cacdf8be4f6f392f093b27e8126a581ac0690b799da85",
+            "bytes": 3184913,
+            "sha256": "f2f686a27e65651db28fa88a7850c82bc78bda0ff4b6eef967a9f35680d7bfff",
             "metaBytes": 12779,
             "metaSha256": "e02d02c5d5a016f816151e6e49c69bbfcc8e6d50919c655e2ed8efb150b9845f"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/LeatherStampsNormalMap.png",
             "guid": "821e32b3a7aa5de4eb1e79c12c300e79",
-            "bytes": 4602931,
-            "sha256": "48d591804812d15e183a663c61ba211ce2aaba3a9bf537ba2b183f32a62ea9e7",
+            "bytes": 3796555,
+            "sha256": "e6f242502f2f69733f21d075b609e8b4e1cce98051afdaccbe71a246ce6e3675",
             "metaBytes": 12811,
             "metaSha256": "d346fcdef0d3d46517638e8b65101477d8f665bbb9e7e1d5cd568770f2b74d6e"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/LightJeans.png",
             "guid": "f07a9c00afb7b0a48814e0418a9091de",
-            "bytes": 10055470,
-            "sha256": "0dc51256b4ef1eabfe647a1fc4a8231a23bed2d54b93e164385fa609f78b090c",
+            "bytes": 9650333,
+            "sha256": "34cc9b9311941d61ef88e09336c53fa8d42a67894dc85ed020a1cdf908f7415f",
             "metaBytes": 3507,
             "metaSha256": "2d882048cfe3c7675c25bc747da4341c6eb805cd9822a723468915e1f4cec466"
         },
@@ -3318,55 +3318,55 @@
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Leather Sprite Set.asset",
             "guid": "8a96bd176cd9ce844be9935c28164221",
             "bytes": 7098295,
-            "sha256": "84d76af190c4e5888ca73a4d4b1cb55b3417245291b398248ce7caff1467f34b",
+            "sha256": "2225141e7714c64520c9f6280dec9917adf9c07e6bddf13f90907aea8f8c63e9",
             "metaBytes": 197,
             "metaSha256": "27e840b17f29a9ba168a19e05da74804626078108ecdc964a95f148e26a5794f"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Leather/Albedo.png",
             "guid": "620b7b8b2d43f70469ef853cc57edf9d",
-            "bytes": 2693839,
-            "sha256": "d44ae6cd5163808c4b66fb0cec6157cd783fd8f1895a7a4880b6c369e78b2546",
+            "bytes": 2025673,
+            "sha256": "9c0c902843b4ad03e6205b49a6a2b72e43292a21ffa35016df6e98103959cff8",
             "metaBytes": 8690,
             "metaSha256": "5456c0effdcb512d3338c42ccbe614ef22e60ba0194290e0aeadaf6215000713"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Leather/AmbientOcclusion.png",
             "guid": "0b2ee27f380f4e7459470c812989ed5b",
-            "bytes": 6209842,
-            "sha256": "21459aeba44d341c9c275c3c53c351ab90bde11f1399676b5d4922b436e60ad0",
+            "bytes": 3015510,
+            "sha256": "51c5bccbe725447eafcf339c6368c22958d40e548bf98c2c33e8257ce5ce74a8",
             "metaBytes": 8684,
             "metaSha256": "e8a7290d87c02ba60994d32e2fdd44e297692ce0f752712da7e88ac3ea908be0"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Leather/Height.png",
             "guid": "fae53fff4a335f944b4081e192e39158",
-            "bytes": 14935296,
-            "sha256": "6aba8d411704da61890980a59b5ee6f1bbebcf6cbb1482e0b7410852ffefd741",
+            "bytes": 14749856,
+            "sha256": "88a41b81b402ff4a9382ef70f5c7b069ddac224de47821f6c8c3affdfc82e98f",
             "metaBytes": 8684,
             "metaSha256": "060255abd6f55fa839bc5013bc5c418e21f55b9bcf1141aaff60651b420e840c"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Leather/Metallic.png",
             "guid": "a3afb84dbdd2ed84e88ec8e381566afc",
-            "bytes": 28419,
-            "sha256": "68c394d525267bb16284560bb5511059195bcbbb3a4e9f30e2656311f873473b",
-            "metaBytes": 8686,
-            "metaSha256": "e27ddb010323cd9f243b6aebf87ec556a3518a911ecfbe584314a7a1efce5182"
+            "bytes": 1312,
+            "sha256": "855e683833309b4a2d86572515a0249192234a566f73c8b84e0417fdb59e82e7",
+            "metaBytes": 8334,
+            "metaSha256": "6f7859ea6638678039a3422360b23c71faf99131fc7e8b58e14b3d62f36404cc"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Leather/Normal.png",
             "guid": "b097ab9f20c2249448fb6ea34466d28b",
-            "bytes": 13315138,
-            "sha256": "42d7524cb00d89aa08f58a89348add2b2ec5e0ac65806adb232628a53cd64ba6",
+            "bytes": 12092981,
+            "sha256": "4b14b17cedbe6751668ef1cf82225169fe07b1c3d04fbd89758a7f9f43c4d144",
             "metaBytes": 8692,
             "metaSha256": "91a1ccd02dd80617a9b872b5de126f888656a6aff24cb98fc23c8c03f33156ec"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Leather/Roughness.png",
             "guid": "bca326a9f0e58a64f926c63a7563f4b2",
-            "bytes": 4386134,
-            "sha256": "1e3dc076a33dd16c0fa2e16d061b953dc1da61320be11e3767fab80e39926f0b",
+            "bytes": 2332098,
+            "sha256": "f85ae38ef11bd5424a859e9da6212837472b9f0ed9f18188c465d6d702291cf5",
             "metaBytes": 8684,
             "metaSha256": "ba5172879ca69f0ec7b527e86c21555badb164315dc7a15070416f652b1e1e64"
         },
@@ -3389,48 +3389,48 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Metals/Albedo.png",
             "guid": "b8d5e5b8e92b36b4bb78d718f2b009f7",
-            "bytes": 3215284,
-            "sha256": "4211b2ead620d5e53c4fa0df2a6d9320361d297cedfabe8d8dc81d11a761237f",
+            "bytes": 2570983,
+            "sha256": "504451e20449e7d815a80011188f1c1e127a263c97845dfc28a1b7cec5c3947e",
             "metaBytes": 8666,
             "metaSha256": "acbaee52d51b1a5dad3bfeb255de39a837e8b97580531a9c0c71757b5bbd29c3"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Metals/AmbientOcclusion.png",
             "guid": "03534e56f5d95184aa786dacc2b6174b",
-            "bytes": 576344,
-            "sha256": "7c08159f1aa7df9810b62776ee0e974f961188f7970ead8f977b5a5b8ba559b1",
+            "bytes": 326973,
+            "sha256": "98e8813537aab3e9d139d546a1aee944c79ac89463e6277b2ee748905806cef7",
             "metaBytes": 8672,
             "metaSha256": "836826c5ba5367d33f7b29bfb964d5586d79d542a5f23204d8f90245907e753c"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Metals/Height.png",
             "guid": "4902f1e4ccfe0e349b90c78cab29c7a7",
-            "bytes": 11947314,
-            "sha256": "b383d71d39276914e5061e99207aa82001400a4bf7162c092c97eaa8448c3f57",
+            "bytes": 11811677,
+            "sha256": "93d32af0c69cef1f05566bc59a90a67fae1df1b56e970c92ec12231f097cce29",
             "metaBytes": 8666,
             "metaSha256": "3957500478d3dae1019e9b8a46373d90f95c1b2a68dbe79d877cd4159ecd727a"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Metals/Metallic.png",
             "guid": "63ecc22c06ccbb64e88dd7bf0e170fc2",
-            "bytes": 808243,
-            "sha256": "e13c0bcd6f8188f9571c94add4068ed0d6fd56af666ceec254937920deec58ac",
+            "bytes": 444154,
+            "sha256": "59d52eabc037df854629aacb9a269970d1571bff3ec1eb305837b3e946a10d91",
             "metaBytes": 8670,
             "metaSha256": "0b72501bc1461e589609b03c62f0543cc2805085370ce1ed906af2b05233c8fc"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Metals/Normal.png",
             "guid": "f2913d4d642bf024ea7389371fbad43f",
-            "bytes": 3754547,
-            "sha256": "78d172157b42d08a571dd7801f649682c27c5890bac91281fd926ebc6d883082",
+            "bytes": 2992946,
+            "sha256": "7a1b3428d4309ed96d7db9333390f9726c5386d0fae0ebc5794934b30d576e2b",
             "metaBytes": 8674,
             "metaSha256": "b4c918ef2c26d5ff1d0e3cc818d5eca757581bd7677a3dcf74844820d1e5a2b1"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Aged Metals/Roughness.png",
             "guid": "ca6b0ba7fbf933f42b72c60e1ce9281c",
-            "bytes": 855167,
-            "sha256": "4f9392358a798e295d79a03bfd341b4ff2da4d1edaed9260c21397ded1111d19",
+            "bytes": 488322,
+            "sha256": "fb89fe3b07f7f6afe7c1d7c5951939f017259cb147fbc57dfcf34e733799e7c4",
             "metaBytes": 8680,
             "metaSha256": "17468915d7fbb1283c30fccf96b35b443dbc0037ad1a5f367648e3af4aada6fc"
         },
@@ -3453,48 +3453,48 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Bone Horn and Keratin/Albedo.png",
             "guid": "b7cb336919b0d4849973efd1087f2ffe",
-            "bytes": 1089075,
-            "sha256": "ce0dbb6d93cc7632244160210af1a14dd12f424215db155ba2f362b45fc25def",
+            "bytes": 789775,
+            "sha256": "1117ac07fa7e5876d5b912c987ec9ba9beca003b782944dcbf4401d9c1330335",
             "metaBytes": 8624,
             "metaSha256": "8e89eeca635c5546e795e7eefd33c079ff1142ed2f74b102276cf28d126ed26a"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Bone Horn and Keratin/AmbientOcclusion.png",
             "guid": "e7c8035ce4f8cc54898d0e79351db928",
-            "bytes": 448236,
-            "sha256": "59889fd93f5b67fe5342c01b077a478c948ae50ef01f2f2e6b50924065e364b5",
+            "bytes": 186611,
+            "sha256": "f69bd7033e8c49d97bec17e271be5352f7a7e9136965e864f3314c4dddcaaac3",
             "metaBytes": 8622,
             "metaSha256": "e84009eae121af17a75f95dfe2e399649f19d00abb4505ceeb0dd84c0b62777f"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Bone Horn and Keratin/Height.png",
             "guid": "42b57b08d73d51e47a0edadc24a3561a",
-            "bytes": 13035117,
-            "sha256": "a405c2c90196ab65278f43bbbb11d979625cb987ca5a07614ce043d638f52588",
+            "bytes": 12862483,
+            "sha256": "8fc0b73fb14ad63831eee76662150c7339fd088d6e4e43d5569c4c6f48724fa6",
             "metaBytes": 8622,
             "metaSha256": "7aca8adf0a0e6fa3879e3bd32eeb3599855f49463add3d0d79b803b67026c5c4"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Bone Horn and Keratin/Metallic.png",
             "guid": "c6f648f62e08d204abc5009c7f4540d8",
-            "bytes": 45082,
-            "sha256": "718aa4d02ab9b6c6a46ccf64871ca61aa01ad56c644fecba66ce2994ce338d79",
-            "metaBytes": 8616,
-            "metaSha256": "3fba413a107045e1efd055eae1e8a4cddf0532bf641c627707d87d0ca3874acf"
+            "bytes": 1312,
+            "sha256": "855e683833309b4a2d86572515a0249192234a566f73c8b84e0417fdb59e82e7",
+            "metaBytes": 8264,
+            "metaSha256": "9623a1420defc7c4d9192809ded36e65af08166354c0b62155d3c12ed5d762df"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Bone Horn and Keratin/Normal.png",
             "guid": "44545d64213387f44a6102c07a43f423",
-            "bytes": 5016477,
-            "sha256": "9bfee74bf572c9edfc1d99bcb3104d4693f53ff6c1b7bba73d72c23b9cce917d",
+            "bytes": 3804588,
+            "sha256": "a93ea234ceb52c1d947b59cd9d476e30be3026735d1c7fae9375de5d4dec85ee",
             "metaBytes": 8628,
             "metaSha256": "8bc50d11edf68d6b90b34e7c63f954073164f3412b6ad7bdd53b599331398748"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Bone Horn and Keratin/Roughness.png",
             "guid": "6afb88c8f5f5faa42b91e96a4e542418",
-            "bytes": 3679971,
-            "sha256": "7bf741d3a434417af998bce5ff09a059e5d1992876f53147e95f2f620f13b971",
+            "bytes": 2162771,
+            "sha256": "7e346ae563f5c6bd992337af5ac4d973fa0881867c76ce500702b788a560c829",
             "metaBytes": 8616,
             "metaSha256": "c89079300ef56408b629ae27ef1cdc6751d7815b173109854dba5b3ebe162f0e"
         },
@@ -3517,48 +3517,48 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Brocade and Decorative Fabrics/Albedo.png",
             "guid": "6523adecd6c80ca4ca7bf7cc5f448f2c",
-            "bytes": 8025462,
-            "sha256": "f00a2d290e129771cbd34881dc1487728f03442a2b52e647bcaff75a554480c6",
+            "bytes": 5868875,
+            "sha256": "767d2f93b087e43bc6506291bd1a91075acc540d4278c61c13785419a9b2f99c",
             "metaBytes": 8720,
             "metaSha256": "45a2f4b24b72193a6c2f5736a44e9f2c15b230dae843662940c7b5b1a8d10b44"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Brocade and Decorative Fabrics/AmbientOcclusion.png",
             "guid": "c24489262470d0d48985996a12a8f6df",
-            "bytes": 374116,
-            "sha256": "79cbf46340489ac1688618db95571cd35f37dab52ac90fd654a1e536ed42f541",
+            "bytes": 26318,
+            "sha256": "1f7779dd8f6a9784074647cf7a2abfb51fb5d7304f3521ad63607cc367a3a832",
             "metaBytes": 8718,
             "metaSha256": "3d784e617c994a95a600ef51143157c37b60dc2ef12e93b08831052dc95c915a"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Brocade and Decorative Fabrics/Height.png",
             "guid": "f3562df50e36f154683ec4f215ccc136",
-            "bytes": 1226531,
-            "sha256": "8194ec1540a8243b3fc5fc183c0e514c86c71359506d6efa00c27f2f85d39133",
+            "bytes": 1120156,
+            "sha256": "8676b10019a6ae612c8be7a5c2d06c20a2d743ae7a27300fa174b169fbd61248",
             "metaBytes": 8722,
             "metaSha256": "403c941961bb5b4242504c0c56975427cd9a2b82ae03fc5e488c29735b25cde2"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Brocade and Decorative Fabrics/Metallic.png",
             "guid": "9dba2cfa6114e3c4b8f04ae54770e38b",
-            "bytes": 159953,
-            "sha256": "2ace4edbf69d7a6858f002069a2f67de8146494d1c0d827e47e63001e1d20128",
+            "bytes": 64052,
+            "sha256": "ca57b2f82cbe1f7cdd0c255af02ce67a2186488a87885758df0ef36d1415ec14",
             "metaBytes": 8718,
             "metaSha256": "3f39b0ef31f09953e2e3fe8fce2194e0c40f1c988546f7ebe1a7d6abc13d7d2f"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Brocade and Decorative Fabrics/Normal.png",
             "guid": "9ebe30d6e867e7f4b8e35e1c388358b9",
-            "bytes": 1605984,
-            "sha256": "87fe0d4a7811d8a4a47763c898b1190dc80d5970e718394ab8b981dcac1ecfa9",
+            "bytes": 1116905,
+            "sha256": "d64c2527bc05966c632843e062dd9df4e11f188b5f8d3cd119b598b88819af8f",
             "metaBytes": 8716,
             "metaSha256": "57807cef4486357273518a78bbb3bcc3e7072a7caf31188faf07a3e44de521c3"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Brocade and Decorative Fabrics/Roughness.png",
             "guid": "8cdc0b0a077ac3e4b83896ebcdcf28b1",
-            "bytes": 492413,
-            "sha256": "06a9dc080be3c65b2b3c89138cc5c7781a253fc0e3e11f0650b60d7ac6e5ce2a",
+            "bytes": 221660,
+            "sha256": "a2e38af9349aa06a0a543a74617db6299c85ef371ecd19ccc040f7dbf9cff117",
             "metaBytes": 8722,
             "metaSha256": "c9f8d9cd4f32234db5fd170e57723e21480c58a5f8948cc2272e488583c7cc94"
         },
@@ -3589,48 +3589,48 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Chainmail and Scale Armor/Albedo.png",
             "guid": "23dfabec72f34ab458eefcc43072dfd1",
-            "bytes": 2398400,
-            "sha256": "e724f9808b4eff16b1c36b05a93af444d4b344752a43efabb745632cc5dd1354",
+            "bytes": 1471656,
+            "sha256": "6c092c00aa58ea356e8c0316f72ba364dd95d28efca1edfc632e4081d2f7cb59",
             "metaBytes": 8686,
             "metaSha256": "8a34562263fe3d77875f42b4e7162f3056c0c0766db9c42516cd1dfeb583330b"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Chainmail and Scale Armor/AmbientOcclusion.png",
             "guid": "39f539798cb476c4ebea11c2fe4ee64d",
-            "bytes": 3689820,
-            "sha256": "1b80fe69ed944ec7e716f413d4e8240b73c0f4a04577612d594ba1bebf35ead3",
+            "bytes": 1885985,
+            "sha256": "c0de6539650ac52500fa48727d0b95e13c5ba823c80bdd2a45ef672df9bf479f",
             "metaBytes": 8684,
             "metaSha256": "17aa8a7c600fc9d3a588e4de629f2c8c162137c58b3cca1b9338fc3765271f51"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Chainmail and Scale Armor/Height.png",
             "guid": "c75682562ea3a70429e30837ad5cc527",
-            "bytes": 14331845,
-            "sha256": "53979f594b42361916eca42f301bb2eb6123ac2f0bc05c124ea03ddffcbef86e",
+            "bytes": 14094608,
+            "sha256": "7f7abf87faeef2638374a78440830611ff7cbe9e6026bf8e71c026be2d38c412",
             "metaBytes": 8686,
             "metaSha256": "59267d6d0dec39c87d440f777835b5471507db6f7c005d44b5b3351d87dca7ab"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Chainmail and Scale Armor/Metallic.png",
             "guid": "e9cedbb32390bed4b9a6833cf3015528",
-            "bytes": 348869,
-            "sha256": "6c8f0e0a7b602aac974ccc578edb03b482ca5f16a9d762575debf924d9f97813",
+            "bytes": 165930,
+            "sha256": "0c2288ac4abef165e32fdc075d16c9115e56cdbb13dcf3c1e6215aa76cffc6be",
             "metaBytes": 8684,
             "metaSha256": "241f9de747b2ff77197bddd5720d2adc82b79366a35e35b399b0d6a1f292b226"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Chainmail and Scale Armor/Normal.png",
             "guid": "578a8fe133632784eb4eac33d7e08d5f",
-            "bytes": 12835269,
-            "sha256": "e66778c42d679a1945daa8c5c043a3241605ed02c66b5faffd6ce313438336f5",
+            "bytes": 10643893,
+            "sha256": "7caa6567aaed7f802b55649732ed471a664a33bd879e462a639b137147bf1c8a",
             "metaBytes": 8682,
             "metaSha256": "55e1efc74aaad8c600edb7d8c8e063bb58459ddea76f787afd324f0e1caa55b9"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Chainmail and Scale Armor/Roughness.png",
             "guid": "e78a0a8dbae805a489a8933a1c040e07",
-            "bytes": 4041979,
-            "sha256": "2a0f81035ef8ad6ef7008a16d173b512a73682ed5ae0cd95417ed3c58709029d",
+            "bytes": 2436867,
+            "sha256": "0aff4379f43a490d53a7140c39682bfa47ffc447eaf36bfdbebb5226d046bdf9",
             "metaBytes": 8686,
             "metaSha256": "6721b1363151f41a381e2ea3fec97982c6e5c59e58c773e8e09ccbc539d82c93"
         },
@@ -3653,48 +3653,48 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Denim/Albedo.png",
             "guid": "a5346912be4c43143a9c398098069045",
-            "bytes": 5440776,
-            "sha256": "10c510652be55ebf9bac8be3f4bb5bf26f85993f96b87ca54fe314136bad19be",
+            "bytes": 4590862,
+            "sha256": "b67f1c6ad7983b5b7dc660e43c4e0946a523d03a27fe2bf29bc9a98a2e3ed863",
             "metaBytes": 8622,
             "metaSha256": "1e3aede7f4a88f68e89dc59e377fe5b2b70601dc643ca1c7ad98ff2fe73ec1aa"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Denim/AmbientOcclusion.png",
             "guid": "fa7478d54920d594083bdce72ca303b9",
-            "bytes": 3130817,
-            "sha256": "9bb9c54dabc8768a7b8d40cd385457d3c97e25be6c2911e0c62519edc53bbdba",
+            "bytes": 1815110,
+            "sha256": "b397aaa55a1d5b3d002542e42dba62e956fca8baacbddad79dde6184718bb112",
             "metaBytes": 8616,
             "metaSha256": "47aca588aa5deec426914f7b7364e699302aef478d681e40f42d1803edddbbcc"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Denim/Height.png",
             "guid": "4e4fe4232b863a845a3a0e0cd0afbd10",
-            "bytes": 14792330,
-            "sha256": "f8f62edf4e8e1c2c3e45a1d552e80bb585e3fe1fca8fd6fb3907f76de634fa96",
+            "bytes": 14727720,
+            "sha256": "517c02e49cf346022da7f5ca6351382ca2eb6d11724ae7ec86929884bb3a052f",
             "metaBytes": 8624,
             "metaSha256": "4985ec70056151f841007f4fbcd9ef65f44df88a1daffaa689baa34f81bca7a4"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Denim/Metallic.png",
             "guid": "420428e5252d74841bc58f12de95f4bf",
-            "bytes": 28419,
-            "sha256": "68c394d525267bb16284560bb5511059195bcbbb3a4e9f30e2656311f873473b",
-            "metaBytes": 8616,
-            "metaSha256": "4a11df8e9e469557675df4c7bcd321cde25ab60fe75887ec5f7dd28afe23d510"
+            "bytes": 1312,
+            "sha256": "855e683833309b4a2d86572515a0249192234a566f73c8b84e0417fdb59e82e7",
+            "metaBytes": 8264,
+            "metaSha256": "4bb70d7028d8f281e707c8c7bf46262dc72ee31cfd36b74974c070c68ef60d15"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Denim/Normal.png",
             "guid": "3a85fcf42758a504ca13cdd2939d32c2",
-            "bytes": 10599502,
-            "sha256": "030aea2194513a1931aa2bbc2aaa84d23206c403df9b1d335d759efbd735843b",
+            "bytes": 9514147,
+            "sha256": "5a28813a303b17465b569a9dd910f1d7ed6adbd8cdcaa912c06c4377bb489063",
             "metaBytes": 8626,
             "metaSha256": "d382e4adc87d0d86b5d18142813dff2669ffa98dff1468ae9200a211de3a8f4e"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Denim/Roughness.png",
             "guid": "0776697fe7558c04ca9587f3c339a239",
-            "bytes": 1716569,
-            "sha256": "82defa3358d6e3b556073535b2bf6b589dd08831f8f1bf0f94423c03edaaffa9",
+            "bytes": 1023586,
+            "sha256": "9ee4e4109ed0b55974d7e10e221d92702525a3eb3f29331504e0717e80a01d1e",
             "metaBytes": 8616,
             "metaSha256": "21b367d8249e12d2501ba66adf0eadddff2600c11cbeb4440880c36b623c288e"
         },
@@ -3717,48 +3717,48 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Interlinked Chain Mail/Albedo.png",
             "guid": "94776c0febfe14f49bbe0069c7f7b505",
-            "bytes": 967418,
-            "sha256": "76dc881a338364cb819f1c1aef2617c21e5b0f9ab38a8653153956f0385c285f",
+            "bytes": 655824,
+            "sha256": "8c9febd90c1b24d07fef1663857b713eb34793a5985d18602aeb4302501294e7",
             "metaBytes": 5869,
             "metaSha256": "45adeaa7dc050a3f5c9ff00a0a85f1a4b0ef2dfa40fff7d545c7da22f8b0cd04"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Interlinked Chain Mail/AmbientOcclusion.png",
             "guid": "763d9d6db63408d4aafb1e57e9ef91d9",
-            "bytes": 1100395,
-            "sha256": "2d350901394de3d70ee892ce39dd619607e3cc1447b019e8bdfdd66939b222fe",
+            "bytes": 661072,
+            "sha256": "725f0466a01b50906ed0e7fa5b9f6a3c30319b73a44dc4580b61f72189ddf0b7",
             "metaBytes": 5857,
             "metaSha256": "e5005edbc4a23e193731ea4926c851b0756a7c339a9cdfe4e96c9dec629dfc1e"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Interlinked Chain Mail/Height.png",
             "guid": "617b6a90783681846bc7e9ed2ac53c65",
-            "bytes": 5130287,
-            "sha256": "c20f993748f1556764cbba44b9eaf696f9ed30f04785a5f6db0492ecd0cb6b45",
+            "bytes": 5004716,
+            "sha256": "9f104463bce030d93622644431ad7b1f5c7dc33b82c6273d549f505866e0f422",
             "metaBytes": 5865,
             "metaSha256": "e7965c51e409558e62f400f1443989db4deb223db06e1e7bb65c59d2b3faa2e0"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Interlinked Chain Mail/Metallic.png",
             "guid": "52643d4e364f90746b7ba91827f54400",
-            "bytes": 419056,
-            "sha256": "7660aae7d20da11a30c18497007b9114c16dc28b367fef9ddd35c3b4b00eeb4c",
+            "bytes": 230482,
+            "sha256": "8b23eb3ece22f8b673e902bdfc67d863be2cca97acd9939db67b8ef434600c9b",
             "metaBytes": 5863,
             "metaSha256": "f02d9d5114627137d7e07e5e651d52005ad5fa4216c244f738695cb38295576f"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Interlinked Chain Mail/Normal.png",
             "guid": "6f902954007cf36419fa34ff828c373f",
-            "bytes": 6452168,
-            "sha256": "a3b33910eb1ffee9eaa868bcde36a35def3dda5f0cbf550701272c7c8746afe2",
+            "bytes": 6144354,
+            "sha256": "2b6c194709c2fdaf42e20962cab52547068e9e6ee870a22b2707c6b068173f6b",
             "metaBytes": 5865,
             "metaSha256": "73b6b3ad0fa9d3c77e2d5d727919dd343edf14e6aeb71686261eda5cce3aa41a"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Interlinked Chain Mail/Roughness.png",
             "guid": "aa6373f5f4b727447aa32815d0478330",
-            "bytes": 832199,
-            "sha256": "70b352b77c3c22062646da47b3485c584bd155f18b7d7170f487c262b786ffec",
+            "bytes": 452423,
+            "sha256": "7f739e132d6279dd96bad0f454dfb8c835968a5d049b3927e917bbca742013a1",
             "metaBytes": 5863,
             "metaSha256": "fde5d961dd246cd90950ff4c51ce50e06f1027bd7bf853e52ebf8b43caca278d"
         },
@@ -3773,56 +3773,56 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Knits and Soft Clothing Sprite Set.asset",
             "guid": "80a3b8a42bf4066439c8e8e13950ee41",
-            "bytes": 7099203,
-            "sha256": "e5e5f620dd3b9bec98e46f13140c83086c221c0a270cae0919e209906aa41b5d",
+            "bytes": 7098305,
+            "sha256": "ff879a1a6e5798513261cbbab6f0a0cdaed90f8c97f2284cf1567d942ed1e756",
             "metaBytes": 197,
             "metaSha256": "65d8d9b4b57ea9707e1e28e98f02d519e59a91e4e191f7690c25195e2daa60ae"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Knits and Soft Clothing/Albedo.png",
             "guid": "fece484fc033f994db5cbc57ca78f2e1",
-            "bytes": 7717526,
-            "sha256": "cb6aac33f98b032bbf05ea2bc697eb1b0056828c4f67c3b50b6c7144708d61e0",
+            "bytes": 5832452,
+            "sha256": "01878aaac75437844d9c49aec238ab9e7e0a29fded64f8685158f50bdb23c8f7",
             "metaBytes": 8642,
             "metaSha256": "9b045124c857a5a6ee938c3385558f9f87354b151dc9b499b9e27514f492ead2"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Knits and Soft Clothing/AmbientOcclusion.png",
             "guid": "325dec5001ba604489840e1a48eafb18",
-            "bytes": 1206775,
-            "sha256": "ade78a6b2936b07042cf6fc130b2bd353e6c8da16ecbfa02b2914177483c6415",
+            "bytes": 394176,
+            "sha256": "15d0019a771941e20c57148f409e8d3feba8efc36e73a7cf78b9fe31cb992ba3",
             "metaBytes": 8634,
             "metaSha256": "ae17343a82fbfac7a5e6d72a7de1b4deaeebb3fc1ef4fbf96b197559b0f069c1"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Knits and Soft Clothing/Height.png",
             "guid": "c35cbbc38e38de648805c170089525ba",
-            "bytes": 16652948,
-            "sha256": "2de9a5429586ef1738893d1668fa9f2869c71abe421ff6d0daf3d6f2b08e2ea8",
+            "bytes": 16597694,
+            "sha256": "88f763c96956e1dabcb51770549740d2a0506c1897101d3a8fac12fe8aff4aa6",
             "metaBytes": 8640,
             "metaSha256": "aa450ff334014bdf2a4ac52d825e4763a7cb4b8c133ac587c72a805647da7d48"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Knits and Soft Clothing/Metallic.png",
             "guid": "24688fa30bea3254c8f06a54f2339e56",
-            "bytes": 45082,
-            "sha256": "718aa4d02ab9b6c6a46ccf64871ca61aa01ad56c644fecba66ce2994ce338d79",
-            "metaBytes": 8632,
-            "metaSha256": "5ad48ee31edecbdb7fe72cde20b9b828e22d652671654b373455f93ff62300f7"
+            "bytes": 1312,
+            "sha256": "855e683833309b4a2d86572515a0249192234a566f73c8b84e0417fdb59e82e7",
+            "metaBytes": 8280,
+            "metaSha256": "04c02fb502c974c58047fb0d6b01598951151a69eaa8ceb44241de567ba08315"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Knits and Soft Clothing/Normal.png",
             "guid": "cfe4b8444b4762942a7dca00df03fd39",
-            "bytes": 19592137,
-            "sha256": "35388b8b3483dc061b038c521bd5b3b5423fccb12c60aca121227a906aba5592",
+            "bytes": 16767140,
+            "sha256": "85c3a568448070242d753cdee52df31c43bed373bae3f55444a325744969dc12",
             "metaBytes": 8634,
             "metaSha256": "210c25f519ecc26d2a4b41b9e2d18fb3e1d44f5447f49a877ac34b09aae26462"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Knits and Soft Clothing/Roughness.png",
             "guid": "2fecd5ee68fd7d44ca6e4b7d5f2094e8",
-            "bytes": 5830407,
-            "sha256": "0db8f86629d30551efdd6d329c5da02d4e1af0404ce8f11ffba4bf6f36a12566",
+            "bytes": 3996129,
+            "sha256": "5fbb5129ac2b4286f5272911fe97af8c4946b2a8d56e47c30debf002e6ac3714",
             "metaBytes": 8634,
             "metaSha256": "b08961915cc47f3d644fd7c02c619a7d9163674a12b2cc68e05ce2a74d6b9375"
         },
@@ -3845,48 +3845,48 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Plastics and Coatings/Albedo.png",
             "guid": "92a03bcbadc827f4b97a6ec5dbb353f7",
-            "bytes": 1267499,
-            "sha256": "cee30066f4442f50fa9789d5052d1b01180f6625dcf46503f3a46c3c9fa83183",
+            "bytes": 640634,
+            "sha256": "9fa120197444c8e35c1c54414675cf3fadc26b34dfccb966b17cd41562a07ea2",
             "metaBytes": 8674,
             "metaSha256": "9f5308e3893918743480bff7ab0a2a4f8c2a025bb7cafeae2c79c9ea4b6c52ad"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Plastics and Coatings/AmbientOcclusion.png",
             "guid": "1a66b335499bbd04d883fe8ced78539a",
-            "bytes": 1122951,
-            "sha256": "ee37067c614193ef5e88ea620a9ae8fad1a808b0155bff2530b63a1a4322b53f",
+            "bytes": 444661,
+            "sha256": "d1e87c897629ca08a29b15aec50a38d396781a55f57b6c50fb7132b9d0d76fd1",
             "metaBytes": 8670,
             "metaSha256": "34a1aa66aa72362a80ea5b53a37de74f79b32108c4e8c4646390a7d08bc26599"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Plastics and Coatings/Height.png",
             "guid": "ec1ce3478c11a6649bc07b0606e5c5e6",
-            "bytes": 13405737,
-            "sha256": "e6831dc07a4dd64360d46f4a68170e039ce4b2f50cc8f2c50e197243bd3d3ef4",
+            "bytes": 13197424,
+            "sha256": "b2ff3c3442545bb0db9af049a5daa364c34726d5afb3a0a22d17b570f56eaf73",
             "metaBytes": 8674,
             "metaSha256": "f2e1bac20ebcf95b26c8f7de7189178b90563d8f1b987b7ec35f68d92f7fa76b"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Plastics and Coatings/Metallic.png",
             "guid": "09add475eebe120468ee631129749aa7",
-            "bytes": 45082,
-            "sha256": "718aa4d02ab9b6c6a46ccf64871ca61aa01ad56c644fecba66ce2994ce338d79",
-            "metaBytes": 8674,
-            "metaSha256": "2167293e50ce08bc58801216adb1081c0f4fedb0d900269c7bbc43d28ba382d8"
+            "bytes": 1312,
+            "sha256": "855e683833309b4a2d86572515a0249192234a566f73c8b84e0417fdb59e82e7",
+            "metaBytes": 8322,
+            "metaSha256": "c6f434c483297271509c869efd570f9909571e7f3191e18bb21d7d9c415dfc26"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Plastics and Coatings/Normal.png",
             "guid": "905fb189949e0dd4d92184919283e87c",
-            "bytes": 7282508,
-            "sha256": "e0927cc7c4baf9b7b9c87eb976f69cfbdff23148c10e9713a3b62e6185c7a809",
+            "bytes": 5305205,
+            "sha256": "33881cbaa68aae04df88d11484531e0a33f24d0ba1d92b2a920cd980891c81a6",
             "metaBytes": 8662,
             "metaSha256": "260658a84011d2d6b3ba416d33891e29203b53629762fb1ffe010e33377bdcdb"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Plastics and Coatings/Roughness.png",
             "guid": "4d45f5dbaccc9144dbc7213c52f4eeb2",
-            "bytes": 2934742,
-            "sha256": "24ac93e073b2525f331e27b4226b311739490c38e6142035054195fd9c45a6ff",
+            "bytes": 1787800,
+            "sha256": "69e60a5ac51655cedc1e7dbe38fccffd4b6f8fc267192ccde65f2703f0d81966",
             "metaBytes": 8680,
             "metaSha256": "16af31259e4a397c203d79480afc7f53c3a2470d6dbf7e86d67b2c71fb834495"
         },
@@ -3909,48 +3909,48 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Rubber and Elastomers/Albedo.png",
             "guid": "f1881eb16b05ac942be46150e96397e4",
-            "bytes": 883924,
-            "sha256": "c57ccd69f4f5c8d86fa4f84cfc29eb666c87b73e0ac6c7a908cd22b45997056e",
+            "bytes": 443180,
+            "sha256": "ba8d9721c8e09a4ba97a8ef2d0eec13f18b6107b82abd6a4e05a610e21212d49",
             "metaBytes": 8694,
             "metaSha256": "c9268262c5de31b98f63c181412a34846e025266f208c56eb1f3c276e5d5e714"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Rubber and Elastomers/AmbientOcclusion.png",
             "guid": "d855bb37dd55bef438dfa49d2bdac689",
-            "bytes": 1285517,
-            "sha256": "835cca271ef662158316e031acc7efb231f4323286f8505ff17dcb1e30b17b3e",
+            "bytes": 547542,
+            "sha256": "1ad4070f78ff01ef918a6c428f6d6d3f9d5fb671becc448038dfab6c9abae1d7",
             "metaBytes": 8690,
             "metaSha256": "4c3385d581576f24b3bf0c9219e6d4974049aea1ee0ae8fb796bb54b44230647"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Rubber and Elastomers/Height.png",
             "guid": "1e50a190cddb9964081f77bf1ad2cdc7",
-            "bytes": 14663478,
-            "sha256": "486ad36a2dd3c9edcc304aeeda6faeadbe469addf8d0c7095b14c3c828624ce9",
+            "bytes": 14578236,
+            "sha256": "b1be91839de8e165c29d84b3d730092029dd17b76f64368f476ed4ed09bac8bb",
             "metaBytes": 8688,
             "metaSha256": "f927693c4bc2a814da92121648ee9f77423ba3aa7f56181a7feb8f2ab7f83924"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Rubber and Elastomers/Metallic.png",
             "guid": "b2adf60d5a1ad374fbf30e47f89d6d3a",
-            "bytes": 45082,
-            "sha256": "718aa4d02ab9b6c6a46ccf64871ca61aa01ad56c644fecba66ce2994ce338d79",
-            "metaBytes": 8694,
-            "metaSha256": "a3ee42f005d3bae7a0514f59ecd44ccd29af0428203b746820afa9e2a68d965c"
+            "bytes": 1312,
+            "sha256": "855e683833309b4a2d86572515a0249192234a566f73c8b84e0417fdb59e82e7",
+            "metaBytes": 8342,
+            "metaSha256": "5bc55037a8f8ec0d21ad72498936513768152335af2d70b6126f4613cdf96838"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Rubber and Elastomers/Normal.png",
             "guid": "ad88449af8bf5e244a66a01e3c6e54f4",
-            "bytes": 12051111,
-            "sha256": "6f0541670282235fd1d51399193b5a6b740dd39d8d990ff4ebe61524552d1b03",
+            "bytes": 9909483,
+            "sha256": "4bf128ec327dd3a1e3dd2b2c789b0da6ee04443393c9ae7e6f5da8c8c758af93",
             "metaBytes": 8692,
             "metaSha256": "5d5b5205a8e9c3b4310b632cdf87d88e8b35094e2175497b64a4d72a3f060236"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Rubber and Elastomers/Roughness.png",
             "guid": "4af952655fd8f8c4f806962e9f90384f",
-            "bytes": 1552509,
-            "sha256": "3372b0c96d1284a49e571abffef16107bc1291f7476edb362d1401c8e7a93c1c",
+            "bytes": 789203,
+            "sha256": "a74cd3deb18a52f1e1357ca050a0b13772167b6404a0fe676f6148e731dda684",
             "metaBytes": 8684,
             "metaSha256": "7eaa2af5c2b046dd3c355d7721537e5e274b4f167487d3c4814f5b1b99810fcd"
         },
@@ -3973,48 +3973,48 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Technical Weaves and Composites/Albedo.png",
             "guid": "381f7816f3169a44e9cfa897690e799e",
-            "bytes": 6101790,
-            "sha256": "953d1ecafc2ab933b5dfbf717708a8a6755e239a8c1bc2440f94054377d8891d",
+            "bytes": 5098531,
+            "sha256": "f729f888362c5414008c792d86eaaeb79c31b4dc5072e41df2ce37a06319455f",
             "metaBytes": 8680,
             "metaSha256": "121cbf40b1e3e465c64e7c9fd7435ecc6a95bdea35026c1f25ec8601c5f21906"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Technical Weaves and Composites/AmbientOcclusion.png",
             "guid": "112cc23f8ccf77d47a612b6e86740cac",
-            "bytes": 467298,
-            "sha256": "156f5ac84561e0feb6741a12938fc382ccf42b88a75f02edf1ad3ede6bea628a",
+            "bytes": 215950,
+            "sha256": "aab0fb6238e748dfd3dd94cdd338cbf7c163dd2aee101aa648164e3f34183af6",
             "metaBytes": 8678,
             "metaSha256": "31bf50e89e4bbdbce4e9bc1a187cfb36f58d4b5f30f8265a5917c1302c789a55"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Technical Weaves and Composites/Height.png",
             "guid": "8cd9dbffb111b4e478c18a227ac898fa",
-            "bytes": 2259421,
-            "sha256": "1ec1414d21955093bc0c3f55b0e4f8d61026feb23dc705d1929a90de248b860c",
+            "bytes": 2076932,
+            "sha256": "b399fa576fd1f4f1d7a6d3912233092532b2b347f575e1bdaebbf3b95f5a7fd1",
             "metaBytes": 8670,
             "metaSha256": "1220db8142f44d3a6a10503765e44377827a057473e952157b94331e76d8601a"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Technical Weaves and Composites/Metallic.png",
             "guid": "bdc0e0189d573264e893ba346763b409",
-            "bytes": 115631,
-            "sha256": "35217067559c29e5b19760c7542c8b13fc76ca79e82c76c7e1331918e6e3935e",
+            "bytes": 38181,
+            "sha256": "3e572a493b0ece6889309f26612a04bceadc4f0ccb3b4930df2fbeb713c35ab9",
             "metaBytes": 8676,
             "metaSha256": "7a981e509382685b0baac70d63539d7777e863fc74009e89e03a4c7474928ed9"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Technical Weaves and Composites/Normal.png",
             "guid": "884e7894dd77c644d8382a29760fe036",
-            "bytes": 1907995,
-            "sha256": "1ed038024d86753f28076bca9747fd91eff178b82f0d257cf7c30c3f943c109d",
+            "bytes": 1586950,
+            "sha256": "97c726dcfc8d141053450d187c349b505c32cc10b3f76d2ef01808d3e9dd8943",
             "metaBytes": 8682,
             "metaSha256": "a9c9773b6eb801399961f0b6c5a581639481222e2dd075ad9e83148e7d181dc6"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Technical Weaves and Composites/Roughness.png",
             "guid": "33ab7a09f7a34ff4d8799f9cf970b814",
-            "bytes": 516353,
-            "sha256": "d556674a15c0648ff844d6e8de29604a59ad7bd0cca1029803428b68691220b1",
+            "bytes": 274067,
+            "sha256": "1767cda9c26c4399d05677d06a346f7949e9f11cba3f75cde5d9741c83ffda6d",
             "metaBytes": 8674,
             "metaSha256": "b86976197d57d4453802c7de08fb5583f40ada2d0fa7665e3ed27388a723a8b9"
         },
@@ -4037,48 +4037,48 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Wood and Natural Materials/Albedo.png",
             "guid": "d5b42c5248192d441872757b9bfa5a74",
-            "bytes": 3274299,
-            "sha256": "b5ee600ea1497a0d103e210d6db62e233c0231796a62aeed856d28f75f7d19ff",
+            "bytes": 2362874,
+            "sha256": "9c62f6cc26024de40b7a18c4ce1d7c3f9595828b681c3acb9a340eb6c008c728",
             "metaBytes": 8612,
             "metaSha256": "6bf792cd78443a405e3ecfcb5a8a0ff862ddcb57677daefa2530c7093880abaf"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Wood and Natural Materials/AmbientOcclusion.png",
             "guid": "e805306ab2d174b4c9415c88a2649a92",
-            "bytes": 1533166,
-            "sha256": "20ca6e1476e77e2a8f7b690df17c313b70751c55bfad42ab079ac1dc47745368",
+            "bytes": 894600,
+            "sha256": "4f2d7f310b04e43842ff100140b937739943efef54ca0f3685d3aa616558e1be",
             "metaBytes": 8612,
             "metaSha256": "a499e5823927c12946bd0fd1018e6fcc0f44642cf701138b6c7efdd528001a4f"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Wood and Natural Materials/Height.png",
             "guid": "f864a3c7434d9064484cb25085005c1f",
-            "bytes": 12064574,
-            "sha256": "dcf401b97408b06ee3e0e8e3fa5587b149a741027c8b8fdddad65424d3e3a3ab",
+            "bytes": 11972046,
+            "sha256": "1deb2a408db2c47be49a2828e097a5218b8ba9d0a2b6943611e676bd5dd3ec18",
             "metaBytes": 8610,
             "metaSha256": "ccbb96786759d256c59a75bd9bca547a89871eab4ba38e1e32ad9b8bee4e5c96"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Wood and Natural Materials/Metallic.png",
             "guid": "1733abcc412d52d4f9b12ac649a4490f",
-            "bytes": 45082,
-            "sha256": "718aa4d02ab9b6c6a46ccf64871ca61aa01ad56c644fecba66ce2994ce338d79",
-            "metaBytes": 8614,
-            "metaSha256": "e6cf9a100d463293169a0c91e22c5f1fbe09699d110724596af32ae69bba4921"
+            "bytes": 1312,
+            "sha256": "855e683833309b4a2d86572515a0249192234a566f73c8b84e0417fdb59e82e7",
+            "metaBytes": 8262,
+            "metaSha256": "a8af93e4975ed1d540f9a9f20b7be2d14a319707e8f3dc62bc416aeaeb15cd87"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Wood and Natural Materials/Normal.png",
             "guid": "fa7b907b09f8eeb4093d150b22d109cd",
-            "bytes": 5103662,
-            "sha256": "ff28dc1069681f9ba937b0d48e646ed8438ee53c4543fa985269892950f66492",
+            "bytes": 3954413,
+            "sha256": "d4d0d28c2ccf3d41bf0d9143927079b6a73e63499dd6902d857716aa7973775a",
             "metaBytes": 8618,
             "metaSha256": "5cf3d961335d679369d5b8ccfbea517bb4292341d47cd0789efd49e058a9cc7f"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Wood and Natural Materials/Roughness.png",
             "guid": "add856797e2bb434686a05151b7a36e9",
-            "bytes": 3352404,
-            "sha256": "357fc2467666b12c2d8224fe57986d0bb1b4aedffd52da0e7aded13a87ebda4a",
+            "bytes": 1998981,
+            "sha256": "54444662148909851901c16ca0c84163ee597d8339ef3006d86f51a06cb2eedd",
             "metaBytes": 8616,
             "metaSha256": "2a81415a618136168e12b646d759eaa17f52865e61687f898681b25b5e636961"
         },
@@ -4101,56 +4101,56 @@
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Woven Fabrics/Albedo.png",
             "guid": "260707893646eeb4d854fffb039998a1",
-            "bytes": 3982838,
-            "sha256": "9b215d704f17c897fae716728fbd65b69c7940fa9d326278ea4ab3d4ec868167",
+            "bytes": 3192278,
+            "sha256": "ccf1a609371433155a6b0b3750e972b75f9580880f4c8c5ac72c09b58a91e57a",
             "metaBytes": 8662,
             "metaSha256": "2aa51ca09545b44ff49d52e2cf8110213d6b2cadd64e3f33deed1647bce1d1da"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Woven Fabrics/AmbientOcclusion.png",
             "guid": "f31bef35c633be240b9f2727292333e5",
-            "bytes": 3385172,
-            "sha256": "17db7a689bb795ad2ddae56df2d845d902dc047fcdf68d24cafd67cb4838181e",
+            "bytes": 1993594,
+            "sha256": "49a33c65956b9d326f947ad58550f6ef9e5ee10188ce5aed1a80d57f8536c526",
             "metaBytes": 8666,
             "metaSha256": "992429860e5b527292f7ec2b77bb1af6d5f670ecc33cda75bf3b9251bc4f6315"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Woven Fabrics/Height.png",
             "guid": "b8484f356c255234c8097841edea0da9",
-            "bytes": 15190741,
-            "sha256": "6a9efa989147b4f86ee802e997aa230f84b97d0f81eb3562b3fffba9935a9fbb",
+            "bytes": 15164963,
+            "sha256": "2fe1b8b8ed859d891940c75878240ed6fd25726fcdcbba54b21810bc29aac2ce",
             "metaBytes": 8666,
             "metaSha256": "2ca5d765582f8c388930c0d7322ff0a274a7a9a05bd9779c7d104d891f05101d"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Woven Fabrics/Metallic.png",
             "guid": "c88eff24b99bbd14b8bbe602ceacbf47",
-            "bytes": 28419,
-            "sha256": "68c394d525267bb16284560bb5511059195bcbbb3a4e9f30e2656311f873473b",
-            "metaBytes": 8670,
-            "metaSha256": "3290e3476fc24ca94f4cc36d346cd82c393877aee28d82c99f9606e4e7d23955"
+            "bytes": 1312,
+            "sha256": "855e683833309b4a2d86572515a0249192234a566f73c8b84e0417fdb59e82e7",
+            "metaBytes": 8318,
+            "metaSha256": "97ed60ee9ae94e9300abfba4bd6759dc45244105a68b559cc88665a0389862b9"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Woven Fabrics/Normal.png",
             "guid": "9d3c531de9bfe5446bff61214d7233d5",
-            "bytes": 12081525,
-            "sha256": "6c68b6b0ead855916a2ba975a5b24a0fe5964d2742b9420a18d3e63cd92aeea9",
+            "bytes": 11043455,
+            "sha256": "1b6acbbb66b21ad5f971ae0aa6c78887dc1e2f714c005bc261755f38d0fad079",
             "metaBytes": 8674,
             "metaSha256": "c1fac90d2622742b16695c5609248f36b93ea9945c2edd73628158fe32cc5fda"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/Tileable Materials/Woven Fabrics/Roughness.png",
             "guid": "5be360e6998023a49b0dbf258a33765e",
-            "bytes": 147177,
-            "sha256": "f45dc63b15436f445f2a6c71d6698fca468208f76cc49572fc51c2fde19e1df8",
+            "bytes": 85515,
+            "sha256": "bad0cb9cb108148e632698c50a6d85197b5fc2c96173424793148f8a6184a574",
             "metaBytes": 8676,
             "metaSha256": "1380e9d5551525655cff8cedacb1f9a1058af5beb41c8fd9ad608c3fbdce7110"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Textures/imperfections.png",
             "guid": "6f720215a7f91c3458d9fd0166b87c83",
-            "bytes": 1100297,
-            "sha256": "63fe1cd2bf58462a5587557cdea5733dab2a65efe79a855adc21f92db1025a43",
+            "bytes": 983962,
+            "sha256": "61d146dacca375f74551d278cf76dfdc65eabcc86f26326a75e2d9563dbb98d5",
             "metaBytes": 12575,
             "metaSha256": "fe350cb8fe4073d5bc86b53e99bb1e054b43747e627a89384d56040f5bbc1eaf"
         },

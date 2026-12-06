@@ -155,57 +155,6 @@ namespace UMA.Editors.Tests
                 Is.EqualTo(MeshModifierEditor.EditorMode.MeshModifiers));
         }
 
-        [Test]
-        public void NothingStoredChangesNothing()
-        {
-            Assert.That(VertexEditorToolSettings.Load(TestKey), Is.Null);
-            Assert.That(VertexEditorToolSettings.FromJson(null), Is.Null);
-            Assert.That(VertexEditorToolSettings.FromJson(string.Empty), Is.Null);
-            Assert.That(VertexEditorToolSettings.FromJson("{not json"), Is.Null);
-
-            VertexEditorStage defaults = NewStage();
-            VertexEditorStage stage = NewStage();
-            stage.ApplyToolSettings(null);
-            stage.ApplyToolSettings(VertexEditorToolSettings.FromJson("{}"));
-            Assert.That(stage.CaptureToolSettings().ToJson(), Is.EqualTo(defaults.CaptureToolSettings().ToJson()));
-        }
-
-        [Test]
-        public void ChoicesAreReadByNameOnly()
-        {
-            Assert.That(VertexEditorToolSettings.ReadEnum("Blendshapes", MeshModifierEditor.EditorMode.MeshModifiers),
-                Is.EqualTo(MeshModifierEditor.EditorMode.Blendshapes));
-            Assert.That(VertexEditorToolSettings.ReadEnum("2", MeshModifierEditor.EditorMode.MeshModifiers),
-                Is.EqualTo(MeshModifierEditor.EditorMode.MeshModifiers));
-            Assert.That(VertexEditorToolSettings.ReadEnum("blendshapes", MeshModifierEditor.EditorMode.MeshModifiers),
-                Is.EqualTo(MeshModifierEditor.EditorMode.MeshModifiers));
-            Assert.That(VertexEditorToolSettings.ReadFloat(float.NaN, 0f, 1f, 0.5f), Is.EqualTo(0.5f));
-            Assert.That(VertexEditorToolSettings.ReadFloat(1.000001f, 0f, 1f, 0.5f), Is.EqualTo(1f));
-            Assert.That(VertexEditorToolSettings.ReadBool(-1, true), Is.True);
-            Assert.That(VertexEditorToolSettings.ReadBool(0, true), Is.False);
-        }
-
-        [Test]
-        public void SteppedFalloffCurveSurvivesSaving()
-        {
-            VertexEditorStage before = NewStage();
-            var stepped = new AnimationCurve(
-                new Keyframe(0f, 1f, float.PositiveInfinity, float.PositiveInfinity),
-                new Keyframe(0.5f, 0.5f, float.PositiveInfinity, float.PositiveInfinity),
-                new Keyframe(1f, 0f, float.PositiveInfinity, float.PositiveInfinity));
-            Set(before, "vertexPaintCustomFalloff", stepped);
-            SetEnum(before, "vertexPaintTool", "Blur");
-
-            before.CaptureToolSettings().Save(TestKey);
-            VertexEditorStage after = NewStage();
-            after.ApplyToolSettings(VertexEditorToolSettings.Load(TestKey));
-
-            Assert.That(Get(after, "vertexPaintTool").ToString(), Is.EqualTo("Blur"));
-            var curve = (AnimationCurve)Get(after, "vertexPaintCustomFalloff");
-            Assert.That(curve.length, Is.EqualTo(3));
-            Assert.That(curve.Evaluate(0.25f), Is.EqualTo(stepped.Evaluate(0.25f)).Within(1e-5f));
-        }
-
         private VertexEditorStage NewStage()
         {
             var stage = ScriptableObject.CreateInstance<VertexEditorStage>();

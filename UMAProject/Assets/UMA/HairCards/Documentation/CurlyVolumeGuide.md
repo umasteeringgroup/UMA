@@ -8,7 +8,7 @@ material, and a standalone review scene. No external add-on is required in Unity
 ## Open and explore
 
 Choose **UMA → Hair Cards → Examples → Curly Volume**, or open
-`Assets/UMAProjectData/HairCards/Examples/CurlyVolume/Curly_HairGroom.asset`.
+`Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom.asset`.
 Use **Groom Outliner** to select an item and **Hair Properties** to edit it. In
 **Hair Preview & Settings**, choose Cards / Full and hide guide splines and card
 wireframe for a clean material preview. The review scene is a static lighting

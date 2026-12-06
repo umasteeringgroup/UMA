@@ -555,6 +555,37 @@ namespace UMA
 		public string shapeName;
 		public UMABlendFrame[] frames;
 
+		/// <summary>
+		/// True when no frame moves a vertex or changes a normal or a tangent, so using the blendshape changes
+		/// nothing at all.
+		/// A blendshape that moves nothing is often not empty. When a model importer recalculates blendshape
+		/// normals it stores the difference between its own normals and the mesh's normals on every vertex of
+		/// every blendshape, and those deltas do change the normals of a character that loads blendshape normals.
+		/// </summary>
+		public bool IsEmpty()
+		{
+			if (frames == null)
+			{
+				return true;
+			}
+
+			for (int i = 0; i < frames.Length; i++)
+			{
+				UMABlendFrame frame = frames[i];
+				if (frame == null)
+				{
+					continue;
+				}
+
+				if (!UMABlendFrame.isAllZero(frame.deltaVertices) || !UMABlendFrame.isAllZero(frame.deltaNormals) || !UMABlendFrame.isAllZero(frame.deltaTangents))
+				{
+					return false;
+				}
+			}
+
+			return true;
+		}
+
 #if UNITY_EDITOR
 		public UMABlendShape Duplicate()
 		{

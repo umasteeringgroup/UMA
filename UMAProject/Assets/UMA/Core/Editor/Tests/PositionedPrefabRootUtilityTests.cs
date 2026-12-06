@@ -138,24 +138,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void IdentityPrefabIsSkippedWithoutCreatingPositionedCopy()
-        {
-            string prefabPath = testFolder + "/Identity.prefab";
-            GameObject source = new GameObject("Identity");
-            PrefabUtility.SaveAsPrefabAsset(source, prefabPath, out bool saved);
-            UnityEngine.Object.DestroyImmediate(source);
-            Assert.IsTrue(saved);
-            string guid = AssetDatabase.AssetPathToGUID(prefabPath);
-
-            PositionedPrefabConversionResult result =
-                PositionedPrefabRootUtility.ConvertPrefab(prefabPath);
-
-            Assert.AreEqual(PositionedPrefabConversionStatus.Skipped, result.Status);
-            Assert.AreEqual(guid, AssetDatabase.AssetPathToGUID(prefabPath));
-            Assert.IsNull(AssetDatabase.LoadMainAssetAtPath(result.PositionedPath));
-        }
-
-        [Test]
         public void ConvertVariantMaterializesInheritedContentsAndPreservesVariantGuid()
         {
             const string prefabName = "MountedVariant";

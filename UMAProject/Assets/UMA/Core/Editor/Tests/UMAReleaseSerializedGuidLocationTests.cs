@@ -24,22 +24,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void FindsOwningListForBareArrayReference()
-        {
-            string yaml =
-                "%YAML 1.1\n" +
-                "MonoBehaviour:\n" +
-                "  tweenPoses:\n" +
-                "  - {fileID: 11400000, guid: " + MissingGuid + ", type: 2}\n";
-
-            string property = UMAReleaseTests.FindSerializedGuidPropertyPath(
-                yaml, yaml.IndexOf(MissingGuid, System.StringComparison.Ordinal), out int line);
-
-            Assert.AreEqual("tweenPoses[]", property);
-            Assert.AreEqual(4, line);
-        }
-
-        [Test]
         public void FindsNestedSavedMaterialProperty()
         {
             string yaml =

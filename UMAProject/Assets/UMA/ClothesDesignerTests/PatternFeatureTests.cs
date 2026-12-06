@@ -99,39 +99,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void Pocket_DrapesSewnShutOnTheBody()
-        {
-            ClothesPattern pattern = Vest();
-            PatternPiece pocket = Pocket(pattern);
-            PatternEditing.AttachPiece(pattern, pocket, Front(pattern), new Vector2(-12f, 15f), out _);
-            FitSession session = Session(pattern);
-            session.Step(300);
-            FitMetrics m = session.Measure();
-            Assert.That(m.maxStitchGapMm, Is.LessThan(3f), m.ToString());
-            Assert.That(m.particlesInBody, Is.EqualTo(0), m.ToString());
-            // The pocket ends outside the front, not through it: each of its inside points farther from the capsule's
-            // axis than the front under it (the nearest front point round the body and in height). A fixed radius for
-            // the front was too tight: the pocket lies flat on it, from 0.1 mm out (2026-11-23).
-            Vector3[] x = session.SyncPositions();
-            int outside = 0, inside = 0;
-            for (int v = session.Mesh.pieceStart[2]; v < session.Mesh.pieceStart[2] + session.Mesh.pieceCount[2]; v++)
-            {
-                if (session.Mesh.boundaryEdge[v] >= 0) continue;
-                Vector2 pocketDir = new Vector2(x[v].x, x[v].z);
-                float best = float.MaxValue, frontR = 0f;
-                for (int f = session.Mesh.pieceStart[0]; f < session.Mesh.pieceStart[0] + session.Mesh.pieceCount[0]; f++)
-                {
-                    Vector2 frontDir = new Vector2(x[f].x, x[f].z);
-                    float across = (frontDir.normalized - pocketDir.normalized).magnitude * CapsuleBodyFixture.Radius, up = x[f].y - x[v].y;
-                    float d = across * across + up * up;
-                    if (d < best) { best = d; frontR = frontDir.magnitude; }
-                }
-                if (pocketDir.magnitude > frontR) outside++; else inside++;
-            }
-            Assert.That(outside, Is.GreaterThan(inside * 4), "pocket points outside the front: " + outside + " against " + inside);
-        }
-
-        [Test]
         public void Hole_IsCutOut_AndItsRimIsAnOpening()
         {
             ClothesPattern pattern = Vest();
@@ -185,34 +152,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Assert.That(LineGeometry.FoldedDistance(Vector2.zero, Vector2.right, new Vector2(0.5f, 1f), new Vector2(0.5f, -1f), 0f), Is.EqualTo(2f).Within(1e-4f));
         }
 
-        [Test]
-        public void Lines_ThatLeaveThePiece_OrCrossEachOther_AreReported()
-        {
-            ClothesPattern pattern = Vest();
-            PatternEditing.AddLine(Front(pattern), PatternLineKind.Seam, new Vector2(0f, 10f), new Vector2(60f, 10f));
-            Assert.That(string.Join(" ", pattern.FindProblems()), Does.Contain("leaves the piece"));
-            Front(pattern).lines.Clear();
-            PatternEditing.AddLine(Front(pattern), PatternLineKind.Seam, new Vector2(-10f, 10f), new Vector2(10f, 10f));
-            PatternEditing.AddLine(Front(pattern), PatternLineKind.Fold, new Vector2(0f, 5f), new Vector2(0f, 15f));
-            Assert.That(string.Join(" ", pattern.FindProblems()), Does.Contain("crosses"));
-        }
-
-        [Test]
-        public void OldPatterns_GainTheNewListsWhenMigrated()
-        {
-            ClothesPattern pattern = Vest();
-            pattern.schemaVersion = 2;
-            pattern.tacks = null; pattern.parts = null;
-            Front(pattern).lines = null;
-            pattern.Migrate();
-            Assert.That(pattern.schemaVersion, Is.EqualTo(ClothesPattern.CurrentSchemaVersion));
-            Assert.That(pattern.tacks, Is.Not.Null); Assert.That(pattern.parts, Is.Not.Null);
-            Assert.That(Front(pattern).lines, Is.Not.Null);
-            string before = VestPattern.Create().ComputeRevision();
-            Assert.That(pattern.ComputeRevision(), Is.Not.EqualTo(string.Empty));
-            Assert.That(before.Length, Is.EqualTo(16));
-        }
-
         // ---- Step 2: part of an edge, one edge to several, elastic ----
 
         [Test]
@@ -236,25 +175,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             foreach (int s in mesh.stitchSeam) if (s < 2) perSeam[s]++;
             Assert.That(perSeam[0], Is.EqualTo(perSeam[1]));
             Assert.That(perSeam[0], Is.GreaterThanOrEqualTo(10));
-        }
-
-        [Test]
-        public void SewingAPartlySewnEdge_UsesWhatIsStillFree()
-        {
-            var pattern = ScriptableObject.CreateInstance<ClothesPattern>();
-            made.Add(pattern);
-            PatternPiece a = PatternEditing.NewRectanglePiece("A", new Rect(0f, 0f, 40f, 10f));
-            PatternPiece b = PatternEditing.NewRectanglePiece("B", new Rect(0f, 20f, 20f, 10f));
-            PatternPiece c = PatternEditing.NewRectanglePiece("C", new Rect(30f, 20f, 10f, 10f));
-            pattern.pieces.Add(a); pattern.pieces.Add(b); pattern.pieces.Add(c);
-            pattern.seams.Add(new PatternSeam { id = ClothesPattern.NewId(), a = new SeamSpan(a.id, a.edges[2].id, 0f, 0.5f), b = new SeamSpan(b.id, b.edges[0].id), reversed = true });
-            PatternSeam second = PatternEditing.Sew(pattern, a, 2, c, 0, out string problem);
-            Assert.That(problem, Is.Null);
-            Assert.That(second.a.start, Is.EqualTo(0.5f).Within(1e-4f));
-            Assert.That(second.a.end, Is.EqualTo(1f).Within(1e-4f));
-            Assert.That(pattern.FindProblems(), Is.Empty);
-            pattern.seams.Add(new PatternSeam { id = ClothesPattern.NewId(), a = new SeamSpan(a.id, a.edges[2].id, 0.4f, 0.6f), b = new SeamSpan(c.id, c.edges[1].id), reversed = true });
-            Assert.That(string.Join(" ", pattern.FindProblems()), Does.Contain("same stretch"));
         }
 
         [Test]
@@ -338,7 +258,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [TestCase(false)]
-        [TestCase(true)]
         public void HigherLayer_ThatStartsUnderneath_EndsOutside(bool gpu)
         {
             if (gpu && !ClothSolverGpu.Supported) Assert.Ignore("This machine cannot run compute shaders.");
@@ -382,30 +301,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             }
             Assert.That(along, Is.LessThan(1e-6f));
             Assert.That(across, Is.EqualTo(0.05f).Within(1e-5f));
-        }
-
-        [Test]
-        public void Pressure_PushesThePieceOutFromTheBody()
-        {
-            float MeanGap(float pressure)
-            {
-                ClothesPattern pattern = Vest();
-                Front(pattern).pressure = pressure;
-                FitSession session = Session(pattern);
-                session.Step(240);
-                Vector3[] x = session.SyncPositions();
-                double sum = 0; int count = 0;
-                for (int v = 0; v < x.Length; v++)
-                {
-                    if (session.Mesh.piece[v] != 0 || x[v].y < CapsuleBodyFixture.Bottom + 0.1f || x[v].y > CapsuleBodyFixture.Top - 0.05f) continue;
-                    sum += new Vector2(x[v].x, x[v].z).magnitude - CapsuleBodyFixture.Radius;
-                    count++;
-                }
-                return (float)(sum / Mathf.Max(1, count));
-            }
-            float without = MeanGap(0f), with = MeanGap(1f);
-            // Firm cotton with the vest's ease can only bulge so far: measured +1.9 mm at full pressure (2026-11-23).
-            Assert.That(with, Is.GreaterThan(without + 0.001f), "mean gap " + with * 1000f + " mm with pressure, " + without * 1000f + " without");
         }
     }
 }

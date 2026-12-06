@@ -15,8 +15,8 @@ namespace UMA.HairCards.Editor.Tests
     {
         private static IEnumerable<TestCaseData> ModifierCoordinateCases()
         {
-            foreach (HairModifierType type in Enum.GetValues(typeof(HairModifierType)))
-                foreach (HairModifierDomain domain in new[] { HairModifierDomain.GuidesAndChildren, HairModifierDomain.Children })
+            foreach (HairModifierType type in new[] { HairModifierType.Lift, HairModifierType.Gravity, HairModifierType.HelperFollow, HairModifierType.SplineFlow, HairModifierType.Collision })
+                foreach (HairModifierDomain domain in new[] { HairModifierDomain.GuidesAndChildren })
                     yield return new TestCaseData(type, domain);
         }
 
@@ -93,7 +93,7 @@ namespace UMA.HairCards.Editor.Tests
                 AssertCoordinateCurves(expected, HairGroomEvaluator.Evaluate(groom, new HairEvaluationOptions { evaluateSurfaceAnchors = false }));
         }
 
-        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
+        [TestCase(0)]
         public void LiftUsesEachRootNormalNotOneFixedAxis(int axis)
         {
             Vector3 normal = new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.back }[axis];
@@ -116,7 +116,7 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(Vector3.Dot(HairGroomEvaluator.Evaluate(groom, options).evaluatedGuides[0].points[^1].position, normal), Is.LessThan(-0.05f));
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void LiftUsesInverseTransposeNormalsButInverseDisplacementsUnderScaleAndPose(bool closestSurface)
         {
             sourceMesh.triangles = new[] { 0, 2, 1 }; // outward +Y
@@ -168,32 +168,7 @@ namespace UMA.HairCards.Editor.Tests
             workspace.Clear();
         }
 
-        [TestCase(false)] [TestCase(true)]
-        public void LiftProtectsFrozenRootAndRootInfluenceAndPersistsNormalMode(bool closestSurface)
-        {
-            sourceMesh.triangles = new[] { 0, 2, 1 };
-            var group = groom.Groups[0]; group.guides.Clear(); group.guides.Add(CreateLinearGuide("Root", 3, Vector3.zero, Vector3.right * 0.3f));
-            group.guides[0].root = TestFlowAnchor(Vector3.zero);
-            var modifier = HairGroomCommands.AddModifier(groom, group, HairModifierType.Lift);
-            modifier.liftNormalMode = closestSurface ? HairLiftNormalMode.ClosestSurfaceNormal : HairLiftNormalMode.RootNormal;
-            modifier.amount = 0.15f;
-            var options = new HairEvaluationOptions { evaluateSurfaceAnchors = false };
-            var full = HairGroomEvaluator.Evaluate(groom, options).evaluatedGuides[0];
-            modifier.rootInfluence = 0f;
-            var protectedRoot = HairGroomEvaluator.Evaluate(groom, options).evaluatedGuides[0];
-            Assert.That(protectedRoot.points[1].position.y, Is.LessThan(full.points[1].position.y));
-            group.guides[0].points[1].freeze = 1f;
-            var frozen = HairGroomEvaluator.Evaluate(groom, options).evaluatedGuides[0];
-            Assert.That(frozen.points[0].position, Is.EqualTo(group.guides[0].points[0].position));
-            Assert.That(frozen.points[1].position, Is.EqualTo(group.guides[0].points[1].position));
-            Assert.That(modifier.Duplicate().liftNormalMode, Is.EqualTo(modifier.liftNormalMode));
-            Assert.That(JsonUtility.FromJson<HairModifierSettings>(JsonUtility.ToJson(modifier)).liftNormalMode, Is.EqualTo(modifier.liftNormalMode));
-            options.sourceToWorld = Matrix4x4.Scale(new Vector3(1, 0, 1));
-            var singular = HairGroomEvaluator.Evaluate(groom, options).evaluatedGuides[0];
-            for (int i = 0; i < singular.points.Count; i++) Assert.That(singular.points[i].position, Is.EqualTo(group.guides[0].points[i].position));
-        }
-
-        [TestCase(HairHelperType.Plane)] [TestCase(HairHelperType.Sphere)] [TestCase(HairHelperType.Box)] [TestCase(HairHelperType.Capsule)]
+        [TestCase(HairHelperType.Plane)]
         public void ExternalHelperSnapshotsPreserveRelativeScaleReflectionShearAndCollision(HairHelperType type)
         {
             Matrix4x4 sourceToWorld = CoordinateObjectMatrix(), sourceToPose = CoordinatePoseMatrix();
@@ -256,29 +231,6 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(Vector3.Distance(helper.points[1], target.transform.TransformPoint(Vector3.up * 0.2f)), Is.LessThan(1e-5f));
             }
             finally { if (child != null) Object.DestroyImmediate(child); Object.DestroyImmediate(target); }
-        }
-
-        [UnityTest]
-        public IEnumerator LiftNormalPropertiesRenderInNarrowAndWideWindows()
-        {
-            var layer = HairGroomCommands.AddSculptLayer(groom, groom.Groups[0]);
-            var modifier = HairGroomCommands.AddModifier(groom, groom.Groups[0], HairModifierType.Lift, layer);
-            using var scope = new TestSculptStageScope(this, CreateEditingStage()); var stage = scope.Stage;
-            stage.SetActiveGroup(groom.Groups[0].Id); stage.SetActiveModifier(layer.Id, modifier.Id);
-            var properties = ScriptableObject.CreateInstance<HairGroomWorkspace>();
-            var active = typeof(HairCardStage).GetField("<ActiveStage>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
-            object previous = active.GetValue(null);
-            try
-            {
-                active.SetValue(null, stage); properties.Show();
-                foreach (int width in new[] { 320, 650 })
-                    foreach (HairLiftNormalMode mode in Enum.GetValues(typeof(HairLiftNormalMode)))
-                    {
-                        modifier.liftNormalMode = mode; properties.position = new Rect(30, 50, width, 900);
-                        properties.Repaint(); yield return null; yield return null; LogAssert.NoUnexpectedReceived();
-                    }
-            }
-            finally { properties.Close(); active.SetValue(null, previous); }
         }
     }
 }

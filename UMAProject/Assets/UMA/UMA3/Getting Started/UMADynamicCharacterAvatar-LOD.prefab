@@ -1059,9 +1059,9 @@ MonoBehaviour:
             name: 
             Value: 0
           p10:
-            stringRepresentation: Color;#EC281100;_SubsurfaceColor
+            stringRepresentation: Color;#EC5A3400;_SubsurfaceColor
             name: _SubsurfaceColor
-            Value: {r: 0.9245283, g: 0.15810873, b: 0.06686832, a: 0}
+            Value: {r: 0.9245283, g: 0.3529412, b: 0.20392157, a: 0}
           p9:
             stringRepresentation: 
             name: 

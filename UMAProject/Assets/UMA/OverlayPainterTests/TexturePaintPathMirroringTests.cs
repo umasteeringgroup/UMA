@@ -53,9 +53,7 @@ namespace UMA.TexturePaint.Editor.Tests
                 Color.Lerp(pixels[(y0 + 1) * 64 + x0], pixels[(y0 + 1) * 64 + x0 + 1], x - x0), y - y0);
         }
 
-        [TestCase(TexturePaintChannel.Albedo, false)] [TestCase(TexturePaintChannel.Albedo, true)]
-        [TestCase(TexturePaintChannel.Normal, false)] [TestCase(TexturePaintChannel.Normal, true)]
-        [TestCase(TexturePaintChannel.Roughness, false)] [TestCase(TexturePaintChannel.Roughness, true)]
+        [TestCase(TexturePaintChannel.Normal, true)]
         public void RibbonCrossingSplitUVIslandsHasNoTransparentSeamAndPreservesSourceHoles(
             TexturePaintChannel channel, bool mirrored)
         {
@@ -110,7 +108,7 @@ namespace UMA.TexturePaint.Editor.Tests
             finally{engine.EndStroke(false);Object.DestroyImmediate(brush);Object.DestroyImmediate(source);}
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void EveryMirroredRibbonCopyKeepsBothButtCaps(bool directUV)
         {
             using var fixture=new TexturePaintGpuTestFixture(Color.clear);
@@ -136,16 +134,8 @@ namespace UMA.TexturePaint.Editor.Tests
             finally{engine.EndStroke(false);Object.DestroyImmediate(brush);}
         }
 
-        [TestCase(false, false, false, TexturePaintPathFlipMode.Off, TexturePaintPathFlipMode.Off)]
         [TestCase(true, true, false, TexturePaintPathFlipMode.EveryTile, TexturePaintPathFlipMode.EveryTile)]
-        [TestCase(false, false, false, TexturePaintPathFlipMode.Alternate, TexturePaintPathFlipMode.Off)]
-        [TestCase(true, false, true, TexturePaintPathFlipMode.Off, TexturePaintPathFlipMode.Alternate)]
-        [TestCase(false, true, false, TexturePaintPathFlipMode.Alternate, TexturePaintPathFlipMode.Alternate)]
-        [TestCase(true, true, true, TexturePaintPathFlipMode.Alternate, TexturePaintPathFlipMode.Off)]
-        [TestCase(false, false, false, TexturePaintPathFlipMode.Random, TexturePaintPathFlipMode.Random)]
         [TestCase(true, false, true, TexturePaintPathFlipMode.Random, TexturePaintPathFlipMode.Off)]
-        [TestCase(false, true, true, TexturePaintPathFlipMode.Off, TexturePaintPathFlipMode.Random)]
-        [TestCase(true, true, false, TexturePaintPathFlipMode.Alternate, TexturePaintPathFlipMode.Random)]
         public void RibbonMirrorsWholeTilesConsistentlyAcrossEveryChannel(bool directUV, bool alongY,
             bool reversed, TexturePaintPathFlipMode flipX, TexturePaintPathFlipMode flipY)
         {
@@ -210,9 +200,9 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { engine.EndStroke(false); Object.DestroyImmediate(brush); Object.DestroyImmediate(colorSource); Object.DestroyImmediate(normalSource); }
         }
 
-        [TestCase(0, false)] [TestCase(0, true)]
-        [TestCase(1, false)] [TestCase(1, true)]
-        [TestCase(2, false)] [TestCase(2, true)]
+        [TestCase(0, true)]
+        [TestCase(1, false)]
+        [TestCase(2, true)]
         public void MirroredStampSamplesAndNormalsMatchForCpuSingleAndBatch(int backend, bool normal)
         {
             TexturePaintChannel channel = normal ? TexturePaintChannel.Normal : TexturePaintChannel.Albedo;

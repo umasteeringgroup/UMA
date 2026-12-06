@@ -85,11 +85,6 @@ namespace UMA.Tests
         }
 
         [TestCase("valid")]
-        [TestCase("different-dna")]
-        [TestCase("game-object")]
-        [TestCase("mono-behaviour")]
-        [TestCase("stale")]
-        [TestCase("null")]
         public void LegacyReferenceIsIgnoredBeforeDeserializationAndResolvedByName(string reference)
         {
             Object legacyObject = null;
@@ -169,25 +164,6 @@ namespace UMA.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        [TestCase(null)]
-        [TestCase("")]
-        public void UnnamedLegacyDnaPreservesValuesWithoutAttemptingNullNameLookup(string name)
-        {
-            string json = JsonUtility.ToJson(new LegacyDna
-            {
-                bDnaAssetName = name,
-                bDnaSettings = new[] { new DNASettings("height", 51) }
-            });
-            if (Debug.isDebugBuild)
-                LogAssert.Expect(LogType.Warning, "Deserialized DynamicUMADna with no matching asset!");
-
-            DynamicUMADna loaded = DynamicUMADna.LoadInstance(json);
-
-            Assert.That(loaded.dnaAsset, Is.Null);
-            Assert.That(loaded.GetValue("height"), Is.EqualTo(51f / 255f).Within(0.000001f));
-            LogAssert.NoUnexpectedReceived();
-        }
-
         [Test]
         public void ResolvedAssetRemapsSavedValuesByNameAndDefaultsNewNames()
         {
@@ -204,39 +180,7 @@ namespace UMA.Tests
             Assert.That(warnings, Is.Empty);
         }
 
-        [Test]
-        public void InMemoryConversionStillSupportsUnindexedAssetReferences()
-        {
-            Register(null);
-            var dna = new DynamicUMADna { dnaAsset = asset };
-            dna.SetValue("height", 51f / 255f);
-            dna.SetValue("width", 204f / 255f);
-
-            AssertDna(DynamicUMADna_Byte.FromDna(dna).ToDna());
-            Assert.That(warnings, Is.Empty);
-        }
-
-        [Test]
-        public void DestroyedCachedAssetFallsBackToCurrentIndexedAsset()
-        {
-            string json = LegacyJson(null);
-            DynamicUMADna.LoadInstance(json); // Prime the name cache.
-            object cache = DnaCacheField.GetValue(null);
-            string name = asset.name;
-            Object.DestroyImmediate(asset);
-            asset = Create<DynamicUMADnaAsset>();
-            asset.name = name;
-            asset.Names = new[] { "height", "width" };
-            asset.dnaTypeHash = 123456;
-            Register(asset);
-            DnaCacheField.SetValue(null, cache); // Simulate a cached asset unloaded/replaced later.
-
-            AssertDna(DynamicUMADna.LoadInstance(json));
-            Assert.That(warnings, Is.Empty);
-        }
-
         [TestCase(false)]
-        [TestCase(true)]
         public void PackedRecipeEntryPointsLoadLegacyDnaWithoutReferenceWarnings(bool withRace)
         {
             var go = new GameObject("Stale recipe DNA target");

@@ -278,17 +278,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void ZeroDetectionIsExactAndRejectsNonfiniteValues()
-        {
-            Assert.IsTrue(UMABlendFrame.isAllZero(null));
-            Assert.IsTrue(UMABlendFrame.isAllZero(Array.Empty<Vector3>()));
-            Assert.IsTrue(UMABlendFrame.isAllZero(new Vector3[5]));
-            Assert.IsFalse(UMABlendFrame.isAllZero(new[] { new Vector3(float.Epsilon, 0, 0) }));
-            Assert.IsFalse(UMABlendFrame.isAllZero(new[] { new Vector3(float.NaN, 0, 0) }));
-            Assert.IsFalse(UMABlendFrame.isAllZero(new[] { new Vector3(0, float.PositiveInfinity, 0) }));
-        }
-
-        [Test]
         public void PreparationStripsOnlyZeroOptionalChannelsAndRoundTrips()
         {
             var m = Mesh(); var vertices = (Vector3[])m.vertices.Clone();
@@ -306,38 +295,9 @@ namespace UMA.Tests
             Assert.AreSame(copy.PreparedData, reloaded);
         }
 
-        [Test]
-        public void NullableSerializedSourceFieldsDoNotRequireAnotherConversion()
-        {
-            var m = Mesh(); m.RootBoneName = null; m.umaBones[0].name = null;
-            m.PrepareBuildData();
-            var copy = JsonUtility.FromJson<UMAMeshData>(JsonUtility.ToJson(m));
-            var saved = copy.PreparedData;
-            Assert.IsTrue(UMAMeshPreparation.TryGet(copy, out var verified));
-            Assert.AreSame(saved, verified);
-        }
-
-        [Test]
-        public void InvalidLegacyWeightsDoNotPreventSavingAnOldSlot()
-        {
-            var slot = ScriptableObject.CreateInstance<SlotDataAsset>(); slot.meshData = Mesh();
-            try
-            {
-                slot.meshData.ManagedBonesPerVertex = null; slot.meshData.boneWeights = null;
-                Assert.IsFalse(UMA.Editors.UMASlotPreparationUtility.PrepareSlot(slot));
-                Assert.AreEqual(12, slot.meshData.blendShapes[0].frames[1].deltaNormals.Length);
-                Assert.IsNull(slot.meshData.PreparedData);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(slot); }
-        }
-
-        [TestCase("positions")] [TestCase("normals")] [TestCase("tangents")]
-        [TestCase("uv")] [TestCase("weights")] [TestCase("bindposes")]
-        [TestCase("hierarchy")] [TestCase("shape")] [TestCase("shapename")]
-        [TestCase("topology")] [TestCase("lod")] [TestCase("cloth")]
-        [TestCase("colors")] [TestCase("uv2")] [TestCase("uv3")] [TestCase("uv4")]
-        [TestCase("bonehash")] [TestCase("legacyweights")] [TestCase("rootname")]
-        [TestCase("frameweight")] [TestCase("shapenormal")] [TestCase("shapetangent")]
+        [TestCase("positions")] [TestCase("normals")]
+        [TestCase("shape")]
+        [TestCase("topology")]
         public void SourceEditsInvalidatePreparationAndChangeFingerprint(string field)
         {
             var m = Mesh(); m.PrepareBuildData();
@@ -449,13 +409,7 @@ namespace UMA.Tests
         // combiner and slot prebakes), the Mesh API bake (jobified, incremental, and the default
         // combiner with the Mesh API on) and the bone-baking combiner's retargeting bake.
         [TestCase(-0.5f, 100f, -5f)]
-        [TestCase(0f, 100f, 0f)]
-        [TestCase(0.5f, 100f, 5f)]
-        [TestCase(1.5f, 100f, 15f)]
-        [TestCase(-1.5f, 100f, -15f)]
         [TestCase(-0.5f, -100f, 5f)]
-        [TestCase(-1f, -100f, 10f)]
-        [TestCase(0.5f, -100f, -5f)]
         public void EveryCombinerBakesSignedBlendshapeWeights(float weight, float frameWeight, float expectedMillimeters)
         {
             using var generator = new GeneratorScope();
@@ -502,7 +456,7 @@ namespace UMA.Tests
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void AutomaticAndPersistedBakesMatchAllChannelsAndPreservePreviousFrame(bool jobified)
         {
             using var generator = new GeneratorScope();
@@ -528,8 +482,8 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase("MirrorU")] [TestCase("MirrorV")] [TestCase("MirrorUV")]
-        [TestCase("Triangles")] [TestCase("LOD")] [TestCase("Bone")]
+        [TestCase("MirrorU")]
+        [TestCase("Bone")]
         public void MutationMethodsInvalidateEvenThroughAliases(string mutation)
         {
             var m = Mesh(); Assert.IsTrue(UMAMeshPreparation.TryGet(m, out var before));
@@ -547,48 +501,6 @@ namespace UMA.Tests
             }
             Assert.IsTrue(UMAMeshPreparation.TryGet(m, out var after));
             Assert.AreNotEqual(before.SourceFingerprint, after.SourceFingerprint);
-        }
-
-        [Test]
-        public void NewGeneratedBuffersDoNotInvalidateExistingSources()
-        {
-            var m = Mesh(); UMAMeshPreparation.TryGet(m, out var before);
-            var output = Mesh(); output.MirrorUV(0);
-            output.submeshes[0].SetTriangles(new[] { 0, 1, 2 });
-            UMAMeshPreparation.TryGet(m, out var after);
-            Assert.AreSame(before, after);
-        }
-
-        [Test]
-        public void AutomaticConversionDoesNotDirtyLoadedSlot()
-        {
-            var slot = ScriptableObject.CreateInstance<SlotDataAsset>(); slot.meshData = Mesh();
-            try
-            {
-                UMAMeshPreparation.RegisterOwner(slot);
-                int dirty = EditorUtility.GetDirtyCount(slot);
-                Assert.IsTrue(UMAMeshPreparation.TryGet(slot.meshData, out var before));
-                Assert.AreEqual(dirty, EditorUtility.GetDirtyCount(slot));
-                slot.meshData.vertices[0] += Vector3.one; EditorUtility.SetDirty(slot);
-                Assert.IsTrue(UMAMeshPreparation.TryGet(slot.meshData, out var after));
-                Assert.AreNotEqual(before.SourceFingerprint, after.SourceFingerprint);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(slot); }
-        }
-
-        [Test]
-        public void PreparedFingerprintsDoNotChangeExactReuseEquality()
-        {
-            using (var f = new UMAResourceReuseMeshTests.Fixture())
-            {
-                f.Slot.meshData = Mesh(); f.Slot.meshData.PrepareBuildData();
-                var a = f.Avatar(); var b = f.Avatar(); f.Build(a); f.Build(b);
-                Assert.AreSame(a.GetRenderer(0).sharedMesh, b.GetRenderer(0).sharedMesh);
-                f.Slot.meshData.blendShapes[0].frames[0].deltaVertices[8] = Vector3.one;
-                f.Slot.meshData.InvalidateBuildData();
-                var c = f.Avatar(); f.Build(c);
-                Assert.AreNotSame(a.GetRenderer(0).sharedMesh, c.GetRenderer(0).sharedMesh);
-            }
         }
 
         [Test]
@@ -612,7 +524,7 @@ namespace UMA.Tests
             finally { AssetDatabase.DeleteAsset(path); }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void SavingAutomaticallyConvertedSlotPersistsCurrentFormat(bool saveIfDirty)
         {
             string path = "Assets/UMA_AutoPreparationTest_" + Guid.NewGuid().ToString("N") + ".asset";

@@ -321,12 +321,12 @@ namespace UMA
                 return -rayDirection;
             }
             Vector3 a = vertices[triangles[first]];
-            Vector3 normal = Vector3.Cross(vertices[triangles[first + 1]] - a, vertices[triangles[first + 2]] - a);
-            if (normal.sqrMagnitude < 1e-20f)
+            // Not Vector3.Normalize: it returns zero for the small triangles of the face.
+            Vector3 normal = UMAPreciseNormalize.FaceNormal(a, vertices[triangles[first + 1]], vertices[triangles[first + 2]]);
+            if (normal == Vector3.zero)
             {
                 return -rayDirection;
             }
-            normal.Normalize();
             return Vector3.Dot(normal, rayDirection) > 0f ? -normal : normal;
         }
 
@@ -353,7 +353,7 @@ namespace UMA
                 if (Vector3.Dot(normal, faceNormal) <= 0f) continue;
                 sum += normal * falloff(Mathf.Sqrt(distanceSquared) / radius);
             }
-            return sum.sqrMagnitude > 1e-12f ? sum.normalized : faceNormal;
+            return sum.sqrMagnitude > 1e-12f ? UMAPreciseNormalize.Normalize(sum) : faceNormal;
         }
     }
 }

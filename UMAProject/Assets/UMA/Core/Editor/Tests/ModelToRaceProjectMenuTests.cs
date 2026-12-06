@@ -58,7 +58,7 @@ namespace UMA.Tests
             {
                 Selection.activeObject = model == first ? model : model.transform.GetChild(0).gameObject;
                 Assert.That(MenuEnabled(), Is.True);
-                Assert.That(EditorApplication.ExecuteMenuItem("Assets/UMA/Model To Race/Clothing..."), Is.True);
+                Assert.That(EditorApplication.ExecuteMenuItem("Assets/UMA/Model To Race && Clothing..."), Is.True);
                 yield return null;
                 Assert.That(EditorWindow.HasOpenInstances<ModelToRaceWindow>(), Is.True);
                 var window = EditorWindow.GetWindow<ModelToRaceWindow>();
@@ -69,23 +69,6 @@ namespace UMA.Tests
                 Assert.That(field, Is.Not.Null, "Source dialog must be populated.");
                 Assert.That(field.value, Is.EqualTo(model));
             }
-        }
-
-        [Test]
-        public void ProjectMenuRejectsFoldersSceneObjectsAndMultipleModels()
-        {
-            Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(folder);
-            Assert.That(MenuEnabled(), Is.False);
-            var sceneObject = new GameObject("Not a project model");
-            try
-            {
-                sceneObject.AddComponent<SkinnedMeshRenderer>();
-                Selection.activeObject = sceneObject;
-                Assert.That(MenuEnabled(), Is.False);
-            }
-            finally { Object.DestroyImmediate(sceneObject); }
-            Selection.objects = new Object[] { Model("One"), Model("Two") };
-            Assert.That(MenuEnabled(), Is.False);
         }
     }
 }

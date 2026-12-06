@@ -266,6 +266,7 @@ Verify the target slot, UV layout, mask orientation, and occlusion entry. For tr
 
 ## Related Guides
 
+- [Using Overlays: An Artist's Guide](UsingOverlays.md)
 - [Content Creation](ContentCreation.md)
 - [SlotDataAsset](SlotDataAsset.md)
 - [UMA Material](UMAMaterial.md)

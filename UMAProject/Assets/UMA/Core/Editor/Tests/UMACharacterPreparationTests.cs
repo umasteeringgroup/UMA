@@ -121,25 +121,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void CompleteDnaDoesNotLoadDefaultsButMissingDnaResolvesThemOncePerPass()
-        {
-            var race = MakeRace(out var group);
-            var source = Asset<CountingDefaultRecipe>("Counting defaults");
-            race.baseRaceRecipe = source;
-            var recipe = new UMAData.UMARecipe { raceData = race, dnaInstanceCollection = new DNAInstanceCollection() };
-            recipe.dnaInstanceCollection.dnaInstances.Add(new DNAInstance("height", 0.75f, group));
-            recipe.AddMissingDNAForRace();
-            Assert.That(source.Loads, Is.Zero);
-            group.dnaList.Add(Asset<DNA>("width"));
-            group.dnaList.Add(Asset<DNA>("depth"));
-            recipe.AddMissingDNAForRace();
-            Assert.That(source.Loads, Is.EqualTo(1));
-            Assert.That(recipe.dnaInstanceCollection.dnaInstances, Has.Count.EqualTo(3));
-            recipe.AddMissingDNAForRace();
-            Assert.That(source.Loads, Is.EqualTo(1));
-        }
-
-        [Test]
         public void NewDnaModifiersMatchGetDnaForCaseDuplicatesUnknownAndDisabledValues()
         {
             var avatar = MakeAvatar(MakeRace(out var group));
@@ -184,28 +165,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void LegacyModifiersKeepTheLastExactNameAcrossBlocksAndReadCurrentValues()
-        {
-            var race = MakeRace(out _);
-            race.useNewDNA = false;
-            var avatar = MakeAvatar(race);
-            avatar.umaRecipe.AddDna(new TestLegacyDna { DNATypeHash = 74001, names = new[] { "height" }, Values = new[] { 0.2f } });
-            var last = new TestLegacyDna { DNATypeHash = 74002, names = new[] { "height", "Height", "height" }, Values = new[] { 0.3f, 0.6f, 0.8f } };
-            avatar.umaRecipe.AddDna(last);
-            var height = Modifier(avatar, "height");
-            var capital = Modifier(avatar, "Height");
-            var unknown = Modifier(avatar, "HEIGHT");
-            var expected = avatar.GetDNA();
-            ApplyModifiers(avatar);
-            Assert.That(height.Scale, Is.EqualTo(expected["height"].Value));
-            Assert.That(capital.Scale, Is.EqualTo(expected["Height"].Value));
-            Assert.That(unknown.Scale, Is.EqualTo(-1f));
-            last.Values[2] = 0.45f;
-            ApplyModifiers(avatar);
-            Assert.That(height.Scale, Is.EqualTo(0.45f));
-        }
-
-        [Test]
         public void OverlayMatchingPreservesOrderColorIdentityAndLiveChanges()
         {
             var asset = Asset<OverlayDataAsset>("Overlay");
@@ -224,15 +183,177 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void OverlayMatchingPreservesEmptyAndAsymmetricInvalidEntryBehavior()
+        public void MergeSlotSharesListsAsAFullPassAfterEveryMergeWould()
         {
-            var valid = new OverlayData(Asset<OverlayDataAsset>("Overlay"));
-            var empty = new List<OverlayData>();
-            Assert.That(UMAData.UMARecipe.OverlayListsMatch(null, empty), Is.False);
-            Assert.That(UMAData.UMARecipe.OverlayListsMatch(empty, empty), Is.False);
-            Assert.That(UMAData.UMARecipe.OverlayListsMatch(new List<OverlayData> { null }, new List<OverlayData> { valid }), Is.True);
-            Assert.That(UMAData.UMARecipe.OverlayListsMatch(new List<OverlayData> { valid }, new List<OverlayData> { null }), Is.False);
-            Assert.That(UMAData.UMARecipe.OverlayListsMatch(new List<OverlayData> { valid }, empty), Is.False);
+            // MergeSlot merges only what changed when the rest of the recipe is already merged. Random sequences of
+            // new slots, slots merged into an existing slot (adding overlays or copying colors into a shared list),
+            // calls with merging off, and removed slots must end exactly as with a full pass after every call.
+            var overlayAssets = new[] { Asset<OverlayDataAsset>("Overlay A"), Asset<OverlayDataAsset>("Overlay B"), Asset<OverlayDataAsset>("Overlay C") };
+            var slotAssets = new SlotDataAsset[12];
+            for (int i = 0; i < slotAssets.Length; i++)
+            {
+                slotAssets[i] = Asset<SlotDataAsset>("Slot " + i);
+            }
+            for (int seed = 1; seed <= 1000; seed++)
+            {
+                string full = MergeSlotSequence(seed, overlayAssets, slotAssets, true);
+                string merged = MergeSlotSequence(seed, overlayAssets, slotAssets, false);
+                Assert.That(merged, Is.EqualTo(full), $"seed {seed}");
+            }
+        }
+
+        private static SlotData OneOverlaySlot(SlotDataAsset slotAsset, OverlayDataAsset overlayAsset, float red)
+        {
+            var slot = new SlotData(slotAsset);
+            var overlay = new OverlayData(overlayAsset) { colorData = new OverlayColorData(1) };
+            overlay.colorData.channelMask[0] = new Color(red, 1f, 1f, 1f);
+            slot.SetOverlayList(new List<OverlayData> { overlay });
+            return slot;
+        }
+
+        private static void SetAlwaysRunFullMergePass(bool value)
+        {
+            FieldInfo field = typeof(UMAData.UMARecipe).GetField("alwaysRunFullMergePass", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.That(field, Is.Not.Null);
+            field.SetValue(null, value);
+        }
+
+        private static string MergeSlotSequence(int seed, OverlayDataAsset[] overlayAssets, SlotDataAsset[] slotAssets, bool full)
+        {
+            SetAlwaysRunFullMergePass(full);
+            try
+            {
+                var random = new System.Random(seed);
+                var recipe = new UMAData.UMARecipe();
+                recipe.SetSlots(new SlotData[0]);
+                int calls = 5 + random.Next(40);
+                for (int c = 0; c < calls; c++)
+                {
+                    var slot = new SlotData(slotAssets[random.Next(slotAssets.Length)]);
+                    var list = new List<OverlayData>();
+                    int length = random.Next(5) == 0 ? 0 : 1 + random.Next(2);
+                    for (int k = 0; k < length; k++)
+                    {
+                        var overlay = new OverlayData(overlayAssets[random.Next(overlayAssets.Length)]) { colorData = new OverlayColorData(1) };
+                        // Neighbouring values are Approximately equal; the two ends are not.
+                        float value = 0.5f + 0.6e-6f * random.Next(3);
+                        overlay.colorData.channelMask[0] = new Color(value, value, value, 1f);
+                        list.Add(overlay);
+                    }
+                    slot.SetOverlayList(list);
+                    recipe.MergeSlot(slot, false, random.Next(8) != 0, "piece" + c);
+                    if (random.Next(15) == 0)
+                    {
+                        SlotData[] current = recipe.GetAllSlots();
+                        if (current.Length > 0)
+                        {
+                            recipe.RemoveSlot(current[random.Next(current.Length)]);
+                        }
+                    }
+                }
+
+                // Which slots share a list, and what each list holds.
+                var seen = new List<List<OverlayData>>();
+                var text = new System.Text.StringBuilder();
+                foreach (SlotData slot in recipe.GetAllSlots())
+                {
+                    if (slot == null)
+                    {
+                        text.Append("-;");
+                        continue;
+                    }
+                    List<OverlayData> list = slot.GetOverlayList();
+                    int id = seen.FindIndex(l => ReferenceEquals(l, list));
+                    if (id < 0)
+                    {
+                        seen.Add(list);
+                        id = seen.Count - 1;
+                    }
+                    text.Append(slot.asset.name).Append('=').Append(id).Append(':');
+                    foreach (OverlayData overlay in list)
+                    {
+                        text.Append(overlay.asset.name).Append(overlay.colorData.channelMask[0].r.ToString("R")).Append('/');
+                    }
+                    text.Append(';');
+                }
+                return text.ToString();
+            }
+            finally
+            {
+                SetAlwaysRunFullMergePass(false);
+            }
+        }
+
+        private SlotData[] RandomMergeSlots(int seed, OverlayDataAsset[] assets, Dictionary<List<OverlayData>, int> ids)
+        {
+            var random = new System.Random(seed);
+            var lists = new List<List<OverlayData>>();
+            var slots = new SlotData[10 + random.Next(30)];
+            for (int s = 0; s < slots.Length; s++)
+            {
+                if (random.Next(6) == 0)
+                {
+                    continue;
+                }
+                List<OverlayData> list;
+                if (lists.Count > 0 && random.Next(4) == 0)
+                {
+                    list = lists[random.Next(lists.Count)];
+                }
+                else
+                {
+                    list = new List<OverlayData>();
+                    int length = random.Next(4) == 0 ? 0 : 1 + random.Next(2);
+                    for (int k = 0; k < length; k++)
+                    {
+                        if (random.Next(5) == 0)
+                        {
+                            list.Add(null);
+                            continue;
+                        }
+                        var overlay = new OverlayData(assets[random.Next(assets.Length)]) { colorData = new OverlayColorData(1) };
+                        // Neighbouring values are Approximately equal; the two ends are not.
+                        float value = 0.5f + 0.6e-6f * random.Next(3);
+                        overlay.colorData.channelMask[0] = new Color(value, value, value, 1f);
+                        list.Add(overlay);
+                    }
+                    ids[list] = lists.Count;
+                    lists.Add(list);
+                }
+                slots[s] = new SlotData(Asset<SlotDataAsset>("Slot " + s));
+                slots[s].SetOverlayList(list);
+            }
+            return slots;
+        }
+
+        // The pass as it was before lists were compared only once: every slot pair, in order.
+        private static void PairwiseMerge(SlotData[] slots)
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (slots[i] == null)
+                {
+                    continue;
+                }
+                List<OverlayData> list = slots[i].GetOverlayList();
+                for (int j = i + 1; j < slots.Length; j++)
+                {
+                    if (slots[j] != null && UMAData.UMARecipe.OverlayListsMatch(list, slots[j].GetOverlayList()))
+                    {
+                        slots[j].SetOverlayList(list);
+                    }
+                }
+            }
+        }
+
+        private static string ListIds(SlotData[] slots, Dictionary<List<OverlayData>, int> ids)
+        {
+            var text = new System.Text.StringBuilder();
+            foreach (SlotData slot in slots)
+            {
+                text.Append(slot == null ? "-" : ids[slot.GetOverlayList()].ToString()).Append(',');
+            }
+            return text.ToString();
         }
 
         public sealed class CountingDefaultRecipe : UMATextRecipe

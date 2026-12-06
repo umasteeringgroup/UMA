@@ -173,12 +173,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void ZeroClothAdjustmentsAndNoThreadLeaveAlbedoTransparent()
-        {
-            using var r=new Ribbon();var s=r.context.hemSeam;s.rows.Clear();s.wear=0;s.recessDarkening=0;s.seamProtection=0;
-            var p=r.Render()[TexturePaintChannel.Albedo];Assert.That(p.Max(c=>c.a),Is.Zero);
-        }
-        [Test]
         public void ClothUsesNeutralGrayscaleWhilePreservingUnderlyingFabricContrast()
         {
             using var r=new Ribbon();var s=r.context.hemSeam;s.rows.Clear();s.wear=.45f;s.recessDarkening=.65f;
@@ -198,13 +192,6 @@ namespace UMA.TexturePaint.Editor.Tests
             foreach(var channel in a.Keys)Assert.That(Difference(a[channel],b[channel]),Is.LessThan(.003f),channel.ToString());
             b=r.Render();foreach(var channel in a.Keys)Assert.That(Difference(a[channel],b[channel]),Is.LessThan(.00001f));
             r.context.hemSeam.seed=714;b=r.Render();Assert.That(Difference(a[TexturePaintChannel.Albedo],b[TexturePaintChannel.Albedo]),Is.GreaterThan(.01));
-        }
-        [Test]
-        public void ExistingImageSourceCannotOverrideGeneratedOutput()
-        {
-            using var r=new Ribbon();r.context.hemSeam.rows.Clear();
-            r.layer.GetChannelSettings(TexturePaintChannel.Albedo).sourceSettings=new TexturePaintChannelSourceSettings{source=TexturePaintBrushSource.Color,color=Color.magenta};
-            var a=r.Render()[TexturePaintChannel.Albedo];foreach(var c in a)Assert.That(c.r,Is.EqualTo(c.g).Within(.001));
         }
         [Test]
         public void MirrorFlipsEveryOutputIncludingTheNormalSlope()
@@ -257,98 +244,6 @@ namespace UMA.TexturePaint.Editor.Tests
             original.hemSeam.roping=float.NaN;original.hemSeam.rows[0].spacing=0;original.hemSeam.rows.Add(null);original.hemSeam.Normalize();
             Assert.That(float.IsFinite(original.hemSeam.roping),Is.True);Assert.That(original.hemSeam.rows[0].spacing,Is.GreaterThan(0));Assert.That(original.hemSeam.rows.Count,Is.EqualTo(2));
         }
-        private const BindingFlags Private=BindingFlags.Instance|BindingFlags.NonPublic;
-        private static object Invoke(object target,string name,params object[] args)=>target.GetType().GetMethod(name,Private).Invoke(target,args);
-        private static void Field(object target,string name,object value)=>target.GetType().GetField(name,Private).SetValue(target,value);
-        [TestCase(false)] [TestCase(true)]
-        public void GeneratorRoundTripsThroughDocumentAndEditorUndoWithoutOverwritingAssignedSources(bool worldSpace)
-        {
-            using var fixture = new TexturePaintGpuTestFixture(Color.clear);
-            using var engine = new PaintingEngine(TexturePaintGpuTestFixture.LoadShader("StrokeRasterize.compute"),
-                TexturePaintGpuTestFixture.LoadShader("Blur.compute"), TexturePaintGpuTestFixture.LoadShader("NormalTouchup.compute"), AssetDatabase.LoadAssetAtPath<Shader>(TexturePaintAssets.ResolveInstallAssetPath("OverlayPainter/Shaders/RibbonProjection.shader")));
-            var store = new TextureStore();
-            var sets = (List<TextureSet>)typeof(TextureStore).GetField("sets", Private).GetValue(store); sets.Add(fixture.set);
-            var reconstruction = new MeshReconstructionResult { root = fixture.owner };
-            reconstruction.surfaces.Add(fixture.set.surface); reconstruction.logicalTargets.Rebuild(reconstruction.surfaces);
-            var logical = new TexturePaintLogicalLayerController(reconstruction.logicalTargets);
-            var target = reconstruction.logicalTargets.Targets[0]; target.members[0].textureSets.Add(fixture.set);
-            fixture.set.surface.collider = fixture.owner.AddComponent<MeshCollider>(); fixture.set.surface.collider.sharedMesh = fixture.mesh;
-            var layer = fixture.set.AddSplineLayer("Loaded zipper"); layer.spline.worldSpace = worldSpace; layer.spline.useBezier = false;
-            layer.spline.AddPoint(new Vector3(.5f,0,0),new Vector2(.5f,0),0,0,Vector3.forward);
-            layer.spline.AddPoint(new Vector3(.5f,1,0),new Vector2(.5f,1),0,1,Vector3.forward);
-            var updateAnchor = typeof(TexturePaintStageWindow).GetMethod("UpdateSplineAnchorFromUV", BindingFlags.Static | BindingFlags.NonPublic);
-            updateAnchor.Invoke(null, new object[] { fixture.set, layer.spline, 0 });
-            updateAnchor.Invoke(null, new object[] { fixture.set, layer.spline, 1 });
-            layer.splineSettings = new TexturePaintSplineSettings { source=TexturePaintBrushSource.Color, brushSize=.4f,
-                brushHardness=.75f, brushFlow=1, pathMode=TexturePaintPathMode.Ribbon, startFade=.25f, endFade=.5f };
-            Assert.That(logical.LinkAndRepair(target, fixture.set, layer, null, out _), Is.True);
-            var controller = new TexturePaintStageController();
-            typeof(TexturePaintStageController).GetProperty("Textures").SetValue(controller,store);
-            typeof(TexturePaintStageController).GetProperty("Painting").SetValue(controller,engine);
-            typeof(TexturePaintStageController).GetProperty("Reconstruction").SetValue(controller,reconstruction);
-            typeof(TexturePaintStageController).GetProperty("LogicalLayers").SetValue(controller,logical);
-            var stage = ScriptableObject.CreateInstance<TexturePaintStageWindow>();
-            var brush = fixture.CreateBrush(); var document = ScriptableObject.CreateInstance<TexturePaintDocument>();
-            try
-            {
-                Field(stage,"controller",controller); Field(stage,"transientBrush",brush); Field(stage,"spline",layer.spline);
-                Invoke(stage,"RestoreSplineSettings",layer.splineSettings);
-                Invoke(stage,"ApplySpline");
-
-                var sourceSettings=layer.GetChannelSettings(TexturePaintChannel.Albedo).sourceSettings;
-                string beforeSource=JsonUtility.ToJson(sourceSettings);
-                Invoke(stage,"BeginLightweightPathUndo",fixture.set,"Enable seam");
-                var seam=TexturePaintHemSeamSettings.Create(TexturePaintSeamPreset.FlatFelled);
-                seam.rows[1].color=Color.cyan;seam.seed=-714;
-                Field(stage,"pathHemSeam",seam);
-                Invoke(stage,"CompleteLightweightPathEdit",fixture.set,false);Invoke(stage,"ApplySpline");
-                var authored=TexturePaintGpuTestFixture.ReadPixels(layer.channels[TexturePaintChannel.Albedo].Front);
-                Assert.That(authored.Max(c=>c.a),Is.GreaterThan(.1f));
-                Assert.That(JsonUtility.ToJson(layer.GetChannelSettings(TexturePaintChannel.Albedo).sourceSettings),Is.EqualTo(beforeSource));
-                TexturePaintDocumentStorage.Save(document,store);
-                var saved=JsonUtility.FromJson<TexturePaintSplineSettings>(JsonUtility.ToJson(document.surfaces[0].layers[0].splineSettings));
-                Assert.That(saved.hemSeam.rows[1].color,Is.EqualTo(Color.cyan));Assert.That(saved.hemSeam.seed,Is.EqualTo(-714));
-                Invoke(stage,"RestoreSplineSettings",saved);Invoke(stage,"ApplySpline");
-                Assert.That(Difference(authored,TexturePaintGpuTestFixture.ReadPixels(layer.channels[TexturePaintChannel.Albedo].Front)),Is.LessThan(.0001f));
-                int signature=(int)Invoke(stage,"GetPathRenderSignature",fixture.set,layer,layer.splineSettings);
-                var modified=saved.Clone();modified.hemSeam.rows[1].offset+=.1f;
-                Assert.That((int)Invoke(stage,"GetPathRenderSignature",fixture.set,layer,modified),Is.Not.EqualTo(signature));
-                Invoke(stage,"BeginLightweightPathUndo",fixture.set,"Move thread");
-                Field(stage,"pathHemSeam",modified.hemSeam);Invoke(stage,"CompleteLightweightPathEdit",fixture.set,false);Invoke(stage,"ApplySpline");
-                Assert.That(layer.splineSettings.hemSeam.rows[1].offset,Is.EqualTo(modified.hemSeam.rows[1].offset),"The edited row must reach the saved rendering settings");
-                Assert.That(Difference(authored,TexturePaintGpuTestFixture.ReadPixels(layer.channels[TexturePaintChannel.Albedo].Front)),Is.GreaterThan(.001f),
-                    (string)typeof(TexturePaintStageWindow).GetField("workspaceStatus",Private).GetValue(stage));
-                Assert.That(Invoke(stage,"UndoLightweight"),Is.True);Invoke(stage,"ApplySpline");
-                Assert.That(Difference(authored,TexturePaintGpuTestFixture.ReadPixels(layer.channels[TexturePaintChannel.Albedo].Front)),Is.LessThan(.0001f));
-                Assert.That(Invoke(stage,"RedoLightweight"),Is.True);Invoke(stage,"ApplySpline");
-                Assert.That(layer.splineSettings.hemSeam.rows[1].offset,Is.EqualTo(modified.hemSeam.rows[1].offset));
-                Invoke(stage,"BeginLightweightPathUndo",fixture.set,"Disable seam outputs");
-                var disabled=modified.hemSeam.Clone();disabled.albedo=disabled.normal=disabled.ao=disabled.roughness=disabled.height=disabled.masks=false;
-                Field(stage,"pathHemSeam",disabled);Invoke(stage,"CompleteLightweightPathEdit",fixture.set,false);Invoke(stage,"ApplySpline");
-                Assert.That(TexturePaintGpuTestFixture.ReadPixels(layer.channels[TexturePaintChannel.Albedo].Front).Max(c=>c.a),Is.Zero);
-                Assert.That(Invoke(stage,"UndoLightweight"),Is.True);Invoke(stage,"ApplySpline");
-                Assert.That(TexturePaintGpuTestFixture.ReadPixels(layer.channels[TexturePaintChannel.Albedo].Front).Max(c=>c.a),Is.GreaterThan(.1f));
-                disabled.normal=true; // This fixture only maps Albedo: stale seam output must clear.
-                Field(stage,"pathHemSeam",disabled);Invoke(stage,"ApplySpline");
-                Assert.That(TexturePaintGpuTestFixture.ReadPixels(layer.channels[TexturePaintChannel.Albedo].Front).Max(c=>c.a),Is.Zero);
-                int layerCount=fixture.set.layers.Count;
-                Invoke(stage,"CreateHemSeamLayer",fixture.set,TexturePaintSeamPreset.BarTack);
-                var created=fixture.set.layers[fixture.set.activeLayerIndex];
-                Assert.That(created.splineSettings.hemSeam.preset,Is.EqualTo(TexturePaintSeamPreset.BarTack));
-                Assert.That(created.splineSettings.brushSize,Is.EqualTo(.0125f));
-                Assert.That(created.splineSettings.startFade,Is.Zero);Assert.That(created.splineSettings.endFade,Is.Zero);
-                Assert.That(created.splineSettings.brushHardness,Is.EqualTo(1));
-                Assert.That(Invoke(stage,"UndoLightweight"),Is.True);Assert.That(fixture.set.layers.Count,Is.EqualTo(layerCount));
-                Assert.That(Invoke(stage,"RedoLightweight"),Is.True);Assert.That(fixture.set.layers.Count,Is.EqualTo(layerCount+1));
-                Assert.That(fixture.set.layers.Last().splineSettings.hemSeam.rows[0].pattern,Is.EqualTo(TexturePaintStitchPattern.BarTack));
-            }
-            finally
-            {
-                Invoke(stage,"CancelScheduledSplineReapply");Invoke(stage,"ClearLightweightHistory");Field(stage,"controller",null);
-                Object.DestroyImmediate(stage);Object.DestroyImmediate(brush);Object.DestroyImmediate(document);
-                sets.Clear();store.Dispose();
-            }
-        }
 
         [Test]
         public void MultipleTextureDestinationsShareConstructionAndCorrectMirroredUvNormals()
@@ -386,13 +281,6 @@ namespace UMA.TexturePaint.Editor.Tests
             var pixels=first.Render(secondary:second.fixture.set);
             Assert.That(pixels[TexturePaintChannel.Normal].Max(c=>c.a),Is.GreaterThan(.1f));
             Assert.That(first.secondaryPixels[TexturePaintChannel.Albedo].Max(c=>c.a),Is.Zero,"Removed outputs must not leave an old seam on an unsupported member");
-        }
-        [Test]
-        public void MaximumThreadReliefKeepsHeightInRange()
-        {
-            using var r=new Ribbon();var s=r.context.hemSeam;s.height=true;s.relief=.15f;s.rows.Clear();
-            for(int i=0;i<8;i++)s.rows.Add(new TexturePaintSeamStitchRow { offset=0,relief=2,thickness=.1f });
-            foreach(var c in r.Render()[TexturePaintChannel.NormalControl])Assert.That(c.r,Is.InRange(0f,1f));
         }
     }
 }

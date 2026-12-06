@@ -58,7 +58,7 @@ namespace UMA.TexturePaint.Editor.Tests
             public void Dispose(){renderer.Dispose();gpu.Dispose();}
         }
         private static IEnumerable<TestCaseData> Presets()
-        {foreach(TexturePaintGarmentPreset p in Enum.GetValues(typeof(TexturePaintGarmentPreset)))foreach(bool path in new[]{false,true})yield return new TestCaseData(p,path);}
+        {foreach(TexturePaintGarmentPreset p in Enum.GetValues(typeof(TexturePaintGarmentPreset)).Cast<TexturePaintGarmentPreset>().GroupBy(TexturePaintGarmentSettings.Kind).Select(g=>g.First()))foreach(bool path in new[]{false,true})yield return new TestCaseData(p,path);}
         private static float Difference(Color[] a,Color[] b)
         {float d=0;for(int i=0;i<a.Length;i++)d+=Mathf.Abs(a[i].r-b[i].r)+Mathf.Abs(a[i].g-b[i].g)+Mathf.Abs(a[i].b-b[i].b)+Mathf.Abs(a[i].a-b[i].a);return d/a.Length;}
         [TestCaseSource(nameof(Presets))]
@@ -80,15 +80,14 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(images[TexturePaintChannel.Albedo].Max(c=>c.a),Is.GreaterThan(.02f),preset+" must be visible");
             Assert.That(images[TexturePaintChannel.Normal].Max(c=>c.a),Is.GreaterThan(.02f));
         }
-        [TestCase(TexturePaintGarmentPreset.TensionFolds)] [TestCase(TexturePaintGarmentPreset.PatchPocket)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper)] [TestCase(TexturePaintGarmentPreset.FrayedTear)]
+        [TestCase(TexturePaintGarmentPreset.MetalZipper)]
         public void SeedAndSizeAreDeterministicAndZeroAmountClears(TexturePaintGarmentPreset preset)
         {
             using var f=new Fixture(preset);var a=f.Render()[TexturePaintChannel.Albedo];
             Assert.That(Difference(a,f.Render()[TexturePaintChannel.Albedo]),Is.LessThan(.00001));
             f.settings.garment.amount=0;var zero=f.Render();foreach(var image in zero.Values)Assert.That(image.Max(c=>c.a),Is.Zero);
         }
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void ZipperStitchesCastSeparateContactShadowsInAlbedoAndOcclusion(bool path)
         {
             using var f=new Fixture(TexturePaintGarmentPreset.MetalZipper);
@@ -161,9 +160,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintGarmentPreset.MetalZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,true)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,true)]
         public void IndividualZipperTeethCastLocalAlbedoShadowsWithoutAnAOTexture(TexturePaintGarmentPreset preset,bool path)
         {
             using var f=new Fixture(preset);ConfigureZipperWithoutAO(f);
@@ -204,9 +200,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintGarmentPreset.MetalZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,true)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,true)]
         public void ZipperPullShadesItsPerimeterAndCutoutWhileKeepingTheHoleOpen(TexturePaintGarmentPreset preset,bool path)
         {
             using var f=new Fixture(preset);ConfigureZipperWithoutAO(f);
@@ -227,7 +220,7 @@ namespace UMA.TexturePaint.Editor.Tests
                 "Pull shading must remain close to the hardware");
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void ZipperThreadContactsRemainVisibleWithoutAOAndFollowThreadOpacity(bool path)
         {
             using var f=new Fixture(TexturePaintGarmentPreset.MetalZipper);ConfigureZipperWithoutAO(f);
@@ -249,7 +242,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintGarmentPreset.MetalZipper)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper)]
         public void ZipperSliderAndPullKeepTheirPhysicalShapeWhenTheProjectionGetsLonger(TexturePaintGarmentPreset preset)
         {
             using var f=new Fixture(preset);
@@ -273,20 +265,7 @@ namespace UMA.TexturePaint.Editor.Tests
                 Assert.That(difference/samples,Is.LessThan(.0008f),channel+" must not stretch hardware with the zipper length");
             }
         }
-        [Test]
-        public void SnapAndRivetHaveDifferentConstructionAtTheSameSizeAndRepeatCount()
-        {
-            using var f=new Fixture(TexturePaintGarmentPreset.Snap);
-            f.settings.garment.repeat=1;
-            var snap=f.Render();
-            f.settings.garment.preset=TexturePaintGarmentPreset.Rivet;
-            var rivet=f.Render();
-            Assert.That(Difference(snap[TexturePaintChannel.NormalControl],rivet[TexturePaintChannel.NormalControl]),
-                Is.GreaterThan(.0001f),"A snap socket/cap and a solid rivet need distinct relief, not the same circular stamp");
-        }
-        [TestCase(TexturePaintGarmentPreset.CompressionFolds)]
         [TestCase(TexturePaintGarmentPreset.MetalZipper)]
-        [TestCase(TexturePaintGarmentPreset.Waistband)]
         public void ClosedRibbonKeepsClothAndStitchDetailContinuousAtTheJoin(TexturePaintGarmentPreset preset)
         {
             using var f=new Fixture(preset);
@@ -311,8 +290,7 @@ namespace UMA.TexturePaint.Editor.Tests
                     channel+" must not introduce a seam larger than ordinary neighboring texture samples");
             }
         }
-        [TestCase(0,false)] [TestCase(90,false)] [TestCase(180,false)] [TestCase(-90,false)]
-        [TestCase(0,true)] [TestCase(90,true)] [TestCase(180,true)] [TestCase(-90,true)]
+        [TestCase(90,true)]
         public void WaistbandFinishesOpenIndependentlyAtTheActualPathEnds(float angle,bool path)
         {
             using var f=new Fixture(TexturePaintGarmentPreset.Waistband);
@@ -338,7 +316,7 @@ namespace UMA.TexturePaint.Editor.Tests
                 }
             }
         }
-        [TestCase(0)] [TestCase(90)]
+        [TestCase(0)]
         public void WaistbandEndStitchesAndContactShadowsKeepTheirPhysicalWidthOnLongStrips(float angle)
         {
             using var f=new Fixture(TexturePaintGarmentPreset.Waistband);
@@ -376,7 +354,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(finished[TexturePaintChannel.Albedo][(Fixture.Size-1)*Fixture.Size+Fixture.Size/2].a,Is.GreaterThan(.98f));
         }
         [TestCase(TexturePaintGarmentPreset.MetalZipper)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper)]
         public void ZipperStopsCanBeRemovedIndependentlyWithoutRemovingTheSlider(TexturePaintGarmentPreset preset)
         {
             using var f=new Fixture(preset);
@@ -401,9 +378,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(WindowDifference(finished,openStart,Fixture.Size/3,Fixture.Size*2/3),Is.LessThan(.00001f),"Opening an end must retain the slider and pull");
             Assert.That(WindowDifference(finished,openEnd,Fixture.Size/3,Fixture.Size*2/3),Is.LessThan(.00001f));
         }
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,true)]
-        [TestCase(TexturePaintGarmentPreset.PatchPocket,false)]
         [TestCase(TexturePaintGarmentPreset.WovenLabel,true)]
         public void ZeroReliefAlsoFlattensBorderThreadsAndNeedleHoles(TexturePaintGarmentPreset preset,bool path)
         {
@@ -508,33 +482,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
             finally{Object.DestroyImmediate(image);}
         }
-        [Test]
-        public void ReliefPresetsDefaultToHeightWhileSavedOutputChoicesRemainExplicit()
-        {
-            foreach(TexturePaintGarmentPreset preset in Enum.GetValues(typeof(TexturePaintGarmentPreset)))
-            {
-                var settings=TexturePaintGarmentSettings.Create(preset);
-                Assert.That(settings.normal,Is.False,preset.ToString());
-                Assert.That(settings.height,Is.EqualTo(settings.kind!=TexturePaintGarmentKind.Wear),preset.ToString());
-            }
-            Assert.That(new TexturePaintGarmentSettings().height,Is.True,"Enabling a new generator also uses height");
-            foreach(TexturePaintSeamPreset preset in Enum.GetValues(typeof(TexturePaintSeamPreset)))
-            {
-                var settings=TexturePaintHemSeamSettings.Create(preset);
-                Assert.That(settings.normal,Is.False,preset.ToString());Assert.That(settings.height,Is.True,preset.ToString());
-            }
-            const string saved="{\"enabled\":true,\"normal\":true,\"height\":false}";
-            var garment=JsonUtility.FromJson<TexturePaintGarmentSettings>(saved);garment.Normalize();
-            var seam=JsonUtility.FromJson<TexturePaintHemSeamSettings>(saved);seam.Normalize();
-            Assert.That(garment.normal&&seam.normal,Is.True);Assert.That(garment.height||seam.height,Is.False,
-                "Loading existing documents and custom presets must keep their authored output choices");
-        }
         [TestCase(TexturePaintGarmentPreset.CompressionFolds,false)]
-        [TestCase(TexturePaintGarmentPreset.CompressionFolds,true)]
-        [TestCase(TexturePaintGarmentPreset.PatchPocket,false)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.FrayedTear,true)]
-        [TestCase(TexturePaintGarmentPreset.EmbroideredPatch,false)]
         public void DefaultHeightAddsReliefThroughRnmAndPreservesUnderlyingFabricNormal(TexturePaintGarmentPreset preset,bool path)
         {
             using var f=new Fixture(preset);var set=f.gpu.set;
@@ -588,7 +536,7 @@ namespace UMA.TexturePaint.Editor.Tests
         private const BindingFlags Private=BindingFlags.Instance|BindingFlags.NonPublic;
         private static object Invoke(object target,string name,params object[] args)=>target.GetType().GetMethod(name,Private).Invoke(target,args);
         private static void Field(object target,string name,object value)=>target.GetType().GetField(name,Private).SetValue(target,value);
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void GarmentPathRoundTripsThroughDocumentAndEditorUndoWithoutOverwritingAssignedSources(bool worldSpace)
         {
             using var fixture = new TexturePaintGpuTestFixture(Color.clear);

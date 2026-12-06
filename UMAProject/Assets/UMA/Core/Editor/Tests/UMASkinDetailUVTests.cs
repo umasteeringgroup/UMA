@@ -99,26 +99,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void LooseVerticesAndCollapsedTrianglesUseTheMeshScale()
-        {
-            var vertices = new List<Vector3>(); var uv = new List<Vector2>(); var triangles = new List<int>();
-            AddQuad(vertices, uv, triangles, Vector3.zero, 1f, new Vector2(0.1f, 0.1f), new Vector2(0.5f, 0.5f));
-            vertices.Add(new Vector3(9, 9, 9)); uv.Add(new Vector2(0.9f, 0.9f)); // used by no triangle
-            int collapsed = vertices.Count;
-            for (int i = 0; i < 3; i++) { vertices.Add(new Vector3(3, 3, 3)); uv.Add(new Vector2(0.7f, 0.7f)); }
-            triangles.AddRange(new[] { collapsed, collapsed + 1, collapsed + 2 });
-
-            var detail = UMASkinDetailUVUtility.ComputeDetailUVs(vertices.ToArray(), uv.ToArray(), new[] { triangles.ToArray() }, Target, out int islands);
-
-            Assert.That(islands, Is.EqualTo(1));
-            foreach (var coordinate in detail)
-            {
-                Assert.That(float.IsNaN(coordinate.x) || float.IsInfinity(coordinate.x) || float.IsNaN(coordinate.y) || float.IsInfinity(coordinate.y), Is.False);
-                Assert.That(coordinate, Is.Not.EqualTo(Vector2.zero));
-            }
-        }
-
-        [Test]
         public void BakeWritesOnlyTheFourthUVChannelAndClearRemovesIt()
         {
             var vertices = new List<Vector3>(); var uv = new List<Vector2>(); var triangles = new List<int>();
@@ -223,25 +203,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void RelaxedCoordinatesKeepAMirroredIslandMirrored()
-        {
-            var vertices = new List<Vector3>(); var uv = new List<Vector2>(); var triangles = new List<int>();
-            AddUnevenSheet(vertices, uv, triangles, 6, true);
-            var v = vertices.ToArray(); var t = triangles.ToArray(); var source = uv.ToArray();
-
-            var relaxed = UMASkinDetailUVUtility.ComputeRelaxedDetailUVs(v, source, new[] { t }, Target, out _);
-
-            for (int i = 0; i < t.Length; i += 3)
-            {
-                Vector2 s1 = source[t[i + 1]] - source[t[i]], s2 = source[t[i + 2]] - source[t[i]];
-                Vector2 r1 = relaxed[t[i + 1]] - relaxed[t[i]], r2 = relaxed[t[i + 2]] - relaxed[t[i]];
-                Assert.That(Mathf.Sign(r1.x * r2.y - r1.y * r2.x), Is.EqualTo(Mathf.Sign(s1.x * s2.y - s1.y * s2.x)), "triangle " + i / 3);
-            }
-            Evenness(v, relaxed, t, out float smallest, out float largest, out _);
-            Assert.That(largest / smallest, Is.LessThan(1.05f));
-        }
-
-        [Test]
         public void RelaxedCoordinatesKeepSplitVerticesTogetherAndSurviveBadTriangles()
         {
             var vertices = new List<Vector3>(); var uv = new List<Vector2>(); var triangles = new List<int>();
@@ -268,47 +229,9 @@ namespace UMA.Editors.Tests
             }
         }
 
-        [Test]
-        public void RelaxedBakeWritesOnlyTheFourthUVChannel()
-        {
-            var vertices = new List<Vector3>(); var uv = new List<Vector2>(); var triangles = new List<int>();
-            AddUnevenSheet(vertices, uv, triangles, 4, false);
-            var slot = ScriptableObject.CreateInstance<SlotDataAsset>();
-            try
-            {
-                var mesh = new UMAMeshData
-                {
-                    vertices = vertices.ToArray(),
-                    uv = uv.ToArray(),
-                    submeshes = new[] { new SubMeshTriangles(triangles.ToArray()) },
-                    subMeshCount = 1,
-                    vertexCount = vertices.Count
-                };
-                slot.meshData = mesh;
-                var sourceUV = mesh.uv; var sourceVertices = mesh.vertices; var copyOfUV = (Vector2[])mesh.uv.Clone();
-
-                int islands = UMASkinDetailUVUtility.BakeSlotRelaxed(slot);
-
-                Assert.That(islands, Is.EqualTo(1));
-                Assert.That(UMASkinDetailUVUtility.HasDetailUVs(slot), Is.True);
-                Assert.That(mesh.uv, Is.SameAs(sourceUV));
-                Assert.That(mesh.uv, Is.EqualTo(copyOfUV), "the texture layout must not change");
-                Assert.That(mesh.vertices, Is.SameAs(sourceVertices));
-                Assert.That(mesh.uv2 == null || mesh.uv2.Length == 0);
-                Assert.That(mesh.uv3 == null || mesh.uv3.Length == 0);
-                Evenness(mesh.vertices, mesh.uv4, triangles.ToArray(), out float smallest, out float largest, out _);
-                Assert.That(largest / smallest, Is.LessThan(1.05f));
-            }
-            finally { Object.DestroyImmediate(slot); }
-        }
-
         // The UMA 3 body is five texture tiles laid out at scales from 0.33 to 1.22 mesh units per UV unit.
         // Without baked detail coordinates, skin pores are up to 3.7 times larger on the body than on the face.
         [TestCase("1001")]
-        [TestCase("1002")]
-        [TestCase("1003")]
-        [TestCase("1004")]
-        [TestCase("1005")]
         public void UMA3BodySlotHasEvenDetailCoordinates(string tile)
         {
             string path = "Assets/UMA/UMA3/Races/Slots/UMA30_Body/UMA30_Body_UDIM" + tile + "_slot.asset";

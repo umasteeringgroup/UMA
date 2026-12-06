@@ -219,15 +219,20 @@ namespace UMA.Editors
         {
             // Do not initialize UMAAssetIndexer here. Opening or repainting the
             // toolbar must not create a hidden generator in a generator-less scene.
-            UMAGenerator generator = Object.FindAnyObjectByType<UMAGenerator>(
-                FindObjectsInactive.Exclude);
-            if (generator != null)
-            {
-                return generator;
-            }
+            // This is the generator builds use. Searching the scene for any active generator instead
+            // can find a different one when several are loaded, and then the toolbar and the Combiner
+            // window show (and switch) a combiner that no build runs.
+            return UMAAssetIndexer.PeekGenerator();
+        }
 
-            UMAAssetIndexer indexer = UMAAssetIndexer.bareInstance;
-            return indexer != null ? indexer.bareGenerator : null;
+        /// <summary>
+        /// The other generators in loaded scenes, when there are any besides the one builds use.
+        /// </summary>
+        internal static List<UMAGenerator> GetUnusedGenerators(UMAGenerator used)
+        {
+            List<UMAGenerator> others = UMAAssetIndexer.LoadedSceneGenerators();
+            others.Remove(used);
+            return others;
         }
 
         internal static UMAGeneratorOverride GetGeneratorParms()

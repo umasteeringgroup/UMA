@@ -30,6 +30,18 @@ namespace UMA
         [Range(0, 1)]
         public float reduceEffect;
 
+        public override void GetAnimatedRootBoneNames(UMAData umaData, List<string> names)
+        {
+            if (AnimatedRootBoneNames == null)
+            {
+                return;
+            }
+            for (int i = 0; i < AnimatedRootBoneNames.Length; i++)
+            {
+                AddRootBoneName(names, AnimatedRootBoneNames[i]);
+            }
+        }
+
         public override void Initialize(UMAData umaData, SlotData sd)
         {
             if (AnimatedRootBoneNames == null || AnimatedRootBoneNames.Length == 0)

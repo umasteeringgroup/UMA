@@ -39,6 +39,46 @@ namespace UMA
         public bool keepConvertedTexturesReadable = false;
         [Tooltip("Experimental. Compress generated Atlas and No Atlas textures on the GPU (BC3 on desktop, ETC2 on mobile), a quarter of the memory of the uncompressed texture. Takes the place of Convert Render Texture and of runtime CPU compression. Ignored on devices without compute shaders, such as WebGL. With Keep Converted Textures Readable the compressed data also stays on the CPU: GetPixels works on it, EncodeToPNG does not.")]
         public bool forceGPUTextureCompression = false;
+        [Tooltip("Render generated Atlas and No Atlas textures smaller than full size, before conversion and GPU compression. Sizes are rounded down to whole 4x4 blocks and never go below 256 texels; smaller textures are left alone.")]
+        public bool downsampleRenderTextures = false;
+        [Range(MinimumDownsamplePercent, 100)]
+        [Tooltip("Width and height of a downsampled texture, as a percentage of its full size. Used when Downsample Render Textures is on.")]
+        public int downsampleRenderTexturePercent = 75;
+
+        /// <summary>Smallest Downsample Render Texture Percent.</summary>
+        public const int MinimumDownsamplePercent = 50;
+
+        /// <summary>
+        /// Downsampling never takes a width or height below this. Below 256 texels the memory saved is
+        /// small (a 256x256 RGBA32 texture is 256 KB, 64 KB as BC3/ETC2), while every overlay in an atlas
+        /// loses detail. It is a multiple of 4, so clamped sizes stay whole 4x4 compression blocks.
+        /// </summary>
+        public const int MinimumDownsampleDimension = 256;
+
+        /// <summary>
+        /// Applies Downsample Render Textures to a generated texture size. Does nothing when the
+        /// setting is off.
+        /// </summary>
+        public void DownsampleRenderTextureSize(ref int width, ref int height)
+        {
+            if (!downsampleRenderTextures) return;
+            width = DownsampleDimension(width, downsampleRenderTexturePercent);
+            height = DownsampleDimension(height, downsampleRenderTexturePercent);
+        }
+
+        /// <summary>
+        /// One downsampled dimension: <paramref name="size"/> scaled by <paramref name="percent"/>
+        /// (clamped to 50..100), rounded down to a multiple of 4 for block compression, and never
+        /// below <see cref="MinimumDownsampleDimension"/>. A size at or below the minimum, or 100%,
+        /// is returned unchanged.
+        /// </summary>
+        public static int DownsampleDimension(int size, int percent)
+        {
+            percent = Mathf.Clamp(percent, MinimumDownsamplePercent, 100);
+            if (percent >= 100 || size <= MinimumDownsampleDimension) return size;
+            int scaled = (int)((long)size * percent / 100) & ~3;
+            return Mathf.Clamp(scaled, MinimumDownsampleDimension, size);
+        }
 
         [Tooltip("Create Mipmaps for the generated texture. Checking this is a good idea.")]
         public bool convertMipMaps;

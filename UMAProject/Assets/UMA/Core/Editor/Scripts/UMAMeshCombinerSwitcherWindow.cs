@@ -17,6 +17,7 @@ namespace UMA.Editors
         private UMAGenerator _generator;
         private UMAGeneratorOverride _generatorParms;
         private CombinerMode _selected;
+        private bool _switchRequested;
         private Vector2 _scrollPos;
 
         [MenuItem("UMA/Tools/Mesh Tools/Mesh Combiner Switcher", priority = 111)]
@@ -44,10 +45,55 @@ namespace UMA.Editors
             _generatorParms = _generator == null
                 ? UMAToolbarActions.GetGeneratorParms()
                 : null;
+            _otherGenerators = DescribeOtherGenerators(_generator);
+        }
+
+        // Empty when the generator shown is the only one loaded.
+        private string _otherGenerators = string.Empty;
+
+        private static string DescribeOtherGenerators(UMAGenerator used)
+        {
+            if (used == null)
+            {
+                return string.Empty;
+            }
+
+            var others = UMAToolbarActions.GetUnusedGenerators(used);
+            if (others.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            var text = new System.Text.StringBuilder();
+            text.Append("More than one UMAGenerator is loaded. Characters are built with '")
+                .Append(used.name)
+                .Append("', which is the one shown and switched here. Not used:");
+            for (int i = 0; i < others.Count; i++)
+            {
+                UMAGenerator other = others[i];
+                text.Append("\n  '").Append(other.name).Append("' (")
+                    .Append(UMAToolbarActions.GetCurrentCombinerNameForTargets(other, null))
+                    .Append(" combiner");
+                if (!other.gameObject.activeInHierarchy) text.Append(", inactive");
+                if (other.gameObject.scene != used.gameObject.scene) text.Append(", scene '").Append(other.gameObject.scene.name).Append("'");
+                text.Append(")");
+            }
+            text.Append("\nRemove the extra generators so there is no doubt which one builds.");
+            return text.ToString();
         }
 
         private void OnGUI()
         {
+            // The first build after this window opened can settle on a generator; follow it.
+            if (Event.current.type == EventType.Layout)
+            {
+                UMAGenerator used = UMAToolbarActions.GetGenerator();
+                if (used != _generator)
+                {
+                    RefreshGenerator();
+                }
+            }
+
             if (_generator == null && _generatorParms == null)
             {
                 RefreshGenerator();
@@ -67,6 +113,11 @@ namespace UMA.Editors
                 "Existing generated characters will not reflect the change until they are rebuilt.",
                 MessageType.Warning);
 
+            if (!string.IsNullOrEmpty(_otherGenerators))
+            {
+                EditorGUILayout.HelpBox(_otherGenerators, MessageType.Warning);
+            }
+
             EditorGUILayout.Space(6f);
 
             // ── Current combiner indicator ──────────────────────
@@ -81,7 +132,7 @@ namespace UMA.Editors
 
             // ── Combiner selection toggle group ─────────────────
             EditorGUILayout.LabelField("Switch To:", EditorStyles.miniLabel);
-            EditorGUI.BeginChangeCheck();
+            _switchRequested = false;
 
             _scrollPos = EditorGUILayout.BeginScrollView(_scrollPos, GUILayout.ExpandHeight(true));
 
@@ -107,8 +158,9 @@ namespace UMA.Editors
 
             EditorGUILayout.EndScrollView();
 
-            if (EditorGUI.EndChangeCheck())
+            if (_switchRequested)
             {
+                _switchRequested = false;
                 ApplyCombiner(_selected);
             }
         }
@@ -117,10 +169,13 @@ namespace UMA.Editors
         {
             bool isCurrent = currentName.EndsWith(label + " Combiner");
             GUI.enabled = !isCurrent;
-            if (GUILayout.Toggle(_selected == mode && !isCurrent, new GUIContent(label + " Combiner", tooltip), EditorStyles.miniButton))
+            // A button, so only a click switches. This was a toggle drawn "on" for the remembered
+            // selection, which starts as Jobified: a toggle reports its value on every repaint, so
+            // just opening the window switched a generator on any other combiner to Jobified.
+            if (GUILayout.Button(new GUIContent(label + " Combiner", tooltip), EditorStyles.miniButton))
             {
                 _selected = mode;
-                GUI.changed = true;
+                _switchRequested = true;
             }
             GUI.enabled = true;
         }

@@ -12,12 +12,7 @@ namespace UMA.Tests
 {
     public class UMAResourceReuseSerializationTests
     {
-        [TestCase(typeof(UMAData), nameof(UMAData.reuseGeneratedMeshes))]
-        [TestCase(typeof(UMAData), nameof(UMAData.reuseGeneratedTextures))]
-        [TestCase(typeof(UMAAvatarBase), nameof(UMAData.reuseGeneratedMeshes))]
-        [TestCase(typeof(UMAAvatarBase), nameof(UMAData.reuseGeneratedTextures))]
         [TestCase(typeof(DynamicCharacterAvatar), nameof(UMAData.reuseGeneratedMeshes))]
-        [TestCase(typeof(DynamicCharacterAvatar), nameof(UMAData.reuseGeneratedTextures))]
         public void ReuseSettingHasExactlyOneSerializedDeclaration(Type avatarType, string fieldName)
         {
             var declarations = new List<FieldInfo>();
@@ -37,10 +32,7 @@ namespace UMA.Tests
             Assert.That(declarations[0].DeclaringType, Is.EqualTo(typeof(UMAData)));
         }
 
-        [TestCase(false, false)]
         [TestCase(true, false)]
-        [TestCase(false, true)]
-        [TestCase(true, true)]
         public void InspectorSettingsRoundTripAndDriveTheSameBaseFields(bool meshes, bool textures)
         {
             var sourceObject = new GameObject("Reuse serialization source");

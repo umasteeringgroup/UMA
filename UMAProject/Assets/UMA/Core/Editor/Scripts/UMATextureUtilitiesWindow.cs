@@ -217,7 +217,13 @@ namespace UMA.Editors
         private enum TouchupMode
         {
             Erase,
+            Dodge,
+            Burn,
+            Contrast,
+            Tint,
         }
+
+        private static readonly string[] TouchupModeLabels = { "Erase", "Dodge", "Burn", "Contrast", "Tint" };
 
         private enum TouchupBrushShape
         {
@@ -346,6 +352,7 @@ namespace UMA.Editors
         private Texture2D currentTexture;     // editable RGBA32 working copy (the "current texture")
         private Texture2D diskOriginalTexture;
         private string diskOriginalTextureDirectory;
+        private string diskOriginalTexturePath;
         private Texture2D previewTexture;     // displayed texture: currentTexture or BCS-adjusted copy
         private Texture2D channelPreviewTexture;
         private Texture2D channelPreviewSource;
@@ -442,6 +449,31 @@ namespace UMA.Editors
         private int cachedTouchupBrushWidth;
         private int cachedTouchupBrushHeight;
         private bool touchupPainting;
+        private float touchupHardness = 0.5f;
+        // Strength per TouchupMode (Erase, Dodge, Burn, Contrast, Tint).
+        private readonly float[] touchupStrengths = { 1f, 0.3f, 0.3f, 0.3f, 0.3f };
+        private bool touchupContrastReduce;
+        private Color touchupTintColor = new Color(0.85f, 0.45f, 0.4f, 1f);
+
+        // Touchup stroke state. A stroke keeps the pixels from before it started and the
+        // highest brush coverage each pixel has received, so dabs inside one stroke never
+        // build up: the result depends on where the brush went, not on how many mouse events fired.
+        private Color32[] touchupStrokeBasePixels;
+        private float[] touchupStrokeCoverage;
+        private int touchupStrokeWidth;
+        private int touchupStrokeHeight;
+        private bool touchupStrokeHasLastPosition;
+        private Vector2 touchupStrokeLastPosition;
+        private float touchupStrokeContrastPivot = 0.5f;
+        private bool touchupStrokeChanged;
+        private bool touchupStrokeStartDirty;
+
+        // One-level undo of the last touchup stroke.
+        private Color32[] touchupUndoPixels;
+        private bool touchupUndoDirty;
+        private Texture2D touchupUndoTexture;
+        private int touchupUndoEditStamp = -1;
+        private int currentEditStamp;
 
         // Add Details tool state
         private DetailEffectMode detailEffectMode = DetailEffectMode.Spots;
@@ -547,6 +579,8 @@ namespace UMA.Editors
         private void OnDisable()
         {
             touchupPainting = false;
+            ClearTouchupStroke();
+            ClearTouchupUndo();
             detailCurveDragging = false;
             normalIndentLightDragging = false;
             previewResizeDragging = false;
@@ -554,6 +588,7 @@ namespace UMA.Editors
             DestroyTexture(ref currentTexture);
             DestroyTexture(ref diskOriginalTexture);
             diskOriginalTextureDirectory = null;
+            diskOriginalTexturePath = null;
             DestroyTexture(ref previewTexture);
             InvalidateChannelPreview();
             DestroyTexture(ref normalIndentWorkingNormal);
@@ -787,6 +822,14 @@ namespace UMA.Editors
                 if (GUILayout.Button("Quick Save and Overwrite", EditorStyles.toolbarButton, GUILayout.Width(170)))
                 {
                     QuickSaveAndOverwrite();
+                }
+            }
+
+            using (new EditorGUI.DisabledScope(!CanRevertToDisk()))
+            {
+                if (GUILayout.Button(new GUIContent("Revert", "Discard all changes and reload the texture from the file saved on disk."), EditorStyles.toolbarButton, GUILayout.Width(60)))
+                {
+                    RevertCurrentTextureToDisk();
                 }
             }
 
@@ -1336,6 +1379,7 @@ namespace UMA.Editors
                         touchupPainting = true;
                         GUIUtility.hotControl = controlId;
                         GUI.FocusControl(null);
+                        BeginTouchupStroke();
                         PaintTouchupAtPreviewPosition(currentEvent.mousePosition, textureRect);
                         currentEvent.Use();
                     }
@@ -1352,6 +1396,7 @@ namespace UMA.Editors
                     {
                         touchupPainting = false;
                         GUIUtility.hotControl = 0;
+                        EndTouchupStroke();
                         currentEvent.Use();
                     }
                     break;
@@ -1366,6 +1411,7 @@ namespace UMA.Editors
                     {
                         touchupPainting = false;
                         GUIUtility.hotControl = 0;
+                        EndTouchupStroke();
                     }
                     break;
             }
@@ -1376,9 +1422,12 @@ namespace UMA.Editors
             }
         }
 
-        private void PaintTouchupAtPreviewPosition(Vector2 previewPosition, Rect textureRect)
+        private void BeginTouchupStroke()
         {
-            if (currentTexture == null || touchupMode != TouchupMode.Erase)
+            touchupStrokeChanged = false;
+            touchupStrokeHasLastPosition = false;
+            touchupStrokeBasePixels = null;
+            if (currentTexture == null)
             {
                 return;
             }
@@ -1389,77 +1438,304 @@ namespace UMA.Editors
             }
 
             EnsureCachedPixels();
-            bool changed = EraseAlphaWithBrush(cachedCurrentPixels, currentTexture.width, currentTexture.height, previewPosition, textureRect);
+            if (cachedCurrentPixels == null)
+            {
+                return;
+            }
+
+            int width = currentTexture.width;
+            int height = currentTexture.height;
+            int pixelCount = width * height;
+            if (cachedCurrentPixels.Length != pixelCount)
+            {
+                return;
+            }
+
+            touchupStrokeBasePixels = (Color32[])cachedCurrentPixels.Clone();
+            if (touchupStrokeCoverage == null || touchupStrokeCoverage.Length != pixelCount)
+            {
+                touchupStrokeCoverage = new float[pixelCount];
+            }
+            else
+            {
+                Array.Clear(touchupStrokeCoverage, 0, pixelCount);
+            }
+
+            touchupStrokeWidth = width;
+            touchupStrokeHeight = height;
+            touchupStrokeStartDirty = dirty;
+        }
+
+        private void EndTouchupStroke()
+        {
+            if (touchupStrokeChanged && touchupStrokeBasePixels != null && currentTexture != null)
+            {
+                touchupUndoPixels = touchupStrokeBasePixels;
+                touchupUndoDirty = touchupStrokeStartDirty;
+                touchupUndoTexture = currentTexture;
+                touchupUndoEditStamp = currentEditStamp;
+            }
+
+            ClearTouchupStroke();
+        }
+
+        private void ClearTouchupStroke()
+        {
+            touchupStrokeBasePixels = null;
+            touchupStrokeCoverage = null;
+            touchupStrokeWidth = 0;
+            touchupStrokeHeight = 0;
+            touchupStrokeHasLastPosition = false;
+            touchupStrokeChanged = false;
+        }
+
+        private void ClearTouchupUndo()
+        {
+            touchupUndoPixels = null;
+            touchupUndoTexture = null;
+            touchupUndoDirty = false;
+            touchupUndoEditStamp = -1;
+        }
+
+        private bool CanUndoTouchupStroke()
+        {
+            return touchupUndoPixels != null
+                && currentTexture != null
+                && touchupUndoTexture == currentTexture
+                && touchupUndoEditStamp == currentEditStamp
+                && touchupUndoPixels.Length == currentTexture.width * currentTexture.height;
+        }
+
+        private void UndoTouchupStroke()
+        {
+            if (!CanUndoTouchupStroke())
+            {
+                return;
+            }
+
+            EnsureCachedPixels();
+            if (cachedCurrentPixels == null || cachedCurrentPixels.Length != touchupUndoPixels.Length)
+            {
+                return;
+            }
+
+            Array.Copy(touchupUndoPixels, cachedCurrentPixels, touchupUndoPixels.Length);
+            bool restoredDirty = touchupUndoDirty;
+            ClearTouchupUndo();
+            currentTexture.SetPixels32(cachedCurrentPixels);
+            currentTexture.Apply(false, false);
+            SetCurrentDirty(restoredDirty);
+            InvalidatePreview();
+            Repaint();
+        }
+
+        private void PaintTouchupAtPreviewPosition(Vector2 previewPosition, Rect textureRect)
+        {
+            if (currentTexture == null || textureRect.width <= 0f || textureRect.height <= 0f)
+            {
+                return;
+            }
+
+            if (touchupStrokeBasePixels == null
+                || touchupStrokeWidth != currentTexture.width
+                || touchupStrokeHeight != currentTexture.height)
+            {
+                BeginTouchupStroke();
+                if (touchupStrokeBasePixels == null)
+                {
+                    return;
+                }
+            }
+
+            if (touchupBrushShape == TouchupBrushShape.Bitmap && !EnsureTouchupBrushPixels())
+            {
+                return;
+            }
+
+            EnsureCachedPixels();
+            if (cachedCurrentPixels == null || cachedCurrentPixels.Length != touchupStrokeBasePixels.Length)
+            {
+                return;
+            }
+
+            int width = currentTexture.width;
+            int height = currentTexture.height;
+            float normalizedX = (previewPosition.x - textureRect.xMin) / textureRect.width;
+            float normalizedYFromTop = (previewPosition.y - textureRect.yMin) / textureRect.height;
+            Vector2 center = new Vector2(normalizedX * width, (1f - normalizedYFromTop) * height);
+
+            if (!touchupStrokeHasLastPosition && touchupMode == TouchupMode.Contrast)
+            {
+                touchupStrokeContrastPivot = ComputeTouchupContrastPivot(center, width, height);
+            }
+
+            bool changed = false;
+            if (touchupStrokeHasLastPosition)
+            {
+                // Fill the gap between mouse events so fast drags leave a continuous stroke.
+                float spacing = Mathf.Max(1f, touchupBrushSizePixels * 0.15f);
+                float distance = Vector2.Distance(touchupStrokeLastPosition, center);
+                int steps = Mathf.Max(1, Mathf.CeilToInt(distance / spacing));
+                for (int step = 1; step <= steps; step++)
+                {
+                    Vector2 dabCenter = Vector2.Lerp(touchupStrokeLastPosition, center, step / (float)steps);
+                    changed |= ApplyTouchupDab(cachedCurrentPixels, width, height, dabCenter);
+                }
+            }
+            else
+            {
+                changed = ApplyTouchupDab(cachedCurrentPixels, width, height, center);
+            }
+
+            touchupStrokeLastPosition = center;
+            touchupStrokeHasLastPosition = true;
             if (!changed)
             {
                 return;
             }
 
+            touchupStrokeChanged = true;
             currentTexture.SetPixels32(cachedCurrentPixels);
             currentTexture.Apply(false, false);
             SetCurrentDirty(true);
             InvalidatePreview();
         }
 
-        private bool EraseAlphaWithBrush(Color32[] pixels, int width, int height, Vector2 previewPosition, Rect textureRect)
+        private bool ApplyTouchupDab(Color32[] pixels, int width, int height, Vector2 center)
         {
-            if (pixels == null || pixels.Length == 0 || width <= 0 || height <= 0 || textureRect.width <= 0f || textureRect.height <= 0f)
-            {
-                return false;
-            }
-
-            if (touchupBrushShape == TouchupBrushShape.Bitmap && !EnsureTouchupBrushPixels())
+            float strength = Mathf.Clamp01(touchupStrengths[(int)touchupMode]);
+            if (strength <= 0f || touchupStrokeBasePixels == null || touchupStrokeCoverage == null)
             {
                 return false;
             }
 
             float brushSize = Mathf.Max(1f, touchupBrushSizePixels);
             float halfBrushSize = brushSize * 0.5f;
-            float normalizedX = (previewPosition.x - textureRect.xMin) / textureRect.width;
-            float normalizedYFromTop = (previewPosition.y - textureRect.yMin) / textureRect.height;
-            float centerX = normalizedX * width;
-            float centerY = (1f - normalizedYFromTop) * height;
-
-            int minX = Mathf.Max(0, Mathf.FloorToInt(centerX - halfBrushSize));
-            int maxX = Mathf.Min(width, Mathf.CeilToInt(centerX + halfBrushSize));
-            int minY = Mathf.Max(0, Mathf.FloorToInt(centerY - halfBrushSize));
-            int maxY = Mathf.Min(height, Mathf.CeilToInt(centerY + halfBrushSize));
+            int minX = Mathf.Max(0, Mathf.FloorToInt(center.x - halfBrushSize));
+            int maxX = Mathf.Min(width, Mathf.CeilToInt(center.x + halfBrushSize));
+            int minY = Mathf.Max(0, Mathf.FloorToInt(center.y - halfBrushSize));
+            int maxY = Mathf.Min(height, Mathf.CeilToInt(center.y + halfBrushSize));
             if (minX >= maxX || minY >= maxY)
             {
                 return false;
             }
 
+            float hardness = Mathf.Clamp01(touchupHardness);
+            float left = center.x - halfBrushSize;
+            float bottom = center.y - halfBrushSize;
             bool changed = false;
-            float radiusSquared = halfBrushSize * halfBrushSize;
-            float left = centerX - halfBrushSize;
-            float bottom = centerY - halfBrushSize;
             for (int y = minY; y < maxY; y++)
             {
                 float pixelCenterY = y + 0.5f;
+                int rowStart = y * width;
                 for (int x = minX; x < maxX; x++)
                 {
                     float pixelCenterX = x + 0.5f;
-                    float mask = GetTouchupBrushMask(pixelCenterX, pixelCenterY, centerX, centerY, left, bottom, brushSize, radiusSquared);
-                    if (mask <= 0f)
+                    float mask = GetTouchupBrushMask(pixelCenterX, pixelCenterY, center.x, center.y, left, bottom, brushSize, halfBrushSize, hardness);
+                    int pixelIndex = rowStart + x;
+                    if (mask <= 0f || mask <= touchupStrokeCoverage[pixelIndex])
                     {
                         continue;
                     }
 
-                    int pixelIndex = (y * width) + x;
-                    Color32 pixel = pixels[pixelIndex];
-                    byte alpha = (byte)Mathf.RoundToInt(pixel.a * (1f - Mathf.Clamp01(mask)));
-                    if (alpha >= pixel.a)
+                    touchupStrokeCoverage[pixelIndex] = mask;
+                    Color32 result = ApplyTouchupEffect(touchupStrokeBasePixels[pixelIndex], strength * mask);
+                    Color32 previous = pixels[pixelIndex];
+                    if (result.r == previous.r && result.g == previous.g && result.b == previous.b && result.a == previous.a)
                     {
                         continue;
                     }
 
-                    pixel.a = alpha;
-                    pixels[pixelIndex] = pixel;
+                    pixels[pixelIndex] = result;
                     changed = true;
                 }
             }
 
             return changed;
+        }
+
+        private Color32 ApplyTouchupEffect(Color32 source, float amount)
+        {
+            const float inv255 = 1f / 255f;
+            amount = Mathf.Clamp01(amount);
+            if (touchupMode == TouchupMode.Erase)
+            {
+                source.a = (byte)Mathf.RoundToInt(source.a * (1f - amount));
+                return source;
+            }
+
+            float r = source.r * inv255;
+            float g = source.g * inv255;
+            float b = source.b * inv255;
+            switch (touchupMode)
+            {
+                case TouchupMode.Dodge:
+                    // Lift toward 2c - c^2: strongest in the midtones, black and white stay put.
+                    r += amount * (r - (r * r));
+                    g += amount * (g - (g * g));
+                    b += amount * (b - (b * b));
+                    break;
+                case TouchupMode.Burn:
+                    // Lower toward c^2: strongest in the midtones, black and white stay put.
+                    r -= amount * (r - (r * r));
+                    g -= amount * (g - (g * g));
+                    b -= amount * (b - (b * b));
+                    break;
+                case TouchupMode.Contrast:
+                {
+                    float pivot = touchupStrokeContrastPivot;
+                    float scale = touchupContrastReduce ? 1f - amount : 1f + amount;
+                    r = pivot + ((r - pivot) * scale);
+                    g = pivot + ((g - pivot) * scale);
+                    b = pivot + ((b - pivot) * scale);
+                    break;
+                }
+                case TouchupMode.Tint:
+                {
+                    // Keep the pixel's brightness and move its color toward the tint.
+                    Color tint = touchupTintColor;
+                    float pixelLuminance = (0.2126f * r) + (0.7152f * g) + (0.0722f * b);
+                    float tintLuminance = (0.2126f * tint.r) + (0.7152f * tint.g) + (0.0722f * tint.b);
+                    float luminanceScale = pixelLuminance / Mathf.Max(tintLuminance, 0.0001f);
+                    r = Mathf.Lerp(r, Mathf.Clamp01(tint.r * luminanceScale), amount);
+                    g = Mathf.Lerp(g, Mathf.Clamp01(tint.g * luminanceScale), amount);
+                    b = Mathf.Lerp(b, Mathf.Clamp01(tint.b * luminanceScale), amount);
+                    break;
+                }
+            }
+
+            source.r = (byte)Mathf.RoundToInt(Mathf.Clamp01(r) * 255f);
+            source.g = (byte)Mathf.RoundToInt(Mathf.Clamp01(g) * 255f);
+            source.b = (byte)Mathf.RoundToInt(Mathf.Clamp01(b) * 255f);
+            return source;
+        }
+
+        private float ComputeTouchupContrastPivot(Vector2 center, int width, int height)
+        {
+            if (touchupStrokeBasePixels == null)
+            {
+                return 0.5f;
+            }
+
+            float halfBrushSize = Mathf.Max(1f, touchupBrushSizePixels) * 0.5f;
+            int minX = Mathf.Max(0, Mathf.FloorToInt(center.x - halfBrushSize));
+            int maxX = Mathf.Min(width, Mathf.CeilToInt(center.x + halfBrushSize));
+            int minY = Mathf.Max(0, Mathf.FloorToInt(center.y - halfBrushSize));
+            int maxY = Mathf.Min(height, Mathf.CeilToInt(center.y + halfBrushSize));
+            double sum = 0d;
+            int count = 0;
+            for (int y = minY; y < maxY; y++)
+            {
+                int rowStart = y * width;
+                for (int x = minX; x < maxX; x++)
+                {
+                    Color32 pixel = touchupStrokeBasePixels[rowStart + x];
+                    sum += ((0.2126f * pixel.r) + (0.7152f * pixel.g) + (0.0722f * pixel.b)) / 255f;
+                    count++;
+                }
+            }
+
+            return count > 0 ? (float)(sum / count) : 0.5f;
         }
 
         private float GetTouchupBrushMask(
@@ -1470,20 +1746,39 @@ namespace UMA.Editors
             float left,
             float bottom,
             float brushSize,
-            float radiusSquared)
+            float halfBrushSize,
+            float hardness)
         {
+            float deltaX = pixelCenterX - centerX;
+            float deltaY = pixelCenterY - centerY;
             switch (touchupBrushShape)
             {
                 case TouchupBrushShape.Round:
-                    float deltaX = pixelCenterX - centerX;
-                    float deltaY = pixelCenterY - centerY;
-                    return (deltaX * deltaX) + (deltaY * deltaY) <= radiusSquared ? 1f : 0f;
+                    return GetTouchupFalloff(Mathf.Sqrt((deltaX * deltaX) + (deltaY * deltaY)) / halfBrushSize, hardness);
                 case TouchupBrushShape.Bitmap:
                     return GetTouchupBitmapBrushMask((pixelCenterX - left) / brushSize, (pixelCenterY - bottom) / brushSize);
                 case TouchupBrushShape.Square:
                 default:
-                    return 1f;
+                    return GetTouchupFalloff(Mathf.Max(Mathf.Abs(deltaX), Mathf.Abs(deltaY)) / halfBrushSize, hardness);
             }
+        }
+
+        // normalizedDistance is 0 at the brush center and 1 at its edge. Full strength out to
+        // the hardness fraction, then a smooth fall to zero at the edge.
+        private static float GetTouchupFalloff(float normalizedDistance, float hardness)
+        {
+            if (normalizedDistance > 1f)
+            {
+                return 0f;
+            }
+
+            if (normalizedDistance <= hardness)
+            {
+                return 1f;
+            }
+
+            float t = Mathf.Clamp01((normalizedDistance - hardness) / Mathf.Max(1f - hardness, 0.0001f));
+            return 1f - (t * t * (3f - (2f * t)));
         }
 
         private float GetTouchupBitmapBrushMask(float u, float v)
@@ -1552,14 +1847,38 @@ namespace UMA.Editors
             float brushWidth = Mathf.Max(1f, touchupBrushSizePixels * widthScale);
             float brushHeight = Mathf.Max(1f, touchupBrushSizePixels * heightScale);
 
+            // Inner outline marks where the falloff starts (bitmap brushes use their own gray levels).
+            float hardness = Mathf.Clamp01(touchupHardness);
+            bool showHardness = touchupBrushShape != TouchupBrushShape.Bitmap && hardness > 0.02f && hardness < 0.98f;
             if (touchupBrushShape == TouchupBrushShape.Round)
             {
-                DrawTouchupRoundOutline(center, (brushWidth + brushHeight) * 0.25f);
+                float radius = (brushWidth + brushHeight) * 0.25f;
+                DrawTouchupRoundOutline(center, radius);
+                if (showHardness && radius * hardness > 2f)
+                {
+                    DrawTouchupInnerRoundOutline(center, radius * hardness);
+                }
             }
             else
             {
                 DrawTouchupSquareOutline(new Rect(center.x - (brushWidth * 0.5f), center.y - (brushHeight * 0.5f), brushWidth, brushHeight));
+                if (showHardness && brushWidth * hardness > 4f)
+                {
+                    float innerWidth = brushWidth * hardness;
+                    float innerHeight = brushHeight * hardness;
+                    DrawRectOutline(new Rect(center.x - (innerWidth * 0.5f), center.y - (innerHeight * 0.5f), innerWidth, innerHeight), new Color(1f, 1f, 1f, 0.45f));
+                }
             }
+        }
+
+        private static void DrawTouchupInnerRoundOutline(Vector2 center, float radius)
+        {
+            Handles.BeginGUI();
+            Color oldColor = Handles.color;
+            Handles.color = new Color(1f, 1f, 1f, 0.45f);
+            Handles.DrawWireDisc(new Vector3(center.x, center.y, 0f), Vector3.forward, radius);
+            Handles.color = oldColor;
+            Handles.EndGUI();
         }
 
         private static void DrawTouchupRoundOutline(Vector2 center, float radius)
@@ -3359,11 +3678,54 @@ namespace UMA.Editors
 
         private void DrawTouchupTool()
         {
-            EditorGUILayout.HelpBox("Paint alpha-only touchups directly on the preview. Erase lowers alpha using the selected brush.", MessageType.Info);
+            EditorGUILayout.HelpBox(
+                "Paint touchups directly on the preview.\n"
+                + "Erase lowers alpha. Dodge lightens and Burn darkens, most in the midtones. "
+                + "Contrast pushes colors away from the average under the brush where the stroke starts (or toward it with Reduce). "
+                + "Tint moves the color toward the tint color and keeps the brightness.\n"
+                + "One stroke never builds up on itself: paint over an area again with a new stroke to strengthen it.",
+                MessageType.Info);
 
-            touchupMode = (TouchupMode)GUILayout.Toolbar((int)touchupMode, new[] { "Erase" });
+            EditorGUI.BeginChangeCheck();
+            TouchupMode newMode = (TouchupMode)GUILayout.Toolbar((int)touchupMode, TouchupModeLabels);
+            if (EditorGUI.EndChangeCheck() && newMode != touchupMode)
+            {
+                if (touchupPainting)
+                {
+                    touchupPainting = false;
+                    GUIUtility.hotControl = 0;
+                    EndTouchupStroke();
+                }
+
+                touchupMode = newMode;
+            }
+
             touchupBrushShape = (TouchupBrushShape)EditorGUILayout.EnumPopup("Brush", touchupBrushShape);
             touchupBrushSizePixels = EditorGUILayout.IntSlider(new GUIContent("Size (px)", "Brush diameter or square side length in texture pixels."), touchupBrushSizePixels, 1, 512);
+            using (new EditorGUI.DisabledScope(touchupBrushShape == TouchupBrushShape.Bitmap))
+            {
+                touchupHardness = EditorGUILayout.Slider(
+                    new GUIContent("Hardness", "Edge falloff. 1 is a hard edge; lower values fade the brush out from the inner ring to the outer edge. Bitmap brushes use their own gray levels instead."),
+                    touchupHardness,
+                    0f,
+                    1f);
+            }
+
+            int modeIndex = (int)touchupMode;
+            touchupStrengths[modeIndex] = EditorGUILayout.Slider(
+                new GUIContent("Strength", "How strong the effect is at full brush coverage. Kept separately for each mode."),
+                touchupStrengths[modeIndex],
+                0f,
+                1f);
+
+            if (touchupMode == TouchupMode.Contrast)
+            {
+                touchupContrastReduce = EditorGUILayout.Toggle(new GUIContent("Reduce", "Flatten colors toward the average instead of pushing them apart."), touchupContrastReduce);
+            }
+            else if (touchupMode == TouchupMode.Tint)
+            {
+                touchupTintColor = EditorGUILayout.ColorField(new GUIContent("Tint Color", "Hue and saturation to paint. The pixel keeps its own brightness."), touchupTintColor, true, false, false);
+            }
 
             if (touchupBrushShape == TouchupBrushShape.Bitmap)
             {
@@ -3381,9 +3743,30 @@ namespace UMA.Editors
                 }
             }
 
+            using (new EditorGUI.DisabledScope(!CanUndoTouchupStroke()))
+            {
+                if (GUILayout.Button(new GUIContent("Undo Last Stroke", "Restore the pixels from before the last touchup stroke. Available until another change is made to the texture.")))
+                {
+                    UndoTouchupStroke();
+                }
+            }
+
             using (new EditorGUI.DisabledScope(currentTexture == null))
             {
-                EditorGUILayout.LabelField("Drag on the preview to erase alpha.", EditorStyles.miniLabel);
+                EditorGUILayout.LabelField("Drag on the preview to " + GetTouchupActionDescription() + ".", EditorStyles.miniLabel);
+            }
+        }
+
+        private string GetTouchupActionDescription()
+        {
+            switch (touchupMode)
+            {
+                case TouchupMode.Dodge: return "lighten";
+                case TouchupMode.Burn: return "darken";
+                case TouchupMode.Contrast: return touchupContrastReduce ? "reduce contrast" : "increase contrast";
+                case TouchupMode.Tint: return "tint";
+                case TouchupMode.Erase:
+                default: return "erase alpha";
             }
         }
 
@@ -4363,6 +4746,7 @@ namespace UMA.Editors
             DestroyTexture(ref currentTexture);
             DestroyTexture(ref diskOriginalTexture);
             diskOriginalTextureDirectory = null;
+            diskOriginalTexturePath = null;
             DestroyTexture(ref previewTexture);
             dirty = loadedState != null && loadedState.dirty;
             ResetAdjustments();
@@ -4420,6 +4804,7 @@ namespace UMA.Editors
                 diskOriginalTexture = originalTexture;
                 originalTexture = null;
                 diskOriginalTextureDirectory = Path.GetDirectoryName(path);
+                diskOriginalTexturePath = path;
                 SetCurrentDirty(false);
                 ResetAdjustments();
                 ResetMagnifiedPreviewCenter();
@@ -6061,6 +6446,123 @@ namespace UMA.Editors
             SetCurrentDirty(false);
             ResetMagnifiedPreviewCenter();
             Repaint();
+        }
+
+        // ---------- Revert ----------
+
+        private string GetRevertFilePath()
+        {
+            if (sourceAsset != null)
+            {
+                string assetPath = AssetDatabase.GetAssetPath(sourceAsset);
+                return string.IsNullOrEmpty(assetPath) ? null : GetAbsoluteProjectPath(assetPath);
+            }
+
+            return diskOriginalTexturePath;
+        }
+
+        private bool CanRevertToDisk()
+        {
+            if (currentTexture == null)
+            {
+                return false;
+            }
+
+            string path = GetRevertFilePath();
+            return !string.IsNullOrEmpty(path) && File.Exists(path);
+        }
+
+        private void RevertCurrentTextureToDisk()
+        {
+            if (!CanRevertToDisk())
+            {
+                return;
+            }
+
+            string path = GetRevertFilePath();
+            if ((dirty || HasPendingAdjustments())
+                && !EditorUtility.DisplayDialog(
+                    "Revert Texture",
+                    "Discard all unsaved changes to '" + Path.GetFileName(path) + "' and reload it from disk?",
+                    "Revert",
+                    "Cancel"))
+            {
+                return;
+            }
+
+            Texture2D revertedTexture = null;
+            try
+            {
+                revertedTexture = LoadTextureFileForRevert(path);
+            }
+            catch (Exception ex)
+            {
+                DestroyTexture(ref revertedTexture);
+                EditorUtility.DisplayDialog("Revert Texture", "Error: " + ex.Message, "OK");
+                return;
+            }
+
+            if (revertedTexture == null)
+            {
+                EditorUtility.DisplayDialog("Revert Texture", "Could not read the texture at: " + path, "OK");
+                return;
+            }
+
+            if (touchupPainting)
+            {
+                touchupPainting = false;
+                GUIUtility.hotControl = 0;
+            }
+
+            ClearTouchupStroke();
+            ClearTouchupUndo();
+            ResetAdjustments();
+            bool sizeChanged = currentTexture == null
+                || currentTexture.width != revertedTexture.width
+                || currentTexture.height != revertedTexture.height;
+
+            InvalidateCachedPixels();
+            DestroyTexture(ref currentTexture);
+            DestroyTexture(ref previewTexture);
+            currentTexture = revertedTexture;
+            if (sourceAsset == null)
+            {
+                // Keep the in-memory original (used by Reset) in step with the file.
+                DestroyTexture(ref diskOriginalTexture);
+                diskOriginalTexture = DuplicateReadableTexture(revertedTexture);
+                diskOriginalTexture.hideFlags = HideFlags.HideAndDontSave;
+            }
+
+            SetCurrentDirty(false);
+            if (sizeChanged)
+            {
+                ResetMagnifiedPreviewCenter();
+            }
+
+            InvalidatePreview();
+        }
+
+        private Texture2D LoadTextureFileForRevert(string path)
+        {
+            string extension = Path.GetExtension(path).ToLowerInvariant();
+            if (extension == ".png" || extension == ".jpg" || extension == ".jpeg")
+            {
+                // Read the file itself, so the result is exactly what is saved on disk
+                // (not the importer's resized or compressed copy).
+                byte[] bytes = File.ReadAllBytes(path);
+                Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false, false);
+                if (!ImageConversion.LoadImage(texture, bytes, false))
+                {
+                    DestroyTexture(ref texture);
+                    return null;
+                }
+
+                texture.name = sourceAsset != null ? sourceAsset.name : Path.GetFileNameWithoutExtension(path);
+                return texture;
+            }
+
+            // ImageConversion cannot read TGA, PSD, EXR and the like: use the imported asset.
+            return sourceAsset != null ? MakeReadableCopy(sourceAsset) : null;
         }
 
         private void EnsureResizeFieldsInitialized()
@@ -7716,6 +8218,7 @@ namespace UMA.Editors
         private void SetCurrentDirty(bool isDirty)
         {
             dirty = isDirty;
+            currentEditStamp++;
             if (sourceAsset == null || FindDroppedTextureIndex(sourceAsset) < 0)
             {
                 return;

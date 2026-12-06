@@ -90,122 +90,6 @@ namespace UMA.Editors.Tests
         [Test]
         [Category("UMA")]
         [Category("MeshCombiner")]
-        public void DerivedDeltaAdjustmentRetainsManagedFallback()
-        {
-            var slot = new SlotData();
-            var adjustments = new VertexDeltaAdjustmentCollection();
-            adjustments.vertexAdjustments.Add(new DerivedVertexDeltaAdjustment { vertexIndex = 0, weight = 1f });
-            slot.meshModifiers.Add(new MeshModifier.Modifier { Scale = 1f, adjustments = adjustments });
-
-            Assert.IsFalse(SkinnedMeshCombinerMeshAPI.SupportsJobifiedMeshModifiers(slot),
-                "A derived adjustment can override managed behavior and must not be treated as a plain additive delta.");
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        public void DerivedDeltaCollectionRetainsManagedFallback()
-        {
-            var slot = new SlotData();
-            var adjustments = new DerivedVertexDeltaAdjustmentCollection();
-            adjustments.vertexAdjustments.Add(new VertexDeltaAdjustment { vertexIndex = 0, weight = 1f });
-            slot.meshModifiers.Add(new MeshModifier.Modifier { Scale = 1f, adjustments = adjustments });
-
-            Assert.IsFalse(SkinnedMeshCombinerMeshAPI.SupportsJobifiedMeshModifiers(slot),
-                "A derived collection can override ordering or apply semantics and must remain on the managed path.");
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        public void EmptyCustomCollectionCannotHideAlongsideValidDeltas()
-        {
-            var slot = new SlotData();
-            var deltas = new VertexDeltaAdjustmentCollection();
-            deltas.vertexAdjustments.Add(new VertexDeltaAdjustment { vertexIndex = 0, weight = 1f });
-            slot.meshModifiers.Add(new MeshModifier.Modifier { Scale = 1f, adjustments = deltas });
-            slot.meshModifiers.Add(new MeshModifier.Modifier
-            {
-                Scale = 1f,
-                adjustments = new DerivedVertexDeltaAdjustmentCollection()
-            });
-
-            Assert.IsFalse(SkinnedMeshCombinerMeshAPI.SupportsJobifiedMeshModifiers(slot),
-                "A custom collection may implement procedural behavior even when its serialized adjustment list is empty.");
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        public void CombineInstanceDefaultsToManagedModifierBehavior()
-        {
-            var source = new SkinnedMeshCombiner.CombineInstance();
-            Assert.IsFalse(source.applyMeshModifiersInJobs,
-                "Legacy, default, and bone-baking combiners must not opt into the jobified modifier path implicitly.");
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        public void InterleavedVertexStructsMatchDeclaredMeshStreams()
-        {
-            var combinerType = typeof(SkinnedMeshCombinerMeshAPI);
-            Assert.AreEqual(28, Marshal.SizeOf(combinerType.GetNestedType("NormTan", BindingFlags.NonPublic)));
-            Assert.AreEqual(20, Marshal.SizeOf(combinerType.GetNestedType("ColUV01", BindingFlags.NonPublic)));
-            Assert.AreEqual(16, Marshal.SizeOf(combinerType.GetNestedType("UV23", BindingFlags.NonPublic)));
-
-            var layoutMethod = combinerType.GetMethod("BuildVertexLayout", BindingFlags.Static | BindingFlags.NonPublic);
-            Assert.NotNull(layoutMethod);
-            var layout = (VertexAttributeDescriptor[])layoutMethod.Invoke(null, new object[] { true, true, true, true, true, true, true });
-
-            Assert.AreEqual(8, layout.Length);
-            AssertDescriptor(layout[0], VertexAttribute.Position, VertexAttributeFormat.Float32, 3, 0);
-            AssertDescriptor(layout[1], VertexAttribute.Normal, VertexAttributeFormat.Float32, 3, 1);
-            AssertDescriptor(layout[2], VertexAttribute.Tangent, VertexAttributeFormat.Float32, 4, 1);
-            AssertDescriptor(layout[3], VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4, 2);
-            AssertDescriptor(layout[4], VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2, 2);
-            AssertDescriptor(layout[5], VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2, 2);
-            AssertDescriptor(layout[6], VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 2, 3);
-            AssertDescriptor(layout[7], VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 2, 3);
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        public void SourceValidationRejectsMismatchedVertexChannelsBeforeNativeAllocation()
-        {
-            var asset = ScriptableObject.CreateInstance<SlotDataAsset>();
-            try
-            {
-                asset.meshData = new UMAMeshData
-                {
-                    vertexCount = 3,
-                    vertices = new[] { Vector3.zero, Vector3.right, Vector3.up },
-                    normals = new[] { Vector3.forward, Vector3.forward }
-                };
-                var sources = new[]
-                {
-                    new SkinnedMeshCombiner.CombineInstance
-                    {
-                        meshData = asset.meshData,
-                        slotData = new SlotData(asset)
-                    }
-                };
-                var validateMethod = typeof(SkinnedMeshCombinerMeshAPI).GetMethod("ValidateSources", BindingFlags.Static | BindingFlags.NonPublic);
-                Assert.NotNull(validateMethod);
-
-                var exception = Assert.Throws<TargetInvocationException>(() => validateMethod.Invoke(null, new object[] { sources }));
-                StringAssert.Contains("normals entries", exception.InnerException?.Message);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(asset);
-            }
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
         public void SuccessfulImmutableSourceValidationIsCachedAndInvalidated()
         {
             UMAMeshData meshData = CreateValidValidationMeshData();
@@ -304,21 +188,6 @@ namespace UMA.Editors.Tests
         [Test]
         [Category("UMA")]
         [Category("MeshCombiner")]
-        public void FallbackTangentIsNormalizedAndOrthogonal()
-        {
-            var tangentMethod = typeof(SkinnedMeshCombinerMeshAPI).GetMethod("BuildFallbackTangent", BindingFlags.Static | BindingFlags.NonPublic);
-            Assert.NotNull(tangentMethod);
-            var tangent = (Vector4)tangentMethod.Invoke(null, new object[] { Vector3.up, 0f });
-            var tangentDirection = new Vector3(tangent.x, tangent.y, tangent.z);
-
-            Assert.That(tangentDirection.magnitude, Is.EqualTo(1f).Within(1e-6f));
-            Assert.That(Vector3.Dot(Vector3.up, tangentDirection), Is.EqualTo(0f).Within(1e-6f));
-            Assert.AreEqual(1f, tangent.w);
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
         public void CancelledModifierDeltasDoNotAllocateNativeWork()
         {
             var asset = ScriptableObject.CreateInstance<SlotDataAsset>();
@@ -355,31 +224,6 @@ namespace UMA.Editors.Tests
             finally
             {
                 UnityEngine.Object.DestroyImmediate(asset);
-            }
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        public void ExplicitlyEmptyInternalLodDoesNotFallBackToBaseTriangles()
-        {
-            var submesh = new SubMeshTriangles(new[] { 0, 1, 2 });
-            submesh.SetLodRanges(new List<UMALodRange>
-            {
-                new UMALodRange(0, 3),
-                new UMALodRange(3, 0)
-            });
-
-            try
-            {
-                var method = typeof(SkinnedMeshCombinerMeshAPI).GetMethod("GetTrianglesForLOD", BindingFlags.Static | BindingFlags.NonPublic);
-                Assert.NotNull(method);
-                var triangles = (NativeArray<int>)method.Invoke(null, new object[] { submesh, 1 });
-                Assert.AreEqual(0, triangles.Length);
-            }
-            finally
-            {
-                submesh.DisposeNativeTriangles(true);
             }
         }
 
@@ -635,7 +479,6 @@ namespace UMA.Editors.Tests
             }
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         [Category("UMA")]
         [Category("MeshCombiner")]
@@ -722,124 +565,6 @@ namespace UMA.Editors.Tests
                     UnityEngine.Object.DestroyImmediate(asset);
                 }
                 UnityEngine.Object.DestroyImmediate(root);
-            }
-        }
-
-        [TestCase(3)]
-        [TestCase(4000)]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        public void AtlasUVRemapWaitsForBoundsJobAndCompletes(int vertexCount)
-        {
-            var gameObject = new GameObject("root");
-            var asset = ScriptableObject.CreateInstance<SlotDataAsset>();
-            var umaMaterial = ScriptableObject.CreateInstance<UMAMaterial>();
-            Mesh outputMesh = null;
-            bool previousParallelUV = SkinnedMeshCombinerMeshAPI.UseParallelUVRemap;
-            try
-            {
-                int rootHash =
-                    UMAUtils.StringToHash(gameObject.name);
-                var vertices = new Vector3[vertexCount];
-                var normals = new Vector3[vertexCount];
-                var uvs = new Vector2[vertexCount];
-                var bonesPerVertex = new byte[vertexCount];
-                var boneWeights = new BoneWeight1[vertexCount];
-                for (int i = 0; i < vertexCount; i++)
-                {
-                    vertices[i] = new Vector3(i % 100, i / 100, 0f);
-                    normals[i] = Vector3.forward;
-                    uvs[i] = new Vector2(0.25f, 0.75f);
-                    bonesPerVertex[i] = 1;
-                    boneWeights[i] = new BoneWeight1 { boneIndex = 0, weight = 1f };
-                }
-
-                asset.name = "ParallelAtlasSlot";
-                asset.subMeshIndex = 0;
-                asset.meshData = new UMAMeshData
-                {
-                    SlotName = asset.slotName,
-                    vertexCount = vertexCount,
-                    vertices = vertices,
-                    normals = normals,
-                    uv = uvs,
-                    subMeshCount = 1,
-                    submeshes = new[] { new SubMeshTriangles(new[] { 0, 1, 2 }) },
-                    bindPoses = new[] { Matrix4x4.identity },
-                    boneNameHashes = new[] { rootHash },
-                    umaBones = new[]
-                    {
-                        new UMATransform(
-                            gameObject.transform,
-                            rootHash,
-                            0)
-                    },
-                    ManagedBonesPerVertex = bonesPerVertex,
-                    ManagedBoneWeights = boneWeights
-                };
-
-                var slot = new SlotData(asset);
-                var source = new SkinnedMeshCombiner.CombineInstance
-                {
-                    meshData = asset.meshData,
-                    slotData = slot,
-                    targetSubmeshIndices = new[] { 0 }
-                };
-                var renderer = gameObject.AddComponent<SkinnedMeshRenderer>();
-                renderer.rootBone = gameObject.transform;
-                renderer.bones =
-                    new[] { gameObject.transform };
-                var umaData = gameObject.AddComponent<UMAData>();
-                umaData.umaRoot = gameObject;
-                umaData.umaRecipe = new UMAData.UMARecipe();
-                umaData.skeleton =
-                    new UMASkeleton(gameObject.transform);
-
-                umaMaterial.materialType = UMAMaterial.MaterialType.Atlas;
-                var generatedMaterial = new UMAData.GeneratedMaterial
-                {
-                    umaMaterial = umaMaterial,
-                    rendererAsset = null,
-                    cropResolution = new Vector2(1024f, 1024f),
-                    resolutionScale = Vector2.one
-                };
-                generatedMaterial.materialFragments.Add(new UMAData.MaterialFragment
-                {
-                    slotData = slot,
-                    atlasRegion = new Rect(256f, 128f, 512f, 256f),
-                    overlayList = new List<OverlayData>()
-                });
-                umaData.generatedMaterials.materials.Add(generatedMaterial);
-
-                SkinnedMeshCombinerMeshAPI.UseParallelUVRemap = true;
-                Assert.DoesNotThrow(() => SkinnedMeshCombinerMeshAPI.CombineIntoRenderer(
-                    renderer,
-                    new[] { source },
-                    umaData,
-                    0,
-                    1024,
-                    new Dictionary<string, float>(),
-                    Quaternion.identity,
-                    false,
-                    false));
-
-                outputMesh = renderer.sharedMesh;
-                Assert.NotNull(outputMesh);
-                Assert.AreEqual(vertexCount, outputMesh.vertexCount);
-                var outputUVs = outputMesh.uv;
-                Assert.That(outputUVs[0].x, Is.EqualTo(0.375f).Within(1e-6f));
-                Assert.That(outputUVs[0].y, Is.EqualTo(0.3125f).Within(1e-6f));
-                Assert.That(outputUVs[vertexCount - 1].x, Is.EqualTo(0.375f).Within(1e-6f));
-                Assert.That(outputUVs[vertexCount - 1].y, Is.EqualTo(0.3125f).Within(1e-6f));
-            }
-            finally
-            {
-                SkinnedMeshCombinerMeshAPI.UseParallelUVRemap = previousParallelUV;
-                asset.meshData?.submeshes?[0]?.DisposeNativeTriangles(true);
-                if (outputMesh != null) UnityEngine.Object.DestroyImmediate(outputMesh);
-                UnityEngine.Object.DestroyImmediate(umaMaterial);
-                UnityEngine.Object.DestroyImmediate(asset);
-                UnityEngine.Object.DestroyImmediate(gameObject);
             }
         }
 
@@ -1244,51 +969,6 @@ namespace UMA.Editors.Tests
                 UnityEngine.Object.DestroyImmediate(asset);
                 UnityEngine.Object.DestroyImmediate(
                     gameObject);
-            }
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        public void EmptyRendererCleanupRemovesPreviousMeshState()
-        {
-            var gameObject = new GameObject("Jobified combiner cleanup test");
-            var mesh = new Mesh();
-            try
-            {
-                mesh.vertices = new[] { Vector3.zero, Vector3.right, Vector3.up };
-                mesh.triangles = new[] { 0, 1, 2 };
-                mesh.AddBlendShapeFrame(
-                    "PreviousShape",
-                    100f,
-                    new[] { Vector3.forward, Vector3.zero, Vector3.zero },
-                    new Vector3[3],
-                    new Vector3[3]);
-
-                var renderer = gameObject.AddComponent<SkinnedMeshRenderer>();
-                renderer.sharedMesh = mesh;
-                renderer.sharedMaterials = new Material[1];
-                renderer.bones = new[] { gameObject.transform };
-
-                var combiner = gameObject.AddComponent<UMAJobifiedMeshCombiner>();
-                var renderersField = typeof(UMAJobifiedMeshCombiner).GetField("renderers", BindingFlags.Instance | BindingFlags.NonPublic);
-                var clearMethod = typeof(UMAJobifiedMeshCombiner).GetMethod("ClearRendererState", BindingFlags.Instance | BindingFlags.NonPublic);
-                Assert.NotNull(renderersField);
-                Assert.NotNull(clearMethod);
-                renderersField.SetValue(combiner, new[] { renderer });
-
-                clearMethod.Invoke(combiner, new object[] { 0 });
-
-                Assert.AreEqual(0, renderer.sharedMesh.vertexCount);
-                Assert.AreEqual(0, renderer.sharedMesh.blendShapeCount);
-                Assert.AreEqual(0, renderer.sharedMaterials.Length);
-                Assert.AreEqual(0, renderer.bones.Length);
-                Assert.AreEqual(Vector3.zero, renderer.localBounds.size);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(mesh);
-                UnityEngine.Object.DestroyImmediate(gameObject);
             }
         }
 

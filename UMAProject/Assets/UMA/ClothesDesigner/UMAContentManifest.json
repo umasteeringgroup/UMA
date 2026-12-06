@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "clothes-designer",
-    "contentVersion": "3.1.6",
-    "umaVersion": "3.1.6",
-    "requiredCoreVersion": "3.1.6",
-    "minimumCoreVersion": "3.1.6",
+    "contentVersion": "3.1.7",
+    "umaVersion": "3.1.7",
+    "requiredCoreVersion": "3.1.7",
+    "minimumCoreVersion": "3.1.7",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/ClothesDesigner",
     "dependencies": [
@@ -261,88 +261,88 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Documentation/Images/Canvas_HalfFront.png",
             "guid": "4cdca388c3a57154685e5cae3c5c9d78",
-            "bytes": 220475,
-            "sha256": "6870e99245b88221b1f08c53a1c1231362f4229c2429663b41840f706b2415a0",
+            "bytes": 139794,
+            "sha256": "fe7bb60a3a11abfea77e3cf1863cbb6fff0321c5a617133f3d567eac7a565c9b",
             "metaBytes": 3364,
             "metaSha256": "f3380910cdbc0a828016127d56f72aea9aab5ec3b669193a63c6c3e84d476fab"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Documentation/Images/Canvas_Sewn.png",
             "guid": "6a6b6f1dd1ef30041806b5c11ed93fc5",
-            "bytes": 239540,
-            "sha256": "86420dc476bfb5f5641eae6250aa6e058cf5adf165a4b2129ca54cd3ff27fc57",
+            "bytes": 132699,
+            "sha256": "a8ff2b427edc98d80a396325ad07d62e20e82be2c0049629782652865bbe9e5c",
             "metaBytes": 3364,
             "metaSha256": "0eb630634ca439a44dea428a664a7b41f24cd0a69f3a2b448cffee05e738206a"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Documentation/Images/Canvas_Trims.png",
             "guid": "c17210fa265fdff4ea5d7ef92cbbb51a",
-            "bytes": 362902,
-            "sha256": "cee4684acfb517d9ab730e0d4262b8ed4454dbe31d4b411dd9ccb0d4aa46f747",
+            "bytes": 233472,
+            "sha256": "e8e9b82177682cb4dbe3cd00428be5878cf8dd0faba54fa9f1ae35434c637892",
             "metaBytes": 3364,
             "metaSha256": "e6014982779a1efb4f0725e8eeef6d42e34b9dc887ac253a402f213363c2a9c9"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Documentation/Images/Designer_Overview.png",
             "guid": "ffb89ca455559bf4888508beeb5aadfb",
-            "bytes": 282658,
-            "sha256": "da2c81f5f1f957082669f2eb8fbddb6828d5e038226a08e9a5e6ed36c2412279",
+            "bytes": 226489,
+            "sha256": "c46cd834135a9a5f75d3bef621868efa777816e5455d51ead2a95cec5392e06d",
             "metaBytes": 3364,
             "metaSha256": "b9d634f114f96a2f1989e2d178d9783af413b427e5470bf3275fd3811a02988a"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Documentation/Images/Designer_PublishSection.png",
             "guid": "eda568c67f50b7f4bb9dead3ab633c9b",
-            "bytes": 95946,
-            "sha256": "687adb560609969cc63dbdc5414bc274f9085f1ea8b0bb0df2e4b126f6db3a4a",
+            "bytes": 89017,
+            "sha256": "49a2b4bf6b743b74f213ab466a99d58f111c06e01edad4155c160d0002f2ddd9",
             "metaBytes": 3364,
             "metaSha256": "3b2c409cdd31cf942ff4b4fec4f1f5a36d61c20f103fe9afdc089b54202f803d"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Documentation/Images/Designer_SizeTool.png",
             "guid": "749fc8c000be18d47a1dacd7db28723a",
-            "bytes": 264197,
-            "sha256": "f14cd6ce5c863de9d03161e58a5ff261abb64c70e07f4cbcc3731467e385174f",
+            "bytes": 212729,
+            "sha256": "24052954a380452138fa2814471aaf908cbd83f53dee9187b89812b1be52c716",
             "metaBytes": 3364,
             "metaSha256": "32cae7ac946a1bbf98e5de7d54a0a15608d20a951878d2437651fb8abe1c9ee3"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Documentation/Images/Generator_Hoodie.png",
             "guid": "79226b0da5840754cbff72ce154b0b06",
-            "bytes": 407410,
-            "sha256": "5359ac87a6b5514f5abe10a92a1a526d3f1b259329724871e1d61befb4b53e2f",
+            "bytes": 299538,
+            "sha256": "d238038990e9f2458e84f6450f169ea43c5ac7877e07ce5215d4a81b4ced9a19",
             "metaBytes": 3364,
             "metaSha256": "951c30ec717c84b42a3ccda09a4bcd24b0e5edf8016d300b5258e8dc492e4e73"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Documentation/Images/Painter_Layers.png",
             "guid": "4405db9a0834fc5488c2b30261e91b42",
-            "bytes": 60033,
-            "sha256": "f3f2df646b53b5edc1080167007ccc3b086c3f8d0402e2ebd8ab4735cd32fd27",
+            "bytes": 55945,
+            "sha256": "a0e2f6352e87a186077b3122fe14573dad8780f43df03a5e6e876ecb6b254176",
             "metaBytes": 3364,
             "metaSha256": "ebbdb8348c0a78a8827aaf8c02b9b766e27a8b84cbf992fce0dc38803a578c12"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Documentation/Images/Painter_Trims.png",
             "guid": "e61a01beec5681b41ac64f2fa4c47626",
-            "bytes": 393230,
-            "sha256": "61b87c78ab0f2f93622e3469a6efd66f0754f5a5075045e927b3f6dbc5c7d052",
+            "bytes": 256591,
+            "sha256": "da9d6796fa17d2140dbd80af3e47862d4efe40492267cd36b37fe7cdc48eb880",
             "metaBytes": 3364,
             "metaSha256": "2f890b60d37e1e27c03feb53404299ccb1ff3fbab51e243739a908eaacd90aa0"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Documentation/Images/Publish_Window.png",
             "guid": "37db2b79b4bb25c47b49f904bd8ea878",
-            "bytes": 51275,
-            "sha256": "bc9c98d3840fad22fcc1842e21e7432dd0420b6cf1b439b2086b0d129edf8d67",
+            "bytes": 47480,
+            "sha256": "87973a3a455f1c0a09e5c0c8bb7a46f0b4f97856d0e6b1d7e91bdf0317eb8f02",
             "metaBytes": 3364,
             "metaSha256": "01a5aaec2c1e9b3671418b3c8d4c3559190178cab6dbfa8387675ab7ef47cc0a"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Documentation/Images/Samples_Browser.png",
             "guid": "a38b6ee2af8cb1242957da6d9fb3d7d9",
-            "bytes": 133902,
-            "sha256": "f2570e541b4d20882e66fc6d291ecec73401372075c2787600ce9f9b83ca9067",
+            "bytes": 103333,
+            "sha256": "9a1bb9e468c6722137b99438718d4fa766a0a1d619b063ef3e40018f89a8d164",
             "metaBytes": 3364,
             "metaSha256": "5512589a81a9029b7169213a5a10c6421623eaca4c3785a9bf960cebf6b46c41"
         },

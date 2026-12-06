@@ -496,8 +496,9 @@ namespace UMA
 						int triangleLength = subTriangles.Length;
 						int destMesh = source.targetSubmeshIndices[i];
                         source.slotData.submeshIndex = destMesh;
+						BitArray triangleMask = FittingTriangleMask(source.triangleMask, i, triangleLength, source.meshData.SlotName, true);
 
-                        if (source.triangleMask == null)
+                        if (triangleMask == null)
 						{
 
 							CopyIntArrayAdd(subTriangles, 0, submeshTriangles[destMesh], subMeshTriangleLength[destMesh], triangleLength, vertexIndex);
@@ -514,18 +515,14 @@ namespace UMA
                             {
                                 Debug.Log($"SANITY: destMesh out of range: {destMesh} submeshTriangles length is {submeshTriangles.Count}");
                             }
-                            if (i >= source.triangleMask.Length)
-                            {
-                                Debug.Log($"SANITY: i out of range: {i} source.triangleMask length is {source.triangleMask.Length}");
-                            }
 #endif
-							if (!MaskedCopyIntArrayAdd(subTriangles, 0, submeshTriangles[destMesh], subMeshTriangleLength[destMesh], triangleLength, vertexIndex, source.triangleMask[i] ))
+							if (!MaskedCopyIntArrayAdd(subTriangles, 0, submeshTriangles[destMesh], subMeshTriangleLength[destMesh], triangleLength, vertexIndex, triangleMask))
                             {
 #if UNITY_EDITOR
 								Debug.LogWarning("Error copying int array on slot: " + source.meshData.SlotName);
 #endif
 							}
-							subMeshTriangleLength[destMesh] += (triangleLength - (UMAUtils.GetCardinality(source.triangleMask[i])*3));
+							subMeshTriangleLength[destMesh] += (triangleLength - (UMAUtils.GetCardinality(triangleMask)*3));
 						}
 					}
 				}
@@ -670,12 +667,24 @@ namespace UMA
 				for (int i = 0; i < source.subMeshCount; i++)
 				{
 
-					int sourceLength = source.submeshes[i].GetTriangles().Length;
-					int triangleLength = sourceLength - (UMAUtils.GetCardinality(triangleMask[i]) * 3);
+					NativeArray<int> sourceTriangles = source.submeshes[i].GetTriangles();
+					int sourceLength = sourceTriangles.Length;
+					BitArray mask = FittingTriangleMask(triangleMask, i, sourceLength, source.SlotName, true);
+					int triangleLength = mask == null ? sourceLength : sourceLength - (UMAUtils.GetCardinality(mask) * 3);
 					NativeArray<int> destTriangles = new NativeArray<int>(triangleLength, Allocator.Persistent);
 
-					MaskedCopyIntArrayAdd(source.submeshes[i].GetTriangles(), 0, destTriangles, 0, sourceLength, 0, triangleMask[i]);
-					target.submeshes[i].SetTriangles(null);
+					if (mask == null)
+					{
+						if (sourceLength > 0)
+						{
+							NativeArray<int>.Copy(sourceTriangles, destTriangles, sourceLength);
+						}
+					}
+					else
+					{
+						MaskedCopyIntArrayAdd(sourceTriangles, 0, destTriangles, 0, sourceLength, 0, mask);
+					}
+					target.submeshes[i] = new SubMeshTriangles();
 					target.submeshes[i].nativeTriangles = destTriangles;
 				}
 			}
@@ -1146,8 +1155,9 @@ namespace UMA
 					if (source.targetSubmeshIndices[i] >= 0)
 					{
 						int subTriangleLen = source.meshData.submeshes[i].GetTriangles().Length;
-						int triangleLength = (source.triangleMask == null) ? subTriangleLen :
-							(subTriangleLen - (UMAUtils.GetCardinality(source.triangleMask[i]) * 3));
+						BitArray triangleMask = FittingTriangleMask(source.triangleMask, i, subTriangleLen, source.meshData.SlotName, false);
+						int triangleLength = (triangleMask == null) ? subTriangleLen :
+							(subTriangleLen - (UMAUtils.GetCardinality(triangleMask) * 3));
 
 						subMeshTriangleLength[source.targetSubmeshIndices[i]] += triangleLength;
 					}
@@ -1452,6 +1462,33 @@ namespace UMA
 			{
 				dest[destIndex++] = source[sourceIndex++] + add;
 			}
+		}
+
+		/// <summary>
+		/// The mask for one submesh, or null when there is none or it was not made for these triangles.
+		/// A mask with a different triangle count belongs to another mesh or another LOD: its flags point
+		/// at the wrong triangles, so the submesh is copied whole (the hidden faces show) instead of
+		/// leaving part of the index buffer unwritten.
+		/// </summary>
+		private static BitArray FittingTriangleMask(BitArray[] masks, int submesh, int indexCount, string slotName, bool warn)
+		{
+			if (masks == null || submesh >= masks.Length || masks[submesh] == null)
+			{
+				return null;
+			}
+
+			BitArray mask = masks[submesh];
+			if (mask.Count * 3 == indexCount)
+			{
+				return mask;
+			}
+
+			if (warn && Debug.isDebugBuild)
+			{
+				Debug.LogWarning("Mesh hide mask ignored on slot '" + slotName + "', submesh " + submesh + ": the mask has " + mask.Count +
+					" triangles and the slot has " + (indexCount / 3) + ". Recreate the MeshHideAsset for this slot if its mesh has changed.");
+			}
+			return null;
 		}
 
 #if UMA_BURSTCOMPILE

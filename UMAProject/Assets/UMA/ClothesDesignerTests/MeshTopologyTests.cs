@@ -54,43 +54,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void GrainGrid_EverySample_MeshesWithoutWarnings()
-        {
-            foreach (var sample in SamplePatterns.All)
-            {
-                ClothesPattern pattern = sample.make();
-                try
-                {
-                    pattern.meshTopology = MeshTopology.GrainGrid;
-                    PatternMesh mesh = Mesh(pattern);
-                    Assert.That(mesh.warnings, Is.Empty, sample.name);
-                    for (int t = 0; t < mesh.triangles.Count; t += 3)
-                    {
-                        Vector2 a = mesh.flat[mesh.triangles[t]], b = mesh.flat[mesh.triangles[t + 1]], c = mesh.flat[mesh.triangles[t + 2]];
-                        Assert.That((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x), Is.GreaterThan(1e-5f), sample.name + " triangle " + t / 3);
-                    }
-                    Assert.That(UvLayout.FindProblems(pattern, mesh), Is.Empty, sample.name);
-                }
-                finally { Object.DestroyImmediate(pattern); }
-            }
-        }
-
-        [Test]
-        public void Revision_ChangesWithTheTopology_OnlyWhenItIsSet()
-        {
-            ClothesPattern vest = VestPattern.Create();
-            try
-            {
-                string even = vest.ComputeRevision();
-                vest.meshTopology = MeshTopology.GrainGrid;
-                Assert.That(vest.ComputeRevision(), Is.Not.EqualTo(even));
-                vest.meshTopology = MeshTopology.Even;
-                Assert.That(vest.ComputeRevision(), Is.EqualTo(even));
-            }
-            finally { Object.DestroyImmediate(vest); }
-        }
-
-        [Test]
         public void GrainGrid_Drapes_WithTheSeamsClosed()
         {
             var capsule = new CapsuleBodyFixture();

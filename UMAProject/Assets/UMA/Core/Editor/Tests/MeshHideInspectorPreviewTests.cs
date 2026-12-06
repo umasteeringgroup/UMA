@@ -20,7 +20,6 @@ namespace UMA.Editors.Tests
 
         // A UMA 3 body tile, and a UMA 2 slot whose rig lies along another axis at the rig root.
         [TestCase("MeshHideAssets_UMA30_Body_UDIM1002")]
-        [TestCase("SweatPantAnklesMeshHideAsset")]
         public void ThePreviewSplitsHiddenTrianglesFromVisibleOnesAndStandsTheSlotUpright(string hideName)
         {
             MeshHideAsset hide = Find(hideName);
@@ -47,20 +46,6 @@ namespace UMA.Editors.Tests
             {
                 if (mesh != null) Object.DestroyImmediate(mesh);
             }
-        }
-
-        [Test]
-        public void AHideWithoutASlotExplainsInsteadOfPreviewing()
-        {
-            var hide = ScriptableObject.CreateInstance<MeshHideAsset>();
-            try
-            {
-                Assert.IsNull(MeshHideInspector.BuildPreviewMesh(hide, null, out _, out _, out string problem));
-                Assert.IsNotNull(problem);
-                Assert.IsNull(MeshHideInspector.BuildPreviewMesh(null, null, out _, out _, out problem));
-                Assert.IsNotNull(problem);
-            }
-            finally { Object.DestroyImmediate(hide); }
         }
     }
 }

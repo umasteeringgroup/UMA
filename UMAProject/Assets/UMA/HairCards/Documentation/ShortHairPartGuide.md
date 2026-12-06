@@ -15,7 +15,7 @@ in [Precise texture painting](README.md#precise-texture-painting).
 ## Open and explore
 
 Choose **UMA → Hair Cards → Examples → Short Hair Part → Classic**.
-The example is in `Assets/UMAProjectData/HairCards/Examples/ShortHairPart`.
+The example is in `Assets/UMA/HairCardsExamples/ShortHairPart`.
 Relaxed, Close Cut, Natural and Front Flip Natural are separate editable grooms, not destructive switches on
 Classic. PointySwept and CurlyVolume remain separate and unchanged.
 

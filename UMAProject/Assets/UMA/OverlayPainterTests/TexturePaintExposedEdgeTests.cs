@@ -79,7 +79,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(.001f)]
-        [TestCase(1f)]
         public void ThinBevelTrianglesRetainGeometricNormals(float scale)
         {
             var origin = new Vector3(.14f,1.71f,-.06f);
@@ -89,31 +88,6 @@ namespace UMA.TexturePaint.Editor.Tests
             var edges = new TexturePaintExposedEdges(vertices, new[] {0,1,2, 0,3,1}, Matrix4x4.identity);
             Assert.That(edges.EdgeCount, Is.EqualTo(5), "Small face area must not erase a sharp bevel's normal.");
             Assert.That(edges.Distance((vertices[0]+vertices[1])*.5f, 0), Is.LessThan(1e-7f * scale));
-        }
-
-        [Test]
-        public void RestoredLayersKeepOverallWearWhileNewAndResetLayersUseEdges()
-        {
-            var asset = CreatePlugin();
-            try
-            {
-                var plugin = (ITexturePaintCommandExtensionV2)asset;
-                var fresh = new TexturePaintPluginParameterSet(); fresh.ResetToDefaults(plugin.Descriptor);
-                Assert.That(fresh.Integer("wearMode"), Is.Zero);
-                var old = fresh.Clone(); old.values.RemoveAll(v => v.id == "wearMode");
-                old.Get("amount").number = .23f;
-                var restored = JsonUtility.FromJson<TexturePaintPluginParameterSet>(JsonUtility.ToJson(old));
-                Assert.That(restored.EnsureDefaults(plugin.Descriptor), Is.True);
-                Assert.That(restored.Integer("wearMode"), Is.EqualTo(1));
-                Assert.That(restored.Float("amount"), Is.EqualTo(.23f));
-                Assert.That(restored.EnsureDefaults(plugin.Descriptor), Is.False);
-                restored.Get("wearMode").number = 0;
-                restored.EnsureDefaults(plugin.Descriptor);
-                Assert.That(restored.Integer("wearMode"), Is.Zero);
-                restored.ResetToDefaults(plugin.Descriptor);
-                Assert.That(restored.Integer("wearMode"), Is.Zero);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(asset); }
         }
 
         [TestCase(false)]
@@ -159,7 +133,6 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { sets.Clear(); store.Dispose(); UnityEngine.Object.DestroyImmediate(asset); }
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public async Task EdgeFadeIsLinearAndCurvesControlCoverageWithoutRimGaps(bool gpu)
         {

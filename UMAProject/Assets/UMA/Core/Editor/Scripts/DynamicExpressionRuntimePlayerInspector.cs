@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using UMA;
 using UMA.Editors;
 using UnityEditor;
@@ -14,6 +15,30 @@ namespace UMA
             new UMAInspectorView(typeof(DynamicExpressionPlayer));
         private bool _showDiagnostics = true;
         private bool _showPreview = true;
+
+        private const ExpressionEffectPhase BuildPhases =
+            ExpressionEffectPhase.BuildAfterRecipe |
+            ExpressionEffectPhase.BuildPreApply |
+            ExpressionEffectPhase.BuildApply |
+            ExpressionEffectPhase.BuildPostApply;
+
+        private static readonly GUIContent AddRandomEntryContent =
+            new GUIContent("Add Random Expression",
+                "Adds an entry: one or more expressions that play together.");
+        private static readonly GUIContent AddRandomChannelContent =
+            new GUIContent("Add Expression",
+                "Adds an expression to this entry. All expressions in an entry ease in and out together.");
+        private static readonly GUIContent PlayRandomContent =
+            new GUIContent("Play",
+                "Plays this entry now. Available in Play mode.");
+        private static readonly GUIContent RemoveRandomEntryContent =
+            new GUIContent("Remove", "Removes this entry.");
+        private static readonly GUIContent RemoveRandomChannelContent =
+            new GUIContent("-", "Removes this expression from the entry.");
+
+        public override bool RequiresConstantRepaint() =>
+            Application.isPlaying &&
+            ((DynamicExpressionPlayer)target).ActiveRandomExpressionIndex >= 0;
 
         public override void OnInspectorGUI()
         {
@@ -86,6 +111,12 @@ namespace UMA
                     inspectorView.Field(serializedObject, "BlinkDuration", "Blink Duration");
                     inspectorView.Field(serializedObject, "BlinkCurve", "Blink Curve");
                 }
+            }
+
+            using (inspectorView.Section("Random idle expressions",
+                "Optional. When enabled, an entry from Random Expressions plays every Interval Min to Max seconds, for a little life in the face during idles, like blinking. An entry is one or more expressions that play together, in sync. Pick any channel of this player, or any DNA asset in the project (DNA the bound group does not have is added as an extra channel); type in the picker's filter to list only the matching channels and DNA assets, and a note under each expression says if it cannot move and why. Each expression eases from the value it has now to its Target, holds for a time between Hold Min and Max, then eases back to the value it would otherwise have (an animation, manual or gaze value, or its neutral default). Weight sets how often an entry is picked compared with the others, and Strength Min and Max scale how far toward the targets a play goes. A blink on the same channel still closes the eye. Entries whose channels need an UMA build (texture or mesh effects) rebuild the character while they play, so prefer bone, blendshape and material channels. Off by default; an empty list does nothing."))
+            {
+                DrawRandomExpressions((DynamicExpressionPlayer)target);
             }
 
             using (inspectorView.Section("Gaze and look-at",
@@ -172,6 +203,333 @@ namespace UMA
                     DrawDiagnostics(player);
                 }
             }
+        }
+
+        private void DrawRandomExpressions(DynamicExpressionPlayer player)
+        {
+            inspectorView.Field(serializedObject, "EnableRandomExpressions",
+                "Enable Random Expressions");
+            bool enabled = inspectorView.Property(serializedObject,
+                "EnableRandomExpressions").boolValue;
+            using (new EditorGUI.DisabledScope(!enabled))
+            {
+                inspectorView.Field(serializedObject,
+                    "RandomExpressionIntervalMin", "Interval Min (Seconds)");
+                inspectorView.Field(serializedObject,
+                    "RandomExpressionIntervalMax", "Interval Max (Seconds)");
+            }
+
+            SerializedProperty entries = inspectorView.Property(
+                serializedObject, "RandomExpressions");
+            if (entries == null) return;
+
+            RandomExpressionCatalog catalog =
+                RandomExpressionCatalog.Build(player);
+            EditorGUILayout.LabelField("Channels",
+                catalog.Channels.Count + " from " + catalog.GroupName +
+                (catalog.FromPlayer ? "" : " (not bound to the avatar yet)") +
+                "; any DNA asset can be added too.",
+                EditorStyles.miniLabel);
+
+            if (Application.isPlaying)
+                DrawRandomStatus(player);
+            if (entries.arraySize == 0)
+                EditorGUILayout.HelpBox("No random expressions. Add an entry " +
+                    "and pick the expressions it plays.", MessageType.None);
+
+            int removeEntry = -1;
+            for (int i = 0; i < entries.arraySize; i++)
+            {
+                SerializedProperty entry = entries.GetArrayElementAtIndex(i);
+                if (DrawRandomEntry(player, entry, i, catalog))
+                    removeEntry = i;
+            }
+            if (removeEntry >= 0)
+                entries.DeleteArrayElementAtIndex(removeEntry);
+
+            if (GUILayout.Button(AddRandomEntryContent))
+                AddRandomEntry(entries);
+        }
+
+        private static void DrawRandomStatus(DynamicExpressionPlayer player)
+        {
+            int active = player.ActiveRandomExpressionIndex;
+            string status;
+            if (active >= 0 && active < player.RandomExpressions.Count)
+            {
+                DynamicExpressionPlayer.RandomExpressionEntry entry =
+                    player.RandomExpressions[active];
+                status = "Playing \"" + (entry != null ? entry.name : "?") +
+                    "\" at " +
+                    player.ActiveRandomExpressionWeight.ToString("0.00");
+            }
+            else if (player.EnableRandomExpressions &&
+                player.NextRandomExpressionDelay >= 0f)
+                status = "Next in " +
+                    player.NextRandomExpressionDelay.ToString("0.0") + " s";
+            else status = "Idle";
+            EditorGUILayout.LabelField("Status", status, EditorStyles.miniLabel);
+        }
+
+        private bool DrawRandomEntry(DynamicExpressionPlayer player,
+            SerializedProperty entry, int entryIndex,
+            RandomExpressionCatalog catalog)
+        {
+            bool remove = false;
+            SerializedProperty name = entry.FindPropertyRelative("name");
+            SerializedProperty channels =
+                entry.FindPropertyRelative("expressions");
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    string title = string.IsNullOrWhiteSpace(name.stringValue)
+                        ? "Entry " + (entryIndex + 1) : name.stringValue;
+                    if (player.ActiveRandomExpressionIndex == entryIndex)
+                        title += "  (playing)";
+                    entry.isExpanded = EditorGUILayout.Foldout(
+                        entry.isExpanded, title, true);
+                    using (new EditorGUI.DisabledScope(!Application.isPlaying))
+                        if (GUILayout.Button(PlayRandomContent,
+                            EditorStyles.miniButtonLeft, GUILayout.Width(50)))
+                            player.PlayRandomExpression(entryIndex);
+                    if (GUILayout.Button(RemoveRandomEntryContent,
+                        EditorStyles.miniButtonRight, GUILayout.Width(60)))
+                        remove = true;
+                }
+                if (!entry.isExpanded || remove) return remove;
+
+                EntryField(entry, "name", "Name");
+                EntryField(entry, "weight", "Weight");
+                EntryField(entry, "easeInSeconds", "Ease In (Seconds)");
+                EntryField(entry, "holdSecondsMin", "Hold Min (Seconds)");
+                EntryField(entry, "holdSecondsMax", "Hold Max (Seconds)");
+                EntryField(entry, "easeOutSeconds", "Ease Out (Seconds)");
+                EntryField(entry, "strengthMin", "Strength Min");
+                EntryField(entry, "strengthMax", "Strength Max");
+
+                EditorGUILayout.LabelField("Expressions",
+                    EditorStyles.miniBoldLabel);
+                int removeChannel = -1;
+                for (int c = 0; c < channels.arraySize; c++)
+                {
+                    SerializedProperty channel =
+                        channels.GetArrayElementAtIndex(c);
+                    if (DrawRandomChannel(player, channel, catalog))
+                        removeChannel = c;
+                }
+                if (removeChannel >= 0)
+                    channels.DeleteArrayElementAtIndex(removeChannel);
+                if (channels.arraySize == 0)
+                    EditorGUILayout.HelpBox("Add at least one expression.",
+                        MessageType.None);
+                if (GUILayout.Button(AddRandomChannelContent))
+                    AddRandomChannel(channels);
+            }
+            return remove;
+        }
+
+        private static void EntryField(SerializedProperty entry, string path,
+            string label)
+        {
+            SerializedProperty property = entry.FindPropertyRelative(path);
+            if (property == null) return;
+            GUIContent content = new GUIContent(label, property.tooltip);
+            EditorGUILayout.PropertyField(property, content, true);
+        }
+
+        private bool DrawRandomChannel(DynamicExpressionPlayer player,
+            SerializedProperty channel, RandomExpressionCatalog catalog)
+        {
+            bool remove = false;
+            SerializedProperty id = channel.FindPropertyRelative("expressionId");
+            SerializedProperty dnaProperty = channel.FindPropertyRelative("dna");
+            SerializedProperty value = channel.FindPropertyRelative("targetValue");
+            DNA dna = dnaProperty.objectReferenceValue as DNA;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                string label = dna != null
+                    ? DynamicExpressionPlayer.RandomDNADisplayName(dna)
+                    : string.IsNullOrWhiteSpace(id.stringValue)
+                        ? "(pick an expression)" : id.stringValue;
+                GUIContent content = new GUIContent(label,
+                    "Pick any channel of this player, or any DNA asset in the project. Type in the filter at the top to list only the matches.");
+                Rect rect = GUILayoutUtility.GetRect(content,
+                    EditorStyles.popup, GUILayout.MinWidth(120));
+                if (EditorGUI.DropdownButton(rect, content, FocusType.Keyboard))
+                    ShowRandomPicker(rect, channel, catalog);
+                value.floatValue = EditorGUILayout.Slider(
+                    GUIContent.none, value.floatValue, 0f, 1f);
+                // The slider has no label; show the target tooltip over it.
+                GUI.Label(GUILayoutUtility.GetLastRect(),
+                    new GUIContent(string.Empty, value.tooltip));
+                if (GUILayout.Button(RemoveRandomChannelContent,
+                    EditorStyles.miniButton, GUILayout.Width(22)))
+                    remove = true;
+            }
+            EditorGUI.indentLevel++;
+            EditorGUILayout.PropertyField(dnaProperty,
+                new GUIContent("DNA", dnaProperty.tooltip));
+            EditorGUI.indentLevel--;
+            DrawRandomChannelStatus(player, catalog, id.stringValue,
+                dnaProperty.objectReferenceValue as DNA);
+            return remove;
+        }
+
+        /// <summary>
+        /// Says why a channel will not move, or what to expect from it, so no
+        /// choice is hidden.
+        /// </summary>
+        private static void DrawRandomChannelStatus(
+            DynamicExpressionPlayer player, RandomExpressionCatalog catalog,
+            string id, DNA dna)
+        {
+            RandomExpressionCatalog.Channel channel = null;
+            ExpressionEffectPhase phases;
+            if (dna != null)
+            {
+                phases = DynamicExpressionPlayer.GetDNAExpressionPhases(dna);
+                if (phases == ExpressionEffectPhase.None)
+                {
+                    EditorGUILayout.HelpBox("'" + dna.name + "' has no " +
+                        "effect the expression player can apply (" +
+                        EffectList(dna) + "), so it will not move. Give " +
+                        "the DNA a bone, blendshape, material or color " +
+                        "effect.", MessageType.Error);
+                    return;
+                }
+                if (!catalog.ByDna.TryGetValue(dna, out channel))
+                {
+                    EditorGUILayout.HelpBox("'" + dna.name + "' is not in " +
+                        catalog.GroupName + ". The player adds it as an " +
+                        "extra channel when this list is applied or the " +
+                        "entry first plays.", MessageType.Info);
+                    DrawBuildWarning(dna.name, phases);
+                    return;
+                }
+            }
+            else if (string.IsNullOrWhiteSpace(id))
+            {
+                return;
+            }
+            else if (!catalog.ById.TryGetValue(id, out channel))
+            {
+                EditorGUILayout.HelpBox("'" + id + "' is not a channel of " +
+                    "this player (" + catalog.GroupName + "), so it will " +
+                    "not move. Pick it again, or assign its DNA so the " +
+                    "player adds it.", MessageType.Warning);
+                return;
+            }
+
+            phases = channel.phases;
+            if (phases == ExpressionEffectPhase.None)
+            {
+                EditorGUILayout.HelpBox("'" + channel.id + "' has no effect " +
+                    "the expression player can apply (" +
+                    EffectList(channel.dna) + "), so it will not move.",
+                    MessageType.Error);
+                return;
+            }
+            DrawBuildWarning(channel.id, phases);
+            if ((channel.roles & (ExpressionRole.BlinkLeft |
+                ExpressionRole.BlinkRight)) != 0 && player.EnableBlinking)
+                EditorGUILayout.HelpBox("Blinks still close over this " +
+                    "channel while it plays.", MessageType.None);
+            if ((channel.roles & RandomExpressionCatalog.EyeDirectionRoles) != 0
+                && (player.EnableLookAt || player.EnableSaccades))
+                EditorGUILayout.HelpBox("Gaze and saccades also drive this " +
+                    "channel; the random value lays over them.",
+                    MessageType.None);
+        }
+
+        private static void DrawBuildWarning(string name,
+            ExpressionEffectPhase phases)
+        {
+            if ((phases & BuildPhases) != 0)
+                EditorGUILayout.HelpBox("'" + name + "' needs an UMA " +
+                    "build (texture, color or mesh effect); the character " +
+                    "rebuilds while it plays.", MessageType.Warning);
+        }
+
+        private static string EffectList(DNA dna)
+        {
+            if (dna == null || dna.effects == null || dna.effects.Count == 0)
+                return "no effects";
+            List<string> names = new List<string>();
+            for (int i = 0; i < dna.effects.Count; i++)
+            {
+                DNAEffect effect = dna.effects[i];
+                if (effect == null) continue;
+                names.Add(effect.GetType().Name.Replace("DNAEffect_", "") +
+                    (effect.enabled ? "" : " (disabled)"));
+            }
+            return names.Count == 0 ? "no effects" : string.Join(", ", names);
+        }
+
+        private static void ShowRandomPicker(Rect rect,
+            SerializedProperty channel, RandomExpressionCatalog catalog)
+        {
+            SerializedObject owner = channel.serializedObject;
+            string idPath = channel.FindPropertyRelative("expressionId")
+                .propertyPath;
+            string dnaPath = channel.FindPropertyRelative("dna").propertyPath;
+            PopupWindow.Show(rect, new RandomExpressionPicker(catalog, (channelId, dna) =>
+            {
+                owner.Update();
+                SerializedProperty id = owner.FindProperty(idPath);
+                SerializedProperty dnaProperty = owner.FindProperty(dnaPath);
+                if (id == null || dnaProperty == null) return;
+                if (dna != null &&
+                    catalog.ByDna.TryGetValue(dna,
+                        out RandomExpressionCatalog.Channel bound) &&
+                    !bound.extra)
+                {
+                    // The bound group has this DNA: use its channel ID.
+                    id.stringValue = bound.id;
+                    dnaProperty.objectReferenceValue = null;
+                }
+                else if (dna != null)
+                {
+                    id.stringValue = dna.name;
+                    dnaProperty.objectReferenceValue = dna;
+                }
+                else
+                {
+                    id.stringValue = channelId;
+                    dnaProperty.objectReferenceValue = null;
+                }
+                owner.ApplyModifiedProperties();
+            }));
+        }
+
+        private static void AddRandomEntry(SerializedProperty entries)
+        {
+            int index = entries.arraySize;
+            entries.arraySize = index + 1;
+            SerializedProperty entry = entries.GetArrayElementAtIndex(index);
+            // New array elements copy the previous one, or are zeroed when
+            // first; set the defaults explicitly.
+            entry.FindPropertyRelative("name").stringValue =
+                "Random Expression " + (index + 1);
+            entry.FindPropertyRelative("expressions").arraySize = 0;
+            entry.FindPropertyRelative("weight").floatValue = 1f;
+            entry.FindPropertyRelative("easeInSeconds").floatValue = 0.35f;
+            entry.FindPropertyRelative("holdSecondsMin").floatValue = 0.4f;
+            entry.FindPropertyRelative("holdSecondsMax").floatValue = 1.2f;
+            entry.FindPropertyRelative("easeOutSeconds").floatValue = 0.6f;
+            entry.FindPropertyRelative("strengthMin").floatValue = 1f;
+            entry.FindPropertyRelative("strengthMax").floatValue = 1f;
+            entry.isExpanded = true;
+        }
+
+        private static void AddRandomChannel(SerializedProperty channels)
+        {
+            int index = channels.arraySize;
+            channels.arraySize = index + 1;
+            SerializedProperty channel = channels.GetArrayElementAtIndex(index);
+            channel.FindPropertyRelative("expressionId").stringValue = "";
+            channel.FindPropertyRelative("dna").objectReferenceValue = null;
+            channel.FindPropertyRelative("targetValue").floatValue = 1f;
         }
 
         private static void DrawHeadMotionDiagnostics(

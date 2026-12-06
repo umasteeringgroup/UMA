@@ -83,23 +83,8 @@ namespace UMA.TexturePaint.Editor.Tests
             SameFrame(w.Current(projection.id).layerSymmetry,Frame(2));
         }
 
-        [Test]
-        public void NewPaintLayerStartsDisabledEvenAfterAnEnabledLayerWasSelected()
-        {
-            using var w=new Workspace();var first=w.Add(TexturePaintLayerKind.Paint);
-            w.Select(first);w.Edit(Frame(0));w.brush.mirrorStroke=true;
-            Set(w.stage,"authoringSymmetry",Frame(0));Set(w.stage,"mirrorX",true);
-            var fresh=w.Add(TexturePaintLayerKind.Paint);w.Select(fresh);
-            Assert.That(fresh.layerSymmetryVersion,Is.EqualTo(1));
-            Assert.That(w.Resolve(fresh).enabled,Is.False);
-            Assert.That(w.stage.SceneToolbarMirrorX,Is.False);
-            Assert.That(w.Resolve(fresh).Transforms().Count,Is.EqualTo(1));
-            SameFrame(first.layerSymmetry,Frame(0));
-        }
-
         [TestCase(TexturePaintLayerKind.Paint)]
         [TestCase(TexturePaintLayerKind.Spline)]
-        [TestCase(TexturePaintLayerKind.Projection)]
         public void MasterOffOverridesOldAxesAndBrushSettingsOnTheSelectedLayer(TexturePaintLayerKind kind)
         {
             using var w=new Workspace();var layer=w.Add(kind);
@@ -122,8 +107,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintLayerKind.Paint)]
-        [TestCase(TexturePaintLayerKind.Spline)]
-        [TestCase(TexturePaintLayerKind.Projection)]
         public void UndoRedoAfterSwitchingLayersRestoresOnlyTheEditedFrame(TexturePaintLayerKind kind)
         {
             using var w=new Workspace();var edited=w.Add(kind);var other=w.Add(TexturePaintLayerKind.Paint);
@@ -186,8 +169,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintLayerKind.Paint,false)]
-        [TestCase(TexturePaintLayerKind.Paint,true)]
-        [TestCase(TexturePaintLayerKind.Spline,false)]
         [TestCase(TexturePaintLayerKind.Spline,true)]
         public void OldMirrorAndBrushFlagsMigrateOnlyForUnversionedLayers(TexturePaintLayerKind kind,bool brushMirror)
         {

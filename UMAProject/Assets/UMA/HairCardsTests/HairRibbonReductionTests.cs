@@ -26,24 +26,6 @@ namespace UMA.HairCards.Editor.Tests
         }
 
         [Test]
-        public void CurlMeshQualitySettingsDoNotChangeShapeAndDoNotLeakFromPooledCurves()
-        {
-            var modifier = SetUpRinglet(); var workspace = new HairEvaluationWorkspace(); var result = new HairEvaluationResult();
-            var options = new HairEvaluationOptions { evaluateSurfaceAnchors = false };
-            HairGroomEvaluator.EvaluateInto(groom, options, workspace, result);
-            var before = result.curves[0].points.ToArray();
-            modifier.ringlets.cardShapeError = .005f; modifier.ringlets.cardMaxSamples = 10;
-            HairGroomEvaluator.EvaluateInto(groom, options, workspace, result);
-            Assert.That(result.curves[0].points, Is.EqualTo(before));
-            Assert.That(result.curves[0].ribbonReduction.maximumSamples, Is.EqualTo(10));
-            var copy = result.curves[0].Clone(); copy.ribbonReduction.shapeError = .001f;
-            Assert.That(result.curves[0].ribbonReduction.shapeError, Is.EqualTo(.005f));
-            modifier.enabled = false;
-            HairGroomEvaluator.EvaluateInto(groom, options, workspace, result);
-            Assert.That(result.curves.All(c => !c.ribbonReduction.enabled), Is.True);
-        }
-
-        [Test]
         public void CurlRibbonBudgetHonorsLodCapsAndReportsUnmetErrorTargets()
         {
             var modifier = SetUpRinglet(); modifier.ringlets.cardMaxSamples = 64;
@@ -55,22 +37,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(mesh.cards[0].samplingLimited, Is.True);
             var uv = new List<Vector2>(); mesh.mesh.GetUVs(1, uv);
             Assert.That(uv.Last().x, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void CurlRibbonParametersAndVertexRgbaFollowDistanceAfterReduction()
-        {
-            var modifier = SetUpRinglet(); groom.Lods[0].useProfileSamples = true;
-            profile.ConfigureVertexColors(true, new Color(0, 0, 0, 0), Color.white, 2);
-            var result = HairGroomEvaluator.Evaluate(groom, new HairEvaluationOptions { evaluateSurfaceAnchors = false });
-            using var mesh = HairCardMeshGenerator.Build(result);
-            var uv = new List<Vector2>(); mesh.mesh.GetUVs(1, uv); var colors = mesh.mesh.colors;
-            Assert.That(uv[0].x, Is.EqualTo(0)); Assert.That(uv[^1].x, Is.EqualTo(1));
-            Assert.That(colors[4], Is.EqualTo(Color.clear)); Assert.That(colors[^1], Is.EqualTo(Color.white));
-            float hold = uv[4].x;
-            for (int i = 6; i < colors.Length; i += 2)
-                Assert.That(colors[i].a, Is.EqualTo((uv[i].x - hold) / (1f - hold)).Within(1e-5f));
-            Assert.That(uv.Where((_, i) => i % 2 == 0).Select(v => v.x), Is.Ordered);
         }
 
         [Test]

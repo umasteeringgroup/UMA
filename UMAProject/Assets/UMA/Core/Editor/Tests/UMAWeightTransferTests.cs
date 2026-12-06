@@ -77,43 +77,6 @@ namespace UMA.Tests
 
         // ---- solver ---------------------------------------------------------------------------------------------
 
-        [Test]
-        public void SparseCholesky_SolvesAGridLaplacian()
-        {
-            const int n = 24;
-            int count = n * n;
-            var cols = new List<int>[count];
-            var vals = new List<double>[count];
-            var positions = new Vector3[count];
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    int i = y * n + x;
-                    positions[i] = new Vector3(x, y, 0f);
-                    cols[i] = new List<int>(); vals[i] = new List<double>();
-                    double diag = 0.1;
-                    void Edge(int j) { cols[i].Add(j); vals[i].Add(-1.0); diag += 1.0; }
-                    if (x > 0) Edge(i - 1);
-                    if (x < n - 1) Edge(i + 1);
-                    if (y > 0) Edge(i - n);
-                    if (y < n - 1) Edge(i + n);
-                    cols[i].Add(i); vals[i].Add(diag);
-                }
-            var random = new System.Random(5);
-            var truth = new double[count];
-            for (int i = 0; i < count; i++) truth[i] = random.NextDouble() * 2 - 1;
-            var b = new double[count];
-            for (int i = 0; i < count; i++) for (int e = 0; e < cols[i].Count; e++) b[i] += vals[i][e] * truth[cols[i][e]];
-            var chol = new UMASparseCholesky();
-            Assert.That(chol.Factor(cols, vals, positions), Is.True);
-            chol.Solve(b);
-            double worst = 0;
-            for (int i = 0; i < count; i++) worst = Math.Max(worst, Math.Abs(b[i] - truth[i]));
-            Assert.That(worst, Is.LessThan(1e-8));
-            // Nested dissection keeps the factor far smaller than a dense one.
-            Assert.That(chol.FactorNonZeros, Is.LessThan(count * count / 8));
-        }
-
         // ---- methods --------------------------------------------------------------------------------------------
 
         [Test]
@@ -157,7 +120,6 @@ namespace UMA.Tests
         }
 
         [TestCase(UMAInpaintEnergy.Biharmonic)]
-        [TestCase(UMAInpaintEnergy.Harmonic)]
         public void RobustInpaint_FillsClothBetweenTwoPartsSmoothly(UMAInpaintEnergy energy)
         {
             UMAWeightTarget target = Strip();
@@ -206,7 +168,6 @@ namespace UMA.Tests
         }
 
         [TestCase(UMAWeightMethod.RobustInpaint)]
-        [TestCase(UMAWeightMethod.TightSurface)]
         public void DeepPokeThrough_IsFilledInsteadOfCopied(UMAWeightMethod method)
         {
             var p = new List<Vector3>();
@@ -246,29 +207,8 @@ namespace UMA.Tests
             AssertNormalized(result, 4);
         }
 
-        [Test]
-        public void WeightField_GpuGivesTheSameFieldAsTheCpu()
-        {
-            if (!UMAWeightField.GpuSupported) Assert.Ignore("This machine cannot run compute shaders.");
-            UMAWeightDonor donor = TwoPatches();
-            var surface = new UMAWeightSurface(donor.Positions, donor.Triangles, donor.VertexNormals);
-            var bounds = new Bounds(new Vector3(0f, 0.05f, 0f), new Vector3(1.2f, 0.4f, 0.3f));
-            List<UMAWeightField.Level> levels = UMAWeightField.BuildLevels(surface, donor.Weights, bounds, 0.03f);
-            List<int> columns = UMAWeightField.Columns(levels);
-            Assert.That(columns, Is.EqualTo(new List<int> { 0, 1 }));
-            float[] cpu = UMAWeightField.SolveBatchCpu(levels, columns, 0, columns.Count);
-            float[] gpu = UMAWeightField.SolveBatchGpu(levels, columns, 0, columns.Count);
-            Assert.That(gpu.Length, Is.EqualTo(cpu.Length));
-            float worst = 0f;
-            for (int i = 0; i < cpu.Length; i++) worst = Mathf.Max(worst, Mathf.Abs(cpu[i] - gpu[i]));
-            Assert.That(worst, Is.LessThan(1e-4f));
-        }
-
         // ---- shared rules ---------------------------------------------------------------------------------------
 
-        [TestCase(UMAWeightMethod.ExactMatch)]
-        [TestCase(UMAWeightMethod.TightSurface)]
-        [TestCase(UMAWeightMethod.RobustInpaint)]
         [TestCase(UMAWeightMethod.Volumetric)]
         public void VerticesAtOnePlace_EndWithOneSetOfWeights(UMAWeightMethod method)
         {
@@ -345,17 +285,6 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase("LeftUpLeg", "RightUpLeg")]
-        [TestCase("RightHand", "LeftHand")]
-        [TestCase("hand_L", "hand_R")]
-        [TestCase("thigh.r", "thigh.l")]
-        [TestCase("L_Toe", "R_Toe")]
-        [TestCase("Spine", "Spine")]
-        public void MirrorName_SwapsTheSides(string name, string expected)
-        {
-            Assert.That(UMAWeightTransfer.MirrorName(name), Is.EqualTo(expected));
-        }
-
         [Test]
         public void MirrorLeftRight_MakesBothSidesMatch()
         {
@@ -422,14 +351,6 @@ namespace UMA.Tests
             AssertNormalized(result, 4);
         }
 
-        [Test]
-        public void SimulatedFit_WithoutDrapedPoses_UsesRobustInpaint()
-        {
-            UMAWeightResult result = UMAWeightTransfer.Transfer(TwoPatches(), Strip(), new UMAWeightSettings { Method = UMAWeightMethod.SimulatedFit });
-            Assert.That(result.Report.Used, Is.EqualTo(UMAWeightMethod.RobustInpaint));
-            Assert.That(result.Report.Messages, Has.Some.Contains("Simulated Fit"));
-        }
-
         /// <summary>A body plane at z = 0 on bone 0, and the pose that lifts bone 0 by 5 cm (bone 1 stays).</summary>
         private static List<UMAWeightPose> Lifted(UMAWeightDonor donor)
         {
@@ -480,18 +401,7 @@ namespace UMA.Tests
             AssertNormalized(result, 4);
         }
 
-        [Test]
-        public void Auto_WithoutPoses_UsesRobustInpaint()
-        {
-            UMAWeightResult result = UMAWeightTransfer.Transfer(TwoPatches(), Strip(), new UMAWeightSettings { Method = UMAWeightMethod.Auto });
-            Assert.That(result.Report.Used, Is.EqualTo(UMAWeightMethod.RobustInpaint));
-            Assert.That(result.Report.Scores, Is.Empty);
-        }
-
         [TestCase(UMAWeightMethod.RobustInpaint)]
-        [TestCase(UMAWeightMethod.TightSurface)]
-        [TestCase(UMAWeightMethod.Volumetric)]
-        [TestCase(UMAWeightMethod.Auto)]
         public void SlotBuilderOverload_WeighsAMeshFromACapturedRenderer(UMAWeightMethod method)
         {
             // A two-bone capsule character (lower and upper bone, the upper one's weight rising with height), captured

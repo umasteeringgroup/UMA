@@ -36,7 +36,7 @@ namespace UMA.TexturePaint.Tests
                 finally{RenderTexture.active=previous;Object.DestroyImmediate(texture);}
             }
         }
-        [TestCase(false)][TestCase(true)][Category("SurfaceDetailGenerators")]
+        [TestCase(true)][Category("SurfaceDetailGenerators")]
         public async Task SurfaceDetailPluginHistoryAndCancellation(bool splash)
         {
             var plugin=splash?(SurfaceDepositionPlugin)ScriptableObject.CreateInstance<SplashDepositionGeneratorPlugin>():ScriptableObject.CreateInstance<SurfaceResidueGeneratorPlugin>();

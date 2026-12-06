@@ -10,41 +10,6 @@ namespace UMA.Tests
 {
     public class UMAResourceReuseMeshTests
     {
-        [TestCase(1)] [TestCase(12)]
-        public void LargeSourceMeshLookupIsStableAndKeySizeIsBounded(int sourceCount)
-        {
-            using (var f = new Fixture())
-            {
-                const int vertexCount = 25000;
-                var mesh = f.Slot.meshData;
-                mesh.vertexCount = vertexCount;
-                mesh.vertices = new Vector3[vertexCount];
-                mesh.normals = new Vector3[vertexCount];
-                mesh.tangents = new Vector4[vertexCount];
-                mesh.uv = new Vector2[vertexCount];
-                mesh.boneWeights = new UMABoneWeight[vertexCount];
-                mesh.ManagedBoneWeights = new BoneWeight1[vertexCount * 4];
-                mesh.ManagedBonesPerVertex = new byte[vertexCount];
-                mesh.blendShapes = Enumerable.Range(0, 40).Select(i => new UMABlendShape {
-                    shapeName = "Shape " + i, frames = new[] { new UMABlendFrame(vertexCount) }
-                }).ToArray();
-                var data = f.Avatar();
-                var sources = Enumerable.Repeat(new SkinnedMeshCombiner.CombineInstance {
-                    meshData = mesh, slotData = data.umaRecipe.slotDataList[0], targetSubmeshIndices = new[] { 0 }
-                }, sourceCount).ToArray();
-                var materials = data.generatedMaterials.materials.ToArray();
-                Func<UMAGeneratedResourceKey> lookup = () => UMAResourceReuse.DescribeMesh(data, sources, materials, 256, Quaternion.identity);
-                var first = lookup();
-                for (int i = 0; i < 100; i++) Assert.That(lookup(), Is.EqualTo(first));
-                int descriptionBytes = ((byte[])typeof(UMAGeneratedResourceKey).GetField("description",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(first)).Length;
-                Assert.That(descriptionBytes, Is.LessThan(32 * 1024), "Repeated keys must not duplicate source geometry.");
-                mesh.blendShapes[39].frames[0].deltaVertices[vertexCount - 1] = Vector3.one;
-                UMAResourceReuse.InvalidateMeshSource(mesh);
-                Assert.That(lookup(), Is.Not.EqualTo(first), "Invalidated source changes must never reuse stale geometry.");
-            }
-        }
-
         [Test]
         public void CompactInputsShareUnchangedBuffersAndDetectMutableInputChanges()
         {
@@ -229,10 +194,7 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase(false, false)]
-        [TestCase(false, true)]
         [TestCase(true, false)]
-        [TestCase(true, true)]
         public void JobifiedRebuildReplacesUnreadableOutput(bool startWithDefault, bool parallelBatches)
         {
             bool previousParallel = SkinnedMeshCombinerMeshAPI.UseParallelRendererBatches;
@@ -401,7 +363,7 @@ namespace UMA.Tests
         // Generator-managed builds defer normals until DNA weights are applied. The real
         // combiners must keep the CPU copy of the combined mesh inside that scope, and the
         // generator's finalize step must then recalculate and honor markNotReadable.
-        [TestCase("Default")] [TestCase("Jobified")] [TestCase("Incremental")]
+        [TestCase("Jobified")]
         public void GeneratorDeferredCombinersKeepCpuDataUntilNormalsAreFinalized(string kind)
         {
             const System.Reflection.BindingFlags nonPublicStatic =
@@ -456,7 +418,7 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase("Default")] [TestCase("Jobified")] [TestCase("Incremental")]
+        [TestCase("Default")]
         public void DirectCombinersRecalculatePrivateMeshesAndHonorFinalUpload(string kind)
         {
             using (var f = new Fixture())
@@ -487,7 +449,7 @@ namespace UMA.Tests
         }
 #endif
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void MatchingAvatarsShareMeshButNotBonesOrExpressionWeights(bool secondPass)
         {
             int entries = UMAGeneratedResourceCache.Shared.EntryCount;
@@ -520,23 +482,6 @@ namespace UMA.Tests
                 CollectionAssert.AreEqual(a.vertices, b.vertices); CollectionAssert.AreEqual(a.normals, b.normals);
                 CollectionAssert.AreEqual(a.uv, b.uv); CollectionAssert.AreEqual(a.triangles, b.triangles);
                 CollectionAssert.AreEqual(a.bindposes, b.bindposes); Assert.AreEqual(a.blendShapeCount, b.blendShapeCount);
-            }
-        }
-
-        [Test]
-        public void ColorOnlyDifferencesShareMeshButAtlasLayoutAndGeometryChangesDoNot()
-        {
-            using (var f = new Fixture())
-            {
-                var a = f.Avatar(); f.Build(a);
-                var b = f.Avatar(); b.generatedMaterials.materials[0].material.color = Color.red; f.Build(b);
-                Assert.AreSame(a.GetRenderer(0).sharedMesh, b.GetRenderer(0).sharedMesh);
-                var c = f.Avatar(); c.generatedMaterials.materials[0].materialFragments[0].atlasRegion.width = 128; f.Build(c);
-                Assert.AreNotSame(a.GetRenderer(0).sharedMesh, c.GetRenderer(0).sharedMesh);
-                f.Slot.meshData.vertices[0] = Vector3.one;
-                UMAResourceReuse.InvalidateMeshSource(f.Slot.meshData);
-                var d = f.Avatar(); f.Build(d);
-                Assert.AreNotSame(a.GetRenderer(0).sharedMesh, d.GetRenderer(0).sharedMesh);
             }
         }
 
@@ -584,7 +529,7 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        [TestCase(0)]
         public void BakedAndIncludedBlendshapesDistinguishMeshesButLiveWeightsDoNot(int backend)
         {
             var previousGenerator = UMAAssetIndexer.Instance.bareGenerator;

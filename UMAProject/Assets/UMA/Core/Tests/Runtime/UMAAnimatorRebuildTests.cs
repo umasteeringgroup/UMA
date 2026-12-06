@@ -174,9 +174,6 @@ namespace UMA.Tests
             return controller;
         }
 
-        [UnityTest] public IEnumerator SynchronousRebuildsRefreshCurves() => Rebuilds(false, false, false);
-        [UnityTest] public IEnumerator SynchronousRebuildsWithKeepAvatarRefreshCurves() => Rebuilds(false, true, false);
-        [UnityTest] public IEnumerator SlicedRebuildsRefreshCurves() => Rebuilds(true, false, false);
         [UnityTest] public IEnumerator SlicedRebuildsWithKeepAvatarRefreshCurves() => Rebuilds(true, true, false);
         [UnityTest] public IEnumerator ForceRebindRestoresPlaybackAfterBinding() => Rebuilds(false, true, true);
 

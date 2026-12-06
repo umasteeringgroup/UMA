@@ -298,6 +298,13 @@ namespace UMA.Editors
         {
             // Compression produces its own Texture2D, so it is shown ahead of the conversion it replaces.
             Field("forceGPUTextureCompression", UMAGeneratorBaseEditor.ForceGPUTextureCompressionLabel);
+            Field("downsampleRenderTextures", "Downsample Render Textures");
+            bool downsampleEnabled = IsTrue("downsampleRenderTextures");
+            if (showInactiveValues || downsampleEnabled)
+            {
+                using (new EditorGUI.DisabledScope(!downsampleEnabled))
+                    Field("downsampleRenderTexturePercent", "Downsample Size (%)");
+            }
             Field("convertRenderTexture", "Convert Render Textures");
             bool conversionEnabled = IsTrue("convertRenderTexture");
             if (!showInactiveValues && !conversionEnabled) return;

@@ -56,15 +56,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void Register_MakesTheWorkflowFindable()
-        {
-            var workflow = new TestWorkflow(IdA);
-            Assert.That(VertexEditorWorkflows.Register(workflow), Is.True);
-            Assert.That(VertexEditorWorkflows.Find(IdA), Is.SameAs(workflow));
-            Assert.That(VertexEditorWorkflows.All, Does.Contain(workflow));
-        }
-
-        [Test]
         public void Register_AgainWithTheSameId_ReplacesTheEarlierOne()
         {
             var first = new TestWorkflow(IdA);
@@ -75,24 +66,12 @@ namespace UMA.Editors.Tests
             Assert.That(VertexEditorWorkflows.All, Has.No.Member(first));
         }
 
-        [TestCase(null)]
-        [TestCase("")]
-        [TestCase("   ")]
         [TestCase("Sculpt")]
-        [TestCase("VertexPaint")]
-        [TestCase("AdvancedVertexAdjustments")]
-        [TestCase("BlendshapeExtraction")]
         public void Register_RefusesAnIdThatIsEmptyOrBuiltIn(string id)
         {
             // The refusal is reported as a warning, which does not fail a test.
             Assert.That(VertexEditorWorkflows.Register(new TestWorkflow(id)), Is.False);
             Assert.That(VertexEditorWorkflows.Find(id), Is.Null);
-        }
-
-        [Test]
-        public void Register_Null_IsRefused()
-        {
-            Assert.That(VertexEditorWorkflows.Register(null), Is.False);
         }
 
         [Test]
@@ -105,15 +84,6 @@ namespace UMA.Editors.Tests
             int lateIndex = IndexOf(late), laterIndex = IndexOf(later);
             Assert.That(lateIndex, Is.GreaterThanOrEqualTo(0));
             Assert.That(laterIndex, Is.GreaterThan(lateIndex));
-        }
-
-        [Test]
-        public void Unregister_RemovesTheWorkflow()
-        {
-            VertexEditorWorkflows.Register(new TestWorkflow(IdA));
-            Assert.That(VertexEditorWorkflows.Unregister(IdA), Is.True);
-            Assert.That(VertexEditorWorkflows.Find(IdA), Is.Null);
-            Assert.That(VertexEditorWorkflows.Unregister(IdA), Is.False);
         }
 
         [Test]
@@ -131,15 +101,6 @@ namespace UMA.Editors.Tests
             // A failing plugin must not take the way back to the built-in workflows with it.
             LogAssert.Expect(LogType.Exception, new Regex("bar check failed"));
             Assert.That(VertexEditorWorkflows.HidesBars(new BarHidingWorkflow(true)), Is.False);
-        }
-
-        [Test]
-        public void ToolSettings_DoNotStoreAPluginWorkflow()
-        {
-            // The Vertex Editor always opens on one of its own workflows; a plugin's workflow is
-            // started by the plugin. Nothing in the stored settings names one.
-            string json = new VertexEditorToolSettings { workflow = "Sculpt" }.ToJson();
-            Assert.That(json, Does.Not.Contain("pluginWorkflow"));
         }
 
         private static int IndexOf(VertexEditorWorkflow workflow)

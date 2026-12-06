@@ -90,12 +90,22 @@ namespace UMA.Editors
 
         public override void OnInspectorGUI()
         {
-            if (inspectorView.DrawSelector())
+            bool changed = GUI.changed;
+            GUI.changed = false;
+            try
             {
-                DrawAdvancedInspector();
-                return;
+                bool advanced = inspectorView.DrawSelector();
+                SharedColorLiveUpdate.DrawTableToggle(target as SharedColorTable);
+                if (advanced) DrawAdvancedInspector();
+                else DrawStandardInspector();
             }
-            DrawStandardInspector();
+            finally
+            {
+                // Live color updates: show the color that was just edited on the avatar whose Table button opened
+                // this table. In a finally, so it also runs for a button that leaves the GUI early (Paste as New).
+                if (target is SharedColorTable table) SharedColorLiveUpdate.instance.TableDrawn(table, GUI.changed);
+                GUI.changed |= changed;
+            }
         }
 
         private void DrawStandardInspector()
@@ -140,6 +150,16 @@ namespace UMA.Editors
                         SetAllBaseColorFlags(table, true);
                     if (GUILayout.Button("Clear Base Color Flags"))
                         SetAllBaseColorFlags(table, false);
+                }
+                if (GUILayout.Button(new GUIContent("Fill White Multipliers From Display Color",
+                        "For colors that set a color shader parameter and leave the multiplier white: sets the multiplier to the display color, so overlays that are colored by the multiplier (brows, stubble) are tinted too. Materials with Parameters Replace Color Multiplier on are not tinted twice.")))
+                {
+                    serializedObject.ApplyModifiedProperties();
+                    int filled = UMAColorTintTools.FillTable(table);
+                    int avatars = filled > 0 ? UMAColorTintTools.FillSceneAvatars(table.sharedColorName).Count : 0;
+                    serializedObject.Update();
+                    Debug.Log("UMA: gave " + filled + " color(s) of '" + table.name + "' a multiplier from their display color" +
+                              (avatars > 0 ? ", and updated " + avatars + " avatar(s) in the open scenes (rebuild them to see the change)." : "."), table);
                 }
             }
             serializedObject.ApplyModifiedProperties();

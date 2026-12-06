@@ -36,7 +36,7 @@ namespace UMA
             VertexColor = 0,
             /// <summary>Red channel of the material's ID Map, which is white at the scalp.</summary>
             IDMapRoot = 1,
-            /// <summary>Green channel of the material's ID Map, which is white at the tip.</summary>
+            /// <summary>Blue channel of the material's ID Map, which is white at the tip. (Green is the occlusion.)</summary>
             IDMapTip = 2
         }
         #endregion
@@ -818,7 +818,7 @@ namespace UMA
         [Tooltip("This slot is prepared for the UMA Hair Control component: every vertex can tell where it is along its strand, from the scalp to the tip (see Hair Control Source). When checked, a Hair Control on the character sways the tips of this hair with movement and wind. Every slot that is built into the same submesh has to be checked too.")]
         public bool HairControlReady = false;
 
-        [Tooltip("Where a vertex reads its place along the strand. Vertex Color: the red vertex color, dark at the scalp and white at the tip. ID Map Root: the red channel of the hair material's ID Map, which is white at the scalp. ID Map Tip: the green channel of the ID Map, which is white at the tip. The ID Map is read at the vertex, with the UVs the root and tip colors use.")]
+        [Tooltip("Where a vertex reads its place along the strand. Vertex Color: the red vertex color, dark at the scalp and white at the tip. ID Map Root: the red channel of the hair material's ID Map, which is white at the scalp. ID Map Tip: the blue channel of the ID Map, which is white at the tip. The ID Map is read at the vertex, with the UVs the root and tip colors use. For testing, the hair material's own Hair Control Source can override this; left on From Slot, this setting is used.")]
         public HairControlSourceType HairControlSource = HairControlSourceType.VertexColor;
 
         [Tooltip("Where the movement starts along the strand: 0 is the scalp, 1 the tip. Vertices before this do not move; the rest of the strand turns about this point.")]

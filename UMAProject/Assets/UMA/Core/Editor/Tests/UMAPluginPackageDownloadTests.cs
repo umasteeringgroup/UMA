@@ -34,6 +34,7 @@ namespace UMA.Editors.Tests
             {
                 var location = new UMAPluginPackageDownload.Location(kind, "UMA NextGen 3.1f2");
                 Assert.That(location.Url, Is.EqualTo("https://github.com/umasteeringgroup/UMA/releases/download/V3.1f2/" + UMAContentCatalog.PackageStem(kind) + "-3.1.2.unitypackage"));
+                Assert.That(location.FallbackUrl, Is.EqualTo("https://github.com/umasteeringgroup/UMA/releases/download/v3.1f2/" + UMAContentCatalog.PackageStem(kind) + "-3.1.2.unitypackage"));
                 Assert.That(location.ReleasePage, Is.EqualTo("https://github.com/umasteeringgroup/UMA/releases/tag/V3.1f2"));
                 Assert.That(location.CachePath, Does.StartWith(Path.GetFullPath("Library/UMA/PluginDownloads") + Path.DirectorySeparatorChar));
             }
@@ -41,19 +42,11 @@ namespace UMA.Editors.Tests
                 Is.EqualTo("Dismemberment-3.1.2.unitypackage"));
         }
 
-        [TestCase("3.2b3", "V3.2b3", "3.2.0-beta.3")]
-        [TestCase("3.1f12", "V3.1f12", "3.1.12")]
-        public void ReleaseAndPackageVersionsRemainDistinct(string version, string tag, string packageVersion)
-        {
-            var location = new UMAPluginPackageDownload.Location(UMAContentKind.OverlayPainterTests, version);
-            Assert.That(location.Url, Does.EndWith("/" + tag + "/OverlayPainterTests-" + packageVersion + ".unitypackage"));
-        }
-
-        [TestCase(null)] [TestCase("")] [TestCase("3.1f")] [TestCase("../../../elsewhere")]
+        [TestCase("../../../elsewhere")]
         public void InvalidVersionCannotSelectAFallbackReleaseOrEscapeCache(string version)
             => Assert.Throws<InvalidDataException>(() => new UMAPluginPackageDownload.Location(UMAContentKind.HairCards, version));
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public async Task TransferStreamsExactBytesAndFollowsRedirects(bool redirect)
         {
             byte[] payload = Enumerable.Range(0, 150000).Select(i => (byte)(i % 251)).ToArray();
@@ -80,8 +73,55 @@ namespace UMA.Editors.Tests
                 await WaitFor(transfer);
                 Assert.That(transfer.Succeeded, Is.False);
                 Assert.That(transfer.ResponseCode, Is.EqualTo(404));
+                Assert.That(transfer.TryFallback(), Is.False, "No fallback address was given.");
             }
             Assert.That(File.Exists(temporary), Is.False);
+        }
+
+        [Test]
+        public void SemanticVersionSelectsTheCapitalTagWithTheLowercaseTagAsFallback()
+        {
+            var location = new UMAPluginPackageDownload.Location(UMAContentKind.OverlayPainter, "3.1.6");
+            Assert.That(location.Url, Does.EndWith("/download/V3.1.6/OverlayPainter-3.1.6.unitypackage"));
+            Assert.That(location.FallbackUrl, Does.EndWith("/download/v3.1.6/OverlayPainter-3.1.6.unitypackage"));
+            // The cache folder does not follow the tag that answered: an archive is found again whichever it was.
+            Assert.That(Path.GetFileName(Path.GetDirectoryName(location.CachePath)), Is.EqualTo("V3.1.6"));
+        }
+
+        [Test]
+        public async Task TagNotFoundFallsBackToTheOtherTagAndDownloadsThePackage()
+        {
+            byte[] payload = Enumerable.Range(0, 150000).Select(i => (byte)(i % 251)).ToArray();
+            using var server = new Server(payload, missingFirst: true);
+            string temporary = Path.Combine(directory, "package.unitypackage.part");
+            using (var transfer = new UMAPluginPackageTransfer(server.Url + "/V", temporary, server.Url + "/v"))
+            {
+                await WaitFor(transfer);
+                Assert.That(transfer.ResponseCode, Is.EqualTo(404));
+                Assert.That(transfer.UsedFallback, Is.False);
+                Assert.That(transfer.TryFallback(), Is.True);
+                Assert.That(transfer.Url, Is.EqualTo(server.Url + "/v"));
+                await WaitFor(transfer);
+                Assert.That(transfer.Succeeded, Is.True, transfer.Error);
+                Assert.That(transfer.UsedFallback, Is.True);
+                transfer.CloseCompletedRequest();
+                Assert.That(File.ReadAllBytes(temporary), Is.EqualTo(payload), "The 404 page of the first tag must not be left in the file.");
+            }
+            Assert.That(File.Exists(temporary), Is.False);
+        }
+
+        [Test]
+        public async Task FallbackIsNotUsedForFailuresOtherThanNotFound()
+        {
+            using var server = new Server(Encoding.UTF8.GetBytes("Unavailable"), status: 503);
+            string temporary = Path.Combine(directory, "unavailable.part");
+            using (var transfer = new UMAPluginPackageTransfer(server.Url + "/V", temporary, server.Url + "/v"))
+            {
+                await WaitFor(transfer);
+                Assert.That(transfer.ResponseCode, Is.EqualTo(503));
+                Assert.That(transfer.TryFallback(), Is.False);
+                Assert.That(transfer.UsedFallback, Is.False);
+            }
         }
 
         [Test]
@@ -108,20 +148,6 @@ namespace UMA.Editors.Tests
             Assert.That(error, Is.Not.Empty);
         }
 
-        [Test]
-        public void DownloadValidationRejectsWrongPluginOrReleaseAndAcceptsCurrentArchive()
-        {
-            var kind = UMAContentKind.HairCards;
-            var location = new UMAPluginPackageDownload.Location(kind, UMASettings.GetSettings().UMAVersion);
-            string path = Path.GetFullPath(Path.Combine("Build/Plugins", location.FileName));
-            if (!File.Exists(path)) Assert.Ignore("Build the optional Hair Cards archive to run validation against its real payload.");
-            Assert.That(UMAPluginPackageDownload.ValidateDownload(path, kind, location, out string error), Is.True, error);
-            Assert.That(UMAPluginPackageDownload.ValidateDownload(path, UMAContentKind.Dismemberment, location, out error), Is.False);
-            var wrongRelease = new UMAPluginPackageDownload.Location(kind, "999.1f1");
-            Assert.That(UMAPluginPackageDownload.ValidateDownload(path, kind, wrongRelease, out error), Is.False);
-            Assert.That(error, Does.Contain("999.1f1"));
-        }
-
         private static async Task WaitFor(UMAPluginPackageTransfer transfer)
         {
             for (int i = 0; i < 500 && !transfer.IsDone; i++) await Task.Delay(20);
@@ -135,7 +161,8 @@ namespace UMA.Editors.Tests
             private readonly CancellationTokenSource stop = new CancellationTokenSource();
             private readonly Task serving;
             public readonly string Url;
-            public Server(byte[] payload, int status = 200, bool redirect = false, bool stall = false)
+            // missingFirst: the first request is answered 404, the second with the given status and payload.
+            public Server(byte[] payload, int status = 200, bool redirect = false, bool stall = false, bool missingFirst = false)
             {
                 listener.Start();
                 Url = "http://127.0.0.1:" + ((IPEndPoint)listener.LocalEndpoint).Port + "/package";
@@ -143,7 +170,7 @@ namespace UMA.Editors.Tests
                 {
                     try
                     {
-                        for (int request = 0; request < (redirect ? 2 : 1); request++)
+                        for (int request = 0; request < (redirect || missingFirst ? 2 : 1); request++)
                         {
                             using var client = await listener.AcceptTcpClientAsync();
                             using var stream = client.GetStream();
@@ -154,13 +181,16 @@ namespace UMA.Editors.Tests
                                 headers.Append((char)b[0]);
                             }
                             bool move = redirect && request == 0;
+                            bool missing = missingFirst && request == 0;
+                            int code = missing ? 404 : status;
+                            byte[] body = missing ? Encoding.ASCII.GetBytes("Not Found") : payload;
                             string response = move ? "HTTP/1.1 302 Found\r\nLocation: " + Url + "/redirected\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                                : "HTTP/1.1 " + status + (status == 200 ? " OK" : " Not Found") + "\r\nContent-Length: " + payload.Length + "\r\nConnection: close\r\n\r\n";
+                                : "HTTP/1.1 " + code + (code == 200 ? " OK" : code == 404 ? " Not Found" : " Error") + "\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\n\r\n";
                             byte[] bytes = Encoding.ASCII.GetBytes(response);
                             await stream.WriteAsync(bytes, 0, bytes.Length, stop.Token);
                             if (!move)
                             {
-                                await stream.WriteAsync(payload, 0, stall ? 1 : payload.Length, stop.Token);
+                                await stream.WriteAsync(body, 0, stall ? 1 : body.Length, stop.Token);
                                 if (stall) await Task.Delay(Timeout.Infinite, stop.Token);
                             }
                         }

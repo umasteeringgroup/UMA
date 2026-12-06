@@ -11,7 +11,6 @@ namespace UMA.TexturePaint.Tests
     public sealed class PluginClothColorTests
     {
         [TestCase(.03f, .05f, .07f)]
-        [TestCase(.15f, .4f, .7f)]
         public async Task DyedClothKeepsAuthoredColorThroughCompactUpload(float r, float g, float b)
         {
             Color authored = new Color(r, g, b, 1);

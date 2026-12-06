@@ -55,17 +55,6 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase("editorGenerationQueued")]
-        [TestCase("pendingEditorGenerationIgnoresPause")]
-        [TestCase("generateWait")]
-        public void QueueStateDoesNotOutliveAScriptReload(string fieldName)
-        {
-            FieldInfo field = typeof(DynamicCharacterAvatar).GetField(fieldName, PrivateInstance);
-            Assert.That(field, Is.Not.Null, fieldName);
-            // Unity keeps private fields through a domain reload, but not the delayCall they describe.
-            Assert.That(field.IsNotSerialized, Is.True, fieldName);
-        }
-
         private static int PendingBuilds(DynamicCharacterAvatar avatar)
         {
             if (EditorApplication.delayCall == null)

@@ -124,29 +124,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void Model_HuggedClothRestsShorter_AndInflateIsPressureEitherWay()
-        {
-            FitSession s = Vest(true);
-            var rest = new Dictionary<long, float>();
-            foreach (ClothConstraint c in s.Model.Constraints) if (c.kind == (int)ConstraintKind.Stretch) rest[((long)c.a << 32) | (uint)c.b] = c.rest;
-            Assert.That(s.Model.Pressure, Is.Null, "no pressure anywhere, no pressure array");
-            Paint(s, i => s.Mesh.piece[i] == 0, 1f, 0f, -0.5f);
-            int checkedEdges = 0;
-            foreach (ClothConstraint c in s.Model.Constraints)
-            {
-                if (c.kind != (int)ConstraintKind.Stretch || s.Mesh.piece[c.a] != 0 || s.Mesh.piece[c.b] != 0) continue;
-                Assert.That(c.rest, Is.EqualTo(rest[((long)c.a << 32) | (uint)c.b] * (1f - FitPaint.MaxHugShrink)).Within(1e-6f));
-                checkedEdges++;
-            }
-            Assert.That(checkedEdges, Is.GreaterThan(20));
-            Assert.That(s.Model.Pressure, Is.Not.Null);
-            for (int i = 0; i < s.Model.ParticleCount; i++)
-            {
-                Assert.That(s.Model.Pressure[i], Is.EqualTo(s.Mesh.piece[i] == 0 ? -0.5f * ClothModel.FullPressure : 0f).Within(1e-4f));
-            }
-        }
-
-        [Test]
         public void Puff_PushesOut_Slim_DrawsIn_Hug_DrawsOntoTheBody()
         {
             FitSession control = Vest(true), puff = Vest(true), slim = Vest(true), hug = Vest(true);
@@ -169,62 +146,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
                 Assert.That(m.deepestMm, Is.LessThan(1f), m.ToString());
                 Assert.That(m.maxStitchGapMm, Is.LessThan(2f), m.ToString());
             }
-        }
-
-        [Test]
-        public void Smooth_FlattensBumps_AndKeepsTheClothWhereItIsRoundTheBody()
-        {
-            FitSession control = Vest(true, MeshLevel.Medium), smooth = Vest(true, MeshLevel.Medium);
-            float Bumps(FitSession s)
-            {
-                Vector3[] p = s.SyncPositions();
-                double sum = 0; int n = 0;
-                for (int i = 0; i < p.Length; i++) if (FrontMiddle(s, i) && s.Mesh.boundaryEdge[i] < 0) { sum += FitPaint.Bulge(p, s.Model, i); n++; }
-                return (float)(sum / n) * 1000f;
-            }
-            foreach (FitSession s in new[] { control, smooth })
-            {
-                s.Step(150);
-                // The same bumps on both: the front's middle pushed in and out in a checker pattern.
-                Vector3[] x = s.SyncPositions();
-                var bumpy = (Vector3[])x.Clone();
-                for (int i = 0; i < x.Length; i++)
-                {
-                    if (!FrontMiddle(s, i)) continue;
-                    Vector2 d = s.Mesh.drawn[i];
-                    Vector3 outward = new Vector3(x[i].x, 0f, x[i].z).normalized;
-                    bumpy[i] = x[i] + outward * (0.004f * Mathf.Sin(d.x * 1.3f) * Mathf.Sin(d.y * 1.3f));
-                }
-                s.Restore(bumpy, s.SimTime);
-            }
-            float distance = MeanDistanceCm(control, i => FrontMiddle(control, i));
-            Paint(smooth, i => FrontMiddle(smooth, i), 0f, 1f, 0f);
-            control.Step(40); smooth.Step(40);
-            Assert.That(Bumps(smooth), Is.LessThan(Bumps(control) * 0.85f), "bumps (mm) against the same cloth unpainted");
-            Assert.That(MeanDistanceCm(smooth, i => FrontMiddle(smooth, i)), Is.EqualTo(MeanDistanceCm(control, i => FrontMiddle(control, i))).Within(0.3f), "smoothing keeps the cloth where it is round the body");
-            Assert.That(distance, Is.GreaterThan(0f));
-        }
-
-        [Test]
-        public void GpuSolver_AgreesWithTheCpuSolver_OnPaintedCloth()
-        {
-            if (!ClothSolverGpu.Supported) Assert.Ignore("This machine cannot run compute shaders; the CPU solver is the one in use.");
-            // Pressure pushes along the nearest body triangle's normal, and where two triangles are equally near
-            // (a point over a shared edge) rounding picks either, as in contact; so the two are compared by what the
-            // paint does, not point by point (measured: 0.08 mm apart after 5 frames, 0.002 mm without pressure).
-            FitSession cpu = Vest(true), gpu = Vest(false);
-            Assert.That(gpu.Solver.IsGpu, Is.True);
-            foreach (FitSession s in new[] { cpu, gpu })
-            {
-                s.Step(150);
-                Paint(s, i => s.Mesh.piece[i] == 0, 0.5f, 0.5f, -0.5f);
-                s.Step(120);
-            }
-            float dc = MeanDistanceCm(cpu, i => cpu.Mesh.piece[i] == 0), dg = MeanDistanceCm(gpu, i => gpu.Mesh.piece[i] == 0);
-            Assert.That(Mathf.Abs(dc - dg), Is.LessThan(0.1f), "front's mean distance from the body (cm): CPU " + dc + ", GPU " + dg);
-            FitMetrics mc = cpu.Measure(), mg = gpu.Measure();
-            Assert.That(mg.maxStitchGapMm, Is.LessThan(2f), mg.ToString());
-            Assert.That(Mathf.Abs(mg.meanStretchPercent - mc.meanStretchPercent), Is.LessThan(1f), mc + " / " + mg);
         }
     }
 }

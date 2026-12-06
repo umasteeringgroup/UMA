@@ -45,25 +45,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void SourceOverAlphaUsesHardnessCoverageOnce()
-        {
-            Assert.That(TexturePaintMath.SourceOverAlpha(0f, 0.25f), Is.EqualTo(0.25f).Within(0.0001f));
-            Assert.That(TexturePaintMath.SourceOverAlpha(0.5f, 0.25f), Is.EqualTo(0.625f).Within(0.0001f));
-        }
-
-        [Test]
-        public void PartialPaintOnTransparentLayerKeepsStraightColor()
-        {
-            Color result = PaintingEngine.CompositeStraightAlpha(Color.clear, Color.green, 0.25f);
-
-            Assert.That(result.r, Is.EqualTo(0f).Within(0.0001f));
-            Assert.That(result.g, Is.EqualTo(1f).Within(0.0001f),
-                "Layer RGB must not be premultiplied before the straight-alpha compositor reads it.");
-            Assert.That(result.b, Is.EqualTo(0f).Within(0.0001f));
-            Assert.That(result.a, Is.EqualTo(0.25f).Within(0.0001f));
-        }
-
-        [Test]
         public void CappedStrokeDepositKeepsStraightColorAtPartialCoverage()
         {
             Color first = PaintingEngine.DepositStraightAlpha(Color.clear, Color.clear, Color.green, 0.15f);

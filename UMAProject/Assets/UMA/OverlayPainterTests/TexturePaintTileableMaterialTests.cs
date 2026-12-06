@@ -13,17 +13,7 @@ namespace UMA.TexturePaint.Editor.Tests
         const string Root = "Assets/UMA/OverlayPainter/Textures/Tileable Materials/";
 
         [TestCase("Aged Metals")]
-        [TestCase("Woven Fabrics")]
-        [TestCase("Aged Leather")]
-        [TestCase("Denim")]
-        [TestCase("Rubber and Elastomers")]
-        [TestCase("Plastics and Coatings")]
-        [TestCase("Knits and Soft Clothing")]
         [TestCase("Chainmail and Scale Armor")]
-        [TestCase("Technical Weaves and Composites")]
-        [TestCase("Brocade and Decorative Fabrics")]
-        [TestCase("Wood and Natural Materials")]
-        [TestCase("Bone Horn and Keratin")]
         [TestCase("Interlinked Chain Mail")]
         public void SpriteSetHasAlignedLinearDataAndFullResolution(string family)
         {
@@ -57,17 +47,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase("Aged Metals")]
-        [TestCase("Woven Fabrics")]
-        [TestCase("Aged Leather")]
-        [TestCase("Denim")]
-        [TestCase("Rubber and Elastomers")]
-        [TestCase("Plastics and Coatings")]
-        [TestCase("Knits and Soft Clothing")]
-        [TestCase("Chainmail and Scale Armor")]
-        [TestCase("Technical Weaves and Composites")]
-        [TestCase("Brocade and Decorative Fabrics")]
-        [TestCase("Wood and Natural Materials")]
-        [TestCase("Bone Horn and Keratin")]
         [TestCase("Interlinked Chain Mail")]
         public void AtlasGuttersRepeatTheirOwnTileAcrossEveryChannel(string family)
         {

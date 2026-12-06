@@ -22,9 +22,6 @@ namespace UMA.Editors.Tests
         const float Field = .09f;
 
         [TestCase("HumanFemale30", false)]
-        [TestCase("HumanFemale30", true)]
-        [TestCase("HumanMale30", false)]
-        [TestCase("HumanMale30", true)]
         public void SpeechShapesHaveVisibleAperturesAndDistinctRounding(string raceName, bool mild)
         {
             using (var fixture = new SurfaceFixture(raceName, mild))

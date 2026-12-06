@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2480759115461801166
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 849168842302500154}
+  m_Layer: 0
+  m_Name: LeftHandGrip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &849168842302500154
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2480759115461801166}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.21274571, y: 0.6024605, z: 0.4562148, w: 0.6193938}
+  m_LocalPosition: {x: -0.07217452, y: 0.061537564, z: -0.027424488}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6340473989258713277}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4334889755053565882
 GameObject:
   m_ObjectHideFlags: 0
@@ -349,6 +380,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6340473989258713277}
   - component: {fileID: 6340473989258713276}
+  - component: {fileID: 4961486151268437820}
   m_Layer: 0
   m_Name: SwordUMI
   m_TagString: UMAIgnore
@@ -371,6 +403,7 @@ Transform:
   m_Children:
   - {fileID: 6335993729535627788}
   - {fileID: 4334889755053734810}
+  - {fileID: 849168842302500154}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &6340473989258713276
@@ -391,6 +424,30 @@ MonoBehaviour:
   Orientation: {x: 0, y: 0, z: 0, w: 0}
   setScale: 1
   MountOnStart: 1
+--- !u!114 &4961486151268437820
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6340473989258713278}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01b69ca7a6f9e6a4888d0eac941a6477, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UMA3.Samples::UMA.UMAOffHandGrip
+  gripPoint: {fileID: 849168842302500154}
+  activeControllers:
+  - {fileID: 9100000, guid: 438fea526ed7b544593cd66001a31e49, type: 2}
+  blendTime: 0.25
+  shoulderBone: LeftShoulder
+  upperArmBone: LeftArm
+  foreArmBone: LeftForeArm
+  handBone: LeftHand
+  fistCentre: {x: -0.0166, y: 0.0913, z: -0.0272}
+  fistAxis: {x: -0.9404, y: 0.2862, z: 0.1836}
+  straightArmLimit: 0.97
+  maxShoulderAngle: 20
 --- !u!1 &6340572747748894520
 GameObject:
   m_ObjectHideFlags: 0

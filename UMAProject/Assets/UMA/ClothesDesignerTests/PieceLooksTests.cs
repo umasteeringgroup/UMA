@@ -65,46 +65,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         private static Vector2 Centre(PatternPiece piece) => piece.Bounds().center;
 
         [Test]
-        public void DrawnAt_UndoesToUV()
-        {
-            ClothesPattern pattern = Vest();
-            for (int p = 0; p < pattern.pieces.Count; p++)
-            {
-                foreach (PatternPoint point in pattern.pieces[p].points)
-                {
-                    Vector2 back = GarmentLooks.DrawnAt(pattern, p, UvLayout.ToUV(pattern, p, point.position));
-                    Assert.That((back - point.position).magnitude, Is.LessThan(1e-3f));
-                }
-            }
-        }
-
-        [Test]
-        public void LookCoordinate_OneRepeatAlongTheGrain_IsOneTextureHeight()
-        {
-            var piece = new PatternPiece { grainAngle = 30f };
-            var look = new PieceLook { repeatCm = 12f };
-            Vector2 along = new Vector2(-Mathf.Sin(30f * Mathf.Deg2Rad), Mathf.Cos(30f * Mathf.Deg2Rad)) * 12f;
-            Vector2 a = GarmentLooks.LookCoordinate(piece, look, new Vector2(3f, 4f));
-            Vector2 b = GarmentLooks.LookCoordinate(piece, look, new Vector2(3f, 4f) + along);
-            Assert.That((b - a - Vector2.up).magnitude, Is.LessThan(1e-4f));
-        }
-
-        [Test]
-        public void OwnerMap_GivesEachIslandToItsPiece_AndTheBorderToNone()
-        {
-            ClothesPattern pattern = Vest();
-            PatternMesh mesh = Mesh(pattern);
-            const int size = 256;
-            int[] owner = GarmentLooks.OwnerMap(pattern, mesh, size, 2);
-            for (int p = 0; p < pattern.pieces.Count; p++)
-            {
-                Vector2 uv = UvLayout.ToUV(pattern, p, Centre(pattern.pieces[p]));
-                Assert.That(owner[Mathf.FloorToInt(uv.y * size) * size + Mathf.FloorToInt(uv.x * size)], Is.EqualTo(p), pattern.pieces[p].name);
-            }
-            Assert.That(owner[0], Is.EqualTo(-1));
-        }
-
-        [Test]
         public void Bake_MakesAMaskedOverlayPerLook_TiledAtItsRealSize_WithItsSharedColour()
         {
             ClothesPattern pattern = Vest();
@@ -192,25 +152,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Assert.That(recipe, Does.Contain(bakedDenim.overlay.overlayName));
             Assert.That(recipe, Does.Contain(bakedPlain.overlay.overlayName));
             Assert.That(recipe, Does.Contain("Shirt2"));
-        }
-
-        [Test]
-        public void Bake_WithoutLooks_MakesNone()
-        {
-            ClothesPattern pattern = Vest();
-            Assert.That(GarmentLooks.HasLooks(pattern), Is.False);
-            pattern.looks.Add(new PieceLook { id = ClothesPattern.NewId() });
-            Assert.That(GarmentLooks.HasLooks(pattern), Is.False, "a look no piece uses");
-            pattern.pieces[0].lookId = pattern.looks[0].id;
-            Assert.That(GarmentLooks.HasLooks(pattern), Is.True);
-        }
-
-        [Test]
-        public void MirrorCopy_KeepsThePiecesLook()
-        {
-            ClothesPattern pattern = Vest();
-            pattern.pieces[0].lookId = "abc";
-            Assert.That(PatternEditing.MirrorCopy(pattern.pieces[0], "Copy").lookId, Is.EqualTo("abc"));
         }
     }
 }

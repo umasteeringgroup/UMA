@@ -9,7 +9,7 @@
     "calcTangents": false,
     "clearNormals": false,
     "clearTangents": false,
-    "udimAdjustment": false,
+    "udimAdjustment": true,
     "udimTilesU": 10,
     "udimTilesV": 10,
     "nameAfterMaterial": false,
@@ -31,7 +31,7 @@
     "findAndUpdateExistingSlot": true,
     "Tags": [],
     "slotMaterialPath": "Assets/UMA/SRP/ShaderGraphs/UMAMaterial/UMAMaterial_UMA_URP_HAIR.asset",
-    "slotFolderPath": "",
+    "slotFolderPath": "Assets/temp",
     "generateSlotLods": true,
     "useUnityLodGenerator": true,
     "slotLodMaxLevels": 4,
@@ -47,7 +47,7 @@
     "filterIgnoreMeshesContaining": "UMA30",
     "filterOnlyIncludeMeshesEnabled": false,
     "filterOnlyIncludeMeshesContaining": "robe",
-    "lastDroppedFbxPath": "Assets/temp/Infant/Infant.fbx",
+    "lastDroppedFbxPath": "Assets/temp/UMA_31.fbx",
     "pendingSmrsCompactView": true,
     "pendingSmrsFilterEnabled": false
 }

@@ -22,6 +22,7 @@ namespace UMA.HairCards.Editor
             using (var scroll = new EditorGUILayout.ScrollViewScope(detailsScroll))
             {
                 detailsScroll = scroll.scrollPosition;
+                if (stage.SceneTool == HairSceneTool.EditCards) HairCardEditPanel.Draw(stage); // HairCardStage.CardEditing.cs
                 if (node == null) { EditorGUILayout.HelpBox("Select an item in the Groom Outliner to edit it.", MessageType.Info); return; }
                 EditorGUILayout.Space(5f);
                 if (node.Group?.generation?.enabled == true && node.Group.generation.cards.source == HairPopulationSource.PaintedScalp &&
@@ -99,7 +100,18 @@ namespace UMA.HairCards.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUILayout.Label("Presets", EditorStyles.miniBoldLabel, GUILayout.Width(52f));
-                if (GUILayout.Button(new GUIContent("Short Hair Part…", "Short, softly clumped ribbons: up to 2,500 cards and four segments per card. Preserve a part with separate groups or Part Regions."), EditorStyles.miniButtonLeft))
+                if (GUILayout.Button(new GUIContent("Layered Cards…", "A few hundred wide cards in layers (dense base, break-up, flyaways) with volume normals. The usual starting point for game hair. Preserves guides, sculpt passes, assigned textures and materials."), EditorStyles.miniButtonLeft))
+                {
+                    // The style picks both the strand strips and whether the cards themselves wave or curl.
+                    var menu = new GenericMenu();
+                    foreach (HairStrandStyle style in System.Enum.GetValues(typeof(HairStrandStyle)))
+                    {
+                        HairStrandStyle chosen = style;
+                        menu.AddItem(new GUIContent(style.ToString()), false, () => HairGenerationEditor.ConfirmLayeredPreset(stage, node, chosen));
+                    }
+                    menu.ShowAsContext();
+                }
+                if (GUILayout.Button(new GUIContent("Short Hair Part…", "Short, softly clumped ribbons: up to 2,500 cards and four segments per card. Preserve a part with separate groups or Part Regions."), EditorStyles.miniButtonMid))
                     HairGenerationEditor.ConfirmPreset(stage, node, HairGenerationEditor.Preset.ShortHairPart);
                 if (GUILayout.Button(new GUIContent("Curly Volume…", "Set up surface-rooted ringlets with automatic curl resolution. Preserves guides, sculpt passes, assigned textures and materials."), EditorStyles.miniButtonMid))
                     HairGenerationEditor.ConfirmPreset(stage, node, HairGenerationEditor.Preset.CurlyVolume);

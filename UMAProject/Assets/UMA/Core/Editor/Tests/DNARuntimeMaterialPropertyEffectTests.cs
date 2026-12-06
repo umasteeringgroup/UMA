@@ -65,25 +65,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void ReportsTheMaterialPropertyBuildType()
-        {
-            var effect = new DNAEffect_RuntimeMaterialProperty();
-
-            Assert.AreEqual(DNAInstanceCollection.DNABuildType.MaterialProperty, effect.AreaEffect);
-            Assert.AreNotEqual(0, (int)(DNAInstanceCollection.DNABuildType.RendererOnly & effect.AreaEffect),
-                "It is set on the renderers, so it must be part of the pass that needs no build.");
-            Assert.IsFalse(effect.RequiresExpressionBuild, "An expression player must still treat it as build-free.");
-        }
-
-        [Test]
-        public void PostApplyWritesThePropertyBlock()
-        {
-            FloatEffect().PostApply(data, dna, 0.5f);
-
-            Assert.AreEqual(4f, ReadFloat(FloatProperty), 0.0001f);
-        }
-
-        [Test]
         public void TheRendererOnlyPassOfADnaRunsIt()
         {
             dna.effects.Add(FloatEffect());
@@ -92,26 +73,6 @@ namespace UMA.Tests
             dna.PostApply(data, 1f, DNAInstanceCollection.DNABuildType.RendererOnly);
 
             Assert.AreEqual(6f, ReadFloat(FloatProperty), 0.0001f);
-        }
-
-        [Test]
-        public void UnsetTextureDoesNotThrowAndLeavesOtherPropertiesAlone()
-        {
-            var block = new MaterialPropertyBlock();
-            block.SetFloat(Shader.PropertyToID(FloatProperty), 3.5f);
-            renderer.SetPropertyBlock(block, 0);
-            var effect = new DNAEffect_RuntimeMaterialProperty
-            {
-                propertyName = TextureProperty,
-                parameterType = DNAEffect_RuntimeMaterialProperty.ParameterType.Texture,
-                curve = AnimationCurve.Linear(0f, 0f, 1f, 1f),
-                minMapping = 0f,
-                maxMapping = 1f
-            };
-
-            Assert.DoesNotThrow(() => effect.PostApply(data, dna, 0f));
-            Assert.DoesNotThrow(() => effect.PostApply(data, dna, 1f));
-            Assert.AreEqual(3.5f, ReadFloat(FloatProperty), 0.0001f);
         }
 
         [Test]

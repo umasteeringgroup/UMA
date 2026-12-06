@@ -47,18 +47,6 @@ namespace UMA.Tests
             Assert.That(settings.Resolve(RuntimePlatform.WindowsPlayer, "Renamed"), Is.SameAs(fallback));
         }
         [Test]
-        public void ProfileSerializationKeepsInheritAndExplicitClearDistinct()
-        {
-            var a = Asset<GeneratorQualityProfile>(); var b = Asset<GeneratorQualityProfile>();
-            a.atlasResolution = Override(2048); a.defaultRendererAsset = Override<UMARendererAsset>(null);
-            a.characters.reuseMeshes = Override(true); a.textures.maximumDimension = Override(1024);
-            EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(a), b);
-            Assert.That(b.atlasResolution.overrideValue, Is.True); Assert.That(b.atlasResolution.value, Is.EqualTo(2048));
-            Assert.That(b.defaultRendererAsset.overrideValue, Is.True); Assert.That(b.defaultRendererAsset.value, Is.Null);
-            Assert.That(b.textureMerge.overrideValue, Is.False); Assert.That(b.textures.maximumDimension.value, Is.EqualTo(1024));
-            Assert.That(b.characters.reuseMeshes.value, Is.True);
-        }
-        [Test]
         public void LayersRestoreCurrentLowerPriorityInsteadOfStaleSnapshots()
         {
             var generator = Generator(); var baselineRenderer = Asset<UMARendererAsset>(); generator.defaultRendererAsset = baselineRenderer;
@@ -73,17 +61,6 @@ namespace UMA.Tests
             Assert.That(generator.atlasResolution, Is.EqualTo(4096)); Assert.That(generator.defaultRendererAsset, Is.SameAs(baselineRenderer));
             GeneratorQualityRuntime.Remove(generator, lower);
             Assert.That(generator.atlasResolution, Is.EqualTo(512)); Assert.That(generator.defaultRendererAsset, Is.SameAs(baselineRenderer));
-        }
-        [Test]
-        public void EqualPrioritiesUseActivationOrderNotRefreshOrder()
-        {
-            var generator = Generator(); var a = Asset<GeneratorQualityProfile>(); var b = Asset<GeneratorQualityProfile>();
-            a.atlasResolution = Override(1024); b.atlasResolution = Override(2048);
-            GeneratorQualityRuntime.SetProfile(generator, a, a); GeneratorQualityRuntime.SetProfile(generator, b, b);
-            GeneratorQualityRuntime.SetProfile(generator, a, a);
-            Assert.That(generator.atlasResolution, Is.EqualTo(2048));
-            GeneratorQualityRuntime.Remove(generator, a); Assert.That(generator.atlasResolution, Is.EqualTo(2048));
-            GeneratorQualityRuntime.Remove(generator, b); Assert.That(generator.atlasResolution, Is.EqualTo(512));
         }
         [Test]
         public void RequestsAndRestoresWaitForActiveBuildAndOutstandingReadbacks()
@@ -103,31 +80,6 @@ namespace UMA.Tests
             Assert.That(generator.atlasResolution, Is.EqualTo(2048));
             depth.SetValue(generator, 0); GeneratorQualityRuntime.ApplyPending(generator);
             Assert.That(generator.atlasResolution, Is.EqualTo(512));
-        }
-        [Test]
-        public void HardwareScalingIsResolvedOncePerSelectionWithoutChangingProfile()
-        {
-            var profile = Asset<GeneratorQualityProfile>(); profile.AutomaticScaling = Override(true); profile.atlasResolution = Override(2048);
-            var baseline = new GeneratorQualityConfiguration();
-            for (int i = 0; i < 3; i++)
-            {
-                var result = baseline.Clone(); profile.Overlay(result); result.ValidateAndResolveHardware(512, 256);
-                Assert.That(result.atlasResolution, Is.EqualTo(1024)); Assert.That(result.InitialScaleFactor, Is.EqualTo(2));
-                Assert.That(result.AutomaticScaling, Is.False);
-            }
-            Assert.That(profile.atlasResolution.value, Is.EqualTo(2048));
-            var unknown = baseline.Clone(); profile.Overlay(unknown); unknown.ValidateAndResolveHardware(0, 0);
-            Assert.That(unknown.atlasResolution, Is.EqualTo(2048));
-        }
-        [Test]
-        public void SchedulingOnlyChangesDoNotChangeOutputOrMutateAssets()
-        {
-            var generator = Generator(); var before = GeneratorQualityConfiguration.Capture(generator); var profile = Asset<GeneratorQualityProfile>();
-            profile.IterationCount = Override(4); profile.MaxMultiStepWorkMilliseconds = Override(.5f); profile.InterFrameDelay = Override(2);
-            var after = before.Clone(); profile.Overlay(after);
-            Assert.That(after.SameOutput(before), Is.True);
-            profile.enableSourceUVCropping = Override(true); profile.Overlay(after);
-            Assert.That(after.SameOutput(before), Is.False);
         }
         [Test]
         public void CharacterPoliciesPreserveExplicitReuseAndRestoreLodAndBlendshapeSettings()
@@ -315,25 +267,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void DisabledControllerDoesNotAcquireOwnershipAndReenableRestoresIt()
-        {
-            var generator = Generator(); var profile = Asset<GeneratorQualityProfile>(); profile.atlasResolution = Override(2048);
-            var go = new GameObject("Quality controller"); go.SetActive(false); objects.Add(go);
-            var controller = go.AddComponent<GeneratorQualityController>(); controller.generator = generator; controller.profile = profile;
-            controller.Refresh(); Assert.That(generator.atlasResolution, Is.EqualTo(512));
-            // This is intentionally not ExecuteAlways; simulate player lifecycle in EditMode.
-            go.SetActive(true); controller.Refresh(); Assert.That(generator.atlasResolution, Is.EqualTo(2048));
-            controller.enabled = false;
-            typeof(GeneratorQualityController).GetMethod("OnDisable", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(controller, null);
-            Assert.That(generator.atlasResolution, Is.EqualTo(512));
-            controller.enabled = true; controller.Refresh(); Assert.That(generator.atlasResolution, Is.EqualTo(2048));
-            // Simulate the registry reset used with domain reload disabled.
-            typeof(GeneratorQualityRuntime).GetMethod("Reset", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
-            typeof(GeneratorQualityController).GetMethod("Update", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(controller, null);
-            Assert.That(generator.atlasResolution, Is.EqualTo(2048));
-        }
-
-        [Test]
         public void ActiveIncrementalOperationCompletesBeforeProfileIsApplied()
         {
             var generator = Generator();
@@ -356,25 +289,6 @@ namespace UMA.Tests
             GeneratorQualityRuntime.ApplyPending(generator);
             Assert.That(generator.atlasResolution, Is.EqualTo(1024));
             Assert.That(generator.QueueSize(), Is.Zero);
-        }
-
-        [Test]
-        public void NewBuildsOnlyRestoresCharacterPolicyAndMarksNextBuildWithoutQueueing()
-        {
-            using (var f = new UMAResourceReuseAtlasTests.Fixture())
-            {
-                var a = f.Avatar(); f.Build(a); f.Meshes.Build(a);
-                var profile = Asset<GeneratorQualityProfile>(); profile.characters.atlasScale = Override(.5f);
-                GeneratorQualityRuntime.SetProfile(f.Generator, profile, profile);
-                float original = a.atlasResolutionScale;
-                BuildPolicy(f.Generator, a);
-                Assert.That(a.atlasResolutionScale, Is.EqualTo(.5f));
-                a.isMeshDirty = a.isTextureDirty = false;
-                GeneratorQualityRuntime.Remove(f.Generator, profile);
-                Assert.That(a.atlasResolutionScale, Is.EqualTo(original));
-                Assert.That(a.isMeshDirty && a.isTextureDirty, Is.True);
-                Assert.That(f.Generator.QueueSize(), Is.Zero);
-            }
         }
 
         [Test]

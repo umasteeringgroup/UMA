@@ -18,6 +18,7 @@ namespace UMA.CharacterSystem.Editors
             bool guiChanged = GUI.changed;
             showAllStandardColors = EditorGUILayout.Toggle("Show all colors", showAllStandardColors);
             GUI.changed = guiChanged;
+            SharedColorLiveUpdate.DrawAvatarToggle();
             var colors = thisDCA.characterColors?._colors;
             if (colors == null || colors.Count == 0)
             {
@@ -32,6 +33,7 @@ namespace UMA.CharacterSystem.Editors
                 visibleCount++;
                 var table = OverlayColorDataPropertyDrawer.FindAvatarColorTable(current.name, thisDCA.activeRace?.data);
                 var choices = new List<OverlayColorData>();
+                var dnaOwned = GetDnaOwnedParts(thisDCA, current.name);
                 string selectedLabel = "Custom";
                 if (table != null && table.colors != null)
                 {
@@ -39,7 +41,7 @@ namespace UMA.CharacterSystem.Editors
                     {
                         if (color == null) continue;
                         choices.Add(color);
-                        if (SamePaletteColor(current, color)) selectedLabel = PaletteColorLabel(color, choices.Count);
+                        if (SamePaletteColor(current, color, dnaOwned)) selectedLabel = PaletteColorLabel(color, choices.Count);
                     }
                 }
                 if (choices.Count == 0) selectedLabel = "No palette colors";
@@ -54,7 +56,7 @@ namespace UMA.CharacterSystem.Editors
                         if (open)
                         {
                             serializedObject.ApplyModifiedProperties();
-                            PopupWindow.Show(dropdown, new SharedColorPicker(choices, current, dropdown.width, palette =>
+                            PopupWindow.Show(dropdown, new SharedColorPicker(choices, current, dnaOwned, dropdown.width, palette =>
                             {
                                 if (this == null || thisDCA == null) return;
                                 var currentColors = thisDCA.characterColors._colors;
@@ -74,6 +76,17 @@ namespace UMA.CharacterSystem.Editors
                         serializedObject.ApplyModifiedProperties();
                         SharedColorEditorWindow.Open(thisDCA, current);
                         GUIUtility.ExitGUI();
+                    }
+                    using (new EditorGUI.DisabledScope(table == null))
+                    {
+                        var tableContent = new GUIContent("Table", table != null ? "Edit the shared color table " + table.name : "No shared color table matches this color");
+                        if (GUILayout.Button(tableContent, GUILayout.Width(48)))
+                        {
+                            var tableToEdit = table;
+                            SharedColorLiveUpdate.instance.Connect(tableToEdit, thisDCA, current.name);
+                            // Own locked Inspector, keeping the avatar selected; deferred like the drawer's Inspect button.
+                            EditorApplication.delayCall += () => InspectorUtlity.InspectTarget(tableToEdit, true);
+                        }
                     }
                     if (!current.isBaseColor)
                     {
@@ -193,15 +206,17 @@ namespace UMA.CharacterSystem.Editors
         {
             private readonly List<OverlayColorData> choices;
             private readonly OverlayColorData current;
+            private readonly DnaOwnedColorParts dnaOwned;
             private readonly float width;
             private readonly Action<OverlayColorData> select;
             private Vector2 scroll;
 
             internal SharedColorPicker(List<OverlayColorData> choices, OverlayColorData current,
-                float width, Action<OverlayColorData> select)
+                DnaOwnedColorParts dnaOwned, float width, Action<OverlayColorData> select)
             {
                 this.choices = choices;
                 this.current = current;
+                this.dnaOwned = dnaOwned;
                 this.width = width;
                 this.select = select;
             }
@@ -217,7 +232,7 @@ namespace UMA.CharacterSystem.Editors
                     {
                         var color = choices[i];
                         Rect row = GUILayoutUtility.GetRect(0, 22, GUILayout.ExpandWidth(true));
-                        bool clicked = GUI.Button(row, GUIContent.none, SamePaletteColor(current, color) ? EditorStyles.helpBox : GUIStyle.none);
+                        bool clicked = GUI.Button(row, GUIContent.none, SamePaletteColor(current, color, dnaOwned) ? EditorStyles.helpBox : GUIStyle.none);
                         DrawPaletteColorLabel(row, color, PaletteColorLabel(color, i + 1));
                         if (clicked)
                         {
@@ -240,16 +255,87 @@ namespace UMA.CharacterSystem.Editors
             return copy;
         }
 
-        private static bool SamePaletteColor(OverlayColorData current, OverlayColorData palette)
+        /// <summary>
+        /// The parts of one shared color that DNA effects on the avatar write after every build (Fitness, for example,
+        /// sets the Skin multiplier alpha to fade the muscle overlays). The avatar's value there never equals a palette
+        /// entry, so the palette match leaves these parts out; otherwise a color picked from the table reads "Custom".
+        /// </summary>
+        internal sealed class DnaOwnedColorParts
+        {
+            public readonly HashSet<(int texture, bool additive)> channels = new HashSet<(int, bool)>();
+            public readonly HashSet<(int texture, bool additive, int component)> components = new HashSet<(int, bool, int)>();
+            public readonly HashSet<string> properties = new HashSet<string>();
+
+            public bool Owns(int texture, bool additive, int component) =>
+                channels.Contains((texture, additive)) || channels.Contains((-1, additive)) ||
+                components.Contains((texture, additive, component)) || components.Contains((-1, additive, component));
+        }
+
+        internal static DnaOwnedColorParts GetDnaOwnedParts(DynamicCharacterAvatar avatar, string colorName)
+        {
+            var parts = new DnaOwnedColorParts();
+            var collection = avatar != null ? avatar.dnaInstanceCollection : null;
+            if (collection == null || collection.dnaCollection == null || collection.dnaInstances == null || string.IsNullOrEmpty(colorName))
+                return parts;
+            foreach (var instance in collection.dnaInstances)
+            {
+                if (instance == null || !instance.enabled || string.IsNullOrEmpty(instance.Name)) continue;
+                var dna = collection.GetDNA(instance.Name);
+                if (dna == null || dna.effects == null) continue;
+                foreach (var effect in dna.effects)
+                {
+                    if (effect == null || !effect.enabled) continue;
+                    if (effect is DNAEffect_SharedColorChannel channel && channel.SharedColorName == colorName)
+                        parts.components.Add((channel.TextureNumber, channel.colorType == DNAEffect_SharedColorChannel.ColorType.Additive, (int)channel.colorComponent));
+                    else if (effect is DNAEffect_SharedColor whole && whole.sharedColorName == colorName)
+                        parts.channels.Add((whole.TextureNumber, whole.colorType.ToString() == "Additive"));
+                    else if (effect is DNAEffect_SharedColorProperty property && property.sharedColorName == colorName && !string.IsNullOrEmpty(property.propertyName))
+                        parts.properties.Add(property.propertyName);
+                }
+            }
+            return parts;
+        }
+
+        private static bool SamePaletteColor(OverlayColorData current, OverlayColorData palette, DnaOwnedColorParts dnaOwned = null)
         {
             if (current.showDisplayColor != palette.showDisplayColor || current.displayColor != palette.displayColor ||
                 current.channelMask.Length != palette.channelMask.Length ||
                 current.channelAdditiveMask.Length != palette.channelAdditiveMask.Length) return false;
             for (int i = 0; i < current.channelMask.Length; i++)
-                if (current.channelMask[i] != palette.channelMask[i]) return false;
+                if (!SameChannelColor(current.channelMask[i], palette.channelMask[i], i, false, dnaOwned)) return false;
             for (int i = 0; i < current.channelAdditiveMask.Length; i++)
-                if (current.channelAdditiveMask[i] != palette.channelAdditiveMask[i]) return false;
-            return JsonUtility.ToJson(current.PropertyBlock) == JsonUtility.ToJson(palette.PropertyBlock);
+                if (!SameChannelColor(current.channelAdditiveMask[i], palette.channelAdditiveMask[i], i, true, dnaOwned)) return false;
+            if (dnaOwned == null || dnaOwned.properties.Count == 0)
+                return JsonUtility.ToJson(current.PropertyBlock) == JsonUtility.ToJson(palette.PropertyBlock);
+            return SamePropertiesExcept(current.PropertyBlock, palette.PropertyBlock, dnaOwned.properties);
+        }
+
+        private static bool SameChannelColor(Color current, Color palette, int texture, bool additive, DnaOwnedColorParts dnaOwned)
+        {
+            if (dnaOwned == null) return current == palette;
+            for (int component = 0; component < 4; component++)
+                if (!dnaOwned.Owns(texture, additive, component) && current[component] != palette[component]) return false;
+            return true;
+        }
+
+        private static bool SamePropertiesExcept(UMAMaterialPropertyBlock current, UMAMaterialPropertyBlock palette, HashSet<string> skip)
+        {
+            if ((current?.alwaysUpdate ?? false) != (palette?.alwaysUpdate ?? false) ||
+                (current?.alwaysUpdateParms ?? false) != (palette?.alwaysUpdateParms ?? false)) return false;
+            List<string> Kept(UMAMaterialPropertyBlock block)
+            {
+                var kept = new List<string>();
+                if (block?.shaderProperties == null) return kept;
+                foreach (var property in block.shaderProperties)
+                    if (property != null && !skip.Contains(property.name)) kept.Add(property.ToString());
+                return kept;
+            }
+            var a = Kept(current);
+            var b = Kept(palette);
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+                if (a[i] != b[i]) return false;
+            return true;
         }
 
         private void CommitStandardColorEdit()

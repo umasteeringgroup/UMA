@@ -291,8 +291,10 @@ namespace UMA
                 for (int i = 0; i < deletes.Count; i++)
                 {
                     string path = deletes[i];
-                    if (AssetDatabase.GetMainAssetTypeAtPath(path) != null) continue; // re-created at the same path
-                    needsRebuild |= RemoveItemsAtPath(indexer, path, batch);
+                    // Another asset can be at the path now: the same one re-created (same GUID, kept), or a
+                    // different one moved or created there in the same import (the deleted one still goes).
+                    string guidAtPath = AssetDatabase.GetMainAssetTypeAtPath(path) != null ? AssetDatabase.AssetPathToGUID(path) : null;
+                    needsRebuild |= RemoveItemsAtPath(indexer, path, guidAtPath, batch);
                 }
 
                 for (int i = 0; i < imports.Count; i++)
@@ -351,6 +353,66 @@ namespace UMA
             SaveIndexer(indexer, new HashSet<string> { ItemKey(ai) });
             Changed?.Invoke();
             return true;
+        }
+
+        /// <summary>
+        /// Adds wardrobe recipe assets to the Global Library on request (a tool that has just written them) and
+        /// saves the library once, writing only those items. Recipes already in the library are left alone. A
+        /// UMA 2 recipe is first brought to the UMA 3 races (<see cref="UMA.Editors.UMALegacyRecipeLibraryHook"/>),
+        /// as for any other explicit add. Works whether or not automatic registration is turned on.
+        /// </summary>
+        /// <returns>The recipes that were added.</returns>
+        public static List<UMAWardrobeRecipe> AddWardrobeRecipesAndSave(IList<UMAWardrobeRecipe> recipes)
+        {
+            var added = new List<UMAWardrobeRecipe>();
+            if (recipes == null || recipes.Count == 0) return added;
+            UMAAssetIndexer indexer = UMAAssetIndexer.Instance;
+            if (indexer == null) return added;
+
+            Type lookupType = typeof(UMAWardrobeRecipe);
+            Dictionary<string, AssetItem> dic = indexer.GetAssetDictionary(lookupType);
+            var touched = new HashSet<string>();
+            var batch = new List<Change>();
+            bool rebuild = false;
+
+            for (int i = 0; i < recipes.Count; i++)
+            {
+                UMAWardrobeRecipe recipe = recipes[i];
+                if (recipe == null || added.Contains(recipe)) continue;
+                string path = AssetDatabase.GetAssetPath(recipe);
+                if (string.IsNullOrEmpty(path)) continue; // not an asset
+                if (FindByGuid(dic, AssetDatabase.AssetPathToGUID(path)) != null) continue;
+
+                string name = AssetItem.GetEvilName(recipe);
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                if (dic.TryGetValue(name, out AssetItem sameName) && sameName != null)
+                {
+                    string otherPath = string.IsNullOrEmpty(sameName._Guid) ? string.Empty : AssetDatabase.GUIDToAssetPath(sameName._Guid);
+                    bool otherExists = !string.IsNullOrEmpty(otherPath) && AssetDatabase.GetMainAssetTypeAtPath(otherPath) != null;
+                    if (otherExists)
+                    {
+                        Debug.LogWarning($"UMA: '{path}' was not added to the Global Library because the wardrobe recipe name '{name}' is already used by '{otherPath}'. Give it a unique name, then add it from the Global Library window.", recipe);
+                        continue;
+                    }
+                    RemoveItem(indexer, lookupType, sameName, batch);
+                    rebuild = true;
+                }
+
+                if (UMA.Editors.UMALegacyRecipeLibraryHook.CanRun()) UMA.Editors.UMALegacyRecipeLibraryHook.ApplyAndReport(recipe);
+
+                var ai = new AssetItem(lookupType, recipe);
+                if (!indexer.AddAssetItem(ai, noDirty: true)) continue;
+                touched.Add(ItemKey(ai));
+                added.Add(recipe);
+            }
+
+            if (rebuild) indexer.RebuildIndex();
+            if (touched.Count > 0 || rebuild)
+            {
+                SaveIndexer(indexer, touched);
+                Changed?.Invoke();
+            }
+            return added;
         }
 
         static bool AddOrUpdate(UMAAssetIndexer indexer, string path, List<Change> batch, List<string> outsideSearchFolders)
@@ -470,7 +532,8 @@ namespace UMA
             return rebuild;
         }
 
-        static bool RemoveItemsAtPath(UMAAssetIndexer indexer, string path, List<Change> batch)
+        /// <param name="keepGuid">GUID of the asset that is at <paramref name="path"/> now, or null. Its entries are kept.</param>
+        static bool RemoveItemsAtPath(UMAAssetIndexer indexer, string path, string keepGuid, List<Change> batch)
         {
             bool removed = false;
             for (int t = 0; t < RemovedTypes.Length; t++)
@@ -480,7 +543,7 @@ namespace UMA
                 var matches = new List<AssetItem>();
                 foreach (AssetItem ai in dic.Values)
                 {
-                    if (ai != null && string.Equals(ai._Path, path, StringComparison.OrdinalIgnoreCase)) matches.Add(ai);
+                    if (ai != null && string.Equals(ai._Path, path, StringComparison.OrdinalIgnoreCase) && !IsKept(ai, keepGuid)) matches.Add(ai);
                 }
                 for (int i = 0; i < matches.Count; i++)
                 {
@@ -496,12 +559,22 @@ namespace UMA
             {
                 AssetItem ai = items[i];
                 if (ai == null || !string.Equals(ai._Path, path, StringComparison.OrdinalIgnoreCase)) continue;
-                if (!IsRemovedTypeName(ai._BaseTypeName)) continue;
+                if (!IsRemovedTypeName(ai._BaseTypeName) || IsKept(ai, keepGuid)) continue;
                 items[i] = null;
                 if (!removed) batch.Add(new Change { typeName = ai._BaseTypeName, name = ai._Name, path = ai._Path, kind = Removed });
                 removed = true;
             }
             return removed;
+        }
+
+        /// <summary>
+        /// True for an entry that may belong to the asset now at the deleted path: same GUID, or no GUID to
+        /// tell (such an entry is only removed when the path is empty).
+        /// </summary>
+        static bool IsKept(AssetItem ai, string keepGuid)
+        {
+            if (string.IsNullOrEmpty(keepGuid)) return false;
+            return string.IsNullOrEmpty(ai._Guid) || string.Equals(ai._Guid, keepGuid, StringComparison.OrdinalIgnoreCase);
         }
 
         static bool IsRemovedTypeName(string typeName)

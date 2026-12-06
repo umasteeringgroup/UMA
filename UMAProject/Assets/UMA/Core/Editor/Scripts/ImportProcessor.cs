@@ -34,6 +34,7 @@ namespace UMA
 
             EnsureTags();
             UMAGlobalLibraryAutoRegistration.OnPostprocessAllAssets(importedAssets, deletedAssets, movedAssets, movedFromAssetPaths);
+            UMA.Editors.UMA2ImportPrompt.OnPostprocessAllAssets(importedAssets, movedAssets);
             if (!settings.Initialized)
             {
                 settings.Initialized = true;

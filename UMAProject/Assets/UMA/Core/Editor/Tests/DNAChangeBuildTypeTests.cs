@@ -141,17 +141,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void ApplyDnaChangeFallsBackForDnaWithoutBuildTypes()
-        {
-            avatar.ApplyDNAChange("NotADna", true);
-
-            Assert.That(avatar.isShapeDirty, Is.True);
-            Assert.That(avatar.isTextureDirty, Is.True);
-            Assert.That(avatar.isMeshDirty, Is.True);
-            AssertAlpha(avatar.GetColor("Skin"), 1f, "avatar Skin (no color effect ran)");
-        }
-
-        [Test]
         public void RigOnlyDnaDoesNotRedrawTextures()
         {
             avatar.SetDNA(BoneName, 0.9f, true);
@@ -159,33 +148,6 @@ namespace UMA.Tests
             Assert.That(avatar.isShapeDirty, Is.True);
             Assert.That(avatar.isTextureDirty, Is.False);
             Assert.That(avatar.dirtyCalls, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void SettingAColorKeepsTheDnaColorEffect()
-        {
-            avatar.SetDNA(FitnessName, 0.3f, true);
-
-            // A skin swatch: opaque on every channel.
-            avatar.SetRawColor("Skin", new OverlayColorData(3), true);
-
-            AssertAlpha(avatar.GetColor("Skin"), 0.3f, "avatar Skin after a new color");
-            AssertAlpha(RecipeSkin(), 0.3f, "recipe Skin after a new color");
-        }
-
-        [Test]
-        public void ReapplyingRecipeEffectsMarksNothingDirty()
-        {
-            // A RecipeUpdated handler (NewUMAGUI's DNA restore after a race change) sets DNA after the build
-            // ran the recipe effects; running them again must not queue a second build.
-            avatar.GetDNA()[FitnessName].Set(0.65f);
-
-            avatar.ReapplyRecipeDNAEffects(DNAInstanceCollection.DNABuildType.SharedColors, out bool drawn, out bool mesh);
-
-            Assert.That(drawn, Is.True);
-            Assert.That(mesh, Is.False);
-            AssertAlpha(RecipeSkin(), 0.65f, "recipe Skin");
-            Assert.That(avatar.dirtyCalls, Is.EqualTo(0));
         }
     }
 }

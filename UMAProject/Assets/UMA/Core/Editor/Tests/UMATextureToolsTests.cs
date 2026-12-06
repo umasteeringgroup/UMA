@@ -296,6 +296,95 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void AlreadyConvertedImageSwitchesOverlaysToThePngAndIsTrashed()
+        {
+            CreateScene();
+            string source = AssetDatabase.GUIDToAssetPath(metallic);
+            string png = AssetDatabase.GUIDToAssetPath(CreateImage("metallic", ".png"));
+            string unusedPng = AssetDatabase.GUIDToAssetPath(CreateImage("unused", ".png"));
+            Assert.That(UMATexturePngConverter.GetConvertedPngPath(source), Is.EqualTo(png));
+            foreach (UMATexturePngConverter.Mode mode in new[] { UMATexturePngConverter.Mode.ReplaceInPlace, UMATexturePngConverter.Mode.CreateCopy })
+                Assert.That(UMATexturePngConverter.GetSkipReason(source, mode), Does.StartWith(UMATexturePngConverter.AlreadyConvertedReason));
+            Assert.That(UMATexturePngConverter.GetConvertedPngPath(AssetDatabase.GUIDToAssetPath(albedo)), Is.Null, "No PNG next to it.");
+
+            List<UMATexturePngConverter.ConvertedPair> pairs = UMATexturePngConverter.ReviewConvertedPairs(new[] { metallic, unused, albedo });
+            Assert.That(pairs.Count, Is.EqualTo(2));
+            UMATexturePngConverter.ConvertedPair used = pairs.Single(p => p.SourceGuid == metallic);
+            Assert.That(used.Overlays, Is.EquivalentTo(new[] { bodyOverlayPath, glowOverlayPath }));
+            Assert.That(used.OtherUsers, Is.Empty);
+            Assert.That(used.SettingsDiffer, Is.False);
+            Assert.That(used.Blocker, Is.Null);
+            Assert.That(pairs.Single(p => p.SourceGuid == unused).Overlays, Is.Empty);
+
+            UMATexturePngConverter.ReplaceConvertedPairs(pairs);
+            Assert.That(pairs.All(p => p.Replaced), Is.True, string.Join("\n", pairs.Select(p => p.Message)));
+            Assert.That(File.Exists(source), Is.False, "The original is moved to the trash.");
+            Assert.That(File.Exists(AssetDatabase.GUIDToAssetPath(unused) ?? string.Empty), Is.False);
+            var body = AssetDatabase.LoadAssetAtPath<OverlayDataAsset>(bodyOverlayPath);
+            var glow = AssetDatabase.LoadAssetAtPath<OverlayDataAsset>(glowOverlayPath);
+            Assert.That(AssetDatabase.GetAssetPath(body.textureList[2]), Is.EqualTo(png));
+            Assert.That(body.textureNames[2], Is.EqualTo("metallic"));
+            Assert.That(AssetDatabase.GetAssetPath(glow.textureList[0]), Is.EqualTo(png));
+            Assert.That(AssetDatabase.GetAssetPath(body.textureList[0]), Is.EqualTo(AssetDatabase.GUIDToAssetPath(albedo)), "Other slots are not touched.");
+            Assert.That(File.Exists(unusedPng), Is.True);
+        }
+
+        [Test]
+        public void AlreadyConvertedImageUsedByAMaterialIsLeftAlone()
+        {
+            CreateScene(glowAlsoUsesMetallic: false);
+            string source = AssetDatabase.GUIDToAssetPath(metallic);
+            CreateImage("metallic", ".png");
+            var material = new Material(Shader.Find("Unlit/Texture")) { mainTexture = Load(metallic) };
+            AssetDatabase.CreateAsset(material, folder + "/UsesOriginal.mat");
+            AssetDatabase.SaveAssetIfDirty(material);
+
+            List<UMATexturePngConverter.ConvertedPair> pairs = UMATexturePngConverter.ReviewConvertedPairs(new[] { metallic });
+            Assert.That(pairs[0].OtherUsers, Is.EquivalentTo(new[] { folder + "/UsesOriginal.mat" }));
+            Assert.That(pairs[0].Blocker, Does.Contain("not overlays"));
+
+            UMATexturePngConverter.ReplaceConvertedPairs(pairs);
+            Assert.That(pairs[0].Replaced, Is.False);
+            Assert.That(File.Exists(source), Is.True);
+            var body = AssetDatabase.LoadAssetAtPath<OverlayDataAsset>(bodyOverlayPath);
+            Assert.That(AssetDatabase.GetAssetPath(body.textureList[2]), Is.EqualTo(source), "Nothing changes when the original is kept.");
+        }
+
+        [Test]
+        public void AlreadyConvertedPngGetsTheOriginalsImportSettingsOnlyWhenNothingElseUsesIt()
+        {
+            CreateScene(glowAlsoUsesMetallic: false);
+            string maskPath = AssetDatabase.GUIDToAssetPath(mask);
+            string maskPng = AssetDatabase.GUIDToAssetPath(CreateImage("mask", ".png"));
+            Assert.That(((TextureImporter)AssetImporter.GetAtPath(maskPng)).sRGBTexture, Is.True);
+
+            // A PNG that another overlay already uses keeps its own settings, so the pair is left alone.
+            string normalPath = AssetDatabase.GUIDToAssetPath(normal);
+            var normalImporter = (TextureImporter)AssetImporter.GetAtPath(normalPath);
+            normalImporter.anisoLevel = 9;
+            normalImporter.SaveAndReimport();
+            string normalPng = AssetDatabase.GUIDToAssetPath(CreateImage("normal", ".png"));
+            CreateOverlay("UsesNormalPng", CreateMaterial("PngMaterial", (UMAMaterial.ChannelType.Texture, "_BaseMap")), null, AssetDatabase.LoadAssetAtPath<Texture>(normalPng));
+
+            List<UMATexturePngConverter.ConvertedPair> pairs = UMATexturePngConverter.ReviewConvertedPairs(new[] { mask, normal });
+            UMATexturePngConverter.ConvertedPair maskPair = pairs.Single(p => p.SourceGuid == mask);
+            UMATexturePngConverter.ConvertedPair normalPair = pairs.Single(p => p.SourceGuid == normal);
+            Assert.That(maskPair.SettingsDiffer, Is.True);
+            Assert.That(maskPair.Blocker, Is.Null);
+            Assert.That(normalPair.SettingsDiffer, Is.True);
+            Assert.That(normalPair.Blocker, Does.Contain("imports differently"));
+
+            UMATexturePngConverter.ReplaceConvertedPairs(pairs);
+            Assert.That(maskPair.Replaced, Is.True, maskPair.Message);
+            Assert.That(((TextureImporter)AssetImporter.GetAtPath(maskPng)).sRGBTexture, Is.False, "The PNG takes the original's settings.");
+            Assert.That(File.Exists(maskPath), Is.False);
+            Assert.That(AssetDatabase.GetAssetPath(AssetDatabase.LoadAssetAtPath<OverlayDataAsset>(bodyOverlayPath).alphaMask), Is.EqualTo(maskPng), "The alpha mask is switched too.");
+            Assert.That(normalPair.Replaced, Is.False);
+            Assert.That(File.Exists(normalPath), Is.True);
+            Assert.That(((TextureImporter)AssetImporter.GetAtPath(normalPng)).anisoLevel, Is.Not.EqualTo(9));
+        }
+
+        [Test]
         public void WindowFiltersByKeywordAndOperatesOnTickedVisibleTextures()
         {
             CreateScene();
@@ -322,6 +411,131 @@ namespace UMA.Editors.Tests
                 window.SetKeywordShown("_BaseMap", true);
                 window.SetSearch("albedo");
                 Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { albedo }));
+            }
+            finally { Object.DestroyImmediate(window); }
+        }
+
+        [Test]
+        public void MetallicMapOnAChannelTypedNormalMapWarnsAboutTheMaterialNotTheImport()
+        {
+            metallic = CreateImage("metallic", configure: i => i.sRGBTexture = false);
+            UMAMaterial hair = CreateMaterial("HairMaterial", (UMAMaterial.ChannelType.NormalMap, "_MetallicGlossMap"));
+            CreateOverlay("HairOverlay", hair, null, Load(metallic));
+            List<UMATextureUsage> usages = UMATextureUsageScanner.Scan(new[] { metallic })[metallic];
+            var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(metallic));
+
+            List<UMATextureSettingIssue> issues = UMATextureSettingsChecker.Check(importer, usages);
+            Assert.That(issues.Where(i => i.Setting == "Texture Type"), Is.Empty, "A metallic map must not be asked to import as a normal map.");
+            UMATextureSettingIssue material = issues.Single(i => i.Setting == "UMA Material");
+            Assert.That(material.Level, Is.EqualTo(UMATextureSettingIssue.Severity.Warning));
+            Assert.That(material.Fix, Is.Null);
+            Assert.That(material.Message, Does.Contain("HairMaterial channel 0").And.Contain("_MetallicGlossMap"));
+        }
+
+        [Test]
+        public void DetailsPanelFollowsTheFilters()
+        {
+            string clothA = CreateImage("clothA"), skin = CreateImage("skin", ".png");
+            var window = ScriptableObject.CreateInstance<UMATextureToolsWindow>();
+            try
+            {
+                window.SetTextures(new[] { skin, clothA }, true);
+                window.RescanUsage(false);
+                Assert.That(window.FocusedGuid, Is.EqualTo(skin));
+
+                window.ShowOnlyExtensions(".tga");
+                Assert.That(window.FocusedGuid, Is.EqualTo(clothA), "A hidden texture is not kept in the details panel.");
+                window.SetSearch("nothing matches this");
+                Assert.That(window.FocusedGuid, Is.Null);
+                window.SetSearch(string.Empty);
+                window.ShowOnlyExtensions();
+                Assert.That(window.FocusedGuid, Is.EqualTo(clothA), "A visible focused texture stays focused.");
+            }
+            finally { Object.DestroyImmediate(window); }
+        }
+
+        [Test]
+        public void WindowFiltersBySourceSize()
+        {
+            string small = CreateImage("small", ".tga", 64, 32), wide = CreateImage("wide", ".tga", 600, 16), tall = CreateImage("tall", ".png", 16, 1100);
+            var window = ScriptableObject.CreateInstance<UMATextureToolsWindow>();
+            try
+            {
+                window.SetTextures(new[] { small, wide, tall }, true);
+                window.RescanUsage(false);
+                Assert.That(window.SizeGreaterThan, Is.EqualTo(0));
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { small, wide, tall }));
+
+                // The longer side of the source image counts, whichever side it is.
+                window.SizeGreaterThan = 512;
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { wide, tall }));
+                window.SizeGreaterThan = 1024;
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { tall }));
+                Assert.That(window.TargetGuids, Is.EquivalentTo(new[] { tall }), "Only shown textures are targets.");
+                window.SizeGreaterThan = 2048;
+                Assert.That(window.VisibleGuids, Is.Empty);
+
+                // It works together with the file type filter, and 0 shows every size again.
+                window.SizeGreaterThan = 512;
+                window.ShowOnlyExtensions(".tga");
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { wide }));
+                window.ShowOnlyExtensions();
+                window.SizeGreaterThan = 0;
+                Assert.That(window.VisibleGuids.Count, Is.EqualTo(3));
+            }
+            finally { Object.DestroyImmediate(window); }
+        }
+
+        [Test]
+        public void WindowFiltersByFileType()
+        {
+            string clothA = CreateImage("clothA"), clothB = CreateImage("clothB"), skin = CreateImage("skin", ".png");
+            var window = ScriptableObject.CreateInstance<UMATextureToolsWindow>();
+            try
+            {
+                window.SetTextures(new[] { clothA, clothB, skin }, true);
+                window.RescanUsage(false);
+                Assert.That(window.ExtensionCounts(), Is.EqualTo(new[]
+                {
+                    new KeyValuePair<string, int>(".png", 1), new KeyValuePair<string, int>(".tga", 2)
+                }));
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { clothA, clothB, skin }));
+
+                window.ShowOnlyExtensions("TGA");
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { clothA, clothB }));
+                Assert.That(window.IsExtensionShown(".png"), Is.False);
+                window.SetChecked(clothB, false);
+                Assert.That(window.TargetGuids, Is.EquivalentTo(new[] { clothA }));
+                window.SetChecked(clothB, true);
+
+                // Showing every type in the list is the same as no filter, as is hiding the last one shown.
+                window.SetExtensionShown(".png", true);
+                Assert.That(window.ShownExtensions, Is.Empty);
+                Assert.That(window.VisibleGuids.Count, Is.EqualTo(3));
+                window.SetExtensionShown(".tga", false);
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { skin }));
+                window.SetExtensionShown(".png", false);
+                Assert.That(window.ShownExtensions, Is.Empty);
+
+                // The file type filter works together with the search.
+                window.ShowOnlyExtensions(".tga");
+                window.SetSearch("clothB");
+                Assert.That(window.VisibleGuids, Is.EquivalentTo(new[] { clothB }));
+                window.SetSearch(string.Empty);
+
+                // Converting the .tga files leaves none to show; the type stays listed with 0 until the filter is cleared.
+                List<UMATexturePngConverter.Result> results = UMATexturePngConverter.Convert(window.TargetGuids, UMATexturePngConverter.Mode.ReplaceInPlace, false);
+                Assert.That(results.Count(r => r.Converted), Is.EqualTo(2));
+                Assert.That(AssetDatabase.GUIDToAssetPath(skin), Does.EndWith("skin.png"), "The PNG the filter hid is not touched.");
+                window.SetTextures(Array.Empty<string>(), false);
+                Assert.That(window.VisibleGuids, Is.Empty);
+                Assert.That(window.ExtensionCounts(), Is.EqualTo(new[]
+                {
+                    new KeyValuePair<string, int>(".png", 3), new KeyValuePair<string, int>(".tga", 0)
+                }));
+                window.ShowOnlyExtensions();
+                Assert.That(window.VisibleGuids.Count, Is.EqualTo(3));
+                Assert.That(window.ExtensionCounts().Count, Is.EqualTo(1));
             }
             finally { Object.DestroyImmediate(window); }
         }

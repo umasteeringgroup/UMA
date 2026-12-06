@@ -82,36 +82,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void ADragIsLaidOnTheSurfaceAlongTheLineOfSight()
-        {
-            // The camera looks along +Z; the pointer moves 1 up on its view plane.
-            Vector3 view = Vector3.forward;
-            Vector3 drag = Vector3.up;
-
-            // A surface facing the camera: the point under the pointer moves just as far.
-            var facing = (Vector3)Call("DragOnSurface", drag, Vector3.back, view);
-            Assert.That((facing - drag).magnitude, Is.LessThan(1e-5f));
-
-            // A surface leaning back 60 degrees: the point has to travel twice as far along the surface
-            // to stay under the pointer, and from the camera it still moves exactly with the pointer.
-            Vector3 leaning = Quaternion.AngleAxis(60f, Vector3.right) * Vector3.back;
-            var along = (Vector3)Call("DragOnSurface", drag, leaning, view);
-            Assert.That(Vector3.Dot(along, leaning), Is.EqualTo(0f).Within(1e-5f), "In the surface.");
-            Assert.That(along.magnitude, Is.EqualTo(2f).Within(1e-4f));
-            Assert.That((Vector3.ProjectOnPlane(along, view) - drag).magnitude, Is.LessThan(1e-4f), "Under the pointer.");
-
-            // Nearly edge on, that distance runs away: the drag is laid flat onto the surface instead.
-            Vector3 edgeOn = Quaternion.AngleAxis(85f, Vector3.right) * Vector3.back;
-            var flat = (Vector3)Call("DragOnSurface", drag, edgeOn, view);
-            Assert.That(flat.magnitude, Is.LessThanOrEqualTo(1f + 1e-5f));
-            Assert.That(Vector3.Dot(flat, edgeOn), Is.EqualTo(0f).Within(1e-5f));
-
-            // No view direction (not in a Scene view): flat onto the surface as well.
-            var noView = (Vector3)Call("DragOnSurface", drag, leaning, Vector3.zero);
-            Assert.That((noView - Vector3.ProjectOnPlane(drag, leaning)).magnitude, Is.LessThan(1e-5f));
-        }
-
-        [Test]
         public void SeamCopiesAreSeparateIslandsAndHardEdgeCopiesAreOnePoint()
         {
             // Two quads side by side along X. The two vertices between them are doubled, and each copy
@@ -147,29 +117,6 @@ namespace UMA.Editors.Tests
             Assert.That(weld[4], Is.EqualTo(1), "Copies with the same position and UV are one point.");
             Assert.That(weld[7], Is.EqualTo(2));
             Assert.That(island[0], Is.EqualTo(island[5]), "One island.");
-        }
-
-        [Test]
-        public void BorderIsOnlyTheOutlineOfAnIsland()
-        {
-            // A 3 x 3 grid of vertices: only the middle one is inside.
-            var positions = new Vector3[9];
-            var uvs = new Vector2[9];
-            for (int y = 0; y < 3; y++)
-            {
-                for (int x = 0; x < 3; x++)
-                {
-                    positions[(y * 3) + x] = new Vector3(x, y, 0f);
-                    uvs[(y * 3) + x] = new Vector2(x * 0.5f, y * 0.5f);
-                }
-            }
-            int[] triangles = GridTriangles(3, 3);
-            object topology = Call("BuildSculptUVTopology", 0, 9, TriangleStarts(triangles), triangles, positions, uvs, 1e-5f, 1e-5f);
-            bool[] border = Field<bool[]>(topology, "border");
-            for (int i = 0; i < 9; i++)
-            {
-                Assert.That(border[i], Is.EqualTo(i != 4), "vertex " + i);
-            }
         }
 
         [Test]

@@ -9,7 +9,7 @@ namespace UMA.HairCards.Editor
     // UserSettings is project-local, survives Unity restarts, and uses Unity serialization for
     // asset references (GUID/fileID). Never persist transient object identifiers in EditorPrefs.
     [FilePath("UserSettings/UMA.HairCards.Preferences.asset", FilePathAttribute.Location.ProjectFolder)]
-    internal sealed class HairEditorPreferences : ScriptableSingleton<HairEditorPreferences>
+    internal sealed partial class HairEditorPreferences : ScriptableSingleton<HairEditorPreferences>
     {
         [Serializable] private sealed class Entry { public string key; public string json; }
         [SerializeField] private List<Entry> entries = new List<Entry>();

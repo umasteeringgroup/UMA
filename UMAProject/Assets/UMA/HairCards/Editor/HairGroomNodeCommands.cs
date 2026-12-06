@@ -169,7 +169,7 @@ namespace UMA.HairCards.Editor
                     break;
                 case HairGroomNodeKind.Layer:
                     AddLayerModifierItems(stage, group, node.Layer, menu, "Modifier/");
-                    Item(menu, "Gather Helper and Modifier", !node.Locked, () => HairGatherEditor.AddGather(stage, node));
+                    if (HairSimpleMode.IsModifierOffered(HairModifierType.Gather)) Item(menu, "Gather Helper and Modifier", !node.Locked, () => HairGatherEditor.AddGather(stage, node));
                     Item(menu, "Sculpt Pass", !group.locked, () => AddSculptPass(stage, group));
                     AddFinishingItem(stage, group, menu, string.Empty);
                     break;
@@ -179,7 +179,7 @@ namespace UMA.HairCards.Editor
                     break;
                 case HairGroomNodeKind.Population:
                     AddPopulationModifierItems(stage, group, node.Population, menu, "Modifier/");
-                    Item(menu, "Gather Helper and Modifier", !node.Locked, () => HairGatherEditor.AddGather(stage, node));
+                    if (HairSimpleMode.IsModifierOffered(HairModifierType.Gather)) Item(menu, "Gather Helper and Modifier", !node.Locked, () => HairGatherEditor.AddGather(stage, node));
                     AddGenerationItems(stage, node, menu, string.Empty);
                     break;
                 case HairGroomNodeKind.Children:
@@ -209,6 +209,7 @@ namespace UMA.HairCards.Editor
                     stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Group, group.Id));
                 });
             }
+            if (!HairSimpleMode.ShowAdvancedSection(HairSimpleMode.AddFormGroups)) return;
             bool hasSource = stage.Groom.SourceMesh != null;
             menu.AddSeparator(prefix + "Group/");
             Item(menu, prefix + "Group/Grid Panel Group", hasSource, () => HairFormEditor.AddGroup(stage, HairPopulationSource.GridPanels));
@@ -218,6 +219,7 @@ namespace UMA.HairCards.Editor
 
         internal static void AddHelperItems(HairCardStage stage, GenericMenu menu, string prefix)
         {
+            if (!HairSimpleMode.ShowAdvancedSection(HairSimpleMode.AddHelpers)) { HairSimpleMode.AddMenuHint(menu, prefix, false); return; }
             Item(menu, prefix + "Curve Rail", true, () => AddHelper(stage, HairHelperType.CurveRail));
             Item(menu, prefix + "Braid Spline", true, () => AddHelper(stage, HairHelperType.BraidRail));
             Item(menu, prefix + "Collider", true, () => AddHelper(stage, HairHelperType.Sphere));
@@ -238,7 +240,7 @@ namespace UMA.HairCards.Editor
             HairHelper helper = node.Helper;
             HairGroup group = stage.ActiveGroup;
             menu.AddSeparator(string.Empty);
-            Item(menu, "Constrain Group '" + (group?.name ?? "None") + "' to This Helper", group != null && !group.locked,
+            if (HairSimpleMode.ShowAdvancedSection(HairSimpleMode.AddConstraints)) Item(menu, "Constrain Group '" + (group?.name ?? "None") + "' to This Helper", group != null && !group.locked,
                 () => AddConstraint(stage, group, helper));
             if (helper.type == HairHelperType.Gather || helper.type == HairHelperType.Bun)
                 Item(menu, "Duplicate Mirrored Helper", !helper.locked, () =>
@@ -256,6 +258,7 @@ namespace UMA.HairCards.Editor
 
         internal static void AddConstraintItems(HairCardStage stage, HairGroup group, GenericMenu menu, string prefix)
         {
+            if (!HairSimpleMode.ShowAdvancedSection(HairSimpleMode.AddConstraints)) { HairSimpleMode.AddMenuHint(menu, prefix, false); return; }
             bool any = false;
             foreach (var helper in stage.Groom.SharedHelpers)
             {
@@ -290,9 +293,11 @@ namespace UMA.HairCards.Editor
             foreach (HairModifierType type in Enum.GetValues(typeof(HairModifierType)))
             {
                 if (type == HairModifierType.LodReduction) continue;
+                if (!HairSimpleMode.IsModifierOffered(type)) continue;
                 HairModifierType captured = type;
                 Item(menu, prefix + ObjectNames.NicifyVariableName(type.ToString()), !locked, () => AddLayerModifier(stage, group, layer, captured));
             }
+            HairSimpleMode.AddMenuHint(menu, prefix);
         }
 
         internal static HairModifierSettings AddLayerModifier(HairCardStage stage, HairGroup group, HairSculptLayer layer, HairModifierType type)
@@ -321,6 +326,7 @@ namespace UMA.HairCards.Editor
             foreach (HairModifierType type in Enum.GetValues(typeof(HairModifierType)))
             {
                 if (type == HairModifierType.LodReduction) continue;
+                if (!HairSimpleMode.IsModifierOffered(type)) continue;
                 var captured = type;
                 Item(menu, prefix + ObjectNames.NicifyVariableName(type.ToString()), !locked, () =>
                 {
@@ -328,6 +334,7 @@ namespace UMA.HairCards.Editor
                     if (modifier != null) stage.SelectNode(HairGroomNodes.Key(HairGroomNodeKind.Modifier, modifier.Id));
                 });
             }
+            HairSimpleMode.AddMenuHint(menu, prefix);
         }
 
         internal static void AddFinishingItem(HairCardStage stage, HairGroup group, GenericMenu menu, string prefix = "Add/") =>

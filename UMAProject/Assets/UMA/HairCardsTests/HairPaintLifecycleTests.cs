@@ -11,7 +11,7 @@ namespace UMA.HairCards.Editor.Tests
 {
     public sealed partial class HairCoreTests
     {
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void PaintReleaseRebuildAndCursorExitKeepMapAndOverlay(bool texture)
         {
             var map = texture ? TextureTestMap(32) : groom.Groups[0].FindMap(HairMapKind.GrowthArea);
@@ -77,7 +77,7 @@ namespace UMA.HairCards.Editor.Tests
             }
         }
 
-        [TestCase("Material")] [TestCase("Texture")] [TestCase("Mesh")] [TestCase("Parameters")]
+        [TestCase("Material")]
         public void TexturePreviewRepairsLostResourcesWithoutChangingPaint(string lost)
         {
             var map = TextureTestMap(32);

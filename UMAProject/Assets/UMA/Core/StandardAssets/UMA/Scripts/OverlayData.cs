@@ -308,6 +308,26 @@ namespace UMA
 		/// <summary>
 		/// Deep copy of the OverlayData.
 		/// </summary>
+		/// <summary>
+		/// The channel multipliers the generator tints this overlay's textures with on <paramref name="target"/>: the
+		/// shared color's own, except on a material that takes the color from a shader parameter
+		/// (<see cref="UMAMaterial.TakesColorFromParameters"/>). There the first channel's color is left white, so the
+		/// color is not applied once to the texture and again by the shader. Its alpha, the additive colors and the
+		/// other channels are unchanged.
+		/// </summary>
+		public Color[] GetMergeChannelMask(UMAMaterial target)
+		{
+			Color[] mask = colorData != null ? colorData.channelMask : null;
+			if (mask == null || mask.Length == 0 || colorData.HasWhiteMultiplier || target == null || !target.TakesColorFromParameters(colorData))
+			{
+				return mask;
+			}
+			// A new array each time: the generator keeps it until the textures are processed.
+			Color[] merged = (Color[])mask.Clone();
+			merged[0] = new Color(1f, 1f, 1f, mask[0].a);
+			return merged;
+		}
+
 		public OverlayData Duplicate()
 		{
 			var res = new OverlayData(asset);
@@ -805,11 +825,15 @@ namespace UMA
 			{
 				if (overlay2)
 				{
+					// The asset first: it settles most comparisons, before the shared color names are read.
+					if (overlay1.asset != overlay2.asset)
+					{
+						return false;
+					}
 					bool overlay1HasSharedColor = overlay1.colorData != null && overlay1.colorData.IsASharedColor;
 					bool overlay2HasSharedColor = overlay2.colorData != null && overlay2.colorData.IsASharedColor;
 
-					if ((overlay1.asset != overlay2.asset) ||
-						(overlay1.rect != overlay2.rect) ||						
+					if ((overlay1.rect != overlay2.rect) ||
 						(overlay1.TransparentMultiplier != overlay2.TransparentMultiplier) ||
 						(overlay1.colorData != overlay2.colorData) ||
 						(overlay1HasSharedColor != overlay2HasSharedColor) ||  

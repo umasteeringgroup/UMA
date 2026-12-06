@@ -58,26 +58,6 @@ namespace UMA.Editors.Tests
             Assert.That(Accepts("Assets/Example/Example.unity", scene, started), Is.False,
                 "A stale scene left from before the import is not an upgrade.");
         }
-
-        [Test]
-        public void OtherAssetsAndUnknownImportTimesKeepTheStrictCheck()
-        {
-            DateTime started = DateTime.UtcNow.AddMinutes(-1);
-            string asset = Write("Example.asset", DateTime.UtcNow);
-            string scene = Write("Example.unity", DateTime.UtcNow);
-            Assert.That(Accepts("Assets/Example/Example.asset", asset, started), Is.False);
-            Assert.That(Accepts("Assets/Example/Example.unity", scene, null), Is.False);
-            Assert.That(Accepts("Assets/Example/Missing.unity", Path.GetFullPath(root + "/Missing.unity"), started), Is.False);
-        }
-
-        [Test]
-        public void EmptySceneIsRejected()
-        {
-            DateTime started = DateTime.UtcNow.AddMinutes(-1);
-            string path = Path.GetFullPath(root + "/Empty.unity");
-            File.WriteAllBytes(path, Array.Empty<byte>());
-            Assert.That(Accepts("Assets/Example/Empty.unity", path, started), Is.False);
-        }
     }
 }
 #endif

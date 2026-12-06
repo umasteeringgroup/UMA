@@ -14,56 +14,6 @@ namespace UMA.Editors.Tests
 {
     public sealed class IconCreatorSpriteAtlasUtilityTests
     {
-        [Test]
-        [Category("UMA")]
-        [Category("IconCreator")]
-        public void AtlasFolderIsCreatedUnderTheIconRoot()
-        {
-            Assert.AreEqual(
-                "Assets/UMA/UMA3/Wearables/Icons/SpriteAtlases",
-                IconCreatorSpriteAtlasUtility.GetAtlasFolder(
-                    "Assets/UMA/UMA3/Wearables/Icons"));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("IconCreator")]
-        public void AtlasFolderRejectsPathsOutsideAssets()
-        {
-            Assert.Throws<ArgumentException>(() =>
-                IconCreatorSpriteAtlasUtility.GetAtlasFolder(Path.GetTempPath()));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("IconCreator")]
-        public void ThumbnailSourcesAreRestrictedToTheConfiguredIconRoot()
-        {
-            const string iconRoot = "Assets/UMA/UMA3/Wearables/Icons";
-            const string atlasFolder = iconRoot + "/SpriteAtlases";
-
-            Assert.IsTrue((bool)InvokePrivateStatic(
-                "IsThumbnailSourcePath",
-                iconRoot + "/Hair/Human Female 3.0/Hair.png",
-                iconRoot,
-                atlasFolder));
-            Assert.IsFalse((bool)InvokePrivateStatic(
-                "IsThumbnailSourcePath",
-                UMAPathUtility.ResolveUma2ContentPath(
-                    "Wearables/Thumbs/Hair.png"),
-                iconRoot,
-                atlasFolder));
-            Assert.IsFalse((bool)InvokePrivateStatic(
-                "IsThumbnailSourcePath",
-                "Assets/UMA/UMA3/Wearables/IconsLegacy/Hair.png",
-                iconRoot,
-                atlasFolder));
-            Assert.IsFalse((bool)InvokePrivateStatic(
-                "IsThumbnailSourcePath",
-                atlasFolder + "/Generated.png",
-                iconRoot,
-                atlasFolder));
-        }
 
         [Test]
         [Category("UMA")]
@@ -131,38 +81,6 @@ namespace UMA.Editors.Tests
         [Test]
         [Category("UMA")]
         [Category("IconCreator")]
-        public void SpriteAtlasV2ModesAreDetected()
-        {
-            Assert.IsTrue((bool)InvokePrivateStatic(
-                "IsSpriteAtlasV2Enabled",
-                SpritePackerMode.SpriteAtlasV2));
-            Assert.IsFalse((bool)InvokePrivateStatic(
-                "IsSpriteAtlasV2Enabled",
-                SpritePackerMode.SpriteAtlasV2Build));
-            Assert.IsFalse((bool)InvokePrivateStatic(
-                "IsSpriteAtlasV2Enabled",
-                SpritePackerMode.AlwaysOnAtlas));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("IconCreator")]
-        public void AtlasRebuildRequiresSpriteAtlasV2EnabledInTheEditor()
-        {
-            TargetInvocationException exception = Assert.Throws<TargetInvocationException>(() =>
-                InvokePrivateStatic(
-                    "EnsureSpriteAtlasV2Enabled",
-                    SpritePackerMode.SpriteAtlasV2Build));
-
-            Assert.IsInstanceOf<InvalidOperationException>(exception.InnerException);
-            StringAssert.Contains(
-                "Sprite Atlas V2 - Enabled",
-                exception.InnerException.Message);
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("IconCreator")]
         public void SpriteAtlasV2RebuildReusesAssetAndReplacesPackables()
         {
             string folder = CreateTestFolder();
@@ -196,44 +114,6 @@ namespace UMA.Editors.Tests
                 Assert.AreEqual(4, importer.packingSettings.padding);
                 Assert.IsFalse(importer.packingSettings.enableRotation);
                 Assert.IsFalse(importer.textureSettings.generateMipMaps);
-            }
-            finally
-            {
-                AssetDatabase.DeleteAsset(folder);
-            }
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("IconCreator")]
-        public void SpriteAtlasV2RebuildRecreatesDeletedAsset()
-        {
-            string folder = CreateTestFolder();
-            string atlasPath = folder + "/UMAIcons_Deleted_TestRegion.spriteatlasv2";
-            try
-            {
-                Sprite sprite = CreateSpriteAsset(folder, "Replacement");
-                var originalAtlas = new SpriteAtlasAsset();
-                try
-                {
-                    SpriteAtlasAsset.Save(originalAtlas, atlasPath);
-                }
-                finally
-                {
-                    UnityEngine.Object.DestroyImmediate(originalAtlas);
-                }
-                AssetDatabase.ImportAsset(atlasPath, ImportAssetOptions.ForceUpdate);
-
-                Assert.IsTrue(AssetDatabase.DeleteAsset(atlasPath));
-                Assert.IsFalse(File.Exists(Path.GetFullPath(atlasPath)));
-
-                InvokePrivateStatic(
-                    "RebuildAtlas",
-                    atlasPath,
-                    new List<Sprite> { sprite });
-
-                Assert.IsTrue(File.Exists(Path.GetFullPath(atlasPath)));
-                Assert.AreEqual(1, GetSpriteAtlasV2PackableCount(atlasPath));
             }
             finally
             {

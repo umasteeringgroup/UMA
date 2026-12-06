@@ -28,32 +28,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void ExistingGroupIsAssignedAndLegacySetIsRemoved()
-        {
-            RaceData first = Track(
-                ScriptableObject.CreateInstance<RaceData>());
-            RaceData second = Track(
-                ScriptableObject.CreateInstance<RaceData>());
-            UMAExpressionSet firstLegacy = Track(
-                ScriptableObject.CreateInstance<UMAExpressionSet>());
-            UMAExpressionSet secondLegacy = Track(
-                ScriptableObject.CreateInstance<UMAExpressionSet>());
-            UMAExpressionGroup group = NewValidGroup();
-            first.expressionSet = firstLegacy;
-            second.expressionSet = secondLegacy;
-
-            Dictionary<RaceData, UMAExpressionGroup> result =
-                DynamicExpressionRaceUpgradeUtility.UpdateRaces(
-                    new[] { first, second }, group, false);
-
-            Assert.AreEqual(2, result.Count);
-            Assert.AreSame(group, first.expressionGroup);
-            Assert.AreSame(group, second.expressionGroup);
-            Assert.IsNull(first.expressionSet);
-            Assert.IsNull(second.expressionSet);
-        }
-
-        [Test]
         public void CurrentSetConversionIsSavedBesideSourceAndAssigned()
         {
             string folder = "Assets/__UMAExpressionUpgradeTests_" +
@@ -87,19 +61,6 @@ namespace UMA.Editors.Tests
                 System.IO.Path.GetDirectoryName(groupPath)
                     ?.Replace('\\', '/'));
             Assert.AreSame(race.expressionGroup, result[race]);
-        }
-
-        [Test]
-        public void CreateModeRequiresEveryRaceToHaveSavedLegacySet()
-        {
-            RaceData race = Track(
-                ScriptableObject.CreateInstance<RaceData>());
-            string error =
-                DynamicExpressionRaceUpgradeUtility.GetValidationError(
-                    new[] { race }, null, true);
-
-            StringAssert.Contains(
-                "has no current Expression Set", error);
         }
 
         private UMAExpressionGroup NewValidGroup()

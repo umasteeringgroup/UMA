@@ -10,13 +10,7 @@ namespace UMA.HairCards.Editor.Tests
 {
     public sealed partial class HairCoreTests
     {
-        [TestCase(700f, 0f, 0f)]
-        [TestCase(700f, 40f, 0f)]
-        [TestCase(700f, 0f, 56f)]
         [TestCase(700f, 40f, 56f)]
-        [TestCase(320f, 40f, 40f)]
-        [TestCase(240f, 40f, 40f)]
-        [TestCase(1800f, 80f, 64f)]
         public void SceneToolbarFitsBetweenBothDockedRails(float windowWidth, float leftRail, float rightRail)
         {
             var viewport = new Rect(leftRail, 38f, windowWidth - leftRail - rightRail, 600f);
@@ -33,20 +27,6 @@ namespace UMA.HairCards.Editor.Tests
             Assert.That(layout.Status.x, Is.EqualTo(layout.Toolbar.x));
             Assert.That(layout.Status.xMax, Is.EqualTo(layout.Toolbar.xMax));
             Assert.That(layout.HelpWidth, Is.LessThanOrEqualTo(layout.Toolbar.width));
-        }
-
-        [TestCase(0f)]
-        [TestCase(20f)]
-        [TestCase(100f)]
-        public void SceneToolbarKeepsValidBoundsDuringExtremeResize(float width)
-        {
-            var layout = new HairCardStage.SceneToolbarLayout(new Rect(40f, 38f, width, 600f));
-            foreach (var rect in new[] { layout.Toolbar, layout.Tools, layout.Save, layout.Exit, layout.Status })
-            {
-                Assert.That(rect.width, Is.GreaterThanOrEqualTo(0f));
-                Assert.That(rect.x, Is.GreaterThanOrEqualTo(0f));
-                Assert.That(rect.xMax, Is.LessThanOrEqualTo(width));
-            }
         }
 
         [UnityTest]

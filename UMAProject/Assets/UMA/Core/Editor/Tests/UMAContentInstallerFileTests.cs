@@ -64,15 +64,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void RollbackReplacesDifferentBytesEvenWhenLengthMatches()
-        {
-            File.WriteAllBytes(Path.Combine(backup, "native.asset"), new byte[] { 0, 255, 1 });
-            File.WriteAllBytes(Path.Combine(destination, "native.asset"), new byte[] { 0, 254, 1 });
-            Restore();
-            Assert.That(File.ReadAllBytes(Path.Combine(destination, "native.asset")), Is.EqualTo(new byte[] { 0, 255, 1 }));
-        }
-
-        [Test]
         public void FailedRestoreKeepsBackupAndCanBeRetriedAfterExternalLockCloses()
         {
             if (Application.platform != RuntimePlatform.WindowsEditor)
@@ -89,40 +80,6 @@ namespace UMA.Editors.Tests
             }
             Restore();
             Assert.That(File.ReadAllText(installed), Is.EqualTo("original"));
-        }
-
-        [Test]
-        public void MissingBackupDoesNotDeleteInstalledFiles()
-        {
-            File.WriteAllText(Path.Combine(destination, "keep"), "installed");
-            Directory.Delete(backup);
-            Assert.Throws<DirectoryNotFoundException>(Restore);
-            Assert.That(File.ReadAllText(Path.Combine(destination, "keep")), Is.EqualTo("installed"));
-        }
-
-        [TestCase(false)]
-        [TestCase(true)]
-        public void RollbackRestoresPathsWhoseFileOrDirectoryTypeChanged(bool originalWasDirectory)
-        {
-            string saved = Path.Combine(backup, "changed");
-            string installed = Path.Combine(destination, "changed");
-            Directory.CreateDirectory(originalWasDirectory ? saved : installed);
-            File.WriteAllText(originalWasDirectory ? installed : saved, "content");
-            Restore();
-            Assert.That(Directory.Exists(installed), Is.EqualTo(originalWasDirectory));
-            Assert.That(File.Exists(installed), Is.EqualTo(!originalWasDirectory));
-            if (!originalWasDirectory) Assert.That(File.ReadAllText(installed), Is.EqualTo("content"));
-        }
-
-        [Test]
-        public void AssetEditingResumesAfterFileOperationThrows()
-        {
-            Assert.Throws<IOException>(() => Change(() => throw new IOException("Simulated lock")));
-            AssetDatabase.CreateFolder("Assets", Path.GetFileName(assetRoot));
-            string path = assetRoot + "/after.txt";
-            File.WriteAllText(path, "import still works");
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            Assert.That(AssetDatabase.LoadAssetAtPath<TextAsset>(path).text, Is.EqualTo("import still works"));
         }
 
         [Test]

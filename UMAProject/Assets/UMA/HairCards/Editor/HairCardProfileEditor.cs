@@ -46,6 +46,10 @@ namespace UMA.HairCards.Editor
             if (ribbon) { Field("ribbonSpans", "Segments across width"); Field("ribbonCamber", "Ribbon roundness", "0 is flat; larger values arch the ribbon across its width."); }
             else Field("tubeSides", "Sides around tube");
             Field("doubleSided", "Generate backface geometry", "Duplicates reverse-facing triangles. Unnecessary for a two-sided shader.");
+            EditorGUILayout.Space(); EditorGUILayout.LabelField("Shading normals", EditorStyles.boldLabel);
+            Field("volumeNormalBlend", "Volume normal blend", "0 lights every card as its own flat strip. Higher values bend the normals toward the head so the cards shade as one mass. 0.7 to 1 suits most hair.");
+            using (new EditorGUI.DisabledScope(serializedObject.FindProperty("volumeNormalBlend").floatValue <= 0f))
+                Field("volumeNormalSource", "Bend toward", "Head Volume points away from the centre of the hair roots. Scalp At Root uses the scalp normal under each card for its whole length.");
             EditorGUILayout.Space(); EditorGUILayout.LabelField("Mesh detail", EditorStyles.boldLabel);
             Field("samplesPerCard", "Points along card", "13 points produce 12 lengthwise segments. LOD settings may override this budget.");
             Field("adaptiveSampling", "Reduce segments on straight cards");

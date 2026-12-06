@@ -241,13 +241,16 @@ namespace UMA
             public bool isCapsule;
         }
 
+        // The arrays do not survive a script reload in the Editor (their structs are not serializable), while
+        // plain private fields do. The counts and the built flag are therefore not kept either: a count left
+        // larger than its emptied array made the next build of the character throw in RestoreRestPose.
         private Particle[] _particles = new Particle[0];
-        private int _particleCount;
-        private int _boneCount;
+        [System.NonSerialized] private int _particleCount;
+        [System.NonSerialized] private int _boneCount;
         private ColliderShape[] _colliderShapes = new ColliderShape[0];
-        private int _colliderCount;
+        [System.NonSerialized] private int _colliderCount;
 
-        private bool _built;
+        [System.NonSerialized] private bool _built;
         private bool _needsReset = true;
         private bool _tuningDirty = true;
         private Vector3 _previousRootPosition;

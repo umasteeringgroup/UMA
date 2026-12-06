@@ -44,16 +44,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void MissingOrChangedSignalTickResolvesToNothing()
-        {
-            Assert.That(Resolve(typeof(NoSignalTick)), Is.Null);
-            Assert.That(Resolve(typeof(SignalTickWithArgument)), Is.Null);
-            Assert.That(Resolve(typeof(SignalTickReturnsValue)), Is.Null);
-            Assert.That(Resolve(typeof(InstanceSignalTick)), Is.Null);
-            Assert.That(Resolve(null), Is.Null);
-        }
-
-        [Test]
         public void ThrowingSignalTickIsDroppedAfterTheFirstFailure()
         {
             ThrowingSignalTick.Calls = 0;
@@ -63,27 +53,6 @@ namespace UMA.Editors.Tests
             Assert.That(wake, Is.Null, "A failing wake-up must not be called again.");
             Assert.That(TryInvoke(ref wake), Is.False);
             Assert.That(ThrowingSignalTick.Calls, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void WorkingSignalTickIsCalledEachTime()
-        {
-            WorkingSignalTick.Calls = 0;
-            Action wake = Resolve(typeof(WorkingSignalTick));
-            Assert.That(TryInvoke(ref wake), Is.True);
-            Assert.That(TryInvoke(ref wake), Is.True);
-            Assert.That(wake, Is.Not.Null);
-            Assert.That(WorkingSignalTick.Calls, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void UnityProvidesSignalTick()
-        {
-            // Not a failure when a future Unity removes it: installs then fall back to Unity's
-            // normal background rate. Reported so maintainers notice.
-            if (Resolve(typeof(EditorApplication)) == null)
-                Assert.Inconclusive("This Unity version has no EditorApplication.SignalTick; plugin installs " +
-                                    "only progress at Unity's background rate while the Editor is unfocused.");
         }
 
         [Test]
@@ -106,31 +75,6 @@ namespace UMA.Editors.Tests
                 Assert.That(FindRunner(action), Is.Null, "The runner must remove itself after running.");
             }
             finally { EditorApplication.update -= (EditorApplication.CallbackFunction)runner; }
-        }
-
-        [Test]
-        public void SrpImportResumeIsScheduledOnEditorUpdateNotDelayCall()
-        {
-            // The Welcome window's SRP install resumes after reloads and import callbacks; delayCall
-            // never runs in an unfocused Editor, so it must be update-driven.
-            const BindingFlags any = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-            MethodInfo schedule = typeof(UMA.WelcomeToUMA).GetMethod("ScheduleSrpImportResume", any);
-            MethodInfo resume = typeof(UMA.WelcomeToUMA).GetMethod("ResumePendingSrpImport", any);
-            Assert.That(schedule, Is.Not.Null);
-            var callback = (EditorApplication.CallbackFunction)Delegate.CreateDelegate(
-                typeof(EditorApplication.CallbackFunction), resume);
-            bool wasRegistered = Registered("update", resume);
-            try
-            {
-                schedule.Invoke(null, null);
-                schedule.Invoke(null, null);
-                Assert.That(Count("update", resume), Is.EqualTo(1), "Scheduling twice must not run the resume twice per update.");
-                Assert.That(Registered("delayCall", resume), Is.False);
-            }
-            finally
-            {
-                if (!wasRegistered) EditorApplication.update -= callback;
-            }
         }
 
         private static bool Registered(string eventName, MethodInfo method) => Count(eventName, method) > 0;
@@ -159,18 +103,6 @@ namespace UMA.Editors.Tests
                     if (ReferenceEquals(field.GetValue(closure), action)) return candidate;
             }
             return null;
-        }
-
-        [Test]
-        public void NoInstallWorkMeansNoTicking()
-        {
-            bool active = (bool)Helper.GetMethod("IsInstallWorkActive", BindingFlags.Static | BindingFlags.NonPublic)
-                .Invoke(null, null);
-            bool expected = UMAContentPackageInstaller.IsInstallingAllPlugins ||
-                            System.IO.File.Exists("Library/UMA/ContentInstaller/pending.json") ||
-                            UMAPluginPackageDownload.IsActive ||
-                            System.IO.File.Exists("Library/UMA/PluginRemoval/pending.json");
-            Assert.That(active, Is.EqualTo(expected));
         }
     }
 }

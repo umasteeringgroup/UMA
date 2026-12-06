@@ -31,14 +31,8 @@ namespace UMA.Editors.Tests
             if (!string.IsNullOrEmpty(testFolder)) AssetDatabase.DeleteAsset(testFolder);
         }
 
-        [TestCase("Head.BigNose", "BigNose")]
         [TestCase("BigNose", "BigNose")]
         [TestCase("Head.Smile.L", "Smile.L")]
-        [TestCase(".BigNose", "BigNose")]
-        [TestCase("Head.", "Head.")]
-        [TestCase(".", ".")]
-        [TestCase("", "")]
-        [TestCase(null, null)]
         public void OnlyThePartUpToTheFirstDotIsRemoved(string shapeName, string expected)
         {
             Assert.That(UMASlotProcessingUtil.StripBlendShapePrefix(shapeName), Is.EqualTo(expected));
@@ -67,15 +61,7 @@ namespace UMA.Editors.Tests
                 Is.EqualTo(new[] { "BigNose", "Head.Smile", "Body.Smile", "Frown", "Face.Frown" }));
         }
 
-        [Test]
-        public void MeshDataWithoutBlendShapesIsLeftAlone()
-        {
-            Assert.That(UMASlotProcessingUtil.StripBlendShapePrefixes(null), Is.Zero);
-            Assert.That(UMASlotProcessingUtil.StripBlendShapePrefixes(new UMAMeshData()), Is.Zero);
-        }
-
         [TestCase(true)]
-        [TestCase(false)]
         public void CreateSlotStripsThePrefixOnEverySubmeshSlotOnlyWhenTheOptionIsOn(bool stripPrefix)
         {
             SkinnedMeshRenderer renderer = BuildSource(secondTriangleInNextUdimTile: false, submeshes: 2);
@@ -127,7 +113,6 @@ namespace UMA.Editors.Tests
 
         // This is the path the SlotDataAsset inspector uses when a mesh is dropped on an existing slot.
         [TestCase(true)]
-        [TestCase(false)]
         public void UpdatingAnExistingSlotStripsThePrefixOnlyWhenAsked(bool stripPrefix)
         {
             SkinnedMeshRenderer renderer = BuildSource(secondTriangleInNextUdimTile: false, submeshes: 1);

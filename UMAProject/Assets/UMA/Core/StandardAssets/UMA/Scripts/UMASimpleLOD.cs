@@ -590,7 +590,84 @@ namespace UMA.Examples
             }
         }
 
+        /// <summary>
+        /// Called by the generator when a build has finished. A rebuild can leave the renderer meshes on
+        /// another level than this component's (the managed and bone baking combiners always build LOD 0),
+        /// so the level is put back by rewriting the index buffers. Nothing is marked dirty and no build
+        /// is requested, and it does nothing when the meshes already hold the wanted level, so finishing
+        /// a build can never start another one.
+        /// </summary>
+        public static void ReapplyAfterBuild(UMAData umaData)
+        {
+            if (umaData == null || umaData.lodLevelHeld || umaData.builtMeshLOD < 0 || umaData.umaRecipe == null)
+            {
+                return;
+            }
+            if (!umaData.TryGetComponent<UMASimpleLOD>(out var lod) || !lod.enabled || !lod.useInternalMeshLOD)
+            {
+                return;
+            }
+
+            int level = lod.WantedInternalLOD();
+            if (level < 0 || level == umaData.builtMeshLOD)
+            {
+                return;
+            }
+
+            lod._umaData = umaData;
+            lod._currentLOD = level + lod.lodOffset;
+            lod.ApplyInternalLOD(true);
+        }
+
+        /// <summary>
+        /// Called by a mesh combiner before it builds. Sets the internal LOD the build must use when this
+        /// component can say what it is, so a level left on UMAData by something that no longer applies
+        /// is not built: with Use Internal Mesh LOD off the level is always 0, and outside Play mode it is
+        /// the editor override, or 0 with the override off. In Play mode with internal LOD on the level
+        /// UMAData holds is this component's own, and it is left alone.
+        /// </summary>
+        public static void PrepareBuildLOD(UMAData umaData)
+        {
+            if (umaData == null || umaData.lodLevelHeld || !umaData.TryGetComponent<UMASimpleLOD>(out var lod) || !lod.enabled)
+            {
+                return;
+            }
+
+            if (!lod.useInternalMeshLOD)
+            {
+                umaData.currentLODLevel = 0;
+                return;
+            }
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                umaData.currentLODLevel = lod.WantedInternalLOD();
+            }
+#endif
+        }
+
+        // The level this component last chose; -1 when it has not chosen one. Outside Play mode nothing
+        // measures the camera distance, so it is the editor override, or LOD 0 with the override off.
+        // (A level left on UMAData by an earlier preview would otherwise keep a combiner that builds
+        // the current LOD on that level.)
+        private int WantedInternalLOD()
+        {
+            int highest = Mathf.Max(0, maxLOD - 1);
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                return editorOverrideLOD ? Mathf.Clamp(editorForcedLOD, 0, highest) : 0;
+            }
+#endif
+            return _currentLOD < 0 ? -1 : Mathf.Clamp(_currentLOD - lodOffset, 0, highest);
+        }
+
         public void UpdateInternalLOD()
+        {
+            ApplyInternalLOD(false);
+        }
+
+        private void ApplyInternalLOD(bool afterBuild)
         {
            // Debug.Log("Updating Internal LOD");
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -688,9 +765,11 @@ namespace UMA.Examples
 
             if (!anyHasLOD)
             {
-                Debug.Log("[UMASimpleLOD] No slots with multiple LODs found; skipping internal LOD update.");
+                // After a build this is the normal case for a character without internal LODs; say nothing.
+                if (!afterBuild) Debug.Log("[UMASimpleLOD] No slots with multiple LODs found; skipping internal LOD update.");
                 // Nothing with multiple LODs — just keep UMAData in sync and exit
                 _umaData.currentLODLevel = desiredLOD;
+                _umaData.builtMeshLOD = desiredLOD;
                 return;
             }
 
@@ -889,6 +968,7 @@ namespace UMA.Examples
                 }
                 // Not changing bounds; leave as-is for performance. If needed: mesh.RecalculateBounds();
             }
+            _umaData.builtMeshLOD = desiredLOD;
 
             sw.Stop();
             double elapsedMS = sw.Elapsed.TotalMilliseconds;
@@ -905,8 +985,9 @@ namespace UMA.Examples
             }
 
 #if UNITY_EDITOR
-            // Force the inspector to repaint so the LOD status grid updates promptly
-            UnityEditor.EditorUtility.SetDirty(this);
+            // Force the inspector to repaint so the LOD status grid updates promptly.
+            // Not after a build: every edit-time rebuild would leave the scene with unsaved changes.
+            if (!afterBuild) UnityEditor.EditorUtility.SetDirty(this);
 #endif
         }
 

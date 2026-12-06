@@ -782,6 +782,7 @@ namespace UMA.Editors
 
                 slot.UpdateMeshData(finalMeshRenderer, rootBone, false, subMesh, clearNormals, clearTangents);
                 slot.meshData.SlotName = slot.slotName;
+                RemoveEmptyBlendShapes(slot.meshData, slot.slotName);
                 if (stripBlendShapePrefix)
                 {
                     StripBlendShapePrefixes(slot.meshData, slot.slotName);
@@ -1630,10 +1631,60 @@ namespace UMA.Editors
 
         private static void StripBlendShapePrefixes(SlotDataAsset slot, SlotBuilderParameters sbp)
         {
-            if (sbp.stripBlendShapePrefix && slot != null)
+            if (slot == null)
+            {
+                return;
+            }
+
+            // First, so a blendshape that is left out cannot make a shortened name clash.
+            RemoveEmptyBlendShapes(slot.meshData, slot.slotName);
+            if (sbp.stripBlendShapePrefix)
             {
                 StripBlendShapePrefixes(slot.meshData, slot.slotName);
             }
+        }
+
+        /// <summary>
+        /// Removes every blendshape that changes nothing on the mesh data: no vertex is moved and no normal or
+        /// tangent is changed, in any frame (<see cref="UMABlendShape.IsEmpty"/>). A model split into several slots
+        /// gives each slot all of the model's blendshapes, and most of them only change one or two slots.
+        /// A slot without a blendshape is combined as "no change", so the built character is the same.
+        /// A blendshape whose only content is normal or tangent deltas is kept, as those are used when a character
+        /// loads blendshape normals or tangents. Clearing them (Clear Blendshape Normals, Clear Blendshape Tangents)
+        /// before this call makes such a blendshape empty.
+        /// </summary>
+        /// <returns>The number of blendshapes that were removed.</returns>
+        public static int RemoveEmptyBlendShapes(UMAMeshData meshData, string slotName = null)
+        {
+            if (meshData == null || meshData.blendShapes == null || meshData.blendShapes.Length == 0)
+            {
+                return 0;
+            }
+
+            UMABlendShape[] shapes = meshData.blendShapes;
+            var kept = new List<UMABlendShape>(shapes.Length);
+            List<string> removed = null;
+            for (int i = 0; i < shapes.Length; i++)
+            {
+                if (shapes[i] != null && !shapes[i].IsEmpty())
+                {
+                    kept.Add(shapes[i]);
+                }
+                else
+                {
+                    (removed ?? (removed = new List<string>())).Add(shapes[i] != null ? shapes[i].shapeName : "(null)");
+                }
+            }
+
+            if (removed == null)
+            {
+                return 0;
+            }
+
+            meshData.blendShapes = kept.ToArray();
+            Debug.Log("Slot" + (string.IsNullOrEmpty(slotName) ? "" : " '" + slotName + "'")
+                + ": left out " + removed.Count + " blendshape(s) that change nothing on this slot (no vertex, normal or tangent): " + string.Join(", ", removed));
+            return removed.Count;
         }
 
         public static void OptimizeSlotDataMesh(SkinnedMeshRenderer smr, List<int> KeepBonesList)

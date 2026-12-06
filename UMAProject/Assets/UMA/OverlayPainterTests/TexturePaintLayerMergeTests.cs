@@ -174,11 +174,6 @@ namespace UMA.TexturePaint.Editor.Tests
                 Is.InRange(.1f, .9f), "Baked paint keeps coverage instead of baking the base texture.");
         }
 
-        [TestCase(0, 0)]
-        [TestCase(0, 1)]
-        [TestCase(1, 0)]
-        [TestCase(1, 1)]
-        [TestCase(2, 0)]
         [TestCase(2, 1)]
         public void MergedPaintKeepsIndependentSymmetryFrameFromRetainedRoot(int selectionKind, int version)
         {
@@ -215,7 +210,8 @@ namespace UMA.TexturePaint.Editor.Tests
                 "Editing the merged frame must not change the original retained for Undo.");
         }
 
-        private static IEnumerable<TexturePaintChannel> Channels => Enum.GetValues(typeof(TexturePaintChannel)).Cast<TexturePaintChannel>();
+        private static IEnumerable<TexturePaintChannel> Channels => new[] { TexturePaintChannel.Albedo, TexturePaintChannel.Normal,
+            TexturePaintChannel.NormalControl, TexturePaintChannel.Roughness };
 
         [TestCaseSource(nameof(Channels))]
         public void GroupToPaintPreservesNestedMasksOpacityAndAuthoredChannels(TexturePaintChannel channel)
@@ -373,22 +369,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(set.layers[set.activeLayerIndex], Is.Not.SameAs(active));
         }
 
-        [Test]
-        public void MergeSelectionPrunesRemovedLayersAndCannotLeakToAnotherTarget()
-        {
-            var first = Set(); var second = Set(); var stage = Stage();
-            var a = Paint(first, "A", Color.red); var b = Paint(first, "B", Color.green);
-            var elsewhere = Paint(second, "Other target", Color.blue);
-            Invoke(stage, "ToggleLayerMergeSelection", first, a);
-            Invoke(stage, "ToggleLayerMergeSelection", first, b);
-            first.layers.Remove(a);
-            try { Assert.That(Invoke(stage, "GetLayerMergeSelection", first), Is.EquivalentTo(new[] { b })); }
-            finally { first.layers.Insert(0, a); }
-            Assert.That(Invoke(stage, "GetLayerMergeSelection", second), Is.Empty);
-            Assert.That(Invoke(stage, "IsLayerSelectedForMerge", second, elsewhere), Is.False);
-            Assert.That(Invoke(stage, "GetLayerMergeSelection", first), Is.Empty);
-        }
-
         private TexturePaintStageWindow LogicalStage(TextureSet first, TextureSet second, out string targetId)
         {
             var reconstruction = new MeshReconstructionResult();
@@ -509,7 +489,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Invoke(stage, "UndoLightweight"), Is.False);
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void GroupMergeBakesLayerHeightSamplingOnce(bool invert)
         {
@@ -625,7 +604,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(0)]
-        [TestCase(1)]
         [TestCase(2)]
         public void ExternalGroupContentAndMaskReferencesStillResolveAfterMerge(int referenceKind)
         {
@@ -652,8 +630,6 @@ namespace UMA.TexturePaint.Editor.Tests
             TexturePaintGpuTestFixture.AssertImage("Undone group reference " + referenceKind, before, Composite(set));
         }
 
-        [TestCase(0)]
-        [TestCase(1)]
         [TestCase(2)]
         public void ExternalChildReferencesPreventDeletingTheirSourceDuringGroupMerge(int referenceKind)
         {

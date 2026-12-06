@@ -430,7 +430,7 @@ namespace UMA.CharacterSystem.Editors
             if (standard)
             {
                 using (inspectorView.Section("Generation & avatar definition",
-                    "Save AvatarDef exports this avatar's current appearance definition. Regenerate Avatar rebuilds it from the current race, wardrobe, colors, and DNA. Editor Time Generation keeps the scene preview synchronized while editing; disable it when you want to make several changes before rebuilding manually."))
+                    "Save AvatarDef exports this avatar's current appearance definition. Regenerate Avatar rebuilds it from the current race, wardrobe, colors, and DNA. Editor Time Generation keeps the scene preview synchronized while editing; disable it when you want to make several changes before rebuilding manually. Don't Save Generated Objects (Editor only) leaves the built skeleton and renderers out of the saved scene or prefab; they are rebuilt when it is opened, and a prefab instance does not have to be unpacked to build."))
                 {
                     wasChanged |= DrawGenerationControls(true);
                 }
@@ -467,7 +467,7 @@ namespace UMA.CharacterSystem.Editors
             //
             //NewCharacterColors
             using (Panel("Colors",
-                "Choose shared colors from the race's matching color table first, including its Also Applies To names. Otherwise use the project's matching NameColors table or DefaultColors. Edit opens the full channel and shader-property editor. Advanced View also supports adding and removing shared colors. The avatar's colors are assigned to the overlays' shared colors as it is built.",
+                "Choose shared colors from the race's matching color table first, including its Also Applies To names. Otherwise use the project's matching NameColors table or DefaultColors. Edit opens the full channel and shader-property editor. Table opens the color table; with Live color updates on, a color edited in that table is put on the row's color and shown on the character at once. Advanced View also supports adding and removing shared colors. The avatar's colors are assigned to the overlays' shared colors as it is built.",
                 standard, true, out bool colorsOpen))
             if (colorsOpen)
             {
@@ -476,6 +476,7 @@ namespace UMA.CharacterSystem.Editors
                 {
                     SerializedProperty characterColors = serializedObject.FindProperty("characterColors");
                     SerializedProperty newCharacterColors = characterColors.FindPropertyRelative("_colors");
+                    SharedColorLiveUpdate.DrawAvatarToggle();
                     GUILayout.BeginHorizontal();
                     // Color entries use UMA's channel-aware add/remove workflow.
                     newCharacterColors.isExpanded = EditorGUILayout.Foldout(newCharacterColors.isExpanded, new GUIContent("Character Colors"));
@@ -686,6 +687,23 @@ namespace UMA.CharacterSystem.Editors
                     wasChanged = true;
                     serializedObject.ApplyModifiedProperties();
                     UpdateCharacter();
+                }
+                EditorGUI.BeginChangeCheck();
+                EditorGUILayout.PropertyField(
+                    serializedObject.FindProperty("dontSaveGeneratedObjects"),
+                    new GUIContent("Don't Save Generated Objects",
+                        "Editor only. The skeleton and renderers built by edit time generation are left out of the saved scene or prefab and rebuilt when it is opened. A prefab instance then does not have to be unpacked to build."));
+                if (EditorGUI.EndChangeCheck())
+                {
+                    wasChanged = true;
+                    serializedObject.ApplyModifiedProperties();
+                    foreach (UnityEngine.Object changedTarget in targets)
+                    {
+                        if (changedTarget is DynamicCharacterAvatar changedAvatar)
+                        {
+                            changedAvatar.RefreshGeneratedObjectSaveFlags();
+                        }
+                    }
                 }
             return wasChanged;
         }

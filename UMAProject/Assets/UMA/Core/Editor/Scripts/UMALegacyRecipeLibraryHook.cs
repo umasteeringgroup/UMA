@@ -361,7 +361,46 @@ namespace UMA.Editors
             return hides;
         }
 
-        static List<string> FindMeshHidePaths()
+        /// <summary>
+        /// The Mesh Hide Assets to add to a recipe for the slots it hides: for each hidden slot, the hides made
+        /// for it on the UMA 3 body (<see cref="FindHides(string, string, IList{string})"/>), for each UMA 2 race
+        /// the recipe is worn on through its UMA 3 race. Hides the recipe has already are left out.
+        /// </summary>
+        /// <param name="legacyRaces">The UMA 2 races the recipe is compatible with (keys of <see cref="GetRaceMap(List{string})"/>).</param>
+        /// <param name="activeLegacyRaces">Those of them whose UMA 3 race wears the recipe. A hide for another race is found but not added.</param>
+        /// <param name="hiddenSlots">The recipe's Hides.</param>
+        /// <param name="present">The recipe's Mesh Hide Assets.</param>
+        /// <param name="withoutMeshHide">Gets the hidden slots for which no legacy race has a hide.</param>
+        /// <param name="meshHidePaths">The project's legacy hides (<see cref="FindMeshHidePaths"/>), when the caller has them.</param>
+        public static List<MeshHideAsset> FindHides(IList<string> legacyRaces, IList<string> activeLegacyRaces, IList<string> hiddenSlots,
+            IList<MeshHideAsset> present, List<string> withoutMeshHide = null, IList<string> meshHidePaths = null)
+        {
+            var toAdd = new List<MeshHideAsset>();
+            if (legacyRaces == null || hiddenSlots == null || hiddenSlots.Count == 0) return toAdd;
+            IList<string> paths = meshHidePaths ?? FindMeshHidePaths();
+            foreach (string hidden in hiddenSlots)
+            {
+                if (string.IsNullOrEmpty(hidden)) continue;
+                bool found = false;
+                foreach (string legacy in legacyRaces)
+                {
+                    List<MeshHideAsset> hides = FindHides(legacy, hidden, paths);
+                    if (hides.Count == 0) continue;
+                    found = true;
+                    if (activeLegacyRaces == null || !activeLegacyRaces.Contains(legacy)) continue;
+                    foreach (MeshHideAsset hide in hides)
+                    {
+                        bool has = present != null && present.Contains(hide);
+                        if (!has && !toAdd.Contains(hide)) toAdd.Add(hide);
+                    }
+                }
+                if (!found && withoutMeshHide != null && !withoutMeshHide.Contains(hidden)) withoutMeshHide.Add(hidden);
+            }
+            return toAdd;
+        }
+
+        /// <summary>The project's Mesh Hide Assets whose file name starts with "Legacy", sorted by path.</summary>
+        public static List<string> FindMeshHidePaths()
         {
             var paths = new List<string>();
             foreach (string guid in AssetDatabase.FindAssets("t:MeshHideAsset"))
@@ -428,25 +467,7 @@ namespace UMA.Editors
             // Mesh hides for each hidden slot, on the UMA 3 races the recipe is worn on.
             if (recipe.Hides != null && recipe.Hides.Count > 0)
             {
-                List<string> paths = FindMeshHidePaths();
-                foreach (string hidden in recipe.Hides)
-                {
-                    if (string.IsNullOrEmpty(hidden)) continue;
-                    bool found = false;
-                    foreach (string legacy in legacyRaces)
-                    {
-                        List<MeshHideAsset> hides = FindHides(legacy, hidden, paths);
-                        if (hides.Count == 0) continue;
-                        found = true;
-                        if (!activeLegacyRaces.Contains(legacy)) continue;
-                        foreach (MeshHideAsset hide in hides)
-                        {
-                            bool present = recipe.MeshHideAssets != null && recipe.MeshHideAssets.Contains(hide);
-                            if (!present && !result.HidesAdded.Contains(hide)) result.HidesAdded.Add(hide);
-                        }
-                    }
-                    if (!found && !result.HiddenSlotsWithoutMeshHide.Contains(hidden)) result.HiddenSlotsWithoutMeshHide.Add(hidden);
-                }
+                result.HidesAdded.AddRange(FindHides(legacyRaces, activeLegacyRaces, recipe.Hides, recipe.MeshHideAssets, result.HiddenSlotsWithoutMeshHide));
             }
 
             if (!result.Changed) return result;

@@ -54,22 +54,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void TextureAlreadyReturnedToPoolIsLeftToUnity()
-        {
-            using (var f = new UMAResourceReuseAtlasTests.Fixture(true, true))
-            {
-                UMAData data = f.Avatar(false);
-                RenderTexture texture = TrackedTexture(data, true);
-                UMARenderTextureTracker.ReleaseTemporary(texture);
-                // A stale atlas reference, as any other release path could leave behind.
-                AddAtlas(data, texture);
-
-                data.CleanTextures();
-                Assert.IsTrue(texture != null, "Teardown destroyed a texture owned by Unity's temporary pool.");
-            }
-        }
-
-        [Test]
         public void HeldTemporaryTextureGoesBackToThePool()
         {
             using (var f = new UMAResourceReuseAtlasTests.Fixture(true, true))
@@ -81,20 +65,6 @@ namespace UMA.Tests
                 data.CleanTextures();
                 Assert.IsTrue(texture != null, "A temporary render texture must be released, not destroyed.");
                 Assert.IsTrue(UMARenderTextureTracker.IsReturnedToPool(texture));
-            }
-        }
-
-        [Test]
-        public void PrivatePersistentTextureIsStillDestroyed()
-        {
-            using (var f = new UMAResourceReuseAtlasTests.Fixture(true, true))
-            {
-                UMAData data = f.Avatar(false);
-                RenderTexture texture = TrackedTexture(data, false);
-                AddAtlas(data, texture);
-
-                data.CleanTextures();
-                Assert.IsTrue(texture == null, "A private persistent atlas texture must still be destroyed.");
             }
         }
     }

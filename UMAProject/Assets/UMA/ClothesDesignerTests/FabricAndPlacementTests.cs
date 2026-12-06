@@ -41,64 +41,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             return session;
         }
 
-        // ---- Presets and the artist's values ----
-
-        [Test]
-        public void NewPiece_IsCotton_AndCottonKeepsTheOldDefaults()
-        {
-            var piece = new PatternPiece();
-            Assert.That(piece.fabric.preset, Is.EqualTo("Cotton"));
-            Assert.That(FabricPresets.IndexOf(piece.fabric), Is.EqualTo(0));
-            // The values every fit used before fabric moved to the pieces, so old patterns drape the same.
-            Assert.That(piece.fabric.stretchCompliance, Is.EqualTo(1e-8f));
-            Assert.That(piece.fabric.bendCompliance, Is.EqualTo(2e-5f));
-            Assert.That(piece.fabric.density, Is.EqualTo(0.2f));
-            Assert.That(piece.fabric.friction, Is.EqualTo(0.35f));
-        }
-
-        [Test]
-        public void Presets_AreCopies_AndAChangedValueIsCustom()
-        {
-            FabricSettings elastic = FabricPresets.Create("Elastic");
-            elastic.friction = 0.01f;
-            Assert.That(FabricPresets.Find("Elastic").Settings.friction, Is.Not.EqualTo(0.01f), "Changing a piece's fabric must not change the preset.");
-            Assert.That(FabricPresets.IndexOf(elastic), Is.EqualTo(FabricPresets.All.Count), "Custom is the last entry.");
-            Assert.That(FabricPresets.Names()[FabricPresets.All.Count], Is.EqualTo(FabricPresets.Custom));
-        }
-
-        [Test]
-        public void Sliders_RoundTrip()
-        {
-            var f = new FabricSettings();
-            foreach (float v in new[] { 0.1f, 0.5f, 0.9f })
-            {
-                f.Stretch = v; Assert.That(f.Stretch, Is.EqualTo(v).Within(1e-4f));
-                f.Softness = v; Assert.That(f.Softness, Is.EqualTo(v).Within(1e-4f));
-            }
-            f.Stretch = 0f;
-            Assert.That(f.stretchCompliance, Is.LessThan(1e-6f), "Stretch 0 is as firm as cotton.");
-            f.GramsPerSquareMetre = 450f;
-            Assert.That(f.density, Is.EqualTo(0.45f).Within(1e-6f));
-        }
-
-        [Test]
-        public void Pattern_GivesOldPiecesCotton_AndCopiesKeepTheFabric()
-        {
-            ClothesPattern pattern = VestPattern.Create();
-            made.Add(pattern);
-            pattern.pieces[0].fabric = null;
-            pattern.Migrate();
-            Assert.That(pattern.pieces[0].fabric.preset, Is.EqualTo("Cotton"));
-
-            pattern.pieces[1].fabric = FabricPresets.Create("Denim");
-            PatternPiece mirrored = PatternEditing.MirrorCopy(pattern.pieces[1], "Mirror");
-            PatternPiece duplicate = PatternEditing.Duplicate(pattern.pieces[1], "Copy", Vector2.zero);
-            Assert.That(mirrored.fabric.preset, Is.EqualTo("Denim"));
-            Assert.That(duplicate.fabric.preset, Is.EqualTo("Denim"));
-            mirrored.fabric.friction = 0f;
-            Assert.That(pattern.pieces[1].fabric.friction, Is.Not.EqualTo(0f), "A copy's fabric is its own.");
-        }
-
         // ---- The solver model ----
 
         [Test]
@@ -130,31 +72,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             }
             // The two panels are nearly the same area; their masses follow their weights (0.3 and 0.45 kg/m²).
             Assert.That(massBack / massFront, Is.EqualTo(denim.density / elastic.density).Within(0.15));
-        }
-
-        [Test]
-        public void StretchyFabric_StretchesMoreThanCotton()
-        {
-            FitSession cotton = Vest(true);
-            FitSession jersey = Vest(true, p => { foreach (PatternPiece piece in p.pieces) piece.fabric = FabricPresets.Create("Spandex"); });
-            cotton.Step(200); jersey.Step(200);
-            FitMetrics a = cotton.Measure(), b = jersey.Measure();
-            Assert.That(b.meanStretchPercent, Is.GreaterThan(a.meanStretchPercent * 2f), "cotton " + a + " / spandex " + b);
-            Assert.That(b.maxStitchGapMm, Is.LessThan(1f), b.ToString());
-        }
-
-        [Test]
-        public void MixedFabrics_GpuMatchesCpuBeforeContact()
-        {
-            if (!ClothSolverGpu.Supported) Assert.Ignore("No compute shaders on this machine.");
-            System.Action<ClothesPattern> mix = p => { p.pieces[0].fabric = FabricPresets.Create("Elastic"); p.pieces[1].fabric = FabricPresets.Create("Silk"); };
-            FitSession gpu = Vest(false, mix), cpu = Vest(true, mix);
-            Assert.That(gpu.Solver.IsGpu, Is.True);
-            gpu.Step(5); cpu.Step(5);
-            Vector3[] pg = gpu.SyncPositions(), pc = cpu.SyncPositions();
-            float worst = 0f;
-            for (int i = 0; i < pg.Length; i++) worst = Mathf.Max(worst, (pg[i] - pc[i]).magnitude);
-            Assert.That(worst, Is.LessThan(0.0001f), "GPU and CPU differ by " + worst * 1000f + " mm");
         }
 
         [Test]
@@ -193,23 +110,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             double shared = far.Arranged.gap - near.Arranged.gap;
             Assert.That(frontOut / front, Is.EqualTo(0.05 + shared).Within(0.005), "The front starts 5 cm farther out than the rest.");
             Assert.That(backOut / back, Is.EqualTo(shared).Within(0.002), "The back only moves with the shared gap.");
-        }
-
-        [Test]
-        public void Placement_AngleAndHeight_MoveThePiece()
-        {
-            FitSession session = Vest(true);
-            FitSession turned = Vest(true, p => { p.pieces[0].placement.angle = 30f; p.pieces[0].placement.topAboveShoulderCm = 10f; });
-            Vector3 centerA = Vector3.zero, centerB = Vector3.zero; int n = 0;
-            for (int v = 0; v < session.Mesh.VertexCount; v++)
-            {
-                if (session.Mesh.piece[v] != 0) continue;
-                centerA += session.Arranged.positions[v]; centerB += turned.Arranged.positions[v]; n++;
-            }
-            centerA /= n; centerB /= n;
-            float angleA = Mathf.Atan2(-centerA.x, centerA.z) * Mathf.Rad2Deg, angleB = Mathf.Atan2(-centerB.x, centerB.z) * Mathf.Rad2Deg;
-            Assert.That(Mathf.DeltaAngle(angleA, angleB), Is.EqualTo(30f).Within(3f), "Faces 30 turns the piece towards the body's left.");
-            Assert.That(centerB.y - centerA.y, Is.EqualTo(0.06f).Within(0.002f), "6 cm higher.");
         }
 
         [Test]

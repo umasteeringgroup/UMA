@@ -84,6 +84,20 @@ namespace UMA
             return value.rawValue;
         }
 
+        /// <summary>
+        /// Gets the identifier as Unity's EntityId, for APIs that take one.
+        /// Explicit rather than implicit, so a call that has both an int and an
+        /// EntityId overload is never ambiguous and never picks the obsolete int one.
+        /// </summary>
+        public EntityId ToEntityId()
+        {
+#if UNITY_6000_5_OR_NEWER
+            return EntityId.FromULong(rawValue);
+#else
+            return unchecked((int)rawValue);
+#endif
+        }
+
         public static bool TryParse(string value, out UMAObjectId objectId)
         {
 #if UNITY_6000_5_OR_NEWER

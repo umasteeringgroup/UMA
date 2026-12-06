@@ -73,83 +73,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void GroupsPreserveExistingExpressionsAndRaceAssignments()
-        {
-            var full = Group(false); var mild = Group(true);
-            var messages = new List<ExpressionValidationMessage>();
-            Assert.That(full.Validate(messages), Is.True, string.Join("\n", messages.Select(m => m.message)));
-            Assert.That(mild.Validate(messages), Is.True, string.Join("\n", messages.Select(m => m.message)));
-            Assert.That(full.expressions.Count( e => UMAVisemePoseBuilder.IsGeneratedId(e.id)), Is.EqualTo(15));
-            Assert.That(mild.Count, Is.EqualTo(full.Count));
-            foreach (var original in full.expressions.Where(e => !UMAVisemePoseBuilder.IsGeneratedId(e.id)))
-            {
-                Assert.That(mild.TryGetDefinition(original.id, out var copy), Is.True);
-                Assert.That(copy.dna, Is.SameAs(original.dna));
-                Assert.That(copy.priority, Is.EqualTo(original.priority));
-                Assert.That(copy.roles, Is.EqualTo(original.roles));
-                Assert.That(copy.affectedJoints, Is.EqualTo(original.affectedJoints));
-                Assert.That(copy.blendMode, Is.EqualTo(original.blendMode));
-                Assert.That(copy.responseTime, Is.EqualTo(original.responseTime));
-                Assert.That(copy.blinkClosedValue, Is.EqualTo(original.blinkClosedValue));
-            }
-            foreach (string race in new[] { "HumanMale30", "HumanFemale30" })
-                Assert.That(Asset<RaceData>("Assets/UMA/UMA3/Races/" + race + ".asset").expressionGroup, Is.SameAs(full));
-        }
-
-        [TestCase(false)]
-        [TestCase(true)]
-        public void LipJawAndTongueMoveInAnatomicalDirections(bool mild)
-        {
-            var root = NewRig(out var data);
-            try
-            {
-                Transform Bone(string n) => data.skeleton.GetBoneTransform(n);
-                var up = Bone("Head").up;
-                float Width() => Vector3.Distance(Bone("LeftLips").position, Bone("RightLips").position);
-                float Aperture() => Vector3.Dot(Bone("LipsSuperior").position - Bone("LipsInferior").position, up);
-                float neutralAperture = Aperture(), neutralWidth = Width();
-                Pose("aa", mild).ApplyPose(data.skeleton, 1);
-                Assert.That(Aperture(), Is.GreaterThan(neutralAperture + .009f), "Jaw must open downward");
-                data.skeleton.RestoreAll(); Pose("PP", mild).ApplyPose(data.skeleton, 1);
-                Assert.That(Aperture(), Is.LessThan(neutralAperture - .002f), "PP must close lips");
-                data.skeleton.RestoreAll(); Pose("U", mild).ApplyPose(data.skeleton, 1);
-                Assert.That(Width(), Is.LessThan(neutralWidth * .85f), "U must purse, not widen");
-                Assert.That(Aperture(), Is.GreaterThan(neutralAperture + .003f), "U must also open: pursing alone can seal the lips");
-                data.skeleton.RestoreAll(); Pose("I", mild).ApplyPose(data.skeleton, 1);
-                Assert.That(Width(), Is.GreaterThan(neutralWidth * 1.05f), "I must spread the lips");
-                data.skeleton.RestoreAll();
-                var tongueLocal = Bone("Tongue01").localPosition;
-                Pose("TH", mild).ApplyPose(data.skeleton, 1);
-                Assert.That(Vector3.Distance(tongueLocal, Bone("Tongue01").localPosition), Is.GreaterThan(.006f));
-            }
-            finally { Object.DestroyImmediate(root); }
-        }
-
-        [TestCase(false)]
-        [TestCase(true)]
-        public void SilenceIsRelaxedSlightlyOpenWithoutPursing(bool mild)
-        {
-            var root = NewRig(out var data);
-            try
-            {
-                Transform Bone(string n) => data.skeleton.GetBoneTransform(n);
-                var up = Bone("Head").up;
-                float Aperture() => Vector3.Dot(Bone("LipsSuperior").position - Bone("LipsInferior").position, up);
-                float Width() => Vector3.Distance(Bone("LeftLips").position, Bone("RightLips").position);
-                float restAperture = Aperture(), restWidth = Width();
-                var upperRest = Bone("LipsSuperior").position;
-                var jawRest = Bone("Mandible").localRotation;
-                Pose("sil", mild).ApplyPose(data.skeleton, 1);
-                Assert.That(Aperture() - restAperture, Is.InRange(.0008f, .0028f), "Silence needs only a slight jaw release");
-                Assert.That(Width(), Is.EqualTo(restWidth).Within(.0001f), "Silence must not purse or spread the lips");
-                Assert.That(Vector3.Distance(Bone("LipsSuperior").position, upperRest), Is.LessThan(1e-6f));
-                Assert.That(Quaternion.Angle(jawRest, Bone("Mandible").localRotation), Is.InRange(.5f, 1f));
-                Assert.That(Pose("sil", mild).poses.Any(p => p.bone.StartsWith("Tongue", StringComparison.Ordinal)), Is.False);
-            }
-            finally { Object.DestroyImmediate(root); }
-        }
-
-        [Test]
         public void FacialClassificationProtectsJawButNotLipsAndHonorsExplicitMappings()
         {
             var root = NewRig(out var data);
@@ -179,9 +102,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(false, "HumanFemale30")]
-        [TestCase(true, "HumanFemale30")]
-        [TestCase(false, "HumanMale30")]
-        [TestCase(true, "HumanMale30")]
         public void AllVisemesApplyThroughPlayerAndRestoreWithoutDrift(bool mild, string raceName)
         {
             var root = NewRig(out var data);

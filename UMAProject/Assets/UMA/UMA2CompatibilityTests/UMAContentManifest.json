@@ -1,0 +1,97 @@
+{
+    "formatVersion": 2,
+    "requiredPluginApiVersion": 1,
+    "contentId": "uma2-compatibility-tests",
+    "contentVersion": "3.1.7",
+    "umaVersion": "3.1.7",
+    "requiredCoreVersion": "3.1.7",
+    "minimumCoreVersion": "3.1.7",
+    "maximumCoreVersionExclusive": "3.2.0",
+    "installRoot": "Assets/UMA/UMA2CompatibilityTests",
+    "dependencies": [
+        "core",
+        "uma2",
+        "test-framework"
+    ],
+    "requiredPaths": [
+        "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2Compatibility.Editor.Tests.asmdef",
+        "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2CompatibilityTests.cs"
+    ],
+    "ownedPaths": [
+        "Assets/UMA/UMA2CompatibilityTests/Editor",
+        "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2Compatibility.Editor.Tests.asmdef",
+        "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2CompatibilityTests.cs",
+        "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2FemaleBodyAreolaTests.cs",
+        "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2LegacyRecipeLibraryHookTests.cs",
+        "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2RecipeBuilderLegacyHidesTests.cs",
+        "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2SkinDetailUVTests.cs",
+        "Assets/UMA/UMA2CompatibilityTests/README.md",
+        "Assets/UMA/UMA2CompatibilityTests/UMAContentManifest.json"
+    ],
+    "assets": [
+        {
+            "path": "Assets/UMA/UMA2CompatibilityTests/Editor",
+            "guid": "490489ed9a0261f4eb233d608812c425",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 172,
+            "metaSha256": "ad2b299bc43dd2b67198a906be95b9a1f86dd02c270ce6074b7774aa7adb0b1a"
+        },
+        {
+            "path": "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2Compatibility.Editor.Tests.asmdef",
+            "guid": "0d1dfbd871bca854db0bf41eb55d31d5",
+            "bytes": 572,
+            "sha256": "a6c9da918cfc904715935a7ad2b83108931f33d885667822a9081a7b4bf5a618",
+            "metaBytes": 173,
+            "metaSha256": "8b5306cfd35cd98ef2d9e2aa732213e8318bbd862df4a2ccdac05ecc7fc822cc"
+        },
+        {
+            "path": "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2CompatibilityTests.cs",
+            "guid": "736b185f8736dc048aae7b822672102c",
+            "bytes": 9531,
+            "sha256": "fc2551cf0bae5f3cc15c66035867981dd6ff24b85469eca588bf2ad5f1abc648",
+            "metaBytes": 60,
+            "metaSha256": "2b4d4dede6a0cb575f67c1fb309c839810dbfee3d606e766e6ef8956a53b2a5c"
+        },
+        {
+            "path": "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2FemaleBodyAreolaTests.cs",
+            "guid": "5e92b3d9da49d1543a3018fcfa331dad",
+            "bytes": 6034,
+            "sha256": "86c473a8ecec5307e1400bab2d61a16bbe06fb9b67b28a9d17e6bfb2ff175527",
+            "metaBytes": 59,
+            "metaSha256": "9993c1ff5a92a9364d54abd819344c89bfb25a84c41a9539510f9ed7965b61fa"
+        },
+        {
+            "path": "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2LegacyRecipeLibraryHookTests.cs",
+            "guid": "697c5370c22fd6c40896454220679c4e",
+            "bytes": 25213,
+            "sha256": "28fcf39451bc3b635aad739783d0014e2e76836fedbe7c4744f315ffd8b451ac",
+            "metaBytes": 59,
+            "metaSha256": "375b3ffa2ed0de30561949300c44b4463c48baa797acb65e089283d17316bb5d"
+        },
+        {
+            "path": "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2RecipeBuilderLegacyHidesTests.cs",
+            "guid": "6ea042a9ad7bae44290f82bbc4830639",
+            "bytes": 8215,
+            "sha256": "9fd9b29331b04197af709b85b944ae83aeae2135686faf4c87c20e2c08043d49",
+            "metaBytes": 59,
+            "metaSha256": "b794a5a23e410099384ab74a7d2cc1868c69e197b203e299527092f141ba3758"
+        },
+        {
+            "path": "Assets/UMA/UMA2CompatibilityTests/Editor/UMA2SkinDetailUVTests.cs",
+            "guid": "7d36ae13d9b54914cb942abb508dc163",
+            "bytes": 10376,
+            "sha256": "43e39e57f21c5610b23a8ac775ecba11ee01ccf2875fb66e26fab9037c3a77f2",
+            "metaBytes": 59,
+            "metaSha256": "4fa5a946f62d83fe9539f7f4de3cc3ca5ae19affd740c194b1dab686b136c695"
+        },
+        {
+            "path": "Assets/UMA/UMA2CompatibilityTests/README.md",
+            "guid": "d13cfe5583de483b8cb6c5562a38d0bc",
+            "bytes": 2357,
+            "sha256": "761bb87c49665343545e7ceaf92ca567206b453fe1a4f6ab09666938178bf38f",
+            "metaBytes": 165,
+            "metaSha256": "284f1293e44237817bbabee9b343b5956b34b62ea8e01b15a25aec50bf69f40f"
+        }
+    ]
+}

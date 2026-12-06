@@ -439,7 +439,7 @@ namespace UMA.Controls
         private bool _slotLodOptionsFoldout = true;
 
 #if UNITY_6000_2_OR_NEWER
-		private MeshHideAsset.TriangleHideStrategy _fixMhaCopyLodMode = MeshHideAsset.TriangleHideStrategy.Strict;
+		private MeshHideAsset.TriangleHideStrategy _fixMhaCopyLodMode = MeshHideAsset.TriangleHideStrategy.Weighted;
 		private int _fixMhaCopyPolicy = 0; // 0=Replace, 1=Missing
 		private static readonly GUIContent[] _fixMhaCopyPolicyOptions =
 		{

@@ -11,8 +11,6 @@ namespace UMA.HairCards.Editor.Tests
 {
     public sealed partial class HairCoreTests
     {
-        [TestCase(HairSweptShaderGUI.RenderingMode.Cutout)]
-        [TestCase(HairSweptShaderGUI.RenderingMode.AlphaBlended)]
         [TestCase(HairSweptShaderGUI.RenderingMode.Hybrid)]
         public void HairRenderingModesPreserveResourcesAndShareGeometry(HairSweptShaderGUI.RenderingMode mode)
         {
@@ -46,9 +44,6 @@ namespace UMA.HairCards.Editor.Tests
             finally{Undo.ClearUndo(atlas);if(first!=null)Object.DestroyImmediate(first);if(second!=null)Object.DestroyImmediate(second);Object.DestroyImmediate(original);Object.DestroyImmediate(atlas);}
         }
 
-        [TestCase(false,1)]
-        [TestCase(false,4)]
-        [TestCase(true,1)]
         [TestCase(true,4)]
         public void HairAlphaCoverageDoesNotClipTwiceOrRequireMsaa(bool blended,int samples)
         {

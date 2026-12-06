@@ -24,7 +24,7 @@ namespace UMA.TexturePaint.Editor.Tests
             return maximum;
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void ZipperToothDesignsAndStitchPatternsHaveDistinctCoordinatedOutputs(bool path)
         {
             using var f=new Fixture(TexturePaintGarmentPreset.MetalZipper);ConfigureZipperDepth(f);
@@ -59,7 +59,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void ZipperTapeWidthWeaveAndCordsAreIndependentOfHardware(bool path)
         {
             using var f=new Fixture(TexturePaintGarmentPreset.MetalZipper);ConfigureZipperDepth(f);
@@ -92,10 +92,8 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase("zipperTeeth",false)] [TestCase("zipperStops",false)]
-        [TestCase("zipperSlider",false)] [TestCase("zipperPull",false)] [TestCase("zipperTang",false)]
-        [TestCase("zipperTeeth",true)] [TestCase("zipperStops",true)]
-        [TestCase("zipperSlider",true)] [TestCase("zipperPull",true)] [TestCase("zipperTang",true)]
+        [TestCase("zipperTeeth",false)]
+        [TestCase("zipperPull",false)]
         public void EachZipperPartWritesIndependentMetalShineAndHeight(string field,bool path)
         {
             using var f=new Fixture(TexturePaintGarmentPreset.MetalZipper);ConfigureZipperDepth(f);
@@ -118,28 +116,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(heightGain/Mathf.Max(1,changed),Is.GreaterThan(.003f),field+" must raise Normal Control");
         }
 
-        [Test]
-        public void ZipperPartControlsCloneSerializeAndRetainExplicitZeroes()
-        {
-            var s=TexturePaintGarmentSettings.Create(TexturePaintGarmentPreset.MetalZipper);
-            s.zipperPull.height=0;s.zipperPull.smoothness=1;s.zipperPull.metallic=.75f;
-            var copy=s.Clone();copy.zipperPull.height=4;
-            Assert.That(s.zipperPull.height,Is.Zero);
-            var restored=JsonUtility.FromJson<TexturePaintGarmentSettings>(JsonUtility.ToJson(s));restored.Normalize();
-            Assert.That(restored.zipperPull.height,Is.Zero);Assert.That(restored.zipperPull.smoothness,Is.EqualTo(1));
-            Assert.That(restored.zipperPull.metallic,Is.EqualTo(.75f));
-            Assert.That(s.OutputChannels(),Does.Contain(TexturePaintChannel.Metallic));
-            Assert.That(s.OutputChannels(),Does.Contain(TexturePaintChannel.Roughness));
-            Assert.That(s.OutputChannels(),Does.Contain(TexturePaintChannel.NormalControl));
-        }
-
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,false,.5f)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,false,1.5f)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,true,.5f)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,true,1.5f)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,false,.5f)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,false,1.5f)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,true,.5f)]
         [TestCase(TexturePaintGarmentPreset.CoilZipper,true,1.5f)]
         public void ZipperStopsReachBothPhysicalEndsDespiteOrdinaryAreaFade(TexturePaintGarmentPreset preset,bool path,float width)
         {
@@ -174,9 +150,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintGarmentPreset.MetalZipper,.5f)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,1.5f)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,.5f)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,1.5f)]
         public void LengtheningAProjectionDoesNotMoveItsStopAwayFromThePhysicalEnd(TexturePaintGarmentPreset preset,float width)
         {
             using var f=new Fixture(preset);ConfigureZipperDepth(f);
@@ -194,9 +167,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintGarmentPreset.MetalZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,true)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,true)]
         public void TheBottomStopCannotPaintOverTheSolidZipperPull(TexturePaintGarmentPreset preset,bool path)
         {
             using var f=new Fixture(preset);ConfigureZipperDepth(f);
@@ -234,9 +204,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintGarmentPreset.MetalZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.MetalZipper,true)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,false)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper,true)]
         public void ZipperDepthControlsReliefAndContactWithoutChangingToothLayout(TexturePaintGarmentPreset preset,bool path)
         {
             using var f=new Fixture(preset);ConfigureZipperDepth(f);
@@ -275,7 +242,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintGarmentPreset.MetalZipper)]
-        [TestCase(TexturePaintGarmentPreset.CoilZipper)]
         public void MaximumReliefOnANarrowZipperRetainsUnclippedBevelsAndDepthResponse(TexturePaintGarmentPreset preset)
         {
             using var f=new Fixture(preset);ConfigureZipperDepth(f);

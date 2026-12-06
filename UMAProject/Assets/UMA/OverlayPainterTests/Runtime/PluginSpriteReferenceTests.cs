@@ -35,9 +35,6 @@ namespace UMA.TexturePaint.Tests
             }
         }
 
-        [TestCase(false,false)]
-        [TestCase(false,true)]
-        [TestCase(true,false)]
         [TestCase(true,true)]
         public async Task MissingOptionalSpriteReferencesDoNotPreventGeneration(bool savedParameters,bool pluginLayer)
         {

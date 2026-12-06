@@ -136,6 +136,18 @@ namespace UMA
         [Tooltip("Layer assigned to configured bones. Use -1 to preserve their layers.")]
         public int BoneLayer = -1;
 
+        public override void GetAnimatedRootBoneNames(UMAData umaData, List<string> names)
+        {
+            List<ChainDefinition> configuredChains = GetConfiguredChains();
+            for (int i = 0; i < configuredChains.Count; i++)
+            {
+                if (configuredChains[i] != null)
+                {
+                    AddRootBoneName(names, configuredChains[i].AnchorBoneName);
+                }
+            }
+        }
+
         public override void Initialize(UMAData umaData, SlotData sd)
         {
             base.Initialize(umaData, sd);

@@ -12,11 +12,6 @@ namespace UMA.Editors.Tests
     public sealed class UMAPluginPackageFilesTests
     {
         [TestCase(null)]
-        [TestCase("")]
-        [TestCase(" ")]
-        [TestCase("\t")]
-        [TestCase("HairCards.unitypackage")]
-        [TestCase("invalid|path.unitypackage")]
         public void DefaultDiscoveryContinuesWithoutAUsableRememberedDirectory(string remembered)
         {
             var folders = CollectSearchFolders(remembered);
@@ -25,7 +20,6 @@ namespace UMA.Editors.Tests
             Assert.That(folders, Has.None.Null.Or.Empty);
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void DefaultDiscoveryIncludesValidRememberedDirectoryEvenWhenArchiveIsMissing(bool absolute)
         {

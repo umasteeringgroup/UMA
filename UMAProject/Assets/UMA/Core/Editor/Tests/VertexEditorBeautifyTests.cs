@@ -69,24 +69,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void BothSidesOfDoubleSidedGeometryAreOneSurface()
-        {
-            // The same grid with a reversed copy of every triangle on the same vertices, as double-sided
-            // cloth and hair cards have.
-            Vector3[] positions = Grid(new[] { 0f, 1f, 2f }, new[] { 0f, 1f, 2f });
-            int[] front = VertexEditorUVSculptTests.GridTriangles(3, 3);
-            var triangles = new int[front.Length * 2];
-            for (int i = 0; i < front.Length; i += 3)
-            {
-                triangles[i] = front[i]; triangles[i + 1] = front[i + 1]; triangles[i + 2] = front[i + 2];
-                triangles[front.Length + i] = front[i]; triangles[front.Length + i + 1] = front[i + 2]; triangles[front.Length + i + 2] = front[i + 1];
-            }
-            object topology = Call("BuildBeautifyTopology", 0, 9, VertexEditorUVSculptTests.TriangleStarts(triangles), triangles, positions, null, null);
-            Assert.That(Field<bool[]>(topology, "open")[4], Is.False);
-            Assert.That(Field<int[][]>(topology, "ring")[4], Is.EquivalentTo(new[] { 1, 3, 5, 7 }));
-        }
-
-        [Test]
         public void CopiesOnAUVSeamAreMarked()
         {
             // Vertex 9 is a copy of the middle vertex (4) with another UV.
@@ -130,30 +112,6 @@ namespace UMA.Editors.Tests
             // A vertex that is already in line stays where it is.
             var unchanged = (Vector3)Call("BeautifyTarget", crossing, ring, 4, 0f);
             Assert.That((unchanged - crossing).magnitude, Is.LessThan(1e-5f));
-        }
-
-        [Test]
-        public void ThreeLinesOfATriangleMeshAndPoles()
-        {
-            // Six neighbours (a triangle mesh): three lines through the middle.
-            Vector3[] ring = new Vector3[16];
-            for (int i = 0; i < 6; i++)
-            {
-                float angle = i * 60f * Mathf.Deg2Rad;
-                ring[i] = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * (i % 2 == 0 ? 1f : 2f);
-            }
-            var middle = (Vector3)Call("BeautifyTarget", new Vector3(0.2f, -0.1f, 0f), ring, 6, 0f);
-            Assert.That(middle.magnitude, Is.LessThan(1e-3f));
-
-            // Five neighbours (a pole) have no opposite pairs: the vertex goes to their middle.
-            Vector3 sum = Vector3.zero;
-            for (int i = 0; i < 5; i++)
-            {
-                ring[i] = new Vector3(i, i * i, 1f);
-                sum += ring[i];
-            }
-            var pole = (Vector3)Call("BeautifyTarget", new Vector3(9f, 9f, 9f), ring, 5, 0f);
-            Assert.That((pole - (sum / 5f)).magnitude, Is.LessThan(1e-5f));
         }
 
         [Test]

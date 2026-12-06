@@ -18,6 +18,12 @@ Shader "UMA/Hair Cards/Soft Hair URP"
         _OcclusionStrength("Ambient Occlusion Strength", Range(0,1)) = 1
         _StrandVariation("Strand Color Variation", Range(0,1)) = 0.2
         _ClumpVariation("Clump Color Variation", Range(0,1)) = 0.12
+        _StrandIdMap("Strand Root/ID Atlas (R root, G strand ID)", 2D) = "linearGrey" {}
+        _RootDarkening("Root Darkening (strand map R)", Range(0,1)) = 0
+        _StrandIdColor("Per-Strand Brightness (strand map G)", Range(0,1)) = 0
+        _StrandIdShift("Per-Strand Highlight Shift (strand map G)", Range(0,0.2)) = 0
+        _FlowMap("Strand Flow Atlas (RG direction)", 2D) = "bump" {}
+        _FlowStrength("Highlight Flow Strength", Range(0,1)) = 0
         _SpecularColor("Primary Highlight", Color) = (1,0.87,0.64,1)
         _SpecularStrength("Primary Strength", Range(0,2)) = 0.4
         _Smoothness("Primary Smoothness", Range(0,1)) = 0.7
@@ -40,7 +46,7 @@ Shader "UMA/Hair Cards/Soft Hair URP"
         _Coverage("Strand Opacity", Range(0,1)) = 1
         _VertexColorInfluence("Use Vertex RGB as Tint", Range(0,1)) = 0
         _VertexAlphaInfluence("Use Vertex Alpha as Opacity", Range(0,1)) = 0
-        [Enum(Shaded,0,RootToTip,1,ClumpIDs,2,StrandIDs,3,Mask,4,Normals,5)] _DebugView("Diagnostic View", Float) = 0
+        [Enum(Shaded,0,RootToTip,1,ClumpIDs,2,StrandIDs,3,Mask,4,Normals,5,StrandMap,6,FlowMap,7)] _DebugView("Diagnostic View", Float) = 0
     }
     SubShader
     {

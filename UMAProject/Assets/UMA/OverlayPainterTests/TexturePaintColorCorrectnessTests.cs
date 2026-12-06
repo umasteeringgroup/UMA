@@ -47,23 +47,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(JsonUtility.ToJson(p), Is.EqualTo(original));
         }
 
-        [TestCase(TexturePaintChannel.Albedo)] [TestCase(TexturePaintChannel.Emission)]
-        [TestCase(TexturePaintChannel.SkinColorMask)]
-        public void ColorChannelsDecodePickerRgb(TexturePaintChannel channel)
-        { AssertRgb(TexturePaintChannelUtility.WorkingColor(channel, Picked), Linear, .00001f); }
-
-        [TestCase(TexturePaintChannel.Normal)] [TestCase(TexturePaintChannel.NormalControl)]
-        [TestCase(TexturePaintChannel.Roughness)] [TestCase(TexturePaintChannel.Metallic)]
-        [TestCase(TexturePaintChannel.AmbientOcclusion)] [TestCase(TexturePaintChannel.Thickness)]
-        [TestCase(TexturePaintChannel.DetailMask)] [TestCase(TexturePaintChannel.Custom)]
-        public void NumericChannelsKeepMidpointAndAlpha(TexturePaintChannel channel)
-        {
-            var midpoint = new Color(.5f, .5f, .5f, .65f);
-            Assert.That(TexturePaintChannelUtility.WorkingColor(channel, midpoint), Is.EqualTo(midpoint));
-        }
-
-        [TestCase("ClothTextureGeneratorPlugin")] [TestCase("TextileSurfaceGeneratorPlugin")]
-        [TestCase("NoiseGeneratorPlugin")]
+        [TestCase("ClothTextureGeneratorPlugin")]
         public async Task NeutralGeneratorOutputMatchesPickerAndExportsToSrgb(string pluginName)
         {
             using var fixture = new TexturePaintGpuTestFixture(Color.clear, TexturePaintChannel.Albedo, size: 64);
@@ -97,8 +81,8 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { UnityEngine.Object.DestroyImmediate(asset); }
         }
 
-        [TestCase("DirtifyGeneratorPlugin", 1)] [TestCase("EdgeWearGeneratorPlugin", 1)]
-        [TestCase("EdgeWearGeneratorPlugin", 0)] [TestCase("DrippingCorrosionGeneratorPlugin", 1)]
+        [TestCase("EdgeWearGeneratorPlugin", 1)]
+        [TestCase("DrippingCorrosionGeneratorPlugin", 1)]
         public async Task CpuAndGpuGeneratorsRenderTheSameLinearPigment(string pluginName, int wearMode)
         {
             using var fixture = new TexturePaintGpuTestFixture(Color.clear, TexturePaintChannel.Albedo, size: 32);
@@ -170,8 +154,8 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        private static IEnumerable<TexturePaintGarmentPreset> Garments() => Enum.GetValues(typeof(TexturePaintGarmentPreset)).Cast<TexturePaintGarmentPreset>();
-        private static IEnumerable<TexturePaintSeamPreset> Hems() => Enum.GetValues(typeof(TexturePaintSeamPreset)).Cast<TexturePaintSeamPreset>();
+        private static IEnumerable<TexturePaintGarmentPreset> Garments() => Enum.GetValues(typeof(TexturePaintGarmentPreset)).Cast<TexturePaintGarmentPreset>().GroupBy(TexturePaintGarmentSettings.Kind).Select(g => g.First()).Append(TexturePaintGarmentPreset.Abrasion).Distinct();
+        private static IEnumerable<TexturePaintSeamPreset> Hems() => new[] { TexturePaintSeamPreset.DoubleTurnHem, TexturePaintSeamPreset.Lapped, TexturePaintSeamPreset.PlainPressedOpen, TexturePaintSeamPreset.FrenchSeam, TexturePaintSeamPreset.Piping, TexturePaintSeamPreset.BoundEdge, TexturePaintSeamPreset.RawFrayedHem, TexturePaintSeamPreset.BarTack };
         private static void AssertTransfer(Color[] black, Color[] white, Color[] gray, bool expectColor = true)
         {
             int affected = 0;

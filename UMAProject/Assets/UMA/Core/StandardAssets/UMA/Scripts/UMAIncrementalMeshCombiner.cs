@@ -115,7 +115,9 @@ namespace UMA
 
         internal static void UpdateBuildPlanMeshHideMasks(UMAData data)
         {
+            UMA.Examples.UMASimpleLOD.PrepareBuildLOD(data);
             data.umaRecipe.UpdateMeshHideMasks(data.currentLODLevel);
+            data.builtMeshLOD = Mathf.Max(0, data.currentLODLevel);
         }
 
         internal static void EnsureBuildPlanSkeleton(UMAData data)

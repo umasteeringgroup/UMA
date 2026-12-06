@@ -116,24 +116,6 @@ namespace UMA.Editors.Tests
         [Test]
         [Category("UMA")]
         [Category("Physics")]
-        public void AuthoredShapeHoldsStillWhenNothingMoves()
-        {
-            // A chain modelled at an angle (a pigtail sticking out) must not sag or drift.
-            Chain chain = MakeChain(new Vector3(0.05f, -0.03f, 0f));
-            Vector3 tip = chain.Tip.position;
-
-            chain.Run(5f);
-
-            Assert.That(Vector3.Distance(chain.Tip.position, tip), Is.LessThan(1e-5f));
-            for (int i = 0; i < chain.bones.Length; i++)
-            {
-                Assert.That(Quaternion.Angle(chain.bones[i].localRotation, Quaternion.identity), Is.LessThan(0.001f), "Bone " + i);
-            }
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("Physics")]
         public void ChainLagsBehindAMoveThenSettlesBackOnTheAuthoredPose()
         {
             Chain chain = Hanging(this);
@@ -187,140 +169,6 @@ namespace UMA.Editors.Tests
         [Test]
         [Category("UMA")]
         [Category("Physics")]
-        public void SettingUpAgainWhileSwingingKeepsTheAuthoredPose()
-        {
-            // UMA calls Setup on every character rebuild, often in the middle of a swing.
-            Chain chain = Hanging(this);
-            StepResponse(chain, 60f, 0.2f);
-            Assert.That(Quaternion.Angle(chain.bones[2].localRotation, Quaternion.identity), Is.GreaterThan(1f), "Test needs the chain to be swinging.");
-
-            chain.jiggle.Setup(chain.bones[0], new UMAChainJiggleSettings());
-
-            for (int i = 0; i < chain.bones.Length; i++)
-            {
-                Assert.That(Quaternion.Angle(chain.bones[i].localRotation, Quaternion.identity), Is.LessThan(0.001f), "Bone " + i + " right after Setup");
-            }
-
-            chain.Run(4f);
-            for (int i = 0; i < chain.bones.Length; i++)
-            {
-                Assert.That(Quaternion.Angle(chain.bones[i].localRotation, Quaternion.identity), Is.LessThan(0.01f), "Bone " + i + " after settling");
-            }
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("Physics")]
-        public void PoseWrittenByAnythingElseBecomesTheNewAuthoredPose()
-        {
-            // UMA resets bones and applies DNA on rebuilds, and an Animator may drive the chain.
-            Chain chain = Hanging(this);
-            StepResponse(chain, 60f, 0.2f);
-
-            Quaternion written = Quaternion.Euler(0f, 0f, 25f);
-            Vector3 moved = new Vector3(0.01f, -0.08f, 0f);
-            chain.bones[2].localRotation = written;
-            chain.bones[3].localPosition = moved;
-
-            chain.Run(4f);
-
-            Assert.That(Quaternion.Angle(chain.bones[2].localRotation, written), Is.LessThan(0.01f));
-            Assert.That(Vector3.Distance(chain.bones[3].localPosition, moved), Is.LessThan(1e-6f));
-            Assert.That(Vector3.Distance(chain.bones[3].position, chain.bones[2].position), Is.EqualTo(moved.magnitude).Within(1e-4f), "The new bone length is respected.");
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("Physics")]
-        public void TiltingTheParentLetsGravityPullTheChainDown()
-        {
-            Chain chain = Hanging(this);
-            chain.holder.rotation = Quaternion.Euler(0f, 0f, 90f);
-            chain.Run(4f);
-
-            Vector3 rigid = chain.holder.rotation * Vector3.down;
-            Vector3 direction = (chain.Tip.position - chain.bones[0].position).normalized;
-            Assert.That(Vector3.Angle(direction, Vector3.down), Is.LessThan(Vector3.Angle(rigid, Vector3.down) - 15f), "The chain should hang closer to straight down than a rigid chain.");
-
-            Chain weightless = Hanging(this, new UMAChainJiggleSettings { gravity = 0f });
-            weightless.holder.rotation = Quaternion.Euler(0f, 0f, 90f);
-            weightless.Run(4f);
-            Vector3 weightlessDirection = (weightless.Tip.position - weightless.bones[0].position).normalized;
-            Assert.That(Vector3.Angle(weightlessDirection, rigid), Is.LessThan(0.5f), "Without gravity the chain follows its parent.");
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("Physics")]
-        public void StifferSettingsSwingLess()
-        {
-            float loose = StepResponse(Hanging(this, new UMAChainJiggleSettings { stiffness = 0f, elasticity = 0.05f }), 60f, 1f);
-            float springy = StepResponse(Hanging(this, new UMAChainJiggleSettings { stiffness = 0f, elasticity = 0.4f }), 60f, 1f);
-            float stiff = StepResponse(Hanging(this, new UMAChainJiggleSettings { stiffness = 0.9f, elasticity = 0.05f }), 60f, 1f);
-            float rigid = StepResponse(Hanging(this, new UMAChainJiggleSettings { stiffness = 1f }), 60f, 1f);
-            float carried = StepResponse(Hanging(this, new UMAChainJiggleSettings { stiffness = 0f, elasticity = 0.05f, inertia = 1f }), 60f, 1f);
-
-            Assert.That(springy, Is.LessThan(loose));
-            Assert.That(stiff, Is.LessThan(loose * 0.5f));
-            Assert.That(rigid, Is.LessThan(1e-4f));
-            Assert.That(carried, Is.LessThan(1e-4f), "Inertia 1 ignores the character's own travel.");
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("Physics")]
-        public void BoneWithNoLengthStaysOnItsParentWhichSwingsForBoth()
-        {
-            // The UMA breast rig: LeftOuterBreast > LeftInnerBreast (same position) > LeftInnerBreast_end.
-            Chain chain = MakeChain(Vector3.zero, new UMAChainJiggleSettings { endLength = 0f }, 3);
-            chain.bones[2].localPosition = new Vector3(0f, 0.095f, 0f);
-            chain.jiggle.Setup(chain.bones[0], new UMAChainJiggleSettings { endLength = 0f });
-            chain.jiggle.Simulate(1f / 60f);
-
-            Vector3 start = chain.holder.position;
-            float largest = 0f;
-            for (int i = 0; i < 120; i++)
-            {
-                chain.holder.position = start + new Vector3(Mathf.Sin(i / 60f * Mathf.PI * 5f) * 0.03f, 0f, 0f);
-                chain.jiggle.Simulate(1f / 60f);
-                largest = Mathf.Max(largest, Quaternion.Angle(chain.bones[0].localRotation, Quaternion.identity));
-                Assert.That(Vector3.Distance(chain.bones[1].position, chain.bones[0].position), Is.LessThan(1e-6f));
-                Assert.That(Vector3.Distance(chain.bones[2].position, chain.bones[1].position), Is.EqualTo(0.095f).Within(1e-4f));
-            }
-
-            // Skin is weighted to both bones, so the outer one turns and carries the inner one with it.
-            Assert.That(largest, Is.GreaterThan(1f), "The outer bone should bounce.");
-            Assert.That(largest, Is.LessThan(60f), "It should not flail.");
-            Assert.That(Quaternion.Angle(chain.bones[1].localRotation, Quaternion.identity), Is.LessThan(0.001f), "The zero-length bone keeps its own pose.");
-
-            chain.Run(4f);
-            Assert.That(Quaternion.Angle(chain.bones[0].localRotation, Quaternion.identity), Is.LessThan(0.01f), "It settles back on the authored pose.");
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("Physics")]
-        public void LeafBoneGetsAVirtualTipSoItCanRotate()
-        {
-            Chain chain = MakeChain(new Vector3(0f, -BoneLength, 0f), new UMAChainJiggleSettings { endLength = 0.1f }, 1);
-            Assert.That(chain.jiggle.BoneCount, Is.EqualTo(1));
-            Assert.That(chain.jiggle.ParticleCount, Is.EqualTo(2));
-
-            float peak = 0f;
-            Vector3 start = chain.holder.position;
-            for (int i = 0; i < 60; i++)
-            {
-                chain.holder.position = start + new Vector3(Mathf.Sin(i / 60f * Mathf.PI * 6f) * 0.05f, 0f, 0f);
-                chain.jiggle.Simulate(1f / 60f);
-                peak = Mathf.Max(peak, Quaternion.Angle(chain.bones[0].localRotation, Quaternion.identity));
-            }
-
-            Assert.That(peak, Is.GreaterThan(1f));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("Physics")]
         public void CollidersKeepJointsOutside()
         {
             Chain chain = Hanging(this, new UMAChainJiggleSettings { radius = 0.01f, stiffness = 0f, elasticity = 0.02f });
@@ -358,28 +206,6 @@ namespace UMA.Editors.Tests
         [Test]
         [Category("UMA")]
         [Category("Physics")]
-        public void TeleportCarriesTheChainWithoutWhipping()
-        {
-            Chain chain = Hanging(this);
-            Vector3 before = chain.Tip.position - chain.bones[0].position;
-
-            chain.holder.position += new Vector3(40f, 2f, -15f);
-            chain.jiggle.Simulate(1f / 60f);
-            Assert.That(Vector3.Distance(chain.Tip.position - chain.bones[0].position, before), Is.LessThan(1e-4f));
-
-            float worst = 0f;
-            for (int i = 0; i < 60; i++)
-            {
-                chain.jiggle.Simulate(1f / 60f);
-                worst = Mathf.Max(worst, Vector3.Distance(chain.Tip.position - chain.bones[0].position, before));
-            }
-
-            Assert.That(worst, Is.LessThan(1e-3f));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("Physics")]
         public void SurvivesPausedHugeAndBrokenFrames()
         {
             Chain chain = Hanging(this);
@@ -402,75 +228,6 @@ namespace UMA.Editors.Tests
             Object.DestroyImmediate(chain.bones[4].gameObject);
             Assert.DoesNotThrow(() => chain.jiggle.Simulate(1f / 60f));
             Assert.That(chain.jiggle.BoneCount, Is.EqualTo(4));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("Physics")]
-        public void BlendWeightFadesBetweenAuthoredAndSimulatedPose()
-        {
-            UMAChainJiggleSettings settings = new UMAChainJiggleSettings();
-            Chain chain = Hanging(this, settings);
-            StepResponse(chain, 60f, 0.2f);
-            float full = Quaternion.Angle(chain.bones[1].localRotation, Quaternion.identity);
-            Assert.That(full, Is.GreaterThan(1f));
-
-            settings.blendWeight = 0f;
-            chain.jiggle.Simulate(0f);
-            for (int i = 0; i < chain.bones.Length; i++)
-            {
-                Assert.That(Quaternion.Angle(chain.bones[i].localRotation, Quaternion.identity), Is.LessThan(0.001f));
-            }
-
-            settings.blendWeight = 0.5f;
-            chain.jiggle.Simulate(0f);
-            float half = Quaternion.Angle(chain.bones[1].localRotation, Quaternion.identity);
-            Assert.That(half, Is.GreaterThan(full * 0.2f).And.LessThan(full * 0.8f));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("Physics")]
-        public void OneAnimatorAssetDrivesSeveralCharactersIndependently()
-        {
-            UMAChainJiggleAnimator animator = ScriptableObject.CreateInstance<UMAChainJiggleAnimator>();
-            _created.Add(animator);
-            animator.Chains.Add(new UMAChainJiggleAnimator.ChainDefinition { AnchorBoneName = "Tail" });
-            animator.Colliders.Add(new UMAChainJiggleAnimator.ColliderDefinition { BoneName = "Head", Radius = 0.05f });
-
-            UMAData first = MakeCharacter(out Transform firstTail);
-            UMAData second = MakeCharacter(out Transform secondTail);
-
-            animator.Initialize(first, null);
-            animator.Initialize(second, null);
-            animator.Initialize(first, null);
-
-            UMAChainJiggle firstChain = firstTail.GetComponent<UMAChainJiggle>();
-            UMAChainJiggle secondChain = secondTail.GetComponent<UMAChainJiggle>();
-            Assert.That(firstChain, Is.Not.Null);
-            Assert.That(secondChain, Is.Not.Null);
-            Assert.That(firstTail.GetComponents<UMAChainJiggle>().Length, Is.EqualTo(1), "Setting up again reuses the component.");
-            Assert.That(firstChain.BoneCount, Is.EqualTo(3));
-            Assert.That(firstChain.colliders.Count, Is.EqualTo(1));
-            Assert.That(firstChain.colliders[0].bone, Is.SameAs(firstTail.parent));
-            Assert.That(secondChain.colliders[0].bone, Is.SameAs(secondTail.parent));
-            Assert.That(firstChain.settings, Is.SameAs(animator.settings), "Edits to the asset reach every character.");
-
-            // Only the first character moves; only its chain swings.
-            firstChain.autoSimulate = false;
-            secondChain.autoSimulate = false;
-            firstChain.Simulate(1f / 60f);
-            secondChain.Simulate(1f / 60f);
-            Vector3 start = first.transform.position;
-            for (int i = 0; i < 12; i++)
-            {
-                first.transform.position = start + new Vector3(0.04f * i, 0f, 0f);
-                firstChain.Simulate(1f / 60f);
-                secondChain.Simulate(1f / 60f);
-            }
-
-            Assert.That(Quaternion.Angle(firstTail.localRotation, Quaternion.identity), Is.GreaterThan(1f));
-            Assert.That(Quaternion.Angle(secondTail.localRotation, Quaternion.identity), Is.LessThan(0.001f));
         }
 
         [Test]

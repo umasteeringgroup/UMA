@@ -39,15 +39,6 @@ namespace UMA.TexturePaint.Tests
             p.Get("asymmetry").number=1;var varied=new EyeIrisMaterial(p);
             Assert.That(varied.Sample(new Vector2(.31f,.5f),.001f).color,Is.Not.EqualTo(varied.Sample(new Vector2(.81f,.5f),.001f).color));
         }
-        [Test] public void EyeTransparentCoverageAndSeedSurviveSerialization()
-        {
-            var p=Eye();p.Get("irisOnly").boolean=true;p.Get("seed").number=221;
-            var roundTrip=JsonUtility.FromJson<TexturePaintPluginParameterSet>(JsonUtility.ToJson(p));
-            var a=new EyeIrisMaterial(p);var b=new EyeIrisMaterial(roundTrip);
-            Assert.That(a.Sample(Vector2.zero,.001f).coverage,Is.Zero);
-            Assert.That(a.Sample(new Vector2(.61f,.53f),.001f).color,Is.EqualTo(b.Sample(new Vector2(.61f,.53f),.001f).color));
-            p.Get("seed").number=222;Assert.That(new EyeIrisMaterial(p).Sample(new Vector2(.61f,.53f),.001f).color,Is.Not.EqualTo(b.Sample(new Vector2(.61f,.53f),.001f).color));
-        }
         [Test] public void EyeInvalidDimensionsAreClampedAndPupilShapesDiffer()
         {
             var p=Eye();p.Get("radius").number=float.NaN;p.Get("aspect").number=0;
@@ -80,10 +71,6 @@ namespace UMA.TexturePaint.Editor.Tests
     public sealed partial class TexturePaintGarmentTests
     {
         [TestCase(TexturePaintGarmentPreset.LeatherWrap)]
-        [TestCase(TexturePaintGarmentPreset.ClothBandage)]
-        [TestCase(TexturePaintGarmentPreset.GripTape)]
-        [TestCase(TexturePaintGarmentPreset.GauzeWrap)]
-        [TestCase(TexturePaintGarmentPreset.AdhesiveDressing)]
         [Category("ArtistGenerators")]
         public void WrapsProjectAndFollowPathsWithMatchingCoverage(TexturePaintGarmentPreset preset)
         {

@@ -177,7 +177,7 @@ namespace UMA.HairCards
                 curve.generationStageId = settings.Id; curve.parentGuideId = curve.curveId;
                 curve.groupId = group.Id; curve.isChild = true; curve.seed = seed; curve.clumpSeed = seed; curve.clumpId = curve.curveId;
                 curve.rootAnchor = anchor; curve.rootNormal = anchor.CachedLocalNormal;
-                curve.rootEmbedDepth = group.rootEmbedDepth; curve.groupColor = group.color;
+                curve.rootEmbedDepth = group.rootEmbedDepth; curve.cardLayers = group.cardLayers; curve.groupColor = group.color;
                 curve.profile = group.profile; curve.atlas = group.atlas; curve.atlasRegionSelection = group.atlasRegionSelection; curve.atlasRegionIds = regions;
                 curve.maskValue = fields.Sample(owner.FindMap(HairMapKind.GrowthArea), anchor);
                 curve.hairlineDistance = fields.Distance(anchor); curve.tubeSidesOverride = 0; curve.ribbonReduction = default;
@@ -334,7 +334,7 @@ namespace UMA.HairCards
                 curve.childOrdinal = ordinal; curve.generationStageId = settings.Id; curve.parentGuideId = center.parentGuideId;
                 curve.clumpId = center.curveId; curve.clumpSeed = center.seed; curve.seed = seed; curve.rootAnchor = root;
                 curve.groupId = group.Id; curve.isChild = true; curve.rootNormal = root.CachedLocalNormal;
-                curve.rootEmbedDepth = group.rootEmbedDepth; curve.profile = group.profile; curve.atlas = group.atlas;
+                curve.rootEmbedDepth = group.rootEmbedDepth; curve.cardLayers = group.cardLayers; curve.profile = group.profile; curve.atlas = group.atlas;
                 curve.atlasRegionSelection = center.atlasRegionSelection; curve.atlasRegionIds = center.atlasRegionIds;
                 curve.groupColor = group.color; curve.maskValue = 0f; curve.hairlineDistance = borderDistance;
                 for (int i = 0; i < n; i++) curve.maskValue += parents[neighbors[i]].maskValue * weights[i];

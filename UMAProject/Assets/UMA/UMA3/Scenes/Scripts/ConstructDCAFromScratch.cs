@@ -48,6 +48,11 @@ namespace UMA
                 // Setup any wardrobe items you want to preload.
                 foreach (UMAWardrobeRecipe recipe in wardrobeItems)
                 {
+                    if (recipe == null)
+                    {
+                        Debug.LogWarning("ConstructDCAFromScratch: a wardrobe item is missing and was skipped.", this);
+                        continue;
+                    }
                     DCA.preloadWardrobeRecipes.recipes.Add(new DynamicCharacterAvatar.WardrobeRecipeListItem(recipe));
                 }
 

@@ -21,6 +21,7 @@ A race lists the tables it offers in its **Color choices** section; see [RaceDat
 
 ## Batch Asset Inspection
 
+- [Recipe Builder](RecipeBuilder.md): make wardrobe recipes for a folder of slots and overlays that came without any (older content packs), with overlays matched by name, merging, drag and drop, and a test on an avatar before anything is written.
 - [Examine Wearables](ExamineWearables.md): assign wardrobe regions, add hides and suppressions, repair packed slots, update materials, and validate recipe dependencies.
 - [Examine Overlays](ExamineOverlays.md): completeness checks, dependency validation, material assignment, filename relinking, and folder synchronization.
 - [Examine Slots](ExamineSlots.md): batch slot fields, serialized replacement, and backup-based folder synchronization.

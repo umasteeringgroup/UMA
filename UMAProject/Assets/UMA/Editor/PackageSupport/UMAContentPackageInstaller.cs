@@ -173,7 +173,7 @@ namespace UMA.Editors.PackageSupport
                     " Local packages are preferred; missing packages will be downloaded." +
                     "\nExisting matching content will be registered automatically. Content requiring replacement will be backed up " +
                     "under Library/UMA/ContentInstaller before importing. Extra files and separately installed companions are preserved." +
-                    "\nIf present, the legacy Assets/UMA/UMA2 tree will move to Assets/UMA2 with its GUIDs and edits preserved." +
+                    "\nPlugins installed at an earlier location (such as Assets/UMA2) will move under Assets/UMA with their GUIDs and edits preserved." +
                     "\n\nThis approval applies to the whole batch. A results dialog will list every package when it finishes or stops.",
                     reinstall ? "Reinstall All" : "Install All", "Cancel")) return;
             batch.confirmed = true;
@@ -481,10 +481,9 @@ namespace UMA.Editors.PackageSupport
             if (UMAContentCatalog.IsPlugin(kind)) UMAPluginPackageFiles.Remember(kind, archivePath);
             progress.Clear();
             bool batchApproved = HasBatchApproval(kind);
-            if (kind == UMAContentKind.Uma2 &&
-                !MoveLegacyUma2TreeIfNeeded(!batchApproved, out var moveError))
+            if (!MoveLegacyTreeIfNeeded(kind, !batchApproved, out var moveError))
             {
-                if (batchApproved) InstallationError(kind, "UMA2 Move Failed", moveError);
+                if (batchApproved) InstallationError(kind, UMAContentCatalog.DisplayName(kind) + " Move Failed", moveError);
                 return;
             }
 
@@ -563,17 +562,16 @@ namespace UMA.Editors.PackageSupport
                 !IsCoreVersionCompatible(archive.Manifest, out error) ||
                 !AreContentDependenciesSatisfied(kind, archive.Manifest, out error))
                 return false;
-            if (kind == UMAContentKind.Uma2 &&
-                AssetDatabase.IsValidFolder("Assets/UMA/UMA2") &&
+            string legacyRoot = UMAContentCatalog.LegacyRoot(kind);
+            if (legacyRoot != null && AssetDatabase.IsValidFolder(legacyRoot) &&
                 !AssetDatabase.IsValidFolder(UMAContentCatalog.Root(kind)) &&
                 conflictPolicy != UMAContentConflictPolicy.BackupAndReplace)
             {
-                error = "Legacy Assets/UMA/UMA2 content requires an explicit " +
+                error = "Content at the earlier location " + legacyRoot + " requires an explicit " +
                         "BackupAndReplace migration policy. No files were changed.";
                 return false;
             }
-            if (kind == UMAContentKind.Uma2 &&
-                !MoveLegacyUma2TreeIfNeeded(false, out error))
+            if (!MoveLegacyTreeIfNeeded(kind, false, out error))
                 return false;
 
             ChangeAnalysis analysis = AnalyzeLocalChanges(kind, archive.Manifest,
@@ -607,25 +605,31 @@ namespace UMA.Editors.PackageSupport
             return BeginImport(kind, archivePath, archive, out error);
         }
 
-        private static bool MoveLegacyUma2TreeIfNeeded(bool interactive,
+        /// <summary>
+        /// Moves a copy installed at the package's earlier location (<see cref="UMAContentCatalog.LegacyRoot"/>, for
+        /// example Assets/UMA2) to its current root before the installed files are compared, so the existing tree can
+        /// be adopted or updated in place. GUIDs and local edits move with it.
+        /// </summary>
+        private static bool MoveLegacyTreeIfNeeded(UMAContentKind kind, bool interactive,
             out string error)
         {
             error = string.Empty;
-            const string legacyRoot = "Assets/UMA/UMA2";
-            string targetRoot = UMAContentCatalog.Root(UMAContentKind.Uma2);
-            if (!AssetDatabase.IsValidFolder(legacyRoot))
+            string legacyRoot = UMAContentCatalog.LegacyRoot(kind);
+            string targetRoot = UMAContentCatalog.Root(kind);
+            string name = UMAContentCatalog.DisplayName(kind);
+            if (string.IsNullOrEmpty(legacyRoot) || !AssetDatabase.IsValidFolder(legacyRoot))
                 return true;
             if (AssetDatabase.IsValidFolder(targetRoot))
             {
                 error = "Both " + legacyRoot + " and " + targetRoot +
-                        " exist. Consolidate them before installing UMA2Compatibility; " +
+                        " exist. Consolidate them before installing " + name + "; " +
                         "UMA will not guess which tree owns your edits.";
                 if (interactive)
-                    EditorUtility.DisplayDialog("Two UMA2Compatibility Trees Found", error, "OK");
+                    EditorUtility.DisplayDialog("Two " + name + " Trees Found", error, "OK");
                 return false;
             }
-            if (interactive && !EditorUtility.DisplayDialog("Move Legacy UMA2 Content?",
-                    "UMA found the old editable content tree at " + legacyRoot +
+            if (interactive && !EditorUtility.DisplayDialog("Move " + name + "?",
+                    "UMA found " + name + " at its earlier location " + legacyRoot +
                     ". It must move to " + targetRoot +
                     " before it can be adopted or updated. All assets and .meta " +
                     "files will move together, preserving GUIDs and local edits.",
@@ -637,9 +641,10 @@ namespace UMA.Editors.PackageSupport
             {
                 error = moveError;
                 if (interactive)
-                    EditorUtility.DisplayDialog("UMA2 Move Failed", error, "OK");
+                    EditorUtility.DisplayDialog(name + " Move Failed", error, "OK");
                 return false;
             }
+            Debug.Log("[UMA] Moved " + name + " from " + legacyRoot + " to " + targetRoot + " before installing.");
             AssetDatabase.Refresh();
             return true;
         }

@@ -290,114 +290,85 @@ namespace UMA
         #region PRIVATE METHODS
 
         /// <summary>
-        /// Performs the bounds adjustment operations (updateBounds, tightenBounds, AdjustBounds) if enabled.
+        /// Performs the bounds adjustment operations (manual bounds, updateBounds, tightenBounds, adjustBounds) if enabled.
+        /// The work is done in character space (the avatar's own axes: Y up) and the result is turned into the
+        /// renderer's root bone space, the space of SkinnedMeshRenderer.localBounds. That space differs per race
+        /// (legacy UMA2 races have their height along X, Human 3.0 along Y, although both have FixupRotations on),
+        /// so it is read from the skeleton rather than guessed from RaceData.FixupRotations.
         /// </summary>
         /// <param name="targetRenderer">The renderer to perform the adjustments on.</param>
         /// <param name="umaData"></param>
-        /// <returns>The updated bounds</returns>
+        /// <returns>The updated bounds, in character space (size.y is the height)</returns>
         private Bounds DoBoundsModifications(SkinnedMeshRenderer targetRenderer, UMAData umaData)
         {
-			bool fixupRotations = umaData.umaRecipe.raceData.FixupRotations;
+            Matrix4x4 characterToRoot = GetCharacterToRootBoneRotation(targetRenderer, umaData);
+            Matrix4x4 rootToCharacter = characterToRoot.transpose; // a signed axis permutation, so the inverse is the transpose
 
-			bool boundsUpdated = false;
-            // Start from current local bounds (local space relative to rootBone or renderer transform)
-            Bounds newBounds = targetRenderer.localBounds;
+            bool boundsUpdated = false;
+            // Start from current local bounds
+            Bounds newBounds = SkinnedMeshCombinerMeshAPI.TransformBoundsAABB(targetRenderer.localBounds, rootToCharacter);
 
+            // The mesh's own bounds are a stable baseline, so rebuilding does not grow the bounds each time.
+            Bounds baseBounds = newBounds;
+            Mesh mesh = targetRenderer.sharedMesh;
+            if (mesh != null && mesh.bounds.size != Vector3.zero
+                && UMAGeneratorBuiltin.TryGetMeshToRootBoneRotation(targetRenderer, out Matrix4x4 meshToRoot))
+            {
+                baseBounds = SkinnedMeshCombinerMeshAPI.TransformBoundsAABB(mesh.bounds, rootToCharacter * meshToRoot);
+            }
 
-			if (_manuallySetBounds && _manualSetBounds != Vector3.zero)
-			{
-				newBounds = umaData.originalMeshBounds;
+            Transform scaleBone = null;
+            if (umaData.skeleton != null && _scaleBoneHash != 0)
+            {
+                scaleBone = umaData.skeleton.GetBoneTransform(_scaleBoneHash);
+            }
+
+            if (_manuallySetBounds && _manualSetBounds != Vector3.zero)
+            {
                 Vector3 adjustedBounds = _manualSetBounds;
 
-				if (_adjustScale)
-				{
-					adjustedBounds *= (_liveScale != -1f) ? _liveScale : _scale;
-					Transform posBone = umaData.skeleton.GetBoneTransform(_scaleBoneHash);
-					if (posBone != null)
-					{
-						adjustedBounds = Vector3.Scale(adjustedBounds, posBone.localScale);
-					}
-				}
-				Debug.Log($"Manually setting bounds to: {adjustedBounds} FixupRotations: {fixupRotations}	ManualSetBounds: {_manualSetBounds} AdjustScale: {_adjustScale} LiveScale: {_liveScale} Scale: {_scale}");
-                if (fixupRotations)
-				{
-					newBounds.extents = new Vector3(-adjustedBounds.y, adjustedBounds.x, adjustedBounds.z);
+                if (_adjustScale)
+                {
+                    adjustedBounds *= (_liveScale != -1f) ? _liveScale : _scale;
+                    if (scaleBone != null)
+                    {
+                        adjustedBounds = Vector3.Scale(adjustedBounds, ScaleInCharacterAxes(scaleBone, umaData.transform));
+                    }
                 }
-				else
-				{
-					newBounds.extents = adjustedBounds;
-				}
-                TightenBounds(fixupRotations, ref boundsUpdated, ref newBounds);
-                targetRenderer.localBounds = newBounds;
+                newBounds = new Bounds(baseBounds.center, Vector3.zero);
+                newBounds.extents = adjustedBounds;
+                TightenBounds(ref boundsUpdated, ref newBounds);
+                targetRenderer.localBounds = SkinnedMeshCombinerMeshAPI.TransformBoundsAABB(newBounds, characterToRoot);
                 return newBounds;
             }
-            // If we wanted to force a recompute from mesh we could do:
-            // (Only if mesh is readable; UMA usually sets it unreadable after bake unless configured)
-            // if (_updateBounds && targetRenderer.sharedMesh != null && targetRenderer.sharedMesh.isReadable)
-            // {
-            //     targetRenderer.sharedMesh.RecalculateBounds();
-            //     newBounds = targetRenderer.sharedMesh.bounds;
-            // }
 
-            // --- Added _updateBounds scaling logic ---
             if (_updateBounds)
             {
-				Debug.Log("Updating bounds for race: " + umaData.umaRecipe.raceData.raceName + " with adjustScale: " + _adjustScale + " and liveScale: " + _liveScale);
-                // Use the mesh's intrinsic bounds as a stable baseline to avoid cumulative growth
-                Bounds baseBounds = targetRenderer.sharedMesh != null ? targetRenderer.sharedMesh.bounds : targetRenderer.localBounds;
-
-                // Get scale bone (if any)
-                Transform scaleBone = null;
-                if (umaData.skeleton != null && _scaleBoneHash != 0)
-                {
-                    scaleBone = umaData.skeleton.GetBoneTransform(_scaleBoneHash);
-                }
-                Vector3 boneScale = scaleBone != null ? scaleBone.localScale : Vector3.one;
+                Vector3 boneScale = scaleBone != null ? ScaleInCharacterAxes(scaleBone, umaData.transform) : Vector3.one;
 
                 // Authoring (uniform) scale
                 float authorScale = (_liveScale != -1f) ? _liveScale : _scale;
                 if (authorScale <= 0f) authorScale = 1f;
 
-                // Total per-axis scale factors
                 Vector3 totalScale = new Vector3(
                     baseBounds.size.x * boneScale.x * authorScale,
                     baseBounds.size.y * boneScale.y * authorScale,
                     baseBounds.size.z * boneScale.z * authorScale);
 
-                // Anchor rules:
-                //  - Normal races: keep bottom (min Y) fixed, expand upward.
-                //  - fixupRotations races: legacy orientation, X axis is "down".
-                //    Keep the "top" (min X) fixed and expand downward (+X).
-                if (fixupRotations)
-                {
-                    float oldMinX = baseBounds.center.x - baseBounds.extents.x;
-                    float newSizeX = totalScale.x;
-                    Vector3 newCenter = baseBounds.center;
-                    newCenter.x = oldMinX + (newSizeX * 0.5f);
+                // Keep the bottom (min Y, the feet) fixed and grow upward.
+                float oldMinY = baseBounds.center.y - baseBounds.extents.y;
+                Vector3 newCenter = baseBounds.center;
+                newCenter.y = oldMinY + (totalScale.y * 0.5f);
 
-                    newBounds.center = newCenter;
-                    newBounds.size = new Vector3(newSizeX, totalScale.y, totalScale.z);
-                }
-                else
-                {
-                    float oldMinY = baseBounds.center.y - baseBounds.extents.y;
-                    float newSizeY = totalScale.y;
-                    Vector3 newCenter = baseBounds.center;
-                    newCenter.y = oldMinY + (newSizeY * 0.5f);
-
-                    newBounds.center = newCenter;
-                    newBounds.size = new Vector3(totalScale.x, newSizeY, totalScale.z);
-                }
-
+                newBounds.center = newCenter;
+                newBounds.size = totalScale;
                 boundsUpdated = true;
             }
-            // --- End added scaling logic ---
 
             // "Tighten" = ensure min.y >= 0 (bring the lower bound up if it dipped below)
-            // Original code tried to stretch to keep top while lifting bottom, but also injected world coords (bug).
             if (_tightenBounds)
             {
-                TightenBounds(fixupRotations, ref boundsUpdated, ref newBounds);
+                TightenBounds(ref boundsUpdated, ref newBounds);
             }
 
             // Optional manual padding (backwards compatible: Expand adds to size directly)
@@ -407,71 +378,67 @@ namespace UMA
                 if (_boundsAdjust != Vector3.zero)
                 {
                     newBounds.Expand(_boundsAdjust);
-					boundsUpdated = true;
+                    boundsUpdated = true;
                 }
             }
 
-			if (boundsUpdated)
-			{
-				if (umaData.umaRecipe.raceData.FixupRotations)
-				{
-					newBounds = SkinnedMeshCombinerMeshAPI.RotateBoundsAABBFixUp(newBounds);
-                }
-				// Assign the modified bounds
-			    targetRenderer.localBounds = newBounds;
-			}
+            if (boundsUpdated)
+            {
+                targetRenderer.localBounds = SkinnedMeshCombinerMeshAPI.TransformBoundsAABB(newBounds, characterToRoot);
+            }
 
             return newBounds;
         }
 
-        private static void TightenBounds(bool fixupRotations, ref bool boundsUpdated, ref Bounds newBounds)
+        /// <summary>
+        /// Rotation from character space (the avatar transform's axes) to the renderer's root bone space,
+        /// snapped to quarter turns. Falls back to the legacy FixupRotation guess if the bones are tilted.
+        /// </summary>
+        private static Matrix4x4 GetCharacterToRootBoneRotation(SkinnedMeshRenderer targetRenderer, UMAData umaData)
         {
-            if (fixupRotations)
+            Transform root = targetRenderer.rootBone != null ? targetRenderer.rootBone : targetRenderer.transform;
+            if (UMAGeneratorBuiltin.TrySnapToQuarterTurns(root.worldToLocalMatrix * umaData.transform.localToWorldMatrix, out Matrix4x4 rotation))
             {
-                // local space is inverted, and X axis is DOWN. This is inherited from old Unity and Blender
-                // interactions. This is for legacy races only.	
-                float bottom = newBounds.center.x - newBounds.extents.x;
-                if (bottom > 0f)
-                {
-                    // Raise center so that bottom becomes zero.
-                    float raise = -bottom;
-                    // Increasing size is optional; choices:
-                    // A) Keep top where it is (increase size) - original intent seemed to do this.
-                    // B) Just shift the whole box up (keeps size) - often preferable.
-                    // We'll do (B) for predictability. If you need (A), uncomment the size adjustment lines.
-                    var c = newBounds.center;
-                    c.x += raise;
-                    newBounds.center = c;
-
-                    // (A style) expand to preserve top:
-                    // var s = newBounds.size;
-                    // s.y += raise;
-                    // newBounds.size = s;
-                    boundsUpdated = true;
-                }
-
+                return rotation;
             }
-            else
+            if (umaData.umaRecipe != null && umaData.umaRecipe.raceData != null && umaData.umaRecipe.raceData.FixupRotations)
             {
-                float bottom = newBounds.center.y - newBounds.extents.y;
-                if (bottom < 0f)
-                {
-                    // Raise center so that bottom becomes zero.
-                    float raise = -bottom;
-                    // Increasing size is optional; choices:
-                    // A) Keep top where it is (increase size) - original intent seemed to do this.
-                    // B) Just shift the whole box up (keeps size) - often preferable.
-                    // We'll do (B) for predictability. If you need (A), uncomment the size adjustment lines.
-                    var c = newBounds.center;
-                    c.y += raise;
-                    newBounds.center = c;
+                // Legacy orientation: height along -X.
+                Matrix4x4 legacy = Matrix4x4.zero;
+                legacy.m01 = -1f;
+                legacy.m10 = 1f;
+                legacy.m22 = 1f;
+                legacy.m33 = 1f;
+                return legacy;
+            }
+            return Matrix4x4.identity;
+        }
 
-                    // (A style) expand to preserve top:
-                    // var s = newBounds.size;
-                    // s.y += raise;
-                    // newBounds.size = s;
-                    boundsUpdated = true;
-                }
+        /// <summary>The scale bone's local scale, with its axes reordered to match character space.</summary>
+        private static Vector3 ScaleInCharacterAxes(Transform scaleBone, Transform character)
+        {
+            Vector3 s = scaleBone.localScale;
+            if (character == null || !UMAGeneratorBuiltin.TrySnapToQuarterTurns(character.worldToLocalMatrix * scaleBone.localToWorldMatrix, out Matrix4x4 r))
+            {
+                return s;
+            }
+            return new Vector3(
+                Mathf.Abs(r.m00) * s.x + Mathf.Abs(r.m01) * s.y + Mathf.Abs(r.m02) * s.z,
+                Mathf.Abs(r.m10) * s.x + Mathf.Abs(r.m11) * s.y + Mathf.Abs(r.m12) * s.z,
+                Mathf.Abs(r.m20) * s.x + Mathf.Abs(r.m21) * s.y + Mathf.Abs(r.m22) * s.z);
+        }
+
+        /// <summary>Raises character-space bounds so their bottom is not below the root (the feet).</summary>
+        private static void TightenBounds(ref bool boundsUpdated, ref Bounds newBounds)
+        {
+            float bottom = newBounds.center.y - newBounds.extents.y;
+            if (bottom < 0f)
+            {
+                // Shift the whole box up so the bottom becomes zero (keeps its size).
+                var c = newBounds.center;
+                c.y -= bottom;
+                newBounds.center = c;
+                boundsUpdated = true;
             }
         }
 

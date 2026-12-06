@@ -81,6 +81,21 @@ namespace UMA
             return ExcludedRaces.Contains(umaData.umaRecipe.raceData.raceName);
         }
 
+        public override void GetAnimatedRootBoneNames(UMAData umaData, List<string> names)
+        {
+            if (Chains == null || IsExcluded(umaData))
+            {
+                return;
+            }
+            for (int i = 0; i < Chains.Count; i++)
+            {
+                if (Chains[i] != null)
+                {
+                    AddRootBoneName(names, Chains[i].AnchorBoneName);
+                }
+            }
+        }
+
         public override void Initialize(UMAData umaData, SlotData sd)
         {
             base.Initialize(umaData, sd);

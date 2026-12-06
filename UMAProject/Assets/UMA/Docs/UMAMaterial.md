@@ -226,6 +226,36 @@ Use shared material properties when a value should change per avatar without gen
 
 See [WardrobeRecipeEditor.md](WardrobeRecipeEditor.md) for shared-color authoring.
 
+### A color with both a multiplier and shader parameters
+
+A shared color always applies everything it carries: its **multiplier** and **additive** colors tint the overlay's texture while the textures are combined, and its **shader parameters** are set on the generated material. Nobody chooses between them. A skin color can tint the skin texture and set the skin shader's scattering values at once.
+
+One case needs care: a shader that takes the color itself from a parameter, such as the hair shader's `_BaseColor`. If such a color also had a multiplier, the hair would be colored twice, once in the texture and once by the shader. Hair colors therefore used to leave the multiplier white, and that left everything else that follows the `Hair` color untinted: brows, beard stubble and hair that are painted into the skin texture, where the hair shader's parameters mean nothing.
+
+**Parameters Replace Color Multiplier**, a checkbox at the top of the UMA Material, solves this. Turn it on for a material whose shader is colored by a parameter. It then works like this:
+
+| The overlay's material | The color sets a color parameter the shader has | The color has only a multiplier |
+| --- | --- | --- |
+| Checkbox off (the default) | The multiplier tints the texture and the parameters are set | The multiplier tints the texture |
+| Checkbox on | The parameters are set; the first channel's color multiplier is skipped | The multiplier tints the texture, so an older color still works |
+
+So one `Hair` color can carry both a real multiplier and the hair shader's parameters. The hair shader uses the parameters, and brows or stubble painted into the skin use the multiplier.
+
+Details:
+
+- Only the first channel's color is skipped. Its alpha, the additive colors and the other channels' multipliers still apply.
+- "A color parameter the shader has" is checked by name against the material's shader, so a parameter the shader does not have never switches the multiplier off.
+- The checkbox is on for the hair materials UMA ships (`UMA3Hair`, `UMA3Hair_SinglePass`, `UMAMaterial_UMA_URP_HAIR`, `UMA2_Hair`, `UMA2Hair`, `UMA2Hair_UET`, `UMA_Mesh_Hair_DoubleSided`) and for the materials that brows, lashes and some beards are built with (`Eyebrows Transparent`, `UMAMaterial_UMA_SRP_CutoutDiffuse`, `UMAMaterial_UMA_SRP_DiffuseAlpha`, `UMA_Diffuse_Normal_Metallic`), all of which receive the hair color through `_BaseColor`.
+- The four `HairColors` tables carry a multiplier that matches each color's display color.
+
+To set up your own content:
+
+1. On a hair material of your own whose shader is colored by a parameter, turn on **Parameters Replace Color Multiplier**.
+2. Give each hair color a multiplier. In a Shared Color Table, **Utilities > Fill White Multipliers From Display Color** does every color at once. On one color, open **Display Color** and click **Use Display Color As Multiplier**. Then adjust the multiplier if brows should be darker or lighter than the hair.
+3. Run **UMA > Tools > Colors > Report Color Tint Problems**. It lists overlays that a table's colors leave untinted (white multiplier, and a shader without the color's parameters) and overlays that are tinted twice (a multiplier and a parameter on a material with the checkbox off).
+
+Characters already in a scene keep their own copy of each color. The fill command also updates the avatars of the open scenes; rebuild them to see the change, and pick the hair color again on characters saved elsewhere.
+
 ## Render Pipeline Materials
 
 Import the appropriate UMA shader package for Built-in, URP, or HDRP. Verify that:

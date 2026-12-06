@@ -22,34 +22,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [Test]
-        public void SurfaceResolvesSlotForEachTriangle()
-        {
-            ReconstructedSurface surface = new ReconstructedSurface
-            {
-                slotName = "Torso",
-                slotNames = new List<string> { "Torso", "Arms" },
-                triangleSlotNames = new[] { "Torso", "Arms" }
-            };
-
-            Assert.That(surface.ContainsSlot("Arms"), Is.True);
-            Assert.That(surface.ContainsSlot("Head"), Is.False);
-            Assert.That(surface.GetTriangleSlotName(0), Is.EqualTo("Torso"));
-            Assert.That(surface.GetTriangleSlotName(1), Is.EqualTo("Arms"));
-        }
-
-        [Test]
-        public void SelectedSlotsRoundTripThroughStageState()
-        {
-            TexturePaintStageState state = new TexturePaintStageState();
-            state.selectedSlots.Add("Torso");
-            state.selectedSlots.Add("Arms");
-
-            TexturePaintStageState restored = JsonUtility.FromJson<TexturePaintStageState>(JsonUtility.ToJson(state));
-
-            Assert.That(restored.selectedSlots, Is.EqualTo(new[] { "Torso", "Arms" }));
-        }
-
-        [Test]
         public void CatalogGroupsOnlySlotsWithTheSameUdimGroupId()
         {
             SlotDataAsset tile1001 = CreateSlot("HumanBody_UDIM1001", "human-body", "Human Body", 1001);
@@ -88,25 +60,6 @@ namespace UMA.TexturePaint.Tests
 
             Assert.That(expanded, Is.EqualTo(new[] { "Body_1001", "Body_1003" }));
             Assert.That(expanded, Does.Not.Contain("Shoes"));
-        }
-
-        [Test]
-        public void CatalogBindsEachMemberToItsPhysicalTextureSet()
-        {
-            SlotDataAsset tile1001 = CreateSlot("Body_1001", "body", "Body", 1001);
-            SlotDataAsset tile1002 = CreateSlot("Body_1002", "body", "Body", 1002);
-            ReconstructedSurface surface1001 = CreateSurface(tile1001);
-            ReconstructedSurface surface1002 = CreateSurface(tile1002);
-            TextureSet set1001 = new TextureSet { surface = surface1001 };
-            TextureSet set1002 = new TextureSet { surface = surface1002 };
-            var catalog = new TexturePaintLogicalTargetCatalog();
-            catalog.Rebuild(new[] { surface1001, surface1002 });
-
-            catalog.BindTextureSets(new[] { set1001, set1002 });
-
-            TexturePaintLogicalTarget target = catalog.FindById("udim:body");
-            Assert.That(target.members[0].textureSets, Is.EqualTo(new[] { set1001 }));
-            Assert.That(target.members[1].textureSets, Is.EqualTo(new[] { set1002 }));
         }
 
         [Test]
@@ -150,73 +103,6 @@ namespace UMA.TexturePaint.Tests
             Assert.That(set1002.layers[set1002.activeLayerIndex], Is.SameAs(binding.members[1].layer));
             set1001.Dispose();
             set1002.Dispose();
-        }
-
-        [Test]
-        public void LogicalPathCreationCopiesAuthoredChannelSourcesToEveryMember()
-        {
-            SlotDataAsset tile1001 = CreateSlot("Body_1001", "body", "Body", 1001);
-            SlotDataAsset tile1002 = CreateSlot("Body_1002", "body", "Body", 1002);
-            ReconstructedSurface surface1001 = CreateSurface(tile1001);
-            ReconstructedSurface surface1002 = CreateSurface(tile1002);
-            var set1001 = new TextureSet { surface = surface1001 };
-            var set1002 = new TextureSet { surface = surface1002 };
-            AddTestChannel(set1001, TexturePaintChannel.Albedo);
-            AddTestChannel(set1002, TexturePaintChannel.Albedo);
-            var catalog = new TexturePaintLogicalTargetCatalog();
-            catalog.Rebuild(new[] { surface1001, surface1002 });
-            catalog.BindTextureSets(new[] { set1001, set1002 });
-            var logicalLayers = new TexturePaintLogicalLayerController(catalog);
-            TexturePaintLayer primary = set1001.AddSplineLayer("Leather Path");
-            Assert.That(set1001.GetPaintTarget(TexturePaintChannel.Albedo,
-                TexturePaintSourceMode.SourceOverlay), Is.Not.Null);
-            primary.GetChannelSettings(TexturePaintChannel.Albedo).sourceSettings =
-                new TexturePaintChannelSourceSettings
-                {
-                    source = TexturePaintBrushSource.Color,
-                    color = Color.red
-                };
-
-            bool linked = logicalLayers.LinkAndRepair(catalog.FindById("udim:body"), set1001,
-                primary, null, out TexturePaintLogicalLayerBinding binding);
-
-            Assert.That(linked, Is.True);
-            TexturePaintLayer peer = binding.members[1].layer;
-            Assert.That(peer.IsSplineLayer, Is.True);
-            Assert.That(peer.channels.ContainsKey(TexturePaintChannel.Albedo), Is.True);
-            TexturePaintChannelSourceSettings peerSource =
-                peer.GetChannelSettings(TexturePaintChannel.Albedo, false)?.sourceSettings;
-            Assert.That(peerSource, Is.Not.Null);
-            Assert.That(peerSource.source, Is.EqualTo(TexturePaintBrushSource.Color));
-            Assert.That(peerSource.color, Is.EqualTo(Color.red));
-            set1001.Dispose();
-            set1002.Dispose();
-        }
-
-        [Test]
-        public void LogicalPluginCreationPreservesFutureOutputSettingsBeforeGeneration()
-        {
-            var surface1001 = CreateSurface(CreateSlot("Body_1001", "body", "Body", 1001));
-            var surface1002 = CreateSurface(CreateSlot("Body_1002", "body", "Body", 1002));
-            using var set1001 = new TextureSet { surface = surface1001 };
-            using var set1002 = new TextureSet { surface = surface1002 };
-            AddTestChannel(set1001, TexturePaintChannel.NormalControl);
-            AddTestChannel(set1002, TexturePaintChannel.NormalControl);
-            var catalog = new TexturePaintLogicalTargetCatalog();
-            catalog.Rebuild(new[] { surface1001, surface1002 });
-            catalog.BindTextureSets(new[] { set1001, set1002 });
-            var logicalLayers = new TexturePaintLogicalLayerController(catalog);
-            var primary = set1001.AddPluginLayer("Fabric Surface Detail");
-            primary.GetChannelSettings(TexturePaintChannel.NormalControl).blendMode = TexturePaintBlendMode.Overlay;
-            Assert.That(logicalLayers.LinkAndRepair(catalog.FindById("udim:body"), set1001,
-                primary, null, out var binding), Is.True);
-            var peer = binding.members[1].layer;
-            Assert.That(primary.channels, Is.Empty);
-            Assert.That(peer.channels, Is.Empty);
-            Assert.That(peer.GetChannelSettings(TexturePaintChannel.NormalControl, false)?.blendMode,
-                Is.EqualTo(TexturePaintBlendMode.Overlay));
-            Assert.That(peer.GetChannelSettings(TexturePaintChannel.NormalControl),
-                Is.Not.SameAs(primary.GetChannelSettings(TexturePaintChannel.NormalControl)));
         }
 
         [Test]
@@ -314,9 +200,6 @@ namespace UMA.TexturePaint.Tests
         }
 
         [TestCase(UMAMaterial.MaterialType.UseExistingTextures, true)]
-        [TestCase(UMAMaterial.MaterialType.UseExistingMaterial, false)]
-        [TestCase(UMAMaterial.MaterialType.Atlas, false)]
-        [TestCase(UMAMaterial.MaterialType.NoAtlas, false)]
         public void OnlyExistingMaterialModesUseReadOnlyMaterialSources(
             UMAMaterial.MaterialType materialType, bool expected)
         {

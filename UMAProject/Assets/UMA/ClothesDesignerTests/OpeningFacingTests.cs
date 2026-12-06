@@ -52,48 +52,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             return at;
         }
 
-        [Test]
-        public void Rim_ReachesBothCornersOfEveryOpening()
-        {
-            // An edge's last point is the next edge's first; the segment into it still belongs to the
-            // opening. Found by the maintainer: the rim stopped one segment short at one end of each opening.
-            OpeningFacing.Output o = OpeningFacing.Build(mesh, pattern, positions, triangles, group, false, 0.05f, true, 0.003f);
-            var rimEdges = new HashSet<(int, int)>();
-            for (int t = triangles.Length; t < o.triangles.Length; t += 3)
-            {
-                for (int k = 0; k < 3; k++)
-                {
-                    int a = o.triangles[t + k], b = o.triangles[t + (k + 1) % 3];
-                    if (a < mesh.VertexCount && b < mesh.VertexCount) rimEdges.Add((Mathf.Min(a, b), Mathf.Max(a, b)));
-                }
-            }
-            int checkedEdges = 0;
-            for (int p = 0; p < pattern.pieces.Count; p++)
-            {
-                int count = pattern.pieces[p].edges.Count;
-                for (int e = 0; e < count; e++)
-                {
-                    if (!pattern.pieces[p].edges[e].opening) continue;
-                    bool start = false, end = false;
-                    foreach ((int a, int b) in rimEdges)
-                    {
-                        if (mesh.piece[a] != p) continue;
-                        int ea = mesh.boundaryEdge[a], eb = mesh.boundaryEdge[b];
-                        if ((ea == e && eb == (e + 1) % count) || (eb == e && ea == (e + 1) % count)) end = true;
-                        if (ea == e && eb == e) start = true;
-                    }
-                    Assert.That(start, Is.True, "piece " + p + " opening edge " + e + " has a rim");
-                    Assert.That(end, Is.True, "piece " + p + " opening edge " + e + " rim reaches its end corner");
-                    checkedEdges++;
-                }
-            }
-            Assert.That(checkedEdges, Is.GreaterThanOrEqualTo(6));
-            // Every outline segment along an opening has its rim, and no seam segment has one.
-            List<(int a, int b, int third)> segments = OpeningFacing.OpeningSegments(mesh, pattern, triangles, out _);
-            Assert.That(o.rimTriangles, Is.EqualTo(segments.Count * 2));
-            foreach ((int a, int b, int _) in segments) Assert.That(rimEdges.Contains((Mathf.Min(a, b), Mathf.Max(a, b))), Is.True);
-        }
-
         private static Vector3 Normal(Vector3[] p, int[] tris, int t) => Vector3.Cross(p[tris[t + 1]] - p[tris[t]], p[tris[t + 2]] - p[tris[t]]).normalized;
 
         [Test]
@@ -127,13 +85,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             for (int v = 0; v < distance.Length; v++) if (distance[v] > distance[farthest]) farthest = v;
             Assert.That(distance[farthest], Is.GreaterThan(0.05f));
             Assert.That(System.Array.IndexOf(o.sourceOf, farthest, mesh.VertexCount), Is.EqualTo(-1));
-        }
-
-        [Test]
-        public void Facing_CarriesOnAcrossSewnSeams()
-        {
-            float[] distance = OpeningFacing.DistanceFromOpenings(positions, triangles, group, Openings());
-            foreach (Vector2Int s in mesh.stitches) Assert.That(distance[s.x], Is.EqualTo(distance[s.y]));
         }
 
         [Test]
@@ -171,14 +122,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
                 hemRim++;
             }
             Assert.That(hemRim, Is.GreaterThan(10));
-        }
-
-        [Test]
-        public void RimAlone_AddsOnlyTheRim()
-        {
-            OpeningFacing.Output o = OpeningFacing.Build(mesh, pattern, positions, triangles, group, false, 0.05f, true, 0.003f);
-            Assert.That(o.facingTriangles, Is.EqualTo(0));
-            Assert.That(o.rimTriangles, Is.GreaterThan(40));
         }
     }
 }

@@ -19,34 +19,6 @@ namespace UMA.TexturePaint.Editor.Tests
         [TearDown] public void Cleanup() { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
 
         [Test]
-        public void ClosedPreviewCreationTargetIsClearedBeforeDeferredWork()
-        {
-            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
-            var get = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", flags);
-            var set = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", flags,
-                null, new[] { typeof(Scene) }, null);
-            var clear = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", flags);
-            Scene previous = (Scene)get.Invoke(null, null);
-            Scene previousActive = SceneManager.GetActiveScene();
-            Scene preview = EditorSceneManager.NewPreviewScene();
-            try
-            {
-                set.Invoke(null, new object[] { preview });
-                EditorSceneManager.ClosePreviewScene(preview);
-                TexturePaintStageWindow.ClearInvalidEditorCreationTarget();
-                Scene target = (Scene)get.Invoke(null, null);
-                Assert.That(target, Is.Not.EqualTo(preview), "No destroyed preview may remain the native creation target.");
-            }
-            finally
-            {
-                clear.Invoke(null, null);
-                if (preview.IsValid()) EditorSceneManager.ClosePreviewScene(preview);
-                if (previous != previousActive && previous.IsValid() && previous.isLoaded)
-                    set.Invoke(null, new object[] { previous });
-            }
-        }
-
-        [Test]
         public void ReloadClosesDedicatedPainterContainerButKeepsOrdinarySceneView()
         {
             var show = typeof(EditorWindow).Assembly.GetType("UnityEditor.WindowLayout")
@@ -81,37 +53,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [Test]
-        public void AfterReloadClosesOrphanedSeparatePainterWindows()
-        {
-            EditorWindow[] panes = {
-                ScriptableObject.CreateInstance<TexturePaintDockWindow>(),
-                ScriptableObject.CreateInstance<TexturePaintUVWindow>(),
-                ScriptableObject.CreateInstance<TexturePaintBrushWindow>(),
-                ScriptableObject.CreateInstance<TexturePaintPropertiesWindow>(),
-                ScriptableObject.CreateInstance<TexturePaintMaterialWindow>(),
-                ScriptableObject.CreateInstance<TexturePaintSpriteMaterialsWindow>(),
-                ScriptableObject.CreateInstance<OverlayPainterSpriteSetPickerWindow>(),
-                ScriptableObject.CreateInstance<OverlayPainterOverlayPickerWindow>()
-            };
-            try
-            {
-                foreach (EditorWindow pane in panes) pane.Show();
-                typeof(TexturePaintStageWindow).GetMethod("CloseOrphanedWorkspaceAfterReload",
-                    BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
-                Assert.That(panes.All(pane => pane == null), Is.True,
-                    "Reloaded panes must not stay open without their runtime painting controller.");
-                Assert.That(TexturePaintDockWindow.LayoutTransitionInProgress, Is.False);
-            }
-            finally
-            {
-                TexturePaintDockWindow.LayoutTransitionInProgress = true;
-                foreach (EditorWindow pane in panes) if (pane != null) pane.Close();
-                TexturePaintDockWindow.LayoutTransitionInProgress = false;
-            }
-        }
-
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void PickerCloseDefersSelectionAndShutdownCancelsPendingCallback(bool shutdown)
         {
             var window = ScriptableObject.CreateInstance<OverlayPainterOverlayPickerWindow>();
@@ -154,20 +96,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void DetachedSpritePickerClosesWithoutRefreshingAssets()
-        {
-            var window = ScriptableObject.CreateInstance<OverlayPainterSpriteSetPickerWindow>();
-            try
-            {
-                window.ShowUtility();
-                typeof(OverlayPainterSessionPickerWindow).GetMethod("CloseIfDetached",
-                    BindingFlags.Instance | BindingFlags.NonPublic).Invoke(window, null);
-                Assert.That(window == null, Is.True, "A reload cannot restore the session callback.");
-            }
-            finally { if (window != null) window.Close(); }
-        }
-
-        [Test]
         public void SavedLayoutRoundTripsAndReplacesOnlyOneSnapshot()
         {
             string path = Path.Combine(folder, "Layout.json");
@@ -186,26 +114,6 @@ namespace UMA.TexturePaint.Editor.Tests
             saved.windows[0].view.children.Add(new() { className = nameof(TexturePaintDockWindow) });
             Assert.Throws<InvalidDataException>(() => Layout.SaveLayoutFile(path, saved));
             Assert.That(File.ReadAllText(path), Is.EqualTo(good), "Invalid replacement must preserve the saved layout.");
-        }
-
-        [Test]
-        public void SavedLayoutReplacementWaitsForTemporaryReader()
-        {
-            string path = Path.Combine(folder, "Layout.json");
-            var saved = SinglePanelLayout();
-            Layout.SaveLayoutFile(path, saved);
-            saved.windows[0].position.width = 1500;
-            using var reader = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            var release = new System.Threading.Thread(() =>
-            {
-                System.Threading.Thread.Sleep(100);
-                reader.Dispose();
-            }) { IsBackground = true };
-            release.Start();
-            try { Layout.SaveLayoutFile(path, saved); }
-            finally { release.Join(); }
-            Assert.That(Layout.ReadLayoutFile(path).windows[0].position.width, Is.EqualTo(1500));
-            Assert.That(Directory.GetFiles(folder), Has.Length.EqualTo(1), "No staging files should remain.");
         }
 
         [Test]

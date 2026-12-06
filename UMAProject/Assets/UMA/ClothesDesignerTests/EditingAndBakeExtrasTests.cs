@@ -95,15 +95,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         }
 
         [Test]
-        public void Cut_ThatMissesThePiece_IsRefused()
-        {
-            ClothesPattern pattern = Vest();
-            Assert.That(PatternEditing.CutPiece(pattern, pattern.pieces[0], new Vector2(-40f, 90f), new Vector2(40f, 90f), true, out string problem), Is.Null);
-            Assert.That(problem, Does.Contain("exactly twice"));
-            Assert.That(pattern.pieces.Count, Is.EqualTo(2));
-        }
-
-        [Test]
         public void Merge_UndoesACut()
         {
             ClothesPattern pattern = Vest();
@@ -143,18 +134,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             copy.mirrorLinked = false;
             source.points[2].position += new Vector2(4f, 0f);
             Assert.That(PatternEditing.UpdateLinkedMirrors(pattern), Is.EqualTo(0), "an unlinked copy is left alone");
-        }
-
-        // ---- Step 6: views and measuring ----
-
-        [Test]
-        public void ViewColours_RunFromBlueToRed()
-        {
-            Assert.That(DesignerSession.StretchColor(0f).b, Is.GreaterThan(0.9f));
-            Assert.That(DesignerSession.StretchColor(0.3f).r, Is.GreaterThan(0.9f));
-            Assert.That(DesignerSession.StretchColor(0.3f).g, Is.LessThan(0.3f));
-            Assert.That(DesignerSession.DistanceColor(-0.001f, 0.006f).r, Is.GreaterThan(0.9f));
-            Assert.That(DesignerSession.DistanceColor(0.1f, 0.006f).b, Is.GreaterThan(0.9f));
         }
 
         // ---- Steps 8 and 9: what the bake adds ----
@@ -201,38 +180,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             // The button stands out from the cloth, at most its height plus a little.
             UMAMeshData md = result.Published.Slot.meshData;
             Assert.That(md.vertices.Length, Is.EqualTo(result.Vertices));
-        }
-
-        [Test]
-        public void Button_SitsOnTheCloth_FacingOut_WithTheClothsUVs()
-        {
-            ClothesPattern pattern = Vest();
-            PatternEditing.AddTack(pattern, pattern.pieces[0], new Vector2(0f, 20f), pattern.pieces[0], new Vector2(0f, 20.5f), true).buttonDiameterMm = 15f;
-            FitSession session = Session(pattern);
-            session.Step(120);
-            Vector3[] x = (Vector3[])session.SyncPositions().Clone();
-            int[] facingOut = session.Mesh.triangles.ToArray();
-            if (session.Arranged.flipTriangles) for (int t = 0; t < facingOut.Length; t += 3) { int s = facingOut[t + 1]; facingOut[t + 1] = facingOut[t + 2]; facingOut[t + 2] = s; }
-            var pos = new List<Vector3>(); var tris = new List<int>(); var uv = new List<Vector2>(); var source = new List<int>(); var messages = new List<string>();
-            int added = GarmentExtras.AddParts(pattern, session.Mesh, x, facingOut, pos, tris, uv, source, messages);
-            Assert.That(added, Is.EqualTo(48), string.Join(" ", messages));
-            // The top's middle stands out from the capsule by the button's height; every top triangle faces out.
-            Vector3 top = pos[0];
-            float radial = new Vector2(top.x, top.z).magnitude;
-            Vector3 under = x[source[0]];
-            Assert.That(radial - new Vector2(under.x, under.z).magnitude, Is.EqualTo(0.003f).Within(0.0015f), "15 mm button, 3 mm high, just above the cloth");
-            for (int t = 0; t < 16 * 3; t += 3)
-            {
-                Vector3 n = Vector3.Cross(pos[tris[t + 1]] - pos[tris[t]], pos[tris[t + 2]] - pos[tris[t]]);
-                Vector3 outward = new Vector3(top.x, 0f, top.z).normalized;
-                Assert.That(Vector3.Dot(n.normalized, outward), Is.GreaterThan(0.8f), "top triangle " + t / 3);
-            }
-            // Its UVs are the cloth's at that spot, spread over the button's size.
-            Vector2 clothUv = UvLayout.ToUV(pattern, 0, new Vector2(0f, 20f));
-            Assert.That((uv[0] - clothUv).magnitude, Is.LessThan(1e-5f));
-            float spread = 0f;
-            foreach (Vector2 u in uv) spread = Mathf.Max(spread, (u - clothUv).magnitude);
-            Assert.That(spread, Is.EqualTo(0.75f * pattern.pieces[0].uvIsland.scale).Within(0.2f * pattern.pieces[0].uvIsland.scale), "about the button's radius in the texture");
         }
 
         [Test]

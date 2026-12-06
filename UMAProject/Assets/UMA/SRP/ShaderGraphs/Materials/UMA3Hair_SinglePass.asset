@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: UMA3Hair_SinglePass
   m_EditorClassIdentifier: 
   supportsSourceUVCropping: 0
+  parametersReplaceColorMultiplier: 1
   _material: {fileID: 2100000, guid: d091d67d27b198148b1b1f5894b884d3, type: 2}
   _HDRPMaterial: {fileID: 2100000, guid: ba536d3afe15c3843abb3346672691b1, type: 2}
   _secondPass: {fileID: 0}
@@ -22,6 +23,8 @@ MonoBehaviour:
   _speedBackupSecondPass: {fileID: 0}
   _speedBackupHDRPMaterial: {fileID: 0}
   _speedBackupHDRPSecondPass: {fileID: 0}
+  _hasSpeedSkinBackup: 0
+  _speedBackupSkinMaterial: {fileID: 0}
   materialType: 8
   channels:
   - channelType: 3
@@ -33,6 +36,7 @@ MonoBehaviour:
     ConvertRenderTexture: 0
     UseExistingTextureForChannel: 0
     NonShaderTexture: 0
+    NeverCompress: 0
     textureChannelLayout:
       mode: 0
       red: 0
@@ -61,6 +65,7 @@ MonoBehaviour:
     ConvertRenderTexture: 0
     UseExistingTextureForChannel: 0
     NonShaderTexture: 0
+    NeverCompress: 0
     textureChannelLayout:
       mode: 0
       red: 0

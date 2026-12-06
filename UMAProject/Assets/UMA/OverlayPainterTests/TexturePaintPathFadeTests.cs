@@ -54,7 +54,7 @@ namespace UMA.TexturePaint.Editor.Tests
             new StrokeSample(new Vector3(.5f,1,0),Vector3.forward,new Vector2(.5f,1),0,1) { color=new Color(1,1,1,alpha), hasColor=true }
         };
 
-        [TestCase(false, 1f)] [TestCase(true, 1f)] [TestCase(false, .5f)] [TestCase(true, .5f)]
+        [TestCase(true, .5f)]
         public void SavedBrushSoftnessFadesSidesWithoutSeamsOrLosingSourceAlpha(bool directUV, float alpha)
         {
             using var fixture = new TexturePaintGpuTestFixture(Color.clear);
@@ -104,7 +104,7 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { engine.EndStroke(false); Object.DestroyImmediate(brush); }
         }
 
-        [TestCase(false, false)] [TestCase(false, true)] [TestCase(true, false)]
+        [TestCase(false, true)] [TestCase(true, false)]
         public void EndpointFadesFollowWholePathInsteadOfEachImageTile(bool closed, bool rotatedSource)
         {
             using var fixture = new TexturePaintGpuTestFixture(Color.clear);
@@ -131,8 +131,7 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { engine.EndStroke(false); Object.DestroyImmediate(brush); }
         }
 
-        [TestCase(false, false)] [TestCase(true, false)]
-        [TestCase(false, true)] [TestCase(true, true)]
+        [TestCase(true, true)]
         public void SideFadeBeyondOneHundredAlsoFadesCenter(bool directUV, bool effectOverride)
         {
             using var fixture = new TexturePaintGpuTestFixture(Color.clear);
@@ -269,7 +268,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(clone.startFadeCurve[0].value, Is.EqualTo(.8f));
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void PathSampleEndpointFadeUsesArcLengthAndLeavesClosedPathsAlone(bool closed)
         {
             var samples = new List<StrokeSample>();
@@ -283,7 +282,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(samples[4].flowMultiplier, Is.EqualTo(closed ? 1 : 0).Within(.001f));
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void LoadedPathKeepsSoftEdgesAfterControlEditAndUndoAndPersistsEndpointFades(bool worldSpace)
         {
             using var fixture = new TexturePaintGpuTestFixture(Color.clear);

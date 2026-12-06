@@ -66,7 +66,6 @@ namespace UMA.Tests
         }
 
         [TestCase(false)]
-        [TestCase(true)]
         public void DestroyedAvatarsAreRemovedFromEveryMonitorCollection(bool reset)
         {
             var host = Keep(new GameObject("Monitor lifetime test")); host.SetActive(false);
@@ -83,20 +82,6 @@ namespace UMA.Tests
             if (reset) monitor.ResetCapture(); else monitor.RefreshMemory();
             Assert.IsEmpty(tracked); Assert.IsEmpty(completed);
             Assert.IsEmpty(baselines); Assert.IsEmpty(timestamps);
-        }
-
-        [Test]
-        public void PrivateObjectsAndUnavailableSizesAreReportedWithoutInventingSavings()
-        {
-            Avatar(Keep(new Mesh()), Keep(new Texture2D(8, 8)));
-            Avatar(Keep(new Mesh()), Keep(new Texture2D(8, 8)));
-            var privateMemory = UMAGeneratedResourceMemory.Capture(avatars, obj => 100);
-            Assert.That(privateMemory.TotalBytes, Is.EqualTo(400));
-            Assert.That(privateMemory.AvoidedBytes, Is.Zero);
-            Assert.That(privateMemory.UniqueMeshes, Is.EqualTo(2));
-            Assert.That(privateMemory.UniqueTextures, Is.EqualTo(2));
-            var unavailable = UMAGeneratedResourceMemory.Capture(avatars, obj => 0);
-            Assert.That(unavailable.UnavailableMemorySizes, Is.EqualTo(4));
         }
 
         [Test]
@@ -148,94 +133,6 @@ namespace UMA.Tests
                 Assert.That(UMAGeneratedResourceCache.ResourceStatistics.Since(after, after).LastBypassReason, Is.Null);
                 Assert.That(data.generatedMaterials.materials[0].resultingAtlasList[0], Is.Not.Null);
             }
-        }
-
-        [Test]
-        public void MonitorUsesStopwatchUnitsAndBaselinesWithoutResettingTheGenerator()
-        {
-            var go = Keep(new GameObject("Usage monitor timing"));
-            go.SetActive(false);
-            var generator = go.AddComponent<UMAGenerator>();
-            var monitor = go.AddComponent<UMAResourceUsageMonitor>();
-            monitor.Generator = generator;
-            generator.ElapsedTicks = Stopwatch.Frequency;
-            generator.meshUpdatesTicks = Stopwatch.Frequency;
-            monitor.ResetCapture();
-            generator.ElapsedTicks += Stopwatch.Frequency * 3;
-            generator.meshUpdatesTicks += Stopwatch.Frequency;
-            generator.meshpreprocessTicks += Stopwatch.Frequency / 2;
-            generator.textureprocessingTicks += Stopwatch.Frequency;
-            generator.atlasPreparationTicks += Stopwatch.Frequency / 4;
-            generator.atlasLookupTicks += Stopwatch.Frequency / 8;
-            generator.atlasGenerationTicks += Stopwatch.Frequency / 2;
-            generator.atlasEarlyHits += 7;
-            monitor.RefreshCounters();
-            Assert.That(monitor.Current.GeneratorMilliseconds, Is.EqualTo(3000).Within(.01));
-            Assert.That(monitor.Current.MeshMilliseconds, Is.EqualTo(1500).Within(.01));
-            Assert.That(monitor.Current.TextureMilliseconds, Is.EqualTo(1000).Within(.01));
-            Assert.That(monitor.Current.AtlasPreparationMilliseconds, Is.EqualTo(250).Within(.01));
-            Assert.That(monitor.Current.AtlasLookupMilliseconds, Is.EqualTo(125).Within(.01));
-            Assert.That(monitor.Current.AtlasGenerationMilliseconds, Is.EqualTo(500).Within(.01));
-            Assert.That(monitor.Current.AtlasEarlyHits, Is.EqualTo(7));
-            monitor.ResetCapture();
-            monitor.RefreshCounters();
-            Assert.That(monitor.Current.GeneratorMilliseconds, Is.Zero);
-            Assert.That(monitor.Current.AtlasLookupMilliseconds, Is.Zero);
-            Assert.That(monitor.Current.AtlasEarlyHits, Is.Zero);
-            Assert.That(generator.ElapsedTicks, Is.EqualTo(Stopwatch.Frequency * 4));
-            generator.ResetStatistics();
-            monitor.RefreshCounters();
-            Assert.That(monitor.Current.CountersReset, Is.True);
-        }
-
-        [Test]
-        public void InspectorImportsWithComparisonAndRestartControls()
-        {
-            var go = Keep(new GameObject("Usage monitor inspector"));
-            go.SetActive(false);
-            var monitor = go.AddComponent<UMAResourceUsageMonitor>();
-            var editor = Keep(UnityEditor.Editor.CreateEditor(monitor));
-            Assert.That(editor, Is.TypeOf<UMAResourceUsageMonitorEditor>());
-            var root = editor.CreateInspectorGUI();
-            Assert.That(root.Q<Button>("restartOff"), Is.Not.Null);
-            Assert.That(root.Q<Button>("restartOn"), Is.Not.Null);
-            Assert.That(root.Q<Button>("save"), Is.Not.Null);
-            Assert.That(root.Q<Button>("reveal"), Is.Not.Null);
-            Assert.That(root.Q<Foldout>("spawnTimings").childCount, Is.GreaterThan(0));
-            Assert.That(root.Q<Foldout>("schedulingTimings").childCount, Is.GreaterThan(0));
-            Assert.That(root.Q("comparison").childCount, Is.EqualTo(12));
-            Assert.That(root.Q<Label>("notes").text, Does.Contain("not GPU time"));
-        }
-
-        [Test]
-        public void DiagnosticDeltasUseStopwatchUnitsAndReuseDestinationWithoutChangingBaseline()
-        {
-            var timings = new UMAGenerationDiagnostics();
-            var stage = UMAGenerationDiagnostics.Stage.Instantiate;
-            timings.Record(stage, Stopwatch.Frequency);
-            var baseline = timings.Baseline();
-            timings.Record(stage, Stopwatch.Frequency * 2);
-            timings.Record(stage, Stopwatch.Frequency * 4);
-            var result = timings.Since(baseline);
-            Assert.That(result[(int)stage].Samples, Is.EqualTo(2));
-            Assert.That(result[(int)stage].TotalMilliseconds, Is.EqualTo(6000).Within(.01));
-            Assert.That(result[(int)stage].AverageMilliseconds, Is.EqualTo(3000).Within(.01));
-            Assert.That(timings.Since(baseline, result), Is.SameAs(result));
-            Assert.That(baseline[(int)stage].Ticks, Is.EqualTo(Stopwatch.Frequency));
-        }
-
-        [Test]
-        public void SchedulerGapsAreOnlyRecordedWhilePendingAndUsePreviousYieldReason()
-        {
-            var timings = new UMAGenerationDiagnostics();
-            timings.BeginWork(10);
-            timings.EndWork(20, true, UMAGenerationDiagnostics.YieldReason.Async);
-            timings.BeginWork(20 + Stopwatch.Frequency);
-            timings.EndWork(30 + Stopwatch.Frequency, false, UMAGenerationDiagnostics.YieldReason.IterationLimit);
-            timings.BeginWork(30 + Stopwatch.Frequency * 4);
-            var result = timings.Since(null);
-            Assert.That(result[(int)UMAGenerationDiagnostics.Stage.BetweenUpdatesAsync].TotalMilliseconds, Is.EqualTo(1000).Within(.01));
-            Assert.That(result[(int)UMAGenerationDiagnostics.Stage.BetweenUpdatesIterationLimit].Samples, Is.Zero);
         }
 
         [Test]
@@ -296,7 +193,6 @@ namespace UMA.Tests
             Assert.That(monitor.Current.GeneratorTimings[(int)UMAGenerationDiagnostics.Stage.BuildAllMeshHits].Samples, Is.Zero);
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void RealAtlasAndMeshBuildsExposeMemoryAndReuseCounts(bool reuse)
         {

@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "dismemberment-examples",
-    "contentVersion": "3.1.6",
-    "umaVersion": "3.1.6",
-    "requiredCoreVersion": "3.1.6",
-    "minimumCoreVersion": "3.1.6",
+    "contentVersion": "3.1.7",
+    "umaVersion": "3.1.7",
+    "requiredCoreVersion": "3.1.7",
+    "minimumCoreVersion": "3.1.7",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/UMADismemberment/Samples",
     "dependencies": [
@@ -71,24 +71,24 @@
         {
             "path": "Assets/UMA/UMADismemberment/Samples/Materials/Steak.png",
             "guid": "e4c760b6131cfca42ab19cf780d80df3",
-            "bytes": 3428203,
-            "sha256": "9a8e61b974f0c42f20e5326cd4e9b4e2219b2df0702bc2522719d7a4e1763051",
+            "bytes": 3106894,
+            "sha256": "4718ab4a2ff4bd1a72d496e07450d173937ef581bd9f5e1b8424a5385ccdb301",
             "metaBytes": 3507,
             "metaSha256": "b408c097d658157d562b6007dd69741172345a727952b2d632d9affddb6fa81d"
         },
         {
             "path": "Assets/UMA/UMADismemberment/Samples/Materials/SteakNormal.png",
             "guid": "b6b733d218217b0459821b6ae455d0e0",
-            "bytes": 2509135,
-            "sha256": "a56c9729caca8a83f1e82a50a70e99f108b8295a97d229d2885e09decdad5e00",
+            "bytes": 2459129,
+            "sha256": "8f20f5bed42c8a4d37d34136f51fac481849320e930361851a91a0a040abcdc8",
             "metaBytes": 3507,
             "metaSha256": "037ff096c7d86adb10e75be965d94045bec8f5d311d936a412f9ff39e214152d"
         },
         {
             "path": "Assets/UMA/UMADismemberment/Samples/Materials/SteakSmooth.png",
             "guid": "1f9dd73d7032c0446a6301fcf6ffb7e2",
-            "bytes": 2572441,
-            "sha256": "fbafd1d79483ec080ad3436ea305937de2560b2eb200a71b21f116277aab4442",
+            "bytes": 2152526,
+            "sha256": "4b2bf98bd1cfcd5d2a90d7549222d5d4207d33a94e06c918d3330e14c21a7881",
             "metaBytes": 3507,
             "metaSha256": "f9047a5de5c9c670f3bd5a971c4b55c9d2ba7a4ec6c26adb9fc19bb98ebe5ed8"
         },
@@ -103,8 +103,8 @@
         {
             "path": "Assets/UMA/UMADismemberment/Samples/Materials/checker.png",
             "guid": "8a5e8f8ffdef8414b91ba72ff8d82fa0",
-            "bytes": 31841,
-            "sha256": "898f4a4472d16f6ffe4dd265abf722f6226d9e62253ea48c23f98b5e79e3c2da",
+            "bytes": 17479,
+            "sha256": "0298180b94d9cea4ce3cdb44c0c520bf0d2caa93f6244c22bb5cdc959ed100d2",
             "metaBytes": 3507,
             "metaSha256": "13b72329398a11a1defb320ec9ced3887ae0036f770e4bf31995024cf67423e6"
         },
@@ -159,8 +159,8 @@
         {
             "path": "Assets/UMA/UMADismemberment/Samples/Scene/U3-GoreExample.unity",
             "guid": "fb7b7bdfb5bc6c143970c8b80074dce9",
-            "bytes": 3001008,
-            "sha256": "33cf84b49ba8fa3d64f61660cf2a65ac24232ed2505cea9a271d2404e9d67a2d",
+            "bytes": 428539,
+            "sha256": "1ccb125e4ff3ac37d4d83358ab278a6c1ff460116e955d4473372fd1a80312b2",
             "metaBytes": 183,
             "metaSha256": "fc069e433fdac256996f3d29328262f5b11ba7332a0fc6d341d8189529e5a542"
         },

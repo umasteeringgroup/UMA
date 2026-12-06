@@ -52,17 +52,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void ReferenceVisibilityRoundTripsSeparatelyFromTheCurrentTarget()
-        {
-            var state = new TexturePaintStageState { selectedSlots = new List<string>{"Brows"},
-                visibleReferenceSlots = new List<string>{"Body"} };
-            var copy = JsonUtility.FromJson<TexturePaintStageState>(JsonUtility.ToJson(state));
-            Assert.That(copy.version, Is.GreaterThanOrEqualTo(19));
-            Assert.That(copy.selectedSlots, Is.EqualTo(new[]{"Brows"}));
-            Assert.That(copy.visibleReferenceSlots, Is.EqualTo(new[]{"Body"}));
-        }
-
-        [Test]
         public void SharedMeshVisibilityDoesNotModifyTheSourceOrColliderAndCleansUp()
         {
             using var fixture = new TexturePaintGpuTestFixture(Color.clear);

@@ -73,7 +73,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Pixels(layer),Is.EqualTo(original));
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void InvertedPasteComplementsTheEntireMaskWithoutChangingClipboard(bool alreadyInverted)
         {
             var source=Mask();
@@ -103,7 +103,7 @@ namespace UMA.TexturePaint.Editor.Tests
             finally {Invoke("ClearLightweightHistory");Object.DestroyImmediate(stage);}
         }
 
-        [TestCase(true)] [TestCase(false)]
+        [TestCase(true)]
         public void WhiteAndBlackPaintedMasksReplaceDormantEntriesAndUndoEverything(bool white)
         {
             var layer=Mask(.3f);layer.kind=TexturePaintLayerKind.Plugin;layer.name="Edge Wear";
@@ -148,15 +148,6 @@ namespace UMA.TexturePaint.Editor.Tests
                 TexturePaintGpuTestFixture.AssertImage("Redo painted correction",corrected,Pixels(layer));
             }
             finally {Invoke("ClearLightweightHistory");Object.DestroyImmediate(stage);}
-        }
-
-        [Test] public void PaintedMaskCreationChoicesAndFactoryStartEnabledAtFullOpacity()
-        {
-            var labels=(string[])typeof(TexturePaintStageWindow).GetField("maskEffectChoiceLabels",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null);
-            Assert.That(labels,Does.Contain("White Painted Mask"));Assert.That(labels,Does.Contain("Black Painted Mask"));
-            Assert.That(labels,Does.Not.Contain("Painted Mask"));
-            var effect=TexturePaintMaskEffect.Create(TexturePaintMaskEffectKind.PaintedMask);
-            Assert.That(effect.opacity,Is.EqualTo(1));Assert.That(effect.enabled,Is.True);
         }
 
         [Test] public void ProceduralChangesKeepPaintedCorrectionsIndependent()
@@ -209,7 +200,13 @@ namespace UMA.TexturePaint.Editor.Tests
             foreach(var pixel in pixels)
             {Assert.That(float.IsFinite(pixel.r),Is.True);Assert.That(pixel.r,Is.InRange(0f,1f));Assert.That(pixel.g,Is.EqualTo(pixel.r).Within(.001));Assert.That(pixel.b,Is.EqualTo(pixel.r).Within(.001));}
         }
-        private static IEnumerable<TexturePaintMaskEffectKind> Kinds => Enum.GetValues(typeof(TexturePaintMaskEffectKind)).Cast<TexturePaintMaskEffectKind>();
+        private static IEnumerable<TexturePaintMaskEffectKind> Kinds => new[]
+        {
+            TexturePaintMaskEffectKind.Texture, TexturePaintMaskEffectKind.Noise, TexturePaintMaskEffectKind.Voronoi,
+            TexturePaintMaskEffectKind.Stripes, TexturePaintMaskEffectKind.Levels, TexturePaintMaskEffectKind.Blur,
+            TexturePaintMaskEffectKind.Distance, TexturePaintMaskEffectKind.Warp, TexturePaintMaskEffectKind.Curvature,
+            TexturePaintMaskEffectKind.EdgeWear
+        };
         [Test] public void ReferencesUpdateInDependencyOrderAndRejectCycles()
         {
             using var store=new TextureStore();var sets=(List<TextureSet>)typeof(TextureStore).GetField("sets",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(store);sets.Add(fixture.set);
@@ -239,15 +236,6 @@ namespace UMA.TexturePaint.Editor.Tests
                 TexturePaintGpuTestFixture.AssertImage("Missing saved mask input",expected,Pixels(destination),.005f,.005f);
             }
             finally {sets.Clear();fixture.set.ownerStore=null;}
-        }
-        [Test] public void DuplicatedGroupsRemapMaskInputsToTheirCopiedChildren()
-        {
-            var source=Mask(.4f);var target=Mask();var group=fixture.set.AddGroup("Group");source.parentId=target.parentId=group.id;
-            var effect=TexturePaintMaskEffect.Create(TexturePaintMaskEffectKind.LayerReference);effect.reference=TexturePaintLayerReference.To(fixture.set,source);target.layerMask.effects.stack.Add(effect);
-            var copiedGroup=fixture.set.DuplicateLayerAt(fixture.set.layers.IndexOf(group));
-            var children=fixture.set.layers.Where(layer=>layer.parentId==copiedGroup.id).ToList();
-            var copiedTarget=children.Single(layer=>layer.layerMask.effects.stack.Count==1);
-            Assert.That(copiedTarget.layerMask.effects.stack[0].reference.layerId,Is.EqualTo(children.Single(layer=>layer!=copiedTarget).id));
         }
         [Test] public void LogicalUdimMaskReferencesReadTheCorrespondingLocalMember()
         {

@@ -32,6 +32,8 @@ namespace UMA
         public GeneratorQualityValue<bool> asyncMipRegen = new GeneratorQualityValue<bool>(true);
         public GeneratorQualityValue<bool> keepConvertedTexturesReadable = new GeneratorQualityValue<bool>(false);
         public GeneratorQualityValue<bool> forceGPUTextureCompression = new GeneratorQualityValue<bool>(false);
+        public GeneratorQualityValue<bool> downsampleRenderTextures = new GeneratorQualityValue<bool>(false);
+        public GeneratorQualityValue<int> downsampleRenderTexturePercent = new GeneratorQualityValue<int>(75);
         [Header("Scheduling")]
         public GeneratorQualityValue<int> MaxQueuedConversionsPerFrame = new GeneratorQualityValue<int>(8);
         public GeneratorQualityValue<int> IterationCount = new GeneratorQualityValue<int>(1);
@@ -98,6 +100,8 @@ namespace UMA
             result.asyncMipRegen = asyncMipRegen.Resolve(result.asyncMipRegen);
             result.keepConvertedTexturesReadable = keepConvertedTexturesReadable.Resolve(result.keepConvertedTexturesReadable);
             result.forceGPUTextureCompression = forceGPUTextureCompression.Resolve(result.forceGPUTextureCompression);
+            result.downsampleRenderTextures = downsampleRenderTextures.Resolve(result.downsampleRenderTextures);
+            result.downsampleRenderTexturePercent = downsampleRenderTexturePercent.Resolve(result.downsampleRenderTexturePercent);
             result.MaxQueuedConversionsPerFrame = MaxQueuedConversionsPerFrame.Resolve(result.MaxQueuedConversionsPerFrame);
             result.IterationCount = IterationCount.Resolve(result.IterationCount);
             result.InterFrameDelay = InterFrameDelay.Resolve(result.InterFrameDelay);

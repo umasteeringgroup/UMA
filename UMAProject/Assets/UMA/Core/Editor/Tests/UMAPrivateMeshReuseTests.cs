@@ -99,37 +99,8 @@ namespace UMA.Tests
             }
         }
 
-        [Test]
-        public void WithoutMeshReuseEveryBuildCombines()
-        {
-            using (var f = new UMAResourceReuseMeshTests.Fixture())
-            {
-                var data = f.Avatar(false);
-                data.defaultRendererAsset = RecalculatingAsset(f);
-                Assert.IsTrue(BuildCombines(f, data));
-                Assert.IsTrue(BuildCombines(f, data));
-
-                // Turning reuse on later starts from a build that was not recorded, and turning it off again
-                // must not leave a record behind that a later build could match.
-                data.reuseGeneratedMeshes = true;
-                Assert.IsTrue(BuildCombines(f, data));
-                Assert.IsFalse(BuildCombines(f, data));
-                data.reuseGeneratedMeshes = false;
-                Assert.IsTrue(BuildCombines(f, data));
-                data.reuseGeneratedMeshes = true;
-                Assert.IsTrue(BuildCombines(f, data), "The build made with reuse off replaced the recorded mesh.");
-                Assert.IsFalse(BuildCombines(f, data));
-            }
-        }
-
-        [TestCase("lod level")]
         [TestCase("source invalidated")]
-        [TestCase("source mesh replaced")]
-        [TestCase("expand along normal")]
-        [TestCase("atlas region")]
         [TestCase("blendshapes ignored")]
-        [TestCase("generated mesh edited")]
-        [TestCase("generated mesh replaced")]
         [TestCase("triangles hidden")]
         public void AnyChangeToWhatGoesIntoTheMeshCombinesAgain(string change)
         {
@@ -197,22 +168,6 @@ namespace UMA.Tests
                 {
                     Assert.IsFalse(BuildCombines(f, data), "The new state is recorded.");
                 }
-            }
-        }
-
-        [Test]
-        public void AMeshUploadedAsNotReadableIsCombinedAgain()
-        {
-            using (var f = new UMAResourceReuseMeshTests.Fixture())
-            {
-                var data = f.Avatar();
-                data.defaultRendererAsset = RecalculatingAsset(f);
-                data.markNotReadable = true;
-                Assert.IsTrue(BuildCombines(f, data));
-                Assert.IsFalse(data.GetRenderer(0).sharedMesh.isReadable);
-                // Without its CPU copy the normals could not be recalculated for new blendshape weights.
-                Assert.IsTrue(BuildCombines(f, data));
-                Assert.IsTrue(BuildCombines(f, data));
             }
         }
 

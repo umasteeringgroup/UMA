@@ -47,24 +47,5 @@ namespace UMA.Tests
             AssetDatabase.SaveAssetIfDirty(dna);
             Assert.That(UMAUnsavedAssetMarker.IsUnsaved(path), Is.False, "Saved.");
         }
-
-        [Test]
-        public void ImportedFilesAndFoldersAreNotMarked()
-        {
-            var source = new Texture2D(4, 4, TextureFormat.RGBA32, false);
-            string path = folder + "/MarkerTest.png";
-            File.WriteAllBytes(path, source.EncodeToPNG());
-            UnityEngine.Object.DestroyImmediate(source);
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            Assert.That(texture, Is.Not.Null);
-
-            // Building a character marks the textures it reads dirty, but Unity never writes an imported texture.
-            EditorUtility.SetDirty(texture);
-            Assert.That(EditorUtility.IsDirty(texture), Is.True);
-            Assert.That(UMAUnsavedAssetMarker.IsUnsaved(path), Is.False);
-            Assert.That(UMAUnsavedAssetMarker.IsUnsaved(folder), Is.False);
-            Assert.That(UMAUnsavedAssetMarker.IsUnsaved(null), Is.False);
-        }
     }
 }

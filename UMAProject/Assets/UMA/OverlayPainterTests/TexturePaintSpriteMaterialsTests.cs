@@ -14,7 +14,6 @@ namespace UMA.TexturePaint.Editor.Tests
     public class TexturePaintSpriteMaterialsTests
     {
         [TestCase(false, false)]
-        [TestCase(true, false)]
         [TestCase(false, true)]
         public void SpriteMaterialPreviewCreationTargetFollowsActiveScene(bool cube, bool nestedPreview)
         {

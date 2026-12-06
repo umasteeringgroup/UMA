@@ -227,6 +227,51 @@ namespace UMA.Editors.Tests
             Assert.That(shared.atlasRegion.size, Is.EqualTo(new Vector2(1024, 1024)));
         }
 
+        // A No Atlas composite is one overlay stack: it keeps its texel proportions when it is
+        // reduced, and its texture is the occupied area (rounded up to whole 4x4 blocks), not a
+        // power-of-two square.
+        [TestCase(1536, 1024, 1024, 683, 1024, 684, UMAGeneratorBase.FitMethod.BestFitSquare)]
+        [TestCase(1024, 1536, 683, 1024, 684, 1024, UMAGeneratorBase.FitMethod.MultipleHeuristics)]
+        [TestCase(1536, 1024, 768, 512, 768, 512, UMAGeneratorBase.FitMethod.DecreaseResolution)]
+        [TestCase(1100, 1024, 1024, 954, 1024, 956, UMAGeneratorBase.FitMethod.BestFitSquare)]
+        [TestCase(768, 512, 768, 512, 768, 512, UMAGeneratorBase.FitMethod.BestFitSquare)]
+        [TestCase(1000, 1000, 1000, 1000, 1000, 1000, UMAGeneratorBase.FitMethod.MultipleHeuristics)]
+        [TestCase(1536, 1536, 1024, 1024, 1024, 1024, UMAGeneratorBase.FitMethod.BestFitSquare)]
+        public void NoAtlasCompositeKeepsItsProportions(int width, int height, int regionWidth, int regionHeight,
+            int cropWidth, int cropHeight, UMAGeneratorBase.FitMethod method)
+        {
+            materialAsset.materialType = UMAMaterial.MaterialType.NoAtlas;
+            source.width = width;
+            source.height = height;
+            var material = Material(new Vector2Int(width, height));
+            var body = material.materialFragments[0];
+            body.sourceUVRect = new Rect(0, 0, 1, 1);
+            var head = new UMAData.MaterialFragment { isRectShared = true, rectFragment = body };
+            material.materialFragments.Add(head);
+            generator.AtlasOverflowFitMethod = method;
+            generator.FitPercentageDecrease = .5f;
+            SetField("scaleFactor", 1);
+            SetField("atlassedMaterials", new List<UMAData.GeneratedMaterial> { material });
+
+            Call("GenerateAtlasData");
+            Call("OptimizeAtlas");
+
+            Assert.That(body.atlasRegion, Is.EqualTo(new Rect(0, 0, regionWidth, regionHeight)));
+            Assert.That(head.atlasRegion, Is.EqualTo(body.atlasRegion));
+            Assert.That(material.cropResolution, Is.EqualTo(new Vector2(cropWidth, cropHeight)));
+        }
+
+        [Test]
+        public void AtlasCompositeStillCropsToAPowerOfTwo()
+        {
+            var material = Material(new Vector2Int(1000, 600));
+            SetField("scaleFactor", 1);
+            SetField("atlassedMaterials", new List<UMAData.GeneratedMaterial> { material });
+            Call("GenerateAtlasData");
+            Call("OptimizeAtlas");
+            Assert.That(material.cropResolution, Is.EqualTo(new Vector2(1024, 1024)));
+        }
+
         [Test]
         public void DisablingFitDoesNotSilentlyRescaleAnOversizedRectangle()
         {

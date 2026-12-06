@@ -11,6 +11,8 @@ namespace UMA.Editors
             "1 Forehead Left", "2 Forehead Right", "3 Glabella", "4 Nose Root", "5 Bunny Lines",
             "6 Crow's Feet Left", "7 Crow's Feet Right", "8 Nasolabial Left", "9 Nasolabial Right",
             "10 Mouth Corner Left", "11 Mouth Corner Right", "12 Lip Lines", "13 Chin", "14 Neck Left", "15 Neck Right",
+            "16 Eyelid Left", "17 Eyelid Right", "18 Under Chin", "19 Free", "20 Free", "21 Free", "22 Free", "23 Free", "24 Free",
+            "25 Free", "26 Free", "27 Free",
         };
         static bool showWeights = true;
 

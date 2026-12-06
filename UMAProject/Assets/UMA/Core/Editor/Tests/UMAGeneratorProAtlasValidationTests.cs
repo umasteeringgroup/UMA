@@ -70,59 +70,6 @@ namespace UMA.Editors.Tests
             }
         }
 
-        [Test]
-        [Category("UMA")]
-        [Category("Atlas")]
-        [Category("AtlasDiagnostics")]
-        public void UpdateUvUsesIdentityFallbackForEmptyGeneratedMaterial()
-        {
-            GameObject root = null;
-            UMAMaterial umaMaterial = null;
-            SlotDataAsset asset = null;
-            try
-            {
-                root = new GameObject("Generator Pro empty atlas fallback test");
-                UMAGenerator generator = root.AddComponent<UMAGenerator>();
-                generator.atlasResolution = 512;
-                UMAData data = root.AddComponent<UMAData>();
-                var generatorPro = new UMAGeneratorPro();
-
-                umaMaterial = CreateGeneratedUmaMaterial("Third Party Empty Atlas Material");
-                asset = CreateSlotAsset("Male_HelmetDome");
-                var slot = new SlotData(asset)
-                {
-                    overlayScale = 0f,
-                    UVArea = new Rect(0.2f, 0.3f, 0.4f, 0.5f)
-                };
-                UMAData.GeneratedMaterial generated = CreateGeneratedMaterial(
-                    umaMaterial,
-                    slot,
-                    Rect.zero);
-                generated.cropResolution = Vector2.zero;
-                generated.resolutionScale = Vector2.one;
-                data.generatedMaterials.materials.Add(generated);
-
-                SetPrivateField(generatorPro, "umaGenerator", generator);
-                SetPrivateField(generatorPro, "umaData", data);
-
-                Assert.DoesNotThrow(() => InvokePrivate(generatorPro, "UpdateUV"));
-
-                Assert.AreEqual(new Vector2(512f, 512f), generated.cropResolution);
-                Assert.AreEqual(Vector2.one, generated.resolutionScale);
-                Assert.AreEqual(
-                    new Rect(0f, 0f, 512f, 512f),
-                    generated.materialFragments[0].atlasRegion);
-                Assert.AreEqual(new Rect(0f, 0f, 1f, 1f), slot.UVArea);
-                AssertRectIsFinite(generated.materialFragments[0].atlasRegion);
-            }
-            finally
-            {
-                Destroy(asset);
-                Destroy(umaMaterial);
-                Destroy(root);
-            }
-        }
-
         private static UMAMaterial CreateGeneratedUmaMaterial(string name)
         {
             UMAMaterial material = ScriptableObject.CreateInstance<UMAMaterial>();

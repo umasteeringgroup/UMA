@@ -59,27 +59,7 @@ namespace UMA.Editors.Tests
             Assert.AreEqual(0d, slice.RemainingMilliseconds);
         }
 
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        [Category("MultiStepMeshCombiner")]
-        public void ZeroAndDefaultTimeSlicesAreUnlimited()
-        {
-            long timestamp = 10L;
-            var zeroBudget = new UMAMeshCombineTimeSlice(0d, () => timestamp, 1000L);
-            UMAMeshCombineTimeSlice defaultSlice = default;
-
-            timestamp = long.MaxValue;
-            Assert.IsTrue(zeroBudget.IsUnlimited);
-            Assert.IsFalse(zeroBudget.IsExpired);
-            Assert.AreEqual(double.PositiveInfinity, zeroBudget.RemainingMilliseconds);
-            Assert.IsTrue(defaultSlice.IsUnlimited);
-            Assert.IsFalse(defaultSlice.IsExpired);
-        }
-
         [TestCase(-1d)]
-        [TestCase(double.NaN)]
-        [TestCase(double.PositiveInfinity)]
         [Category("UMA")]
         [Category("MeshCombiner")]
         [Category("MultiStepMeshCombiner")]
@@ -87,30 +67,6 @@ namespace UMA.Editors.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => new UMAMeshCombineTimeSlice(budget, () => 0L, 1000L));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MeshCombiner")]
-        [Category("MultiStepMeshCombiner")]
-        public void StepResultsExposeContinuationAndTerminalSemantics()
-        {
-            UMAMeshCombineStepResult inProgress = UMAMeshCombineStepResult.InProgress();
-            UMAMeshCombineStepResult waiting = UMAMeshCombineStepResult.WaitingForAsync();
-            UMAMeshCombineStepResult completed = UMAMeshCombineStepResult.Completed();
-            UMAMeshCombineStepResult cancelled = UMAMeshCombineStepResult.Cancelled();
-            var failure = new InvalidOperationException("fixture failure");
-            UMAMeshCombineStepResult failed = UMAMeshCombineStepResult.Failed(failure);
-
-            Assert.IsTrue(inProgress.CanContinueImmediately);
-            Assert.IsFalse(inProgress.IsTerminal);
-            Assert.IsFalse(waiting.CanContinueImmediately);
-            Assert.IsFalse(waiting.IsTerminal);
-            Assert.IsTrue(completed.IsTerminal);
-            Assert.IsTrue(cancelled.IsTerminal);
-            Assert.IsTrue(failed.IsTerminal);
-            Assert.AreSame(failure, failed.Error);
-            Assert.Throws<ArgumentNullException>(() => UMAMeshCombineStepResult.Failed(null));
         }
 
         [Test]

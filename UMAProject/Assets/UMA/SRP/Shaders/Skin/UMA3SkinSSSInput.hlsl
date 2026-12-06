@@ -12,7 +12,7 @@ half _Detail_Gloss_Scale, _SSSBlend, _ScatterRadiusMM, _DiffusionWrap;
 half _DiffuseNormalStrength, _TransmissionStrength, _TransmissionPower, _SkinIOR;
 half _OilLobeWeight, _OilSmoothness, _SpecularAA, _SkinDebug;
 half _Metallic, _ShadowScatter, _CurvatureScale, _NormalBlur;
-half _ThicknessMinMM, _OcclusionColorBleed;
+half _ThicknessMinMM, _OcclusionColorBleed, _Contrast;
 #ifdef UMA_SKIN_WRINKLES
 // Only in "UMA/URP/Realistic Skin SSS Wrinkles"; see UMA3SkinWrinkles.hlsl.
 half4 _WrinkleFlushColor;
@@ -20,6 +20,9 @@ half _WrinkleNormalStrength, _WrinkleCavityStrength, _WrinkleFlushStrength, _Wri
 half _WrinkleZone01, _WrinkleZone02, _WrinkleZone03, _WrinkleZone04, _WrinkleZone05;
 half _WrinkleZone06, _WrinkleZone07, _WrinkleZone08, _WrinkleZone09, _WrinkleZone10;
 half _WrinkleZone11, _WrinkleZone12, _WrinkleZone13, _WrinkleZone14, _WrinkleZone15;
+half _WrinkleZone16, _WrinkleZone17, _WrinkleZone18, _WrinkleZone19, _WrinkleZone20;
+half _WrinkleZone21, _WrinkleZone22, _WrinkleZone23, _WrinkleZone24, _WrinkleZone25;
+half _WrinkleZone26, _WrinkleZone27;
 #endif
 CBUFFER_END
 TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
@@ -114,6 +117,9 @@ SkinData SampleSkin(float2 uv, float2 detailUV)
     if (SkinDebugIs(SKIN_DEBUG_LIT_WITHOUT_DETAIL)) mask.b = 0;
     #endif
     half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb;
+    // Contrast pivots on mid-grey like Shader Graph's Contrast node: pow(0.5, 2.2) in linear space is sRGB 0.5.
+    // Applied to the albedo map before Skin Tint. At 1 the albedo is used exactly as sampled.
+    if (_Contrast != 1) albedo = saturate((albedo - 0.2176376) * _Contrast + 0.2176376);
     // UMA's skin mask protects eyes/lips/nails from tint; it is NOT a thickness map.
     half3 protection = saturate(SAMPLE_TEXTURE2D(_Skinmask, sampler_Skinmask, uv).rgb * _Skinmask_Amount);
     albedo *= lerp(_Base_Color.rgb, half3(1,1,1), protection);

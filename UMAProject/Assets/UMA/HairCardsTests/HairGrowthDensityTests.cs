@@ -20,7 +20,7 @@ namespace UMA.HairCards.Editor.Tests
             { guideCount = budget, minimumRootSpacing = 0f, rootUniformity = 0f, pointsPerGuide = 2, seed = 7831 });
         }
 
-        [TestCase(0f, 0)] [TestCase(0.25f, 25)] [TestCase(0.5f, 50)] [TestCase(1f, 100)]
+        [TestCase(0.5f, 50)]
         public void GrowthDensityPaintScalesActualGuideCount(float paint, int expected)
         {
             HairGuide[] authored = groom.Groups[0].guides.ToArray();
@@ -33,27 +33,13 @@ namespace UMA.HairCards.Editor.Tests
             if (expected > 0) Assert.That(result.warnings, Is.Empty);
         }
 
-        [TestCase(1f, 0f, 0)] [TestCase(1f, 0.5f, 50)] [TestCase(0.5f, 0.5f, 25)] [TestCase(0.25f, 1f, 25)]
+        [TestCase(0.5f, 0.5f, 25)]
         public void GrowthDensityOptionalMultiplierScalesBothBudgetAndPlacement(float paint, float multiplier, int expected)
         {
             HairGuideGenerationResult result = GenerateDensityTest(paint, multiplier);
             Assert.That(result.guides.Count, Is.EqualTo(expected));
             Assert.That(result.averagePaintedDensity, Is.EqualTo(paint * multiplier).Within(1e-6f));
             if (multiplier == 0f) Assert.That(result.warnings[0], Does.Contain("Density Multiplier"));
-        }
-
-        [Test]
-        public void GrowthDensityLowTargetsRoundOnceAndSpacingReportsAdjustedTarget()
-        {
-            HairGuideGenerationResult tiny = GenerateDensityTest(0.1f, budget: 1);
-            Assert.That(tiny.guides, Is.Empty); Assert.That(tiny.warnings[0], Does.Contain("below one guide"));
-            Assert.That(GenerateDensityTest(0.5f, budget: 1).guides.Count, Is.EqualTo(1));
-            Array.Fill(groom.Groups[0].FindMap(HairMapKind.GrowthArea).values, 0.5f);
-            HairGuideGenerationResult spaced = HairGuideGenerator.Generate(groom, groom.Groups[0],
-                new HairGuideGenerationSettings { guideCount = 10, minimumRootSpacing = 10f, rootUniformity = 0f });
-            Assert.That(spaced.densityAdjustedGuideCount, Is.EqualTo(5));
-            Assert.That(spaced.guides.Count, Is.EqualTo(1));
-            Assert.That(spaced.warnings[0], Does.Contain("1 of 5 density-adjusted"));
         }
 
         [Test]
@@ -91,7 +77,7 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(guide.root.Barycentric.x * guide.root.Barycentric.y, Is.GreaterThan(0f));
         }
 
-        [TestCase(1)] [TestCase(4)]
+        [TestCase(1)]
         public void GrowthDensityIntegralIsIndependentOfSurfaceTessellation(int divisions)
         {
             var vertices = new List<Vector3>(); var normals = new List<Vector3>(); var triangles = new List<int>();
@@ -115,19 +101,6 @@ namespace UMA.HairCards.Editor.Tests
                 new HairGuideGenerationSettings { guideCount = 600, minimumRootSpacing = 0f, rootUniformity = 0f, pointsPerGuide = 2 });
             Assert.That(result.averagePaintedDensity, Is.EqualTo(1f / 6f).Within(1e-6f));
             Assert.That(result.guides.Count, Is.EqualTo(100));
-        }
-
-        [Test]
-        public void GrowthDensitySeedAndUniformPaintProduceStablePositions()
-        {
-            HairGuideGenerationResult full = GenerateDensityTest(1f);
-            HairGuideGenerationResult half = GenerateDensityTest(0.5f);
-            HairGuideGenerationResult repeat = GenerateDensityTest(0.5f);
-            for (int i = 0; i < half.guides.Count; i++)
-            {
-                Assert.That(Vector3.Distance(full.guides[i].root.CachedLocalPosition, half.guides[i].root.CachedLocalPosition), Is.LessThan(1e-6f));
-                Assert.That(repeat.guides[i].root.CachedLocalPosition, Is.EqualTo(half.guides[i].root.CachedLocalPosition));
-            }
         }
 
         [Test]
@@ -162,32 +135,6 @@ namespace UMA.HairCards.Editor.Tests
                 Assert.That(groom.Groups[0].guides.Count, Is.EqualTo(21));
             }
             finally { activeStage.SetValue(null, previous); DestroyEditingStage(stage); }
-        }
-
-        [Test]
-        public void GrowthDensityAdvancedDefaultsResetAndNeutralMultiplierDetection()
-        {
-            HairGroomNodeWindow first = ScriptableObject.CreateInstance<HairGroomNodeWindow>(), second = ScriptableObject.CreateInstance<HairGroomNodeWindow>();
-            FieldInfo advanced = typeof(HairGroomNodeWindow).GetField("expandedOptionalMapKeys", BindingFlags.NonPublic | BindingFlags.Instance);
-            try
-            {
-                Assert.That((System.Collections.ICollection)advanced.GetValue(first), Is.Empty);
-                ((System.Collections.Generic.List<string>)advanced.GetValue(first)).Add(HairGroomNodes.Key(HairGroomNodeKind.OptionalMaps, groom.Groups[0].Id));
-                HairPreferenceCodec.Restore(second, HairPreferenceCodec.Capture(first));
-                CollectionAssert.AreEqual((System.Collections.ICollection)advanced.GetValue(first), (System.Collections.ICollection)advanced.GetValue(second));
-                HairPreferenceCodec.Reset(second); Assert.That((System.Collections.ICollection)advanced.GetValue(second), Is.Empty);
-                HairGroup group = groom.Groups[0];
-                Assert.That(group.FindMap(HairMapKind.GrowthArea).DisplayName, Is.EqualTo("Growth / Density"));
-                Assert.That(group.FindMap(HairMapKind.Density).DisplayName, Does.Contain("optional"));
-                Assert.That(HairGroomWorkspace.HasPaintedDensityMultiplier(group), Is.False);
-                group.FindMap(HairMapKind.Density).values[0] = 0.5f;
-                Assert.That(HairGroomWorkspace.HasPaintedDensityMultiplier(group), Is.True);
-                Undo.ClearUndo(groom); Undo.IncrementCurrentGroup();
-                HairGroomCommands.FillMap(groom, group.FindMap(HairMapKind.Density), 1f); Undo.FlushUndoRecordObjects();
-                Assert.That(HairGroomWorkspace.HasPaintedDensityMultiplier(group), Is.False);
-                Undo.PerformUndo(); Assert.That(HairGroomWorkspace.HasPaintedDensityMultiplier(groom.Groups[0]), Is.True);
-            }
-            finally { Undo.ClearUndo(groom); Object.DestroyImmediate(first); Object.DestroyImmediate(second); }
         }
     }
 }

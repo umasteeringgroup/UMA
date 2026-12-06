@@ -3,13 +3,16 @@
 // then it unpacks it and stores it in the output texture. 
 
 Texture2D<float4> Input;
-RWTexture2D<float3> Result;
+RWTexture2D<float4> Result;
 
 [numthreads(8, 8, 1)]
 void NormalCvt(uint3 id : SV_DispatchThreadID)
 {
-    float2 src = float2(id.x, id.y);
-    float4 packednormal = Input[src];
+    // The dispatch rounds up to whole 8x8 groups; skip threads past the edge.
+    uint width, height;
+    Result.GetDimensions(width, height);
+    if (id.x >= width || id.y >= height) return;
+    float4 packednormal = Input[id.xy];
     float3 normal;
 
     // This do the trick
@@ -18,5 +21,5 @@ void NormalCvt(uint3 id : SV_DispatchThreadID)
     normal.xy = packednormal.xy * 2 - 1;
     normal.z = sqrt(1 - saturate(dot(normal.xy, normal.xy)));
   
-    Result[id.xy] = (normal * 0.5) + 0.5;
+    Result[id.xy] = float4(normal * 0.5 + 0.5, 1.0);
 } 

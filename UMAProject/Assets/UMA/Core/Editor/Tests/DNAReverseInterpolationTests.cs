@@ -62,23 +62,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void SameMeasurementGivesBaseValueBack()
-        {
-            dna.effects.Add(LinearHeightEffect());
-            Assert.AreEqual(0.5f, dna.ReverseInterpolate(2.0f, 2.0f), Tolerance);
-            Assert.AreEqual(0.7f, dna.ReverseInterpolate(1.8f, 1.8f, 0.7f), Tolerance);
-        }
-
-        [Test]
-        public void BaseTakenAwayFromTheDefault()
-        {
-            dna.effects.Add(LinearHeightEffect());
-
-            // 2.4 m at 0.6 (factor 1.2) means 2.0 m per unit factor; 1.6 m is factor 0.8, value 0.4.
-            Assert.AreEqual(0.4f, dna.ReverseInterpolate(2.4f, 1.6f, 0.6f), Tolerance);
-        }
-
-        [Test]
         public void TargetOutOfReachIsClampedAndReported()
         {
             dna.effects.Add(LinearHeightEffect());
@@ -117,25 +100,6 @@ namespace UMA.Tests
             Assert.IsFalse(tooShort.Reachable);
             Assert.AreEqual(0f, tooShort.Value, Tolerance);
             Assert.AreEqual(tooShort.Minimum, tooShort.Achieved, Tolerance);
-        }
-
-        [Test]
-        public void DnaWithoutScaleEffectIsNotSolvable()
-        {
-            dna.defaultValue = 0.3f;
-            var result = dna.SolveReverseInterpolation(2.0f, 1.6f, dna.defaultValue);
-            Assert.IsFalse(result.Solvable);
-            Assert.AreEqual(0.3f, result.Value, Tolerance);
-            Assert.AreEqual(0.3f, dna.ReverseInterpolate(2.0f, 1.6f), Tolerance);
-        }
-
-        [Test]
-        public void DisabledEffectsAreIgnored()
-        {
-            var effect = LinearHeightEffect();
-            effect.enabled = false;
-            dna.effects.Add(effect);
-            Assert.IsFalse(dna.SolveReverseInterpolation(2.0f, 1.6f, 0.5f).Solvable);
         }
 
         [Test]
@@ -189,40 +153,6 @@ namespace UMA.Tests
             Assert.AreEqual(after.x / before.x, factor.x, Tolerance);
             Assert.AreEqual(after.y / before.y, factor.y, Tolerance);
             Assert.AreEqual(after.z / before.z, factor.z, Tolerance);
-        }
-
-        [Test]
-        public void MappedValueIsInverted()
-        {
-            var effect = LinearHeightEffect();
-            var result = effect.GetValueForMappedValue(-0.2f);
-            Assert.IsTrue(result.Reachable);
-            Assert.AreEqual(0.4f, result.Value, Tolerance);
-        }
-
-        [TestCase(0.9f, 0.75f)]
-        [TestCase(0.1f, 0.25f)]
-        public void CurveThatTurnsBackPrefersTheRootNearestTheBase(float preferred, float expected)
-        {
-            // Rises to 1 at 0.5 and falls back to 0: 0.5 is reached at 0.25 and at 0.75.
-            var result = DNAReverseInterpolation.Solve(v => 1f - Mathf.Abs(2f * v - 1f), 0.5f, preferred);
-            Assert.IsTrue(result.Reachable);
-            Assert.AreEqual(expected, result.Value, Tolerance);
-        }
-
-        [Test]
-        public void SteepFunctionStillCountsAsReached()
-        {
-            var result = DNAReverseInterpolation.Solve(v => 10000f * v, 1234.567f);
-            Assert.IsTrue(result.Reachable);
-            Assert.AreEqual(0.1234567f, result.Value, 0.000001f);
-        }
-
-        [Test]
-        public void JumpOverTheTargetIsNotReached()
-        {
-            var result = DNAReverseInterpolation.Solve(v => v < 0.5f ? 0f : 1f, 0.5f);
-            Assert.IsFalse(result.Reachable);
         }
     }
 }

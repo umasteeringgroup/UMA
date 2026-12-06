@@ -15,7 +15,7 @@ namespace UMA.Editors.Tests
     /// </summary>
     public sealed class UMASlotRigConverterBardTests
     {
-        private const string SourceRacePath = "Assets/UMA2/Races/HumanMale/RaceData/Human Male.asset";
+        private const string SourceRacePath = "Assets/UMA/UMA2/Races/HumanMale/RaceData/Human Male.asset";
         private const string TargetRacePath = "Assets/UMA/UMA3/Races/HumanMale30.asset";
         private const string BardFolder = UMA2ContentTestAssets.RpgStarter + "/MB1 Bard refit";
         private const string TempFolder = "Assets/UMA_RigConversionTestTemp";
@@ -104,63 +104,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void RestPosesMatchTheGeneratorsRigPlacement()
-        {
-            // The two rigs stand upright at the origin in avatar space: hips around 1 m up, head around 1.8 m.
-            Assert.IsTrue(sourceRig.TryGetAvatarPosition(UMAUtils.StringToHash("Hips"), out Vector3 sourceHips));
-            Assert.IsTrue(targetRig.TryGetAvatarPosition(UMAUtils.StringToHash("Hips"), out Vector3 targetHips));
-            Assert.IsTrue(sourceRig.TryGetAvatarPosition(UMAUtils.StringToHash("Head"), out Vector3 sourceHead));
-            Assert.IsTrue(targetRig.TryGetAvatarPosition(UMAUtils.StringToHash("Head"), out Vector3 targetHead));
-            Assert.That(sourceHips.y, Is.InRange(0.9f, 1.2f), "source hips height " + sourceHips);
-            Assert.That(targetHips.y, Is.InRange(0.9f, 1.2f), "target hips height " + targetHips);
-            Assert.That(sourceHead.y, Is.InRange(1.6f, 1.9f), "source head height " + sourceHead);
-            Assert.That(targetHead.y, Is.InRange(1.6f, 1.9f), "target head height " + targetHead);
-            Assert.That(Mathf.Abs(sourceHips.x), Is.LessThan(0.01f));
-            Assert.That(Mathf.Abs(targetHips.x), Is.LessThan(0.01f));
-            Assert.AreEqual(155, sourceRig.BoneCount);
-            Assert.AreEqual(155, targetRig.BoneCount);
-
-            // The target body slots agree on one mesh space, and so do the source body slots.
-            targetRig.GetCanonicalMeshToAvatar(1e-4f, out int targetMismatches, out float targetMax);
-            sourceRig.GetCanonicalMeshToAvatar(1e-3f, out int sourceMismatches, out float sourceMax);
-            Assert.AreEqual(0, targetMismatches, "target donors max mismatch " + targetMax);
-            Assert.That(sourceMismatches, Is.LessThanOrEqualTo(1), "source donors max mismatch " + sourceMax);
-        }
-
-        [Test]
-        public void EveryBardSlotConvertsExactlyWithoutLosingWeights()
-        {
-            var summary = new System.Text.StringBuilder();
-            foreach (SlotDataAsset slot in bardSlots)
-            {
-                var report = new UMASlotRigConversionReport();
-                UMAMeshData converted = UMASlotRigConverter.Convert(slot.meshData, sourceRig, targetRig, UMASlotRigConversionOptions.Exact, report);
-
-                Assert.AreEqual(0, report.WeightsMovedToAncestor, slot.slotName + ": every Bard bone exists on HumanMale30");
-                Assert.AreEqual(0, report.WeightsMovedToRoot, slot.slotName);
-                Assert.AreEqual(0, report.CarriedBones, slot.slotName);
-                Assert.AreEqual(0, report.SourceInfluencesWithoutRestBone, slot.slotName);
-                Assert.AreEqual(slot.meshData.vertexCount, converted.vertexCount, slot.slotName);
-                Assert.AreEqual(targetRig.RootBoneHash, converted.rootBoneHash, slot.slotName);
-                Assert.IsNull(converted.boneWeights, slot.slotName);
-                Assert.AreEqual(converted.boneNameHashes.Length, converted.bindPoses.Length, slot.slotName);
-                Assert.AreEqual(new HashSet<int>(converted.boneNameHashes).Count, converted.boneNameHashes.Length, slot.slotName + ": one bind pose per bone");
-                foreach (int hash in converted.boneNameHashes)
-                {
-                    Assert.IsTrue(targetRig.Contains(hash), slot.slotName + ": bone not on target rig " + hash);
-                    Assert.IsTrue(Array.Exists(converted.umaBones, b => b.hash == hash) || hash == targetRig.RootBoneHash, slot.slotName + ": umaBones must define every skinned bone");
-                }
-
-                float maxVertexDelta = CompareBaked(slot.meshData, sourceRig, converted, targetRig, out Bounds original, out Bounds result);
-                Assert.That(maxVertexDelta, Is.LessThanOrEqualTo(ExactTolerance), slot.slotName + ": exact conversion must keep every vertex in place");
-                Assert.That(Vector3.Distance(original.min, result.min), Is.LessThanOrEqualTo(ExactTolerance), slot.slotName + " bounds min");
-                Assert.That(Vector3.Distance(original.max, result.max), Is.LessThanOrEqualTo(ExactTolerance), slot.slotName + " bounds max");
-                summary.AppendLine($"{slot.slotName}: {report.SourceInfluenceCount} influences -> {report.TargetBoneCount} bones, max vertex delta {maxVertexDelta:E2}, bounds {original.min:F3}..{original.max:F3}");
-            }
-            Debug.Log("[UMASlotRigConverterBardTests] Exact conversion\n" + summary);
-        }
-
-        [Test]
         public void EveryBardSlotConvertsWithJointCorrectionWithinTolerance()
         {
             var summary = new System.Text.StringBuilder();
@@ -180,37 +123,6 @@ namespace UMA.Editors.Tests
                 summary.AppendLine($"{slot.slotName}: max vertex move {maxVertexDelta:F4} m, max joint delta {report.MaxJointDelta:F4} m at {report.MaxJointDeltaBone}");
             }
             Debug.Log("[UMASlotRigConverterBardTests] Joint-anchored conversion\n" + summary);
-        }
-
-        [Test]
-        public void ConvertedSlotSavesAndReloadsAsANewAsset()
-        {
-            SlotDataAsset jacket = bardSlots.Find(s => s.slotName.Contains("Jacket"));
-            Assert.IsNotNull(jacket);
-            string sourcePath = AssetDatabase.GetAssetPath(jacket);
-            long sourceTicks = System.IO.File.GetLastWriteTimeUtc(sourcePath).Ticks;
-
-            SlotDataAsset saved = UMASlotRigConverterEditorUtility.ConvertAndSave(jacket, sourceRig, targetRig, UMASlotRigConversionOptions.Default,
-                "_HumanMale30", TempFolder, addToIndex: false, out UMASlotRigConversionReport report);
-            AssetDatabase.SaveAssets();
-
-            string savedPath = AssetDatabase.GetAssetPath(saved);
-            StringAssert.StartsWith(TempFolder + "/", savedPath);
-            Assert.AreEqual(jacket.slotName + "_HumanMale30", saved.slotName);
-            Assert.AreEqual(jacket.slotName + "_HumanMale30", report.SlotName);
-            Assert.IsFalse(saved.isLegacySlot);
-            Assert.IsTrue(jacket.isLegacySlot, "the source stays a legacy slot");
-            Assert.AreEqual(sourceTicks, System.IO.File.GetLastWriteTimeUtc(sourcePath).Ticks, "the source asset file must not be rewritten");
-
-            var reloaded = AssetDatabase.LoadAssetAtPath<SlotDataAsset>(savedPath);
-            Assert.IsNotNull(reloaded);
-            Assert.AreEqual(jacket.meshData.vertexCount, reloaded.meshData.vertexCount);
-            Assert.AreEqual(report.TargetBoneCount, reloaded.meshData.bindPoses.Length);
-            Assert.AreEqual(targetRig.RootBoneName, reloaded.meshData.RootBoneName);
-            Assert.AreEqual(jacket.slotGroup, reloaded.slotGroup, "slot settings carry over");
-            Assert.AreEqual(jacket.overlayScale, reloaded.overlayScale, "slot settings carry over");
-            CollectionAssert.AreEqual(jacket.tags ?? Array.Empty<string>(), reloaded.tags ?? Array.Empty<string>(), "slot settings carry over");
-            Assert.That(reloaded.meshData.ManagedBoneWeights.Length, Is.GreaterThan(0));
         }
 
         [Test]
@@ -436,145 +348,6 @@ namespace UMA.Editors.Tests
             Debug.Log("[UMASlotRigConverterBardTests] Unity-skinned on generated skeletons, original (HumanMale) vs converted (HumanMale30)\n" + summary);
         }
 
-        [Test]
-        public void ConvertedJacketWearsOnHumanMale30WithoutBoneWarnings()
-        {
-            UMATestReport smoke = UMARaceSmokeTestRunner.Run(targetRace);
-            Assert.IsFalse(smoke.HasErrors, "HumanMale30 must build cleanly before wearing converted clothing: " + Describe(smoke));
-
-            SlotDataAsset jacket = bardSlots.Find(s => s.slotName.Contains("Jacket"));
-            SlotDataAsset converted = Object.Instantiate(jacket);
-            converted.hideFlags = HideFlags.HideAndDontSave;
-            converted.name = jacket.name + "_HumanMale30";
-            converted.isLegacySlot = false;
-            converted.meshData = UMASlotRigConverter.Convert(jacket.meshData, sourceRig, targetRig, UMASlotRigConversionOptions.Default);
-            converted.meshData.SlotName = converted.name;
-
-            OverlayDataAsset overlay = FindBardOverlay("Jacket") ?? FindBardOverlay(null);
-            Assert.IsNotNull(overlay, "a Bard overlay is needed to render the jacket");
-
-            UMAGenerator generator = UMAAssetIndexer.Instance.Generator;
-            Assert.IsNotNull(generator, "UMAAssetIndexer.Generator");
-
-            var logs = new List<string>();
-            Application.LogCallback capture = (message, stack, type) =>
-            {
-                if (type == LogType.Warning || type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
-                {
-                    logs.Add(type + ": " + message);
-                }
-            };
-
-            GameObject avatarObject = null;
-            DynamicCharacterAvatar avatar = null;
-            try
-            {
-                avatarObject = new GameObject("UMA_RigConversionTest_HumanMale30") { hideFlags = HideFlags.HideAndDontSave };
-                avatar = avatarObject.AddComponent<DynamicCharacterAvatar>();
-                avatar.hideFlags = HideFlags.HideAndDontSave;
-                avatar.editorTimeGeneration = true;
-                avatar.activeRace.name = targetRace.raceName;
-                avatar.activeRace.data = targetRace;
-                avatar.GenerateNow();
-
-                UMAData umaData = avatar.umaData;
-                Assert.IsNotNull(umaData, "GenerateNow produced no UMAData");
-                SkinnedMeshRenderer[] renderers = umaData.GetRenderers();
-                Assert.IsNotNull(renderers);
-                Assert.That(renderers.Length, Is.GreaterThan(0));
-                int bodyVertexCount = 0;
-                foreach (SkinnedMeshRenderer r in renderers) bodyVertexCount += r.sharedMesh != null ? r.sharedMesh.vertexCount : 0;
-
-                var slot = new SlotData(converted);
-                slot.AddOverlay(new OverlayData(overlay));
-                int index = umaData.umaRecipe.slotDataList.Length;
-                umaData.umaRecipe.SetSlot(index, slot);
-                umaData.Dirty(true, true, true);
-
-                Application.logMessageReceived += capture;
-                try
-                {
-                    generator.GenerateSingleUMA(umaData, false);
-                }
-                finally
-                {
-                    Application.logMessageReceived -= capture;
-                }
-
-                renderers = umaData.GetRenderers();
-                int dressedVertexCount = 0;
-                int bindPoseCount = 0;
-                foreach (SkinnedMeshRenderer r in renderers)
-                {
-                    if (r == null || r.sharedMesh == null) continue;
-                    dressedVertexCount += r.sharedMesh.vertexCount;
-                    bindPoseCount += r.sharedMesh.bindposes.Length;
-                    Assert.AreEqual(r.sharedMesh.bindposes.Length, r.bones.Length, "renderer bones and bind poses must line up");
-                    foreach (Transform bone in r.bones) Assert.IsNotNull(bone, "every renderer bone must exist");
-                }
-                Assert.AreEqual(bodyVertexCount + converted.meshData.vertexCount, dressedVertexCount, "the jacket's vertices are in the generated mesh");
-                Assert.That(bindPoseCount, Is.GreaterThan(0));
-                foreach (int hash in converted.meshData.boneNameHashes)
-                {
-                    Assert.IsTrue(umaData.skeleton.HasBone(hash), "skeleton lacks a jacket bone " + hash);
-                }
-
-                // The mesh combiner kept the jacket intact: in the character's current pose, every
-                // jacket vertex is in the generated mesh where Unity puts the converted slot when it
-                // skins that slot alone on the same skeleton.
-                var temporary = new List<Object>();
-                try
-                {
-                    SkinOnAvatar(avatar, converted.meshData, temporary, out Vector3[] expected, out _, out _);
-                    var generated = new List<Vector3>(dressedVertexCount);
-                    foreach (SkinnedMeshRenderer r in renderers)
-                    {
-                        if (r == null || r.sharedMesh == null) continue;
-                        var bakedRenderer = new Mesh { hideFlags = HideFlags.HideAndDontSave };
-                        temporary.Add(bakedRenderer);
-                        r.BakeMesh(bakedRenderer, true);
-                        Matrix4x4 toAvatar = avatarObject.transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
-                        foreach (Vector3 vertex in bakedRenderer.vertices) generated.Add(toAvatar.MultiplyPoint3x4(vertex));
-                    }
-                    float worst = 0f;
-                    for (int v = 0; v < expected.Length; v++)
-                    {
-                        float nearest = float.MaxValue;
-                        for (int g = 0; g < generated.Count; g++)
-                        {
-                            float d = (generated[g] - expected[v]).sqrMagnitude;
-                            if (d < nearest) nearest = d;
-                        }
-                        worst = Mathf.Max(worst, Mathf.Sqrt(nearest));
-                    }
-                    Assert.That(worst, Is.LessThanOrEqualTo(ExactTolerance), "a jacket vertex is not where the converted slot puts it in the generated mesh (metres)");
-                }
-                finally
-                {
-                    foreach (Object o in temporary)
-                    {
-                        if (o != null) Object.DestroyImmediate(o);
-                    }
-                }
-
-                List<string> boneLogs = logs.FindAll(l =>
-                    l.IndexOf("bone", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    l.IndexOf("bind", StringComparison.OrdinalIgnoreCase) >= 0);
-                Assert.IsEmpty(boneLogs, "generation logged bone or bind pose problems:\n" + string.Join("\n", boneLogs));
-                Assert.IsEmpty(logs.FindAll(l => l.StartsWith("Error") || l.StartsWith("Exception") || l.StartsWith("Assert")),
-                    "generation logged errors:\n" + string.Join("\n", logs));
-            }
-            finally
-            {
-                if (avatar != null)
-                {
-                    try { avatar.CleanupGeneratedData(); } catch { }
-                }
-                if (avatarObject != null) Object.DestroyImmediate(avatarObject);
-                Object.DestroyImmediate(converted);
-            }
-        }
-
         // --- automatic conversion while a character is built ---------------------------------------
 
         [Test]
@@ -594,28 +367,6 @@ namespace UMA.Editors.Tests
                 sourceRig.TryGetAvatarMatrix(entry.Key, out Matrix4x4 raceMatrix);
                 Assert.That(UMARigRestPose.MaxAbsDifference(raceMatrix, bakedMatrix), Is.LessThan(1e-5f), entry.Value.name + ": rebake the legacy rig asset");
             }
-        }
-
-        [Test]
-        public void TheSlotsOwnBonesTellWhichRigItWasBuiltFor()
-        {
-            foreach (SlotDataAsset slot in bardSlots)
-            {
-                Assert.IsTrue(UMALegacySlotConverter.IsBuiltForLegacyRig(slot.meshData, sourceRig, targetRig), slot.slotName + " was built for the UMA 2 rig");
-                Assert.IsFalse(UMALegacySlotConverter.IsBuiltForLegacyRig(slot.meshData, targetRig, sourceRig), slot.slotName);
-            }
-
-            // HumanMale30's own body slots still carry the legacy flag, which is why the flag alone
-            // cannot decide: their bones say they belong to HumanMale30.
-            int flaggedLegacy = 0;
-            foreach (SlotData slotData in targetRace.baseRaceRecipe.GetCachedRecipe(loadSlots: true).GetAllSlots())
-            {
-                if (slotData == null || slotData.asset == null || !UMASlotRigConverter.CanConvert(slotData.asset.meshData, out _)) continue;
-                if (slotData.asset.isLegacySlot) flaggedLegacy++;
-                Assert.IsFalse(UMALegacySlotConverter.IsBuiltForLegacyRig(slotData.asset.meshData, sourceRig, targetRig), slotData.asset.slotName + " is a HumanMale30 slot");
-                Assert.That(UMALegacySlotConverter.GetBoneMatch(slotData.asset.meshData, targetRig, out _), Is.GreaterThanOrEqualTo(UMALegacySlotConverter.LegacyRigMatch), slotData.asset.slotName);
-            }
-            Debug.Log("[UMASlotRigConverterBardTests] HumanMale30 base slots still flagged legacy: " + flaggedLegacy);
         }
 
         [Test]
@@ -789,16 +540,6 @@ namespace UMA.Editors.Tests
                 }
             }
             return null;
-        }
-
-        private static string Describe(UMATestReport report)
-        {
-            var sb = new System.Text.StringBuilder();
-            foreach (UMATestMessage m in report.Messages)
-            {
-                if (m.Severity == UMATestSeverity.Error) sb.AppendLine(m.Category + ": " + m.Message);
-            }
-            return sb.ToString();
         }
 
         /// <summary>

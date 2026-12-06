@@ -28,6 +28,20 @@ namespace UMA
         public const string SharedGroupName = "UMA_SharedItems";
         public string umaBaseName = "UMA_Base";
 
+        /// <summary>
+        /// Address prefix of the entries the group generator adds for assets that several UMA
+        /// entries share (see UMASettings.addrShareDependencies). They have no labels and are
+        /// loaded by Addressables only as dependencies, so the Global Library must keep treating
+        /// them as ordinary (non-addressable) items.
+        /// </summary>
+        public const string SharedDependencyAddressPrefix = AssetItem.AddressableFolder + "SharedDependency/";
+
+        public static bool IsSharedDependencyEntry(AddressableAssetEntry entry)
+        {
+            return entry != null && entry.address != null &&
+                   entry.address.StartsWith(SharedDependencyAddressPrefix, StringComparison.Ordinal);
+        }
+
 #if UMA_ADDRESSABLES
         Dictionary<UMAObjectId, List<UMATextRecipe>> SlotTracker = new Dictionary<UMAObjectId, List<UMATextRecipe>>();
         Dictionary<UMAObjectId, List<UMATextRecipe>> OverlayTracker = new Dictionary<UMAObjectId, List<UMATextRecipe>>();
@@ -100,8 +114,15 @@ namespace UMA
 
         public void CleanupAddressables(bool OnlyEmpty = false, bool RemoveFlags = false)
         {
-            // delete all UMA groups
-            // RemoveGroup.
+            CleanupAddressables(OnlyEmpty, RemoveFlags, null);
+        }
+
+        /// <summary>
+        /// Deletes the UMA groups, except retainedGroup. A generator passes the group it rebuilds in
+        /// place, so that group's asset and schema GUIDs do not change on every generation.
+        /// </summary>
+        internal void CleanupAddressables(bool OnlyEmpty, bool RemoveFlags, AddressableAssetGroup retainedGroup) //VES added
+        {
             if (AddressableUtility.AddressableSettings == null)
             {
                 EditorUtility.DisplayDialog("Warning", "Addressable Asset Settings not found", "OK");
@@ -111,6 +132,8 @@ namespace UMA
 
             foreach (var group in AddressableUtility.AddressableSettings.groups)
             {
+                if (group == null || group == retainedGroup) continue; //VES added
+
                 if (IsUMAGroup(group.name))
                 {
                     if (OnlyEmpty)
@@ -277,7 +300,7 @@ namespace UMA
                 {
                     int iPos = Mathf.CeilToInt(pos);
                     pos += inc;
-                    bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(kp.Key, out string GUID, out long localid);
+                    bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(kp.Key.ToEntityId(), out string GUID, out long localid);
 
                     if (found)
                     {
@@ -482,7 +505,7 @@ namespace UMA
 
         private void AddAssetItemToGroup(AddressableAssetGroup theGroup, AssetItem theItem, string Address, string Label)
         {
-            bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(theItem.Item.GetUmaObjectId(), out string itemGUID, out long localID);
+            bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(theItem.Item, out string itemGUID, out long localID);
             if (found)
             {
                 AddressableAssetEntry ae = AddressableUtility.AddressableSettings.CreateOrMoveEntry(itemGUID, theGroup, false, false);
@@ -492,7 +515,7 @@ namespace UMA
         }
         private void AddItemToGroup(AddressableAssetGroup theGroup, UnityEngine.Object theItem, string Address, string Label)
         {
-            bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(theItem.GetUmaObjectId(), out string itemGUID, out long localID);
+            bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(theItem, out string itemGUID, out long localID);
             if (found)
             {
                 AddressableAssetEntry ae = AddressableUtility.AddressableSettings.CreateOrMoveEntry(itemGUID, theGroup, false, false);
@@ -557,7 +580,7 @@ namespace UMA
 
                         string Address = "Texture2D-" + tex.name + "-" + tex.GetUmaObjectId();
 
-                        bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tex.GetUmaObjectId(), out string texGUID, out long texlocalID);
+                        bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tex, out string texGUID, out long texlocalID);
                         if (found)
                         {
                             AddItemToGroup(theGroup, tex, Address, recipe.AssignedLabel);
@@ -669,7 +692,7 @@ namespace UMA
                 List<string> labels = plugin.ProcessItem(ai);
                 if (labels != null && labels.Count > 0)
                 {
-                    bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ai.Item.GetUmaObjectId(), out string itemGUID, out long localID);
+                    bool found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ai.Item, out string itemGUID, out long localID);
                     if (found)
                     {
                         ai.IsAddressable = true;
@@ -696,7 +719,7 @@ namespace UMA
                                 }
                                 string Address = "Texture2D-" + tex.name + "-" + tex.GetUmaObjectId();
 
-                                found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tex.GetUmaObjectId(), out string texGUID, out long texlocalID);
+                                found = AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tex, out string texGUID, out long texlocalID);
                                 if (found)
                                 {
                                     AddItemToSharedGroup(texGUID, AssetItem.AddressableFolder + Address, labels, sharedGroup);
@@ -844,7 +867,7 @@ namespace UMA
             foreach (AssetItem ai in SerializedItems)
             {
                 AddressableAssetEntry ae = AddressableUtility.GetAddressableAssetEntry(ai._Guid);
-                if (ae != null)
+                if (ae != null && !IsSharedDependencyEntry(ae))
                 {
                     ai.AddressableAddress = ae.address;
                     ai.IsAddressable = true;

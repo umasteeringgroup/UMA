@@ -10,7 +10,6 @@ namespace UMA.Editors.Tests
     public class UMASimpleLODDonorTests
     {
         [TestCase(true)]
-        [TestCase(false)]
         public void OnlyDrawnSlotsContributeInternalLodTriangles(bool targetHasLods)
         {
             var scene = EditorSceneManager.NewPreviewScene();

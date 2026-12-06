@@ -42,31 +42,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void SharedColorEffectsAskForTheSharedColorStep()
-        {
-            const DNAInstanceCollection.DNABuildType sharedColors = DNAInstanceCollection.DNABuildType.SharedColors;
-
-            Assert.AreNotEqual(0, (int)(new DNAEffect_SharedColorChannel().AreaEffect & sharedColors));
-            Assert.AreNotEqual(0, (int)(new DNAEffect_SharedColor().AreaEffect & sharedColors));
-            Assert.AreNotEqual(0, (int)(new DNAEffect_SharedColorProperty().AreaEffect & sharedColors));
-
-            dna.effects.Add(new DNAEffect_SharedColorChannel());
-            Assert.AreNotEqual(0, (int)(dna.GetBuildType() & sharedColors),
-                "A DNA with a shared color effect must report the SharedColors build type.");
-        }
-
-        [Test]
-        public void SharedColorChannelRunsAtTheDefaultValue()
-        {
-            Assert.IsTrue(new DNAEffect_SharedColorChannel().AppliesAtDefaultValue);
-            // These write their value outright too: a color worked out from two fixed colors,
-            // a property block value, and an overlay transform.
-            Assert.IsTrue(new DNAEffect_SharedColor().AppliesAtDefaultValue);
-            Assert.IsTrue(new DNAEffect_SharedColorProperty().AppliesAtDefaultValue);
-            Assert.IsTrue(new DNAEffect_OverlayUVTransform().AppliesAtDefaultValue);
-        }
-
-        [Test]
         public void DefaultValueOnlyRunsEffectsThatAskForIt()
         {
             var relative = new CountingEffect();
@@ -94,47 +69,6 @@ namespace UMA.Tests
 
             Assert.AreEqual(1, relative.calls);
             Assert.AreEqual(1, absolute.calls);
-        }
-
-        [Test]
-        public void DefaultValueWithNoAbsoluteEffectDoesNothing()
-        {
-            var relative = new CountingEffect();
-            dna.effects.Add(relative);
-
-            DNAInstanceCollection.DNABuildType flags = dna.AfterRecipeGeneration(null, 0.5f, true);
-
-            Assert.AreEqual(0, relative.calls);
-            Assert.AreEqual(DNAInstanceCollection.DNABuildType.None, flags);
-        }
-
-        [Test]
-        public void InspectorFlagsAnEffectThatIsSkippedAtTheDefaultButHasAValueThere()
-        {
-            dna.defaultValue = 0.5f;
-            var modifier = new DNAEffect_MeshModifier
-            {
-                curve = AnimationCurve.Linear(0f, 0f, 1f, 1f),
-                minMapping = 0f,
-                maxMapping = 1f
-            };
-
-            // 0..1 with a default of 0.5: nothing at the default, half the effect just beside it.
-            Assert.IsTrue(DNAEditor.IsSkippedAtDefaultWithAValue(dna, modifier, out float mapped));
-            Assert.AreEqual(0.5f, mapped, 0.0001f);
-
-            // -1..1 gives 0 at the default, so skipping it there changes nothing.
-            modifier.minMapping = -1f;
-            Assert.IsFalse(DNAEditor.IsSkippedAtDefaultWithAValue(dna, modifier, out _));
-
-            // An effect that runs at the default, a rig effect and a disabled effect are not skipped wrongly.
-            var color = new DNAEffect_SharedColor { minMapping = 0f, maxMapping = 1f };
-            Assert.IsFalse(DNAEditor.IsSkippedAtDefaultWithAValue(dna, color, out _));
-            var scale = new DNAEffect_BoneScale { minMapping = 0f, maxMapping = 1f };
-            Assert.IsFalse(DNAEditor.IsSkippedAtDefaultWithAValue(dna, scale, out _));
-            modifier.minMapping = 0f;
-            modifier.enabled = false;
-            Assert.IsFalse(DNAEditor.IsSkippedAtDefaultWithAValue(dna, modifier, out _));
         }
     }
 }

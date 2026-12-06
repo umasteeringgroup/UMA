@@ -387,6 +387,33 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void DeletedItemIsRemovedWhenAnotherAssetIsMovedToItsPath()
+        {
+            // A duplicate is deleted and the copy that is kept takes over its file name, in one import.
+            // Slot names are set, so the move (which renames the asset to its new file name) keeps them.
+            SlotDataAsset deleted = Create<SlotDataAsset>("AutoRegSlotOld_" + id, s => s._oldSlotName = "AutoRegOldName_" + id);
+            SlotDataAsset kept = Create<SlotDataAsset>("AutoRegSlotKept_" + id, s => s._oldSlotName = "AutoRegKeptName_" + id);
+            UMAGlobalLibraryAutoRegistration.ProcessPending();
+            string deletedGuid = GuidOf(deleted);
+            string deletedName = deleted.slotName;
+            string keptGuid = GuidOf(kept);
+            string path = AssetDatabase.GetAssetPath(deleted);
+
+            Assert.That(AssetDatabase.DeleteAsset(path), Is.True);
+            Assert.That(AssetDatabase.MoveAsset(AssetDatabase.GetAssetPath(kept), path), Is.Empty);
+            UMAGlobalLibraryAutoRegistration.ProcessPending();
+
+            Assert.That(SerializedCountWithGuid(deletedGuid), Is.Zero, "The deleted slot leaves the library.");
+            Assert.That(indexer.GetAssetDictionary(typeof(SlotDataAsset)).ContainsKey(deletedName), Is.False);
+            AssetItem keptItem = ItemsWithGuid(typeof(SlotDataAsset), keptGuid).Single();
+            Assert.That(keptItem._Path, Is.EqualTo(path), "The moved slot keeps its entry, with the new path.");
+            Assert.That(keptItem._Name, Is.EqualTo("AutoRegKeptName_" + id));
+            Dictionary<string, StoredItem> file = ReadFile();
+            Assert.That(file.ContainsKey(nameof(SlotDataAsset) + "|" + deletedGuid), Is.False, "The removal is saved.");
+            Assert.That(file[nameof(SlotDataAsset) + "|" + keptGuid].path, Is.EqualTo(path), "The new path is saved.");
+        }
+
+        [Test]
         public void NoAutoAddAssetsAreSkipped()
         {
             int saves = UMAGlobalLibraryAutoRegistration.SaveCount;
@@ -446,6 +473,41 @@ namespace UMA.Editors.Tests
             UMASettings.GetOrCreateSettings().autoAddToGlobalLibrary = true;
             UMAGlobalLibraryAutoRegistration.ProcessPending();
             Assert.That(SerializedCountWithGuid(GuidOf(slot)), Is.Zero, "Assets imported while off are not picked up later.");
+        }
+
+        [Test]
+        public void WardrobeRecipesAreAddedOnRequestAndSavedOnce()
+        {
+            var recipeA = Create<UMA.CharacterSystem.UMAWardrobeRecipe>("AutoRegRecipeA_" + id, r => r.wardrobeSlot = "Chest");
+            var recipeB = Create<UMA.CharacterSystem.UMAWardrobeRecipe>("AutoRegRecipeB_" + id, r => r.wardrobeSlot = "Legs");
+            Assert.That(UMAGlobalLibraryAutoRegistration.ProcessPending(), Is.Zero, "A wardrobe recipe that is not a UMA 2 recipe is not added by an import.");
+            Dictionary<string, StoredItem> before = ReadFile();
+            int saves = UMAGlobalLibraryAutoRegistration.SaveCount;
+
+            List<UMA.CharacterSystem.UMAWardrobeRecipe> added =
+                UMAGlobalLibraryAutoRegistration.AddWardrobeRecipesAndSave(new[] { recipeA, recipeB, recipeA, null });
+
+            Assert.That(added, Is.EqualTo(new[] { recipeA, recipeB }));
+            Assert.That(UMAGlobalLibraryAutoRegistration.SaveCount, Is.EqualTo(saves + 1), "One save for all the recipes.");
+            Assert.That(ItemsWithGuid(typeof(UMA.CharacterSystem.UMAWardrobeRecipe), GuidOf(recipeA)).Single()._Name, Is.EqualTo(recipeA.name));
+            Assert.That(indexer.HasAsset<UMA.CharacterSystem.UMAWardrobeRecipe>(recipeB.name), Is.True);
+            Assert.That(EditorUtility.IsDirty(indexer), Is.False, "The library is saved.");
+
+            Dictionary<string, StoredItem> after = ReadFile();
+            Assert.That(after.Count, Is.EqualTo(before.Count + 2));
+            Assert.That(after[FileKey(typeof(UMA.CharacterSystem.UMAWardrobeRecipe), recipeA)].name, Is.EqualTo(recipeA.name));
+            Assert.That(after[FileKey(typeof(UMA.CharacterSystem.UMAWardrobeRecipe), recipeB)].name, Is.EqualTo(recipeB.name));
+            var changed = before.Where(kv => !after.TryGetValue(kv.Key, out StoredItem now) ||
+                                             now.name != kv.Value.name || now.path != kv.Value.path ||
+                                             now.hasReference != kv.Value.hasReference ||
+                                             now.referenceCount != kv.Value.referenceCount)
+                                .Select(kv => kv.Key).ToList();
+            Assert.That(changed, Is.Empty, "Existing items must be stored exactly as before: " + string.Join(", ", changed.Take(5)));
+
+            // Asking again adds nothing and does not save.
+            Assert.That(UMAGlobalLibraryAutoRegistration.AddWardrobeRecipesAndSave(new[] { recipeA, recipeB }), Is.Empty);
+            Assert.That(UMAGlobalLibraryAutoRegistration.SaveCount, Is.EqualTo(saves + 1));
+            Assert.That(SerializedCountWithGuid(GuidOf(recipeA)), Is.EqualTo(1));
         }
     }
 }

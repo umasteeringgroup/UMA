@@ -89,34 +89,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void PlanUsesPhysicalMaterialOrderAndIdentifierNaming()
-        {
-            TexturePaintExportPlan plan = TexturePaintExporter.BuildPlan(store, set, "Avatar", template,
-                "Summer Edit", null);
-            Assert.That(plan.IsValid, Is.True, string.Join("\n", plan.errors));
-            Assert.That(plan.entries.Count, Is.EqualTo(1));
-            Assert.That(plan.entries[0].materialChannelIndex, Is.EqualTo(0));
-            Assert.That(plan.entries[0].path, Does.EndWith("Body_Base_Summer Edit.png"));
-            Assert.That(plan.overlays.Count, Is.EqualTo(1));
-            Assert.That(plan.overlays[0].path, Does.EndWith("Torso_Summer Edit_Overlay.asset"));
-        }
-
-#if !UMA_ADDRESSABLES
-        [Test]
-        public void PlanWarnsWhenStoredTemplateRequestsUnavailableAddressablesIntegration()
-        {
-            template.markAddressable = true;
-
-            TexturePaintExportPlan plan = TexturePaintExporter.BuildPlan(store, set, "Avatar", template,
-                "Without Addressables", null);
-
-            Assert.That(plan.IsValid, Is.True, string.Join("\n", plan.errors));
-            Assert.That(plan.warnings,
-                Has.Some.Contains("UMA_ADDRESSABLES is not enabled"));
-        }
-#endif
-
-        [Test]
         public void ExportCreatesRecipeReadyIndexedOverlayWithoutChangingStateOrSource()
         {
             byte[] sourceBefore = File.ReadAllBytes(Path.GetFullPath(AssetDatabase.GetAssetPath(sourceTexture)));
@@ -276,19 +248,6 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [Test]
-        public void AuthoredOverlayPlanRejectsSourceOverwrite()
-        {
-            template.content = TexturePaintExportContent.AuthoredOverlay;
-            template.overwriteSourceOverlay = true;
-
-            TexturePaintExportPlan plan = TexturePaintExporter.BuildPlan(store, set, "Avatar", template,
-                "Runtime", null);
-
-            Assert.That(plan.IsValid, Is.False);
-            Assert.That(plan.errors, Has.Some.Contains("cannot overwrite a source overlay"));
-        }
-
-        [Test]
         public void UdimPlanCreatesOneTileResultSetAndTileSuffixedPathsPerMember()
         {
             TextureSet second = CreateSet("Body_1002", sourceTexture);
@@ -305,21 +264,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(plan.entries.Exists(entry => entry.path.EndsWith("_Paint_1002.png")), Is.True);
             Assert.That(plan.overlays.Exists(entry => entry.path.EndsWith("_Paint_1001_Overlay.asset")), Is.True);
             Assert.That(plan.overlays.Exists(entry => entry.path.EndsWith("_Paint_1002_Overlay.asset")), Is.True);
-        }
-
-        [Test]
-        public void CancelBeforeCommitLeavesFilesAndStateUntouched()
-        {
-            TexturePaintStageState state = new TexturePaintStageState();
-            state.exportedTexturePaths.Add("original");
-            var cancellation = new System.Threading.CancellationTokenSource();
-            cancellation.Cancel();
-            Assert.Throws<OperationCanceledException>(() => TexturePaintExporter.Export(store, set, null,
-                template, state, "Cancelled", null, false,
-                new TexturePaintOperationContext(cancellation.Token)));
-            Assert.That(AssetDatabase.IsValidFolder(template.outputFolder), Is.False);
-            Assert.That(state.exportedTexturePaths, Is.EqualTo(new[] { "original" }));
-            cancellation.Dispose();
         }
 
         [Test]

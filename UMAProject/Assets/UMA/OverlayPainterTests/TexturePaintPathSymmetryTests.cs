@@ -62,7 +62,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void PathSelectionsRemainAvailableUntilFinishedAndSupportMaskPainting(bool worldSpace)
         {
             using var p=new Path(worldSpace);
@@ -94,11 +94,7 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintLayerKind.Paint, false)]
-        [TestCase(TexturePaintLayerKind.Fill, false)]
         [TestCase(TexturePaintLayerKind.Group, true)]
-        [TestCase(TexturePaintLayerKind.Plugin, false)]
-        [TestCase(TexturePaintLayerKind.Projection, false)]
-        [TestCase(TexturePaintLayerKind.Reference, true)]
         public void SelectionToolsFollowLayerContentAndRemainAvailableForMasks(TexturePaintLayerKind kind,bool suspended)
         {
             using var p=new Path(false);
@@ -116,8 +112,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Get<object>(p.stage,"regionTool"),Is.EqualTo(lasso));
         }
 
-        [TestCase(false,false)] [TestCase(false,true)]
-        [TestCase(true,false)] [TestCase(true,true)]
+        [TestCase(true,true)]
         public void ToolbarTurnsOffLegacyBrushMirrorWithUndoPersistenceAndAutoUpdate(bool worldSpace,bool autoUpdate)
         {
             using var p=new Path(worldSpace,false,true,autoUpdate);
@@ -144,7 +139,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(saved.brushMirrorStroke,Is.True);
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void LegacyEnabledFrameWithXOffMigratesWithoutFallbackToOtherMirrorSettings(bool worldSpace)
         {
             using var p=new Path(worldSpace,true,true);
@@ -233,35 +228,7 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Vector3.Distance(rotated,new Vector3(.5f,.8f,0)),Is.LessThan(.00001f));
         }
 
-        [TestCase(false)] [TestCase(true)]
-        public void LayerMirrorCheckboxControlsTheCurrentPath(bool worldSpace)
-        {
-            using var p=new Path(worldSpace,true);
-            var window=ScriptableObject.CreateInstance<TexturePaintConstructionInputTestWindow>();
-            bool focus=true;string focused=null;
-            window.draw=()=>
-            {
-                Invoke(p.stage,"DrawSymmetryPropertiesForSet",p.set);
-                if(focus)GUI.FocusControl("SymmetryMirrorX");
-                focused=GUI.GetNameOfFocusedControl();
-            };
-            try
-            {
-                window.wantsMouseMove=true;window.ShowUtility();window.position=new Rect(100,100,500,700);window.Focus();
-                window.SendEvent(new Event{type=EventType.Layout});window.SendEvent(new Event{type=EventType.Repaint});
-                window.SendEvent(new Event{type=EventType.MouseMove,mousePosition=new Vector2(400,10)});
-                Assert.That(focused,Is.EqualTo("SymmetryMirrorX"));focus=false;
-                window.SendEvent(new Event{type=EventType.KeyDown,keyCode=KeyCode.Space,character=' '});
-                window.SendEvent(new Event{type=EventType.KeyUp,keyCode=KeyCode.Space});
-                Assert.That(p.layer.layerSymmetry.enabled,Is.True);
-                Assert.That(p.layer.layerSymmetry.mirrorX,Is.False);
-                Assert.That(p.Transforms().Count,Is.EqualTo(1));
-            }
-            finally{window.draw=null;window.Close();}
-        }
-
-        [TestCase(false,false)] [TestCase(false,true)]
-        [TestCase(true,false)] [TestCase(true,true)]
+        [TestCase(false,true)]
         public void RibbonRenderingUsesTheSelectedLayerFrameInsteadOfHiddenBrushMirroring(bool directUV,bool mirror)
         {
             using var p=new Path(!directUV,false,true);

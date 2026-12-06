@@ -20,6 +20,8 @@ namespace UMA.Editors
         SerializedProperty asyncMipRegen;
         SerializedProperty keepConvertedTexturesReadable;
         SerializedProperty forceGPUTextureCompression;
+        SerializedProperty downsampleRenderTextures;
+        SerializedProperty downsampleRenderTexturePercent;
         /// <summary>Inspector label of the forceGPUTextureCompression setting, shared by the generator editors.</summary>
         public const string ForceGPUTextureCompressionLabel = "Force GPU Texture Compression (Experimental)";
         public static bool showAtlasSettings = false;
@@ -45,6 +47,8 @@ namespace UMA.Editors
             asyncMipRegen = serializedObject.FindProperty("asyncMipRegen");
             keepConvertedTexturesReadable = serializedObject.FindProperty("keepConvertedTexturesReadable");
             forceGPUTextureCompression = serializedObject.FindProperty("forceGPUTextureCompression");
+            downsampleRenderTextures = serializedObject.FindProperty("downsampleRenderTextures");
+            downsampleRenderTexturePercent = serializedObject.FindProperty("downsampleRenderTexturePercent");
         }
 
         public override void OnInspectorGUI()
@@ -87,6 +91,10 @@ namespace UMA.Editors
                 EditorGUILayout.PropertyField(keepConvertedTexturesReadable);
                 EditorGUILayout.PropertyField(forceGPUTextureCompression,
                     new GUIContent(ForceGPUTextureCompressionLabel, forceGPUTextureCompression.tooltip));
+                EditorGUILayout.PropertyField(downsampleRenderTextures);
+                if (downsampleRenderTextures.boolValue || downsampleRenderTextures.hasMultipleDifferentValues)
+                    EditorGUILayout.PropertyField(downsampleRenderTexturePercent,
+                        new GUIContent("Downsample Size (%)", downsampleRenderTexturePercent.tooltip));
                 GUIHelper.EndVerticalPadded();
             }
 

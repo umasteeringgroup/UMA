@@ -538,3 +538,23 @@ MonoBehaviour:
     zone: 9
     positive: -0.2
     negative: 0
+  - expression: jawOpen_Close
+    zone: 18
+    positive: 0.8
+    negative: 0
+  - expression: headUp_Down
+    zone: 18
+    positive: -0.5
+    negative: 0.5
+  - expression: neckUp_Down
+    zone: 18
+    positive: -0.5
+    negative: 0.5
+  - expression: YawnFace
+    zone: 18
+    positive: 0.7
+    negative: 0
+  - expression: viseme_aa
+    zone: 18
+    positive: 0.4
+    negative: 0

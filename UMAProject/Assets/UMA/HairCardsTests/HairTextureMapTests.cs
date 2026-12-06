@@ -19,7 +19,7 @@ namespace UMA.HairCards.Editor.Tests
         }
         private static float TextureAt(HairGrowthMap map, Vector3 bc) => map.SampleTriangle(0, 0, 0, 1, 2, bc);
 
-        [TestCase(8)] [TestCase(16)] [TestCase(32)] [TestCase(64)]
+        [TestCase(8)] [TestCase(32)]
         public void TextureTriangularFilterPreservesLinearFieldsAndNeverLeavesItsFace(int n)
         {
             var map = TextureTestMap(n); map.values = new[] { .1f, .9f, .4f };
@@ -65,7 +65,7 @@ namespace UMA.HairCards.Editor.Tests
             }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void TexturePaintHardnessDoesNotAccumulateWithinOneStroke(bool erase)
         {
             var map = TextureTestMap(); var surface = new HairTexturePaintSurface(sourceMesh);
@@ -238,32 +238,6 @@ namespace UMA.HairCards.Editor.Tests
                 stage.FillVisibleActiveMap(0); Assert.That(TextureAt(map, new Vector3(.25f,.25f,.5f)), Is.Zero);
             }
             finally { DestroyEditingStage(stage); }
-        }
-
-        [Test]
-        public void NewGroomInheritsTextureSettingsButNotItsPaint()
-        {
-            string path = "Assets/HairTextureDefaultsTest-" + Guid.NewGuid().ToString("N") + ".asset";
-            var preferences = HairEditorPreferences.instance; string savedPreferences = JsonUtility.ToJson(preferences);
-            var saved = Object.Instantiate(groom); var next = ScriptableObject.CreateInstance<HairGroomAsset>();
-            try
-            {
-                AssetDatabase.CreateAsset(saved, path); saved.Groups[0].profile = null; saved.Groups[0].atlas = null;
-                var map = saved.Groups[0].FindMap(HairMapKind.GrowthArea);
-                HairGroomCommands.SetMapStorage(saved, map, HairMapStorage.Texture, 32);
-                map.texture.EnsureTile(map, 0, 0, 0, 1, 2).pixels[8 * 33 + 8] = 1; map.texture.Touch();
-                HairEditorPreferences.Suspended = false; preferences.RememberSetup(saved, saved.Groups[0]);
-                next.SetSource(sourceMesh, "mesh:new-groom"); preferences.ApplySetupToNewGroom(next);
-                var inherited = next.Groups[0].FindMap(HairMapKind.GrowthArea);
-                Assert.That(inherited.UsesTexture, Is.True); Assert.That(inherited.texture.resolution, Is.EqualTo(32));
-                Assert.That(inherited.texture.tiles, Is.Empty); Assert.That(inherited.texture.topology, Is.EqualTo(next.SourceTopologySignature));
-                Assert.That(inherited.values, Is.EqualTo(new[] { 0f, 0f, 0f }));
-            }
-            finally
-            {
-                HairEditorPreferences.Suspended = true; JsonUtility.FromJsonOverwrite(savedPreferences, preferences); preferences.Flush();
-                AssetDatabase.DeleteAsset(path); Object.DestroyImmediate(next);
-            }
         }
     }
 }

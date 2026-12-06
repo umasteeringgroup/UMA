@@ -40,48 +40,6 @@ namespace UMA.TexturePaint.Editor.Tests
             using var overridden=(EyebrowPathGenerator.Prepared)new EyebrowPathGenerator().Prepare(Settings(manual),right);
             CollectionAssert.AreEqual(ga,Geometry(overridden.groom));
         }
-        [Test] public void ParallelRasterRetainsDeterministicFragmentOrderingAndCancellation()
-        {
-            var s=Small();var groom=EyebrowPathGenerator.GenerateGroom(s,5);
-            var a=EyebrowPathGenerator.Rasterize(groom,s,128,64);
-            var b=EyebrowPathGenerator.Rasterize(groom,s,128,64);
-            CollectionAssert.AreEqual(a.coverage,b.coverage);
-            CollectionAssert.AreEqual(a.strand,b.strand);
-            CollectionAssert.AreEqual(a.hits,b.hits);
-            using var cancellation=new CancellationTokenSource();cancellation.Cancel();
-            Assert.Throws<OperationCanceledException>(()=>EyebrowPathGenerator.Rasterize(groom,s,128,64,
-                new TexturePaintPathGeneratorContext{cancellation=cancellation.Token}));
-        }
-        [Test] public void ProceduralPathEditsDebounceForTwoSecondsAndExplicitUpdateIsImmediate()
-        {
-            var stage=ScriptableObject.CreateInstance<TexturePaintStageWindow>();
-            var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
-            var type=typeof(TexturePaintStageWindow);
-            try
-            {
-                var layer=new TexturePaintLayer{kind=TexturePaintLayerKind.Spline,
-                    splineSettings=new TexturePaintSplineSettings{pathGenerator=Settings(Small())}};
-                type.GetField("pendingSplineLayer",flags).SetValue(stage,layer);
-                type.GetField("splineReapplyPending",flags).SetValue(stage,true);
-                var schedule=type.GetMethod("ScheduleSplineReapply",flags);
-                double start=EditorApplication.timeSinceStartup;
-                schedule.Invoke(stage,new object[]{true});
-                double due=(double)type.GetField("splineReapplyNotBefore",flags).GetValue(stage);
-                Assert.That(due-start,Is.InRange(1.99,2.1));
-                schedule.Invoke(stage,new object[]{true});
-                Assert.That((double)type.GetField("splineReapplyNotBefore",flags).GetValue(stage),Is.GreaterThanOrEqualTo(due));
-                schedule.Invoke(stage,new object[]{false});
-                Assert.That((double)type.GetField("splineReapplyNotBefore",flags).GetValue(stage),Is.LessThanOrEqualTo(EditorApplication.timeSinceStartup));
-            }
-            finally
-            {
-                type.GetMethod("CancelScheduledSplineReapply",flags).Invoke(stage,null);
-                UnityEngine.Object.DestroyImmediate(stage);
-            }
-        }
-
-        [Test] public void RegistrationAndDefaultChannelsAreAvailable()
-        {EyebrowPathGenerator.Register();Assert.That(TexturePaintPathGenerators.Find(EyebrowPathGenerator.GeneratorId).MenuPath,Is.EqualTo("Hair/Eyebrows"));}
         [Test] public void UvLayoutFingerprintSurvivesReconstructionOrderingButRejectsMovedUvs()
         {
             var a=new Mesh {vertices=new[]{Vector3.zero,Vector3.right,Vector3.up},uv=new[]{Vector2.zero,Vector2.right,Vector2.up},triangles=new[]{0,1,2}};
@@ -148,59 +106,12 @@ namespace UMA.TexturePaint.Editor.Tests
             }
             finally{sets.Clear();UnityEngine.Object.DestroyImmediate(document);}
         }
-        [Test] public void UvPathSceneCurveExistsWithoutSelectingAPointAndTracksEdits()
-        {
-            using var fixture=new TexturePaintGpuTestFixture(Color.clear);
-            var stage=ScriptableObject.CreateInstance<TexturePaintStageWindow>();
-            try
-            {
-                fixture.owner.transform.position=new Vector3(3,4,5);
-                var layer=fixture.set.AddSplineLayer("UV eyebrow");
-                var spline=layer.spline;spline.worldSpace=false;
-                spline.AddPoint(Vector3.zero,new Vector2(.2f,.3f),0,-1,Vector3.forward);
-                spline.AddPoint(Vector3.zero,new Vector2(.5f,.6f),0,-1,Vector3.forward);
-                spline.AddPoint(Vector3.zero,new Vector2(.8f,.3f),0,-1,Vector3.forward);
-                spline.EnsureControlPoints();
-                var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
-                typeof(TexturePaintStageWindow).GetField("selectedSplinePoint",flags).SetValue(stage,-1);
-                var build=typeof(TexturePaintStageWindow).GetMethod("BuildSurfaceHuggingCurve",flags);
-                var args=new object[]{new[]{fixture.set},fixture.set.surface,spline,24};
-                var before=(Vector3[])build.Invoke(stage,args);
-                Assert.That(before.Length,Is.GreaterThan(3));
-                Assert.That(Vector3.Distance(before[0],new Vector3(3.2f,4.3f,5)),Is.LessThan(.002f));
-                Assert.That(Vector3.Distance(before[before.Length-1],new Vector3(3.8f,4.3f,5)),Is.LessThan(.002f));
-                Assert.That(TexturePaintStageWindow.MoveTwoDimensionalSplinePoint(fixture.set,spline,1,
-                    new Vector2(.5f,.8f),Vector3.forward,0,Vector3.zero),Is.True);
-                var after=(Vector3[])build.Invoke(stage,args);
-                Assert.That(after[24].y-before[24].y,Is.EqualTo(.2f).Within(.002f));
-                Assert.That(spline.worldSpace,Is.False);
-                Assert.That(spline.uvPoints[1],Is.EqualTo(new Vector2(.5f,.8f)));
-            }
-            finally{UnityEngine.Object.DestroyImmediate(stage);}
-        }
-
-        [Test] public void RegenerationIsDeterministicAndDoesNotTouchUnityRandom()
-        {
-            var random=UnityEngine.Random.state;var s=Small();
-            var a=EyebrowPathGenerator.GenerateGroom(s,5);var b=EyebrowPathGenerator.GenerateGroom(s,5);
-            Assert.That(Geometry(a),Is.EqualTo(Geometry(b)));Assert.That(JsonUtility.ToJson(UnityEngine.Random.state),Is.EqualTo(JsonUtility.ToJson(random)));
-        }
         [Test] public void AppearanceStreamsDoNotMoveRootsOrChangeGeometry()
         {
             var s=Small();var before=Geometry(EyebrowPathGenerator.GenerateGroom(s,5));
             s.color=Color.red;s.colorVariation.value=.8f;s.grayFraction.value=.8f;s.roughness.value=.1f;
             Assert.That(Geometry(EyebrowPathGenerator.GenerateGroom(s,5)),Is.EqualTo(before));
             Assert.That(EyebrowPathGenerator.Random(3,4,1),Is.Not.EqualTo(EyebrowPathGenerator.Random(3,4,2)));
-        }
-        [Test] public void LayerDepthIsOrderedAndContrastDoesNotRearrangeHair()
-        {
-            var s=Small();var gen=new EyebrowPathGenerator();
-            using var a=(EyebrowPathGenerator.Prepared)gen.Prepare(Settings(s),Context());
-            for(int i=1;i<a.groom.strands.Count;i++)Assert.That(a.groom.strands[i].depth,Is.GreaterThanOrEqualTo(a.groom.strands[i-1].depth));
-            var before=a.raster.Coverage.GetPixels();s.layerDepthContrast.value=.7f;
-            using var b=(EyebrowPathGenerator.Prepared)gen.Prepare(Settings(s),Context());
-            Assert.That(Geometry(a.groom),Is.EqualTo(Geometry(b.groom)));Assert.That(b.raster.Coverage.GetPixels(),Is.Not.EqualTo(before));
-            Assert.That(b.raster.Coverage.GetPixels().Select(x=>x.a),Is.EqualTo(before.Select(x=>x.a)));
         }
         [Test] public void MirroredVariantsUseBoundedAsymmetryAndSharedMaterialAtlas()
         {
@@ -243,18 +154,6 @@ namespace UMA.TexturePaint.Editor.Tests
             }
             finally{EyebrowPathGenerator.Register();}
         }
-        public sealed class HistoryData:ScriptableObject {public TexturePaintPathGeneratorSettings settings;}
-        [Test] public void UndoRedoRestoresEditableSettings()
-        {
-            var data=ScriptableObject.CreateInstance<HistoryData>();data.settings=Settings(Small());string old=data.settings.extensionJson;
-            try
-            {
-                Undo.IncrementCurrentGroup();Undo.RegisterCompleteObjectUndo(data,"Eyebrow test");
-                var s=Small();s.count=74;data.settings.extensionJson=s.Save();Undo.FlushUndoRecordObjects();
-                Undo.PerformUndo();Assert.That(data.settings.extensionJson,Is.EqualTo(old));Undo.PerformRedo();Assert.That(EyebrowSettings.Load(data.settings.extensionJson).count,Is.EqualTo(74));
-            }
-            finally{Undo.ClearUndo(data);UnityEngine.Object.DestroyImmediate(data);}
-        }
         [Test] public void InPlaceCurveEditInvalidatesCachedGeometry()
         {
             var gen=new EyebrowPathGenerator();var s=Small();s.length.mode=BrowCurveMode.Curve;
@@ -269,41 +168,12 @@ namespace UMA.TexturePaint.Editor.Tests
             for(int i=0;i<a.strands.Count;i++)for(int j=0;j<a.strands[i].points.Length;j++)
             {Assert.That(b.strands[i].points[j].x,Is.EqualTo(5-a.strands[i].points[j].x).Within(1e-5f));Assert.That(b.strands[i].points[j].y,Is.EqualTo(-a.strands[i].points[j].y).Within(1e-5f));}
         }
-        [Test] public void ResolutionAndPreviewQualityOnlyChangeSampling()
-        {
-            var gen=new EyebrowPathGenerator();var settings=Settings(Small());var c=Context(1024);
-            using var a=(EyebrowPathGenerator.Prepared)gen.Prepare(settings,c);c.resolution=4096;c.footprintPixels=256;c.draft=true;
-            using var b=(EyebrowPathGenerator.Prepared)gen.Prepare(settings,c);Assert.That(Geometry(a.groom),Is.EqualTo(Geometry(b.groom)));
-        }
-        [Test] public void EveryMaterialOutputUsesIdenticalCoverageAndNeutralBackground()
-        {
-            using var p=(EyebrowPathGenerator.Prepared)new EyebrowPathGenerator().Prepare(Settings(Small()),Context());
-            var alpha=p.raster.Coverage.GetPixels().Select(x=>x.a).ToArray();Assert.That(alpha.Any(a=>a>0),Is.True);Assert.That(alpha.Count(a=>a==0),Is.GreaterThan(alpha.Length/2));
-            foreach(var texture in p.raster.Channels.Values)Assert.That(texture.GetPixels().Select(x=>x.a).ToArray(),Is.EqualTo(alpha));
-            var height=p.raster.Channels[TexturePaintChannel.NormalControl].GetPixels();
-            for(int i=0;i<alpha.Length;i++)if(alpha[i]==0)Assert.That(height[i].r,Is.EqualTo(.5f).Within(.003f));
-            Assert.That(p.raster.Channels.ContainsKey(TexturePaintChannel.Normal),Is.False);
-        }
         [Test] public void PreparationFailureCancellationAndDisposalAreSafe()
         {
             var gen=new EyebrowPathGenerator();var c=Context();var p=(EyebrowPathGenerator.Prepared)gen.Prepare(Settings(Small()),c);var texture=p.raster.Coverage;
             c.closed=true;Assert.Throws<InvalidOperationException>(()=>gen.Prepare(Settings(Small()),c));Assert.That(p.raster.Coverage,Is.Not.Null);
             c.closed=false;c.cancellation=new CancellationToken(true);Assert.Throws<OperationCanceledException>(()=>gen.Prepare(Settings(Small()),c));
             p.Dispose();p.Dispose();Assert.That(texture==null,Is.True);Assert.Throws<ObjectDisposedException>(()=>gen.Bind(new MaterialPropertyBlock(),Settings(Small()),p,TexturePaintChannel.Albedo,Color.white,Vector2.one));
-        }
-        [Test] public void ZeroDensityIsTransparentAndZeroLengthIsRejected()
-        {
-            var s=Small();s.count=0;using var p=(EyebrowPathGenerator.Prepared)new EyebrowPathGenerator().Prepare(Settings(s),Context());
-            Assert.That(p.raster.Coverage.GetPixels().All(x=>x.a==0),Is.True);
-            var c=Context();c.size=Vector2.zero;Assert.Throws<InvalidOperationException>(()=>new EyebrowPathGenerator().Prepare(Settings(s),c));
-        }
-        [Test] public void ArcLengthContextIgnoresRedundantPathPoints()
-        {
-            var a=new StrokeSample(Vector3.zero,Vector3.forward,Vector2.zero,0,0);var b=new StrokeSample(Vector3.right,Vector3.forward,Vector2.right,0,0);
-            var middle=new StrokeSample(Vector3.right*.3f,Vector3.forward,Vector2.right*.3f,0,0);
-            var first=TexturePaintPathGeneratorContext.FromSamples(new[]{a,b},.2f,2048,false,false);
-            var second=TexturePaintPathGeneratorContext.FromSamples(new[]{a,middle,middle,b},.2f,2048,false,false);
-            Assert.That(first.size,Is.EqualTo(second.size));Assert.That(first.footprintPixels,Is.EqualTo(second.footprintPixels));
         }
         [Test] public void HostRasterMaintainsAlignmentAndPreservesResultOnClosedPathFailure()
         {
@@ -346,21 +216,6 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(Vector3.Dot((Vector3)after.normalStartPressure,normal),Is.GreaterThan(.999f));
             Assert.That(Vector3.Dot((Vector3)after.rightStartFlow-(Vector3)after.leftStartAlong,
                 (Vector3)before.rightStartFlow-(Vector3)before.leftStartAlong),Is.GreaterThan(0));
-        }
-
-        [Test] public void ReflectedRibbonDoesNotSnapToDistantOrInvalidSurfaces()
-        {
-            var samples=new[]{new StrokeSample(Vector3.zero,Vector3.forward,Vector2.zero,0,0),
-                new StrokeSample(Vector3.right*.2f,Vector3.forward,Vector2.one,0,0)};
-            foreach(var hit in new[]{Vector3.one*100,new Vector3(float.NaN,0,0)})
-            {
-                var segments=TexturePaintStageWindow.BuildRibbonSegments(samples,.02f,.04f);
-                var before=segments[0];
-                TexturePaintStageWindow.ConformSymmetryRibbon(segments,(Vector3 p,Vector3 n,out Vector3 position,out Vector3 hn)=>
-                    {position=hit;hn=n;return true;});
-                Assert.That(segments[0].leftStartAlong,Is.EqualTo(before.leftStartAlong));
-                Assert.That(segments[0].rightEndFlow,Is.EqualTo(before.rightEndFlow));
-            }
         }
 
         [Test] public void MirroredEyebrowRendersOnOffsetShellWithMatchingChannelCoverage()

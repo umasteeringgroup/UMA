@@ -490,7 +490,9 @@ namespace UMA
 						}
 						tempMaterialDefinition.baseOverlay.alphaTexture = overlay0.alphaMask;
 						tempMaterialDefinition.baseOverlay.overlayType = overlay0.overlayType;
-						tempMaterialDefinition.baseColor = overlay0.colorData.color;
+						// On a material colored by shader parameters, a color that sets one does not tint the texture too.
+						Color[] baseMask = overlay0.GetMergeChannelMask(slot.material);
+						tempMaterialDefinition.baseColor = baseMask != null && baseMask.Length > 0 ? baseMask[0] : Color.white;
 						tempMaterialDefinition.size = overlay0.pixelCount;
 
 						tempMaterialDefinition.AdditionalOverlays = new UMAData.textureData[validOverlayCount - 1];
@@ -500,7 +502,7 @@ namespace UMA
 						tempMaterialDefinition.channelMask = new Color[validOverlayCount][];
 						tempMaterialDefinition.channelAdditiveMask = new Color[validOverlayCount][];
 						tempMaterialDefinition.overlayData[0] = slot.GetOverlay(0);
-						tempMaterialDefinition.channelMask[0] = slot.GetOverlay(0).colorData.channelMask;
+						tempMaterialDefinition.channelMask[0] = slot.GetOverlay(0).GetMergeChannelMask(slot.material);
 						tempMaterialDefinition.channelAdditiveMask[0] = slot.GetOverlay(0).colorData.channelAdditiveMask;
 					}
 					tempMaterialDefinition.overrides = new List<Dictionary<int, Texture>>();
@@ -533,11 +535,12 @@ namespace UMA
 						tempMaterialDefinition.AdditionalOverlays[overlayID].textureList = overlay.textureArray;
 						tempMaterialDefinition.AdditionalOverlays[overlayID].alphaTexture = overlay.alphaMask;
 						tempMaterialDefinition.AdditionalOverlays[overlayID].overlayType = overlay.overlayType;
-						tempMaterialDefinition.overlayColors[overlayID] = overlay.colorData.color;
+						Color[] overlayMask = overlay.GetMergeChannelMask(slot.material);
+						tempMaterialDefinition.overlayColors[overlayID] = overlayMask != null && overlayMask.Length > 0 ? overlayMask[0] : Color.white;
 						// This hurts my head. Some of the data is in overlay# -1, And some on Overlay#
 						overlayID++;
 						tempMaterialDefinition.overlayData[overlayID] = overlay;
-						tempMaterialDefinition.channelMask[overlayID] = overlay.colorData.channelMask;
+						tempMaterialDefinition.channelMask[overlayID] = overlayMask;
 						tempMaterialDefinition.channelAdditiveMask[overlayID] = overlay.colorData.channelAdditiveMask;
 					}
 
@@ -940,6 +943,13 @@ Material secondPass = gm.secondPassMaterial;
 
                 if (scaled)
                 {
+                    // No Atlas is one overlay stack filling its own texture. Scale both axes
+                    // alike so a rectangular sheet keeps its texel proportions.
+                    if (generatedMaterial.umaMaterial.materialType == UMAMaterial.MaterialType.NoAtlas)
+                    {
+                        float uniform = Mathf.Min(scale.x, scale.y);
+                        scale = new Vector2(uniform, uniform);
+                    }
                     generatedMaterial.resolutionScale = Vector2.Scale(scale, startScale);
                     UpdateAtlasRects(generatedMaterial, scale);
                 }
@@ -1264,6 +1274,14 @@ Material secondPass = gm.secondPassMaterial;
 					continue;
 				}
 
+				// A No Atlas texture is the occupied area, which may be any size, rounded up to
+				// whole 4x4 blocks so the texture can still be compressed.
+				if (material.umaMaterial.materialType == UMAMaterial.MaterialType.NoAtlas)
+				{
+					material.cropResolution = new Vector2(AlignNoAtlasCrop(usedArea.x), AlignNoAtlasCrop(usedArea.y));
+					continue;
+				}
+
 				Vector2 tempResolution = new Vector2(umaGenerator.atlasResolution, umaGenerator.atlasResolution);
 
 				bool done = false;
@@ -1295,6 +1313,14 @@ Material secondPass = gm.secondPassMaterial;
 
 				material.cropResolution = tempResolution;
 			}
+		}
+
+		private int AlignNoAtlasCrop(float used)
+		{
+			int size = Mathf.CeilToInt(used);
+			int aligned = (size + 3) & ~3;
+			// Never grow past the generator's resolution to reach a block boundary.
+			return aligned > umaGenerator.atlasResolution ? Mathf.Max(size, umaGenerator.atlasResolution) : aligned;
 		}
 
 		private void UpdateUV()

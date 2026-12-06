@@ -356,6 +356,32 @@ namespace UMA
             return false;
         }
 
+        /// <summary>
+        /// True when the slot may be added to a character of <paramref name="race"/>: the slot has no race filter,
+        /// the race is one of the listed races, or the race is cross-compatible with one of them. A slot that is
+        /// "only for HumanMale" is therefore also added to a race that wears HumanMale recipes.
+        /// </summary>
+        public bool HasRace(string raceName, RaceData race)
+        {
+            if (HasRace(raceName))
+            {
+                return true;
+            }
+            if (race == null)
+            {
+                return false;
+            }
+            List<string> compatible = race.GetCrossCompatibleRaces();
+            for (int i = 0; i < Races.Length; i++)
+            {
+                if (compatible.Contains(Races[i]))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public bool HasTag(List<string> tagList)
         {
             if (tagList == null || tags == null)
@@ -734,6 +760,48 @@ namespace UMA
                 overlayList.AddRange(newOverlays);
             }
         }
+        /// <summary>
+        /// Adds overlays that reached this slot late (from a wildcard or placeholder slot) at the layer their recipe
+        /// has in the wardrobe, instead of on top of everything. <paramref name="recipeOrder"/> gives each wardrobe
+        /// recipe's place in the merge order by name. The new overlays go below the first overlay that came from a
+        /// later recipe: a Face recipe's skin then lies under the Hair and Beard recipes' overlays, as it would
+        /// have if it had named the slot itself. The base overlay and overlays of unknown origin stay where they
+        /// are; new overlays of unknown origin go on top, as before.
+        /// </summary>
+        public void InsertOverlaysInRecipeOrder(List<OverlayData> newOverlays, Dictionary<string, int> recipeOrder)
+        {
+            if (newOverlays == null || newOverlays.Count == 0)
+            {
+                return;
+            }
+            List<OverlayData> list = GetOverlayList();
+            int index = list.Count;
+            if (recipeOrder != null && recipeOrder.Count > 0)
+            {
+                int own = -1;
+                for (int i = 0; i < newOverlays.Count && own < 0; i++)
+                {
+                    OverlayData added = newOverlays[i];
+                    if (added != null && added.mergedFromRecipe != null && recipeOrder.TryGetValue(added.mergedFromRecipe, out int found))
+                    {
+                        own = found;
+                    }
+                }
+                // Entry 0 is the slot's base overlay; nothing goes below it.
+                for (int i = 1; i < list.Count && own >= 0; i++)
+                {
+                    OverlayData existing = list[i];
+                    if (existing != null && existing.mergedFromRecipe != null &&
+                        recipeOrder.TryGetValue(existing.mergedFromRecipe, out int other) && other > own)
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+            }
+            list.InsertRange(index, newOverlays);
+        }
+
         /// <summary>
         /// Gets the complete list of overlays.
         /// </summary>

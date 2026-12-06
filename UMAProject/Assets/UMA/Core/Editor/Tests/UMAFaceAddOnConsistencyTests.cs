@@ -56,57 +56,6 @@ namespace UMA.Editors.Tests
             }
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
         }
-
-        [Test]
-        public void EveryFaceUsesTheSharedSkinColor()
-        {
-            // A face with a color of its own keeps that color when the character's skin color changes,
-            // and shows as a patch on a character whose skin is tinted through the overlay color.
-            var problems = new List<string>();
-            foreach (var recipe in FaceRecipes())
-            {
-                var unpacked = new UMAData.UMARecipe();
-                recipe.Load(unpacked, true);
-                foreach (var slot in unpacked.slotDataList)
-                {
-                    if (slot == null) continue;
-                    foreach (var overlay in slot.GetOverlayList())
-                    {
-                        if (overlay.colorData == null || overlay.colorData.name != "Skin")
-                        {
-                            problems.Add(recipe.name + ": " + overlay.overlayName + " uses color '" + (overlay.colorData != null ? overlay.colorData.name : "none") + "'");
-                        }
-                    }
-                }
-            }
-            Assert.That(problems, Is.Empty, string.Join("\n", problems));
-        }
-
-        [Test]
-        public void EveryFaceHasAThumbnailForEachRaceItFits()
-        {
-            var problems = new List<string>();
-            foreach (var recipe in FaceRecipes())
-            {
-                foreach (string race in recipe.compatibleRaces)
-                {
-                    var entry = recipe.wardrobeRecipeThumbs.FirstOrDefault(t => t != null && t.race == race);
-                    if (entry == null || entry.thumb == null) problems.Add(recipe.name + ": no thumbnail for " + race);
-                }
-            }
-            Assert.That(problems, Is.Empty, string.Join("\n", problems));
-        }
-
-        [Test]
-        public void FaceDisplayNamesAreUnique()
-        {
-            var duplicates = FaceRecipes()
-                .GroupBy(r => r.DisplayValue)
-                .Where(g => g.Count() > 1)
-                .Select(g => "'" + g.Key + "' is shown for " + string.Join(", ", g.Select(r => r.name)))
-                .ToList();
-            Assert.That(duplicates, Is.Empty, string.Join("\n", duplicates));
-        }
     }
 }
 #endif

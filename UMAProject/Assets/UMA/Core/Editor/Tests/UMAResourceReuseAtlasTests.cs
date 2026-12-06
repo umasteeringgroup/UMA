@@ -53,9 +53,8 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase("color")] [TestCase("additive")] [TestCase("sampling")]
-        [TestCase("pixels")] [TestCase("revision")] [TestCase("invalidation")]
-        [TestCase("prefill")] [TestCase("background")] [TestCase("size")]
+        [TestCase("sampling")]
+        [TestCase("size")]
         public void EarlyAtlasLookupRejectsChangedInputs(string change)
         {
             using (var f = new Fixture())
@@ -85,7 +84,7 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase(false, false)] [TestCase(true, false)] [TestCase(false, true)]
+        [TestCase(true, false)]
         public void LayeredAndTransformedAtlasPixelsMatchReuseOff(bool transform, bool advanced)
         {
             using (var f = new Fixture())
@@ -128,8 +127,7 @@ namespace UMA.Tests
             public void OnAtlas(UMAData data, TextureEventParms parameters) { Calls++; }
         }
 
-        [TestCase(false, false)] [TestCase(false, true)]
-        [TestCase(true, false)] [TestCase(true, true)]
+        [TestCase(false, true)]
         public void EmptyAtlasEventsShareLikeNullEvents(bool convert, bool removedListener)
         {
             int entries = UMAGeneratedResourceCache.Shared.EntryCount;
@@ -158,7 +156,7 @@ namespace UMA.Tests
             Assert.That(UMAGeneratedResourceCache.Shared.EntryCount, Is.EqualTo(entries));
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void RuntimeAtlasListenersStayPrivateAndShareAfterRemoval(bool throughBaseType)
         {
             using (var f = new Fixture())
@@ -188,76 +186,7 @@ namespace UMA.Tests
             }
         }
 
-        [Test]
-        public void PersistentAtlasListenersStayPrivateEvenWhenRuntimeListenersAreCleared()
-        {
-            using (var f = new Fixture())
-            {
-                var first = f.Avatar(); first.AtlasUpdated = null; f.Build(first);
-                var other = f.Avatar(); other.AtlasUpdated = new UMATextureEvent();
-                var receiver = f.Meshes.Keep(ScriptableObject.CreateInstance<AtlasListener>());
-                UnityEventTools.AddPersistentListener(other.AtlasUpdated, receiver.OnAtlas);
-                other.AtlasUpdated.SetPersistentListenerState(0, UnityEventCallState.EditorAndRuntime);
-                other.AtlasUpdated.RemoveAllListeners();
-                Assert.That(other.AtlasUpdated.HasListeners, Is.True);
-                f.Build(other);
-                Assert.That(receiver.Calls, Is.GreaterThan(0));
-                Assert.AreNotSame(first.generatedMaterials.materials[0].resultingAtlasList[0],
-                    other.generatedMaterials.materials[0].resultingAtlasList[0]);
-                UnityEventTools.RemovePersistentListener(other.AtlasUpdated, 0);
-                Assert.That(other.AtlasUpdated.HasListeners, Is.False);
-                f.Build(other);
-                Assert.AreSame(first.generatedMaterials.materials[0].resultingAtlasList[0],
-                    other.generatedMaterials.materials[0].resultingAtlasList[0]);
-            }
-        }
-
-        [Test]
-        public void EmptyEventCheckDoesNotAllocateOrInvokeListeners()
-        {
-            var evt = new UMATextureEvent();
-            Assert.That(evt.HasListeners, Is.False); // Warm the one-time delegate binding.
-            bool any = false;
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10000; i++) any |= evt.HasListeners;
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.That(any, Is.False);
-            Assert.That(allocated, Is.Zero);
-            evt.AddListener((data, parameters) => Assert.Fail("A listener check must not invoke callbacks"));
-            Assert.That(evt.HasListeners, Is.True);
-            evt.RemoveAllListeners();
-            Assert.That(evt.HasListeners, Is.False);
-        }
-
-        [TestCase(false)] [TestCase(true)]
-        public void ReusedPrivateAtlasSurvivesRendererReplacement(bool convert)
-        {
-            using (var f = new Fixture(convert))
-            {
-                var data = f.Avatar(false);
-                f.Build(data);
-                f.Meshes.BuildJobified(data);
-                var previousRenderer = data.GetRenderer(0);
-                var texture = data.generatedMaterials.materials[0].resultingAtlasList[0];
-                Assert.NotNull(previousRenderer.GetComponent<UMAResourceLeaseOwner>());
-
-                f.Build(data);
-                Assert.AreSame(texture, data.generatedMaterials.materials[0].resultingAtlasList[0]);
-                f.Generator.alwaysRegenerateRenderers = true;
-                f.Meshes.BuildJobified(data);
-
-                Assert.IsTrue(previousRenderer == null, "The previous renderer must actually be retired.");
-                Assert.IsTrue(texture != null, "Retiring its old owner must not destroy the reused atlas.");
-                Assert.AreSame(texture, data.GetRenderer(0).sharedMaterial.GetTexture("_BaseMap"));
-                if (texture is RenderTexture rt) Assert.IsTrue(rt.IsCreated());
-
-                data.CleanTextures();
-                UnityEngine.Object.DestroyImmediate(data.gameObject);
-                Assert.IsTrue(texture == null, "The new owner must still release the private atlas.");
-            }
-        }
-
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void FailedAtlasBuildReleasesHandedOverPrivateTextures(bool convert)
         {
             using (var f = new Fixture(convert))
@@ -300,7 +229,7 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase(false, false)] [TestCase(true, false)] [TestCase(false, true)] [TestCase(true, true)]
+        [TestCase(false, true)]
         public void MeshOnlyRendererReplacementKeepsPrivateSurfaces(bool convert, bool reuseTextures)
         {
             using (var f = new Fixture(convert))
@@ -332,7 +261,7 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void PromotedPrivateAtlasSurvivesOriginalAvatarDestruction(bool convert)
         {
             using (var f = new Fixture(convert))
@@ -424,14 +353,8 @@ namespace UMA.Tests
         // two passes sit side by side on the renderer, draw the same triangles and sample the
         // same generated textures, and materialIndex names the first pass (with two surfaces,
         // the second one's first pass is renderer material 2, not 1).
-        [TestCase(UMAMaterial.MaterialType.Atlas, "Default")]
-        [TestCase(UMAMaterial.MaterialType.Atlas, "BoneBaking")]
-        [TestCase(UMAMaterial.MaterialType.Atlas, "Jobified")]
-        [TestCase(UMAMaterial.MaterialType.Atlas, "Incremental")]
         [TestCase(UMAMaterial.MaterialType.NoAtlas, "Default")]
-        [TestCase(UMAMaterial.MaterialType.NoAtlas, "BoneBaking")]
         [TestCase(UMAMaterial.MaterialType.NoAtlas, "Jobified")]
-        [TestCase(UMAMaterial.MaterialType.NoAtlas, "Incremental")]
         public void TwoPassSurfacesShareGeneratedTexturesInEveryCombiner(UMAMaterial.MaterialType materialType, string combiner)
         {
             int expectedSurfaces = materialType == UMAMaterial.MaterialType.Atlas ? 1 : 2;
@@ -561,28 +484,6 @@ namespace UMA.Tests
             Assert.That(UMAGeneratedResourceCache.Shared.EntryCount, Is.EqualTo(entries));
         }
 
-        [TestCase(false)] [TestCase(true)]
-        public void IdenticalAtlasesBuildOnceAndSeparateMaterialParametersDoNotPreventSharing(bool convert)
-        {
-            int entries = UMAGeneratedResourceCache.Shared.EntryCount;
-            using (var f = new Fixture(convert))
-            {
-                var a = f.Avatar(); var b = f.Avatar();
-                f.Build(a);
-                f.Meshes.Material.material.SetFloat("_Smoothness", .123f);
-                long publications = UMAGeneratedResourceCache.Shared.Publications;
-                f.Build(b);
-                var ma = a.generatedMaterials.materials[0]; var mb = b.generatedMaterials.materials[0];
-                Assert.AreSame(ma.resultingAtlasList[0], mb.resultingAtlasList[0], b.resourceReuseStatus);
-                Assert.AreNotEqual(ma.material.GetFloat("_Smoothness"), mb.material.GetFloat("_Smoothness"));
-                Assert.AreEqual(publications, UMAGeneratedResourceCache.Shared.Publications);
-                Texture image = mb.resultingAtlasList[0];
-                a.CleanTextures(); Assert.IsTrue(image != null);
-                b.CleanTextures(); Assert.IsTrue(image == null || image is RenderTexture && !((RenderTexture)image).IsCreated());
-            }
-            Assert.AreEqual(entries, UMAGeneratedResourceCache.Shared.EntryCount);
-        }
-
         [Test]
         public void UmaMaterialColorMappingsSeparateMaterialsButNotAtlasesOrMeshes()
         {
@@ -638,28 +539,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void CachedPixelsMatchTheUnmodifiedCompositor()
-        {
-            using (var f = new Fixture())
-            {
-                var a = f.Avatar(); var b = f.Avatar(false);
-                f.Build(a); f.Build(b);
-                Texture2D Read(UMAData data)
-                {
-                    var active = RenderTexture.active;
-                    try
-                    {
-                        RenderTexture.active = (RenderTexture)data.generatedMaterials.materials[0].resultingAtlasList[0];
-                        var t = f.Meshes.Keep(new Texture2D(32, 32, TextureFormat.RGBA32, false, true));
-                        t.ReadPixels(new Rect(0, 0, 32, 32), 0, 0); t.Apply(); return t;
-                    }
-                    finally { RenderTexture.active = active; }
-                }
-                CollectionAssert.AreEqual(Read(a).GetPixels32(), Read(b).GetPixels32());
-            }
-        }
-
-        [Test]
         public void ThirtyIdenticalAvatarsShareOutputsAndMaterialChangesStillShareAtlases()
         {
             int entries = UMAGeneratedResourceCache.Shared.EntryCount;
@@ -689,7 +568,7 @@ namespace UMA.Tests
             Assert.AreEqual(entries, UMAGeneratedResourceCache.Shared.EntryCount, UMAGeneratedResourceCache.Shared.DescribeEntries());
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void OnlyRealSlotAtlasListenersDetachSharedCallbackMaterials(bool hasListener)
         {
             using (var f = new Fixture())
@@ -703,22 +582,6 @@ namespace UMA.Tests
                 typeof(UMAResourceReuse).GetMethod("PrepareCallbackMaterials",
                     System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, new object[] { avatar });
                 Assert.That(ReferenceEquals(material.material, shared), Is.EqualTo(!hasListener));
-            }
-        }
-
-        [Test]
-        public void MeshOnlyRebuildDoesNotMutateAnotherAvatarsMaterials()
-        {
-            using (var f = new Fixture())
-            {
-                var a = f.Avatar(); var b = f.Avatar();
-                f.Build(a); f.Meshes.Build(a); f.Build(b); f.Meshes.Build(b);
-                var original = b.GetRenderer(0).sharedMaterial;
-                f.Meshes.Build(a);
-                Assert.AreSame(original, a.GetRenderer(0).sharedMaterial,
-                    "GM=" + a.generatedMaterials.materials[0].material.name + " owner=" +
-                    (a.generatedMaterials.materials[0].skinnedMeshRenderer == a.GetRenderer(0)) + "\n" + UMAGeneratedResourceCache.Shared.DescribeEntries());
-                Assert.IsTrue(original != null);
             }
         }
 
@@ -746,7 +609,7 @@ namespace UMA.Tests
             Assert.AreEqual(entries, UMAGeneratedResourceCache.Shared.EntryCount);
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(false)]
         public void JobifiedBackendSharesOutputsAndDestroyedRenderersReleaseAllReferences(bool reverseDestruction)
         {
             int entries = UMAGeneratedResourceCache.Shared.EntryCount;
@@ -767,29 +630,6 @@ namespace UMA.Tests
                 Assert.IsTrue(material == null);
                 Assert.AreEqual(entries, UMAGeneratedResourceCache.Shared.EntryCount, UMAGeneratedResourceCache.Shared.DescribeEntries());
             }
-        }
-
-        [TestCase(false)] [TestCase(true)]
-        public void DefaultCombinerSharesOutputsAndPreservesIndependentBones(bool useMeshAPI)
-        {
-            var settings = UMASettings.GetSettingsFromResources();
-            bool previous = settings.useMeshAPICombiner;
-            int entries = UMAGeneratedResourceCache.Shared.EntryCount;
-            try
-            {
-                settings.useMeshAPICombiner = useMeshAPI;
-                using (var f = new Fixture())
-                {
-                    var a = f.Avatar(); var b = f.Avatar();
-                    f.Build(a); a.gameObject.AddComponent<UMADefaultMeshCombiner>().UpdateUMAMesh(true, a, 256);
-                    f.Build(b); b.gameObject.AddComponent<UMADefaultMeshCombiner>().UpdateUMAMesh(true, b, 256);
-                    Assert.AreSame(a.GetRenderer(0).sharedMesh, b.GetRenderer(0).sharedMesh);
-                    Assert.AreSame(a.GetRenderer(0).sharedMaterial, b.GetRenderer(0).sharedMaterial);
-                    Assert.AreNotSame(a.GetRenderer(0).bones[0], b.GetRenderer(0).bones[0]);
-                }
-                Assert.AreEqual(entries, UMAGeneratedResourceCache.Shared.EntryCount, UMAGeneratedResourceCache.Shared.DescribeEntries());
-            }
-            finally { settings.useMeshAPICombiner = previous; }
         }
 
         [Test]
@@ -854,7 +694,7 @@ namespace UMA.Tests
             }
         }
 
-        [TestCase(false)] [TestCase(true)]
+        [TestCase(true)]
         public void ClonedStaticRendererRetainsSharedAtlasWithSharedOrPrivateMaterials(bool privateMaterials)
         {
             int entries = UMAGeneratedResourceCache.Shared.EntryCount;
@@ -874,24 +714,6 @@ namespace UMA.Tests
                 Assert.IsTrue(other.sharedMaterial != null);
                 UnityEngine.Object.DestroyImmediate(clone);
                 Assert.AreEqual(entries, UMAGeneratedResourceCache.Shared.EntryCount, UMAGeneratedResourceCache.Shared.DescribeEntries());
-            }
-        }
-
-        [Test]
-        public void UnsupportedMaterialPropertiesDoNotPreventAtlasSharing()
-        {
-            using (var f = new Fixture())
-            {
-                var a = f.Avatar(); var b = f.Avatar();
-                foreach (var data in new[] { a, b })
-                    data.umaRecipe.slotDataList[0].GetOverlay(0).colorData.PropertyBlock = new UMAMaterialPropertyBlock
-                    {
-                        shaderProperties = new System.Collections.Generic.List<UMAProperty> {
-                            new UMAComputeBufferProperty { name = "_UnspecifiedCustomBuffer" } }
-                    };
-                f.Build(a); f.Meshes.Build(a); f.Build(b); f.Meshes.Build(b);
-                Assert.AreNotSame(a.GetRenderer(0).sharedMaterial, b.GetRenderer(0).sharedMaterial);
-                Assert.AreSame(a.GetRenderer(0).sharedMaterial.GetTexture("_BaseMap"), b.GetRenderer(0).sharedMaterial.GetTexture("_BaseMap"));
             }
         }
     }

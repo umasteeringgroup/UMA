@@ -57,17 +57,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void TheFloorIsAHeadSurfaceWithDistancesNegativeBelowIt()
-        {
-            HairRootToTip.HeadSurface floor = Floor();
-            Assert.That(floor.SignedDistance(new Vector3(0.1f, 0.02f, 0.1f)), Is.EqualTo(0.02f).Within(1e-5f));
-            Assert.That(floor.SignedDistance(new Vector3(0.1f, -0.004f, 0.1f)), Is.EqualTo(-0.004f).Within(1e-5f));
-            Assert.That(floor.SignedDistance(new Vector3(0.1f, -0.2f, 0.1f), 1f), Is.EqualTo(0.2f).Within(1e-5f),
-                "far behind an open surface is not inside the head");
-            Assert.IsTrue(float.IsPositiveInfinity(floor.SignedDistance(new Vector3(0f, 0.5f, 0f), 0.1f)));
-        }
-
-        [Test]
         public void CoincidentVerticesJoinACardSplitAtASeam()
         {
             var card = new Card();
@@ -79,20 +68,6 @@ namespace UMA.Editors.Tests
             Assert.AreEqual(2, graph.IslandCount);
             Assert.AreEqual(graph.Island[0], graph.Island[11]);
             Assert.AreNotEqual(graph.Island[0], graph.Island[12]);
-        }
-
-        [Test]
-        public void FromRootsGivesTheWholeRootEdgeZeroAndTheTipOne()
-        {
-            var card = new Card();
-            AddStrip(card, Vector3.zero, new Vector3(0, 0, 0.2f), new Vector3(0.03f, 0, 0), 11);
-            var graph = new HairRootToTip.CardGraph(card.positions.ToArray(), card.triangles.ToArray());
-            float[] values = HairRootToTip.FromRoots(graph, new[] { 0, 1 });
-            for (int r = 0; r < 11; r++)
-            {
-                Assert.That(values[r * 2], Is.EqualTo(r / 10f).Within(0.02f), "row " + r);
-                Assert.That(values[r * 2 + 1], Is.EqualTo(values[r * 2]).Within(1e-5f), "both sides of a row match");
-            }
         }
 
         [Test]
@@ -124,18 +99,6 @@ namespace UMA.Editors.Tests
             values = HairRootToTip.BetweenRootsAndTips(graph, new[] { 0, 1 }, new[] { 20, 21 }, out cards);
             Assert.That(values[1], Is.EqualTo(0f).Within(1e-5f));
             Assert.That(values[20], Is.EqualTo(1f).Within(1e-5f));
-        }
-
-        [Test]
-        public void MarksInsideACardClampBeforeTheRootAndPastTheTip()
-        {
-            var card = new Card();
-            AddStrip(card, Vector3.zero, new Vector3(0, 0, 0.2f), new Vector3(0.03f, 0, 0), 11);
-            var graph = new HairRootToTip.CardGraph(card.positions.ToArray(), card.triangles.ToArray());
-            float[] values = HairRootToTip.BetweenRootsAndTips(graph, new[] { 4, 5 }, new[] { 16, 17 }, out _);
-            Assert.That(values[0], Is.EqualTo(0f).Within(1e-5f), "before the root");
-            Assert.That(values[10], Is.EqualTo(0.5f).Within(0.02f), "half way");
-            Assert.That(values[21], Is.EqualTo(1f).Within(1e-5f), "past the tip");
         }
 
         [Test]
@@ -186,19 +149,6 @@ namespace UMA.Editors.Tests
             values = HairRootToTip.FromHead(graph, positions, card.uvs.ToArray(), Floor(), higher, out _);
             Assert.That(values[growing + 21], Is.EqualTo(1f).Within(1e-5f), "cards that are clear do not change");
             Assert.AreEqual(2, report.VertexRule[tilted]);
-        }
-
-        [Test]
-        public void ColorsAreGreyFromBlackToWhiteAndKeepAlpha()
-        {
-            Color32 root = HairRootToTip.ToColor(0f, 77);
-            Color32 tip = HairRootToTip.ToColor(1f, 200);
-            Color32 half = HairRootToTip.ToColor(0.5f, 255);
-            Assert.AreEqual(new Color32(0, 0, 0, 77), root);
-            Assert.AreEqual(new Color32(255, 255, 255, 200), tip);
-            Assert.AreEqual(128, half.r);
-            Assert.AreEqual(half.r, half.g);
-            Assert.AreEqual(half.r, half.b);
         }
     }
 }

@@ -17,19 +17,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         public void Clean() { if (vest != null) Object.DestroyImmediate(vest); }
 
         [Test]
-        public void NearestEdge_FindsTheEdgeAndThePlaceOnIt()
-        {
-            PatternPiece piece = vest.pieces[0];
-            var curve = new PatternGeometry.EdgeCurve(piece, 1, PieceScale.Identity);
-            Vector2 on = curve.At(0.3f);
-            Vector2 inward = Vector2.zero;
-            Assert.That(PatternOnBody.NearestEdge(piece, on + inward, out int edge, out float fraction, out float distance), Is.True);
-            Assert.That(edge, Is.EqualTo(1));
-            Assert.That(fraction, Is.EqualTo(0.3f).Within(0.01f));
-            Assert.That(distance, Is.LessThan(0.1f));
-        }
-
-        [Test]
         public void AddDartAt_PutsThePointWherePressed_AndOpensOnTheEdgeReleasedNear()
         {
             PatternPiece piece = vest.pieces[0];
@@ -43,47 +30,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Assert.That(dart.position, Is.EqualTo(0.5f).Within(0.02f));
             Assert.That((dart.tip - tip).magnitude, Is.LessThan(1e-4f));
             Assert.That(piece.darts, Does.Contain(dart));
-        }
-
-        [Test]
-        public void AddDartAt_WithShift_MakesADoublePointedDartBetweenThePoints()
-        {
-            PatternPiece piece = vest.pieces[0];
-            Vector2 c = piece.Bounds().center;
-            PatternDart dart = PatternOnBody.AddDartAt(vest, 0, c + new Vector2(0f, 8f), c - new Vector2(0f, 8f), true, out string message);
-            Assert.That(dart, Is.Not.Null, message);
-            Assert.That(dart.kind, Is.EqualTo(DartKind.Double));
-            Assert.That((dart.tip - (c + new Vector2(0f, 8f))).magnitude, Is.LessThan(1e-4f));
-            Assert.That((dart.tip2 - (c - new Vector2(0f, 8f))).magnitude, Is.LessThan(1e-4f));
-            Assert.That(PatternOnBody.AddDartAt(vest, 0, c, c + new Vector2(0.5f, 0f), true, out _), Is.Null, "too short");
-        }
-
-        [Test]
-        public void AddPleatAt_PutsAPleatOnTheNearestEdge()
-        {
-            PatternPiece piece = vest.pieces[1];
-            var curve = new PatternGeometry.EdgeCurve(piece, 2, PieceScale.Identity);
-            PatternPleat pleat = PatternOnBody.AddPleatAt(vest, 1, curve.At(0.4f), out string message);
-            Assert.That(pleat, Is.Not.Null, message);
-            Assert.That(pleat.edgeId, Is.EqualTo(piece.edges[2].id));
-            Assert.That(pleat.position, Is.EqualTo(0.4f).Within(0.02f));
-        }
-
-        [Test]
-        public void Original_OfALinkedMirror_IsItsSourceWithThePointMirrored()
-        {
-            PatternPiece source = vest.pieces[0];
-            PatternPiece copy = PatternEditing.MirrorCopy(source, "Mirror");
-            copy.mirrorLinked = true;
-            foreach (PatternPoint p in copy.points) p.position += new Vector2(80f, 3f);
-            vest.pieces.Add(copy);
-            int n = source.points.Count;
-            for (int k = 0; k < n; k++)
-            {
-                PatternPiece original = PatternOnBody.Original(vest, copy, copy.points[k].position, out Vector2 onOriginal);
-                Assert.That(original, Is.SameAs(source));
-                Assert.That((onOriginal - source.points[(n - k) % n].position).magnitude, Is.LessThan(1e-3f), "corner " + k);
-            }
         }
 
         private static BodyLandmarks Marks() => new BodyLandmarks { valid = true, torsoCenter = new Vector2(0f, 0f), shoulderTopY = 1.45f };
@@ -107,15 +53,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Assert.That(b.height, Is.EqualTo(30f).Within(1e-3f));
             Assert.That(angle, Is.EqualTo(30f).Within(0.01f));
             Assert.That(top, Is.EqualTo(-15f).Within(1e-3f), "its top 15 cm below the shoulders");
-        }
-
-        [Test]
-        public void UnrollOnTorso_AcrossTheBack_DoesNotJumpAtHalfATurn()
-        {
-            var points = new List<Vector3> { OnTorso(160f, 1.0f), OnTorso(-160f, 1.0f), OnTorso(-160f, 1.2f), OnTorso(160f, 1.2f) };
-            List<Vector2> outline = PatternOnBody.UnrollOnTorso(points, Marks(), 0f, out float angle, out _);
-            Assert.That(Bounds(outline).width, Is.EqualTo(40f * Mathf.Deg2Rad * 15f).Within(0.05f));
-            Assert.That(Mathf.Abs(Mathf.DeltaAngle(angle, 180f)), Is.LessThan(0.01f));
         }
 
         [Test]

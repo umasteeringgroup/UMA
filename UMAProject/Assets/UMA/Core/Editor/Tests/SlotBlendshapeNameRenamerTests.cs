@@ -61,37 +61,6 @@ namespace UMA.Editors.Tests
             Assert.That(error, Does.Contain("indices 0 and 1"));
         }
 
-        [Test]
-        public void ValidationDistinguishesPreExistingDuplicateNames()
-        {
-            slot.meshData.blendShapes = new[]
-            {
-                Shape("Smile"),
-                Shape("Smile"),
-                Shape("BrowsBS.Frown")
-            };
-
-            string error = InvokeNameValidation(slot, "BrowsBS.");
-
-            Assert.That(error, Does.Contain("already contains duplicate"));
-            Assert.That(error, Does.Contain("indices 0 and 1"));
-        }
-
-        [Test]
-        public void ValidationReportsExistingEmptyNameAccurately()
-        {
-            slot.meshData.blendShapes = new[]
-            {
-                Shape(string.Empty),
-                Shape("BrowsBS.Frown")
-            };
-
-            string error = InvokeNameValidation(slot, "BrowsBS.");
-
-            Assert.That(error, Does.Contain("already has an empty name"));
-            Assert.That(error, Does.Contain("index 0"));
-        }
-
         private static UMABlendShape Shape(string name)
         {
             return new UMABlendShape

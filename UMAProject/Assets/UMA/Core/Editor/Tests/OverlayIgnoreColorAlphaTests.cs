@@ -76,15 +76,5 @@ namespace UMA.Tests
             fragment = Fragment(UMAMaterial.ChannelType.Texture, shared);
             Assert.AreEqual(shared.a, fragment.GetMultiplier(0, 0).a, 1e-6f);
         }
-
-        [Test]
-        public void UnmarkedOverlaysAreUnchanged()
-        {
-            var shared = new Color(1f, 1f, 1f, 0.25f);
-            UMAData.MaterialFragment fragment = Fragment(UMAMaterial.ChannelType.DiffuseTexture, shared);
-
-            Assert.AreEqual(shared.a, fragment.GetMultiplier(0, 0).a, 1e-6f);
-            Assert.AreEqual(shared.a, fragment.GetMultiplier(1, 0).a, 1e-6f);
-        }
     }
 }

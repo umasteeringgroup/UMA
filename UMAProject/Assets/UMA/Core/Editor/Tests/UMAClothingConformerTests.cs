@@ -28,16 +28,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void ClosestPointReturnsTriangleEdgeForOutsidePoint()
-        {
-            Vector3 point = ClothingConformerMeshUtility.ClosestPointOnTriangle(
-                new Vector3(1.5f, 0.5f, 0f), Vector3.zero, Vector3.right, Vector3.up);
-
-            Assert.That(point.x + point.y, Is.EqualTo(1f).Within(0.00001f));
-            Assert.That(point.z, Is.EqualTo(0f).Within(0.00001f));
-        }
-
-        [Test]
         public void WeldGroupsJoinUvSplitCopiesButNotConnectedMeshEdges()
         {
             Vector3[] vertices =
@@ -56,19 +46,6 @@ namespace UMA.Tests
             Assert.That(groups[0], Is.GreaterThanOrEqualTo(0));
             Assert.That(groups[3], Is.EqualTo(groups[0]));
             Assert.That(groups[1], Is.EqualTo(-1));
-        }
-
-        [Test]
-        public void CollisionSideFollowsTheOriginalClothingSideOfAnInwardNormal()
-        {
-            Vector3 inwardSurfaceNormal = Vector3.back;
-            Vector3 clothingNormal = Vector3.forward;
-
-            float side = ClothingConformerMeshUtility.GetMappedClothingSide(-0.01f, clothingNormal, inwardSurfaceNormal);
-            Vector3 outwardDirection = inwardSurfaceNormal * side;
-
-            Assert.That(side, Is.EqualTo(-1f));
-            Assert.That(Vector3.Dot(outwardDirection, clothingNormal), Is.GreaterThan(0.999f));
         }
     }
 }

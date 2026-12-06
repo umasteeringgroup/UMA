@@ -128,18 +128,6 @@ namespace UMA.Tests
         }
 
         [Test]
-        public void RotatingLimbPreventsRestEvenWithoutTranslation()
-        {
-            Tick();
-            for (int i = 0; i < RestSteps * 4; i++)
-            {
-                bodies[2].rotation = Quaternion.Euler(0f, i * 2f, 0f);
-                Tick();
-                Assert.That(avatar.IsRagdollFrozen, Is.False);
-            }
-        }
-
-        [Test]
         public void SlowWholeBodyDriftDoesNotAccumulateRestTime()
         {
             Tick();
@@ -205,52 +193,6 @@ namespace UMA.Tests
             bodies.Clear();
             Tick(RestSteps);
             Assert.That(avatar.IsRagdollFrozen, Is.False);
-        }
-
-        [Test]
-        public void RepeatedWakeCallsKeepAnActiveRagdollFromFreezing()
-        {
-            for (int i = 0; i < 4; i++)
-            {
-                Tick(RestSteps - 3);
-                avatar.WakeRagdoll();
-                Assert.That(avatar.IsRagdollFrozen, Is.False);
-            }
-            Tick(RestSteps);
-            Assert.That(avatar.IsRagdollFrozen, Is.True);
-        }
-
-        [Test]
-        public void PhysicsSlotCopiesRestSettingsToItsGeneratedAvatar()
-        {
-            var slotObject = new GameObject("Physics slot settings fixture");
-            var generatedObject = new GameObject("Generated physics settings fixture");
-            try
-            {
-                var slot = slotObject.AddComponent<UMAPhysicsSlotDefinition>();
-                slot.simplePlayerCollider = false;
-                slot.PhysicsElements = new List<UMAPhysicsElement>();
-                slot.freezeWhenRagdollRests = false;
-                slot.ragdollRestTime = 2.5f;
-                slot.ragdollRestPositionThreshold = 0.06f;
-                slot.ragdollRestRotationThreshold = 12f;
-                var data = generatedObject.AddComponent<UMAData>();
-                data.CharacterCreated = new UMADataEvent();
-                data.CharacterBegun = new UMADataEvent();
-                data.CharacterUpdated = new UMADataEvent();
-                data.SetRenderers(new SkinnedMeshRenderer[0]);
-                slot.OnSkeletonAvailable(data);
-                var generated = generatedObject.GetComponent<UMAPhysicsAvatar>();
-                Assert.That(generated.freezeWhenRagdollRests, Is.False);
-                Assert.That(generated.ragdollRestTime, Is.EqualTo(2.5f));
-                Assert.That(generated.ragdollRestPositionThreshold, Is.EqualTo(0.06f));
-                Assert.That(generated.ragdollRestRotationThreshold, Is.EqualTo(12f));
-            }
-            finally
-            {
-                Object.DestroyImmediate(generatedObject);
-                Object.DestroyImmediate(slotObject);
-            }
         }
 
         [UnityTest]

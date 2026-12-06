@@ -71,6 +71,68 @@ namespace UMA.Editors.Tests
             }
         }
 
+        [Test]
+        public void ASavedNonPowerOfTwoPngKeepsItsSizeOnImport()
+        {
+            string path = "Assets/UMA-Export-Test-" + System.Guid.NewGuid().ToString("N") + ".png";
+            var source = new Texture2D(96, 64, TextureFormat.RGBA32, false);
+            try
+            {
+                typeof(UMAAvatarLoadSaveMenuItems).GetMethod("SaveTexture2D", Internal)
+                    .Invoke(null, new object[] { source, path, false });
+                UnityEditor.AssetDatabase.ImportAsset(path, UnityEditor.ImportAssetOptions.ForceSynchronousImport);
+                var imported = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                Assert.IsNotNull(imported, path);
+                Assert.AreEqual(source.width, imported.width, "width");
+                Assert.AreEqual(source.height, imported.height, "height");
+            }
+            finally
+            {
+                UnityEditor.AssetDatabase.DeleteAsset(path);
+                Object.DestroyImmediate(source);
+            }
+        }
+
+        [TestCase(19, 13, false)]
+        [TestCase(3, 5, true)]
+        public void NormalExportConvertsEveryTexel(int width, int height, bool fromRenderTexture)
+        {
+            if (!SystemInfo.supportsComputeShaders) Assert.Ignore("Normal export needs compute shaders.");
+            var packed = new Texture2D(width, height, TextureFormat.RGBA32, false, true);
+            RenderTexture rt = null;
+            Texture2D normal = null;
+            RenderTexture previous = RenderTexture.active;
+            try
+            {
+                var pixels = new Color32[width * height];
+                for (int i = 0; i < pixels.Length; ++i) pixels[i] = new Color32(128, 128, 0, 255);
+                packed.SetPixels32(pixels);
+                packed.Apply();
+                Texture input = packed;
+                if (fromRenderTexture)
+                {
+                    rt = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+                    Graphics.Blit(packed, rt);
+                    input = rt;
+                }
+                RenderTexture activeBefore = RenderTexture.active; // Blit above may have changed it
+                normal = (Texture2D)typeof(UMAAvatarLoadSaveMenuItems).GetMethod("sconvertNormalMap", Internal)
+                    .Invoke(null, new object[] { input });
+                Assert.AreSame(activeBefore, RenderTexture.active, "the active render texture is restored");
+                Color32[] result = normal.GetPixels32();
+                Assert.AreEqual(width * height, result.Length);
+                for (int i = 0; i < result.Length; i++)
+                    AssertNear(new Color32(128, 128, 255, 255), result[i], "texel " + i);
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                if (rt != null) RenderTexture.ReleaseTemporary(rt);
+                if (normal != null) Object.DestroyImmediate(normal);
+                Object.DestroyImmediate(packed);
+            }
+        }
+
         [TestCase("_BaseMap", false)]
         [TestCase("_MainTex", false)]
         [TestCase("_MetallicGlossMap", true)]

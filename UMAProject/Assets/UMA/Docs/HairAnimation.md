@@ -104,9 +104,26 @@ If you build the hair yourself, you can paint the colors before you export:
 If the hair texture has an ID Map whose channels run from root to tip, the slot can use that instead of vertex colors. Set **Hair Control Source** on the slot:
 
 - **ID Map Root**: the red channel, which is white at the root. The UMA hair atlas is drawn this way.
-- **ID Map Tip**: the green channel, which is white at the tip.
+- **ID Map Tip**: the blue channel, which is white at the tip.
+
+The green channel of the ID Map is the occlusion of the hair and is not read for sway.
 
 The ID Map is read with the slot's own texture coordinates, so this works when the hair texture is not atlased together with other textures.
+
+### Trying a Source on the Material
+
+The hair material has a **Hair Control Source** of its own, under **Volume Shading** in its Inspector. It is there for testing in the Editor: you can try another source without changing the slot.
+
+| Choice | What it does |
+| --- | --- |
+| **From Slot** | Uses the slot's **Hair Control Source**. This is the default, and the one to leave on a finished material. |
+| **Vertex Color**, **ID Map Root**, **ID Map Tip** | Uses this source for every slot drawn with the material, whatever the slots say. |
+
+To see a choice at once, select the material on the character's renderer and change it there. That material is the copy UMA made when it built the character, so the choice is gone when the character is rebuilt. A choice made on the material asset of the hair's UMA Material is kept, and is used the next time a character is built.
+
+When the choice is right, set it as **Hair Control Source** on the slot and put the material back to **From Slot**. A material left on another choice overrides every slot that uses it, in the Editor and in a build.
+
+With two-pass hair both passes use one source: the first pass material's choice, or the second pass material's when the first says **From Slot**.
 
 ## The Slot Settings
 
@@ -115,7 +132,7 @@ Select the hair slot asset; the settings are under **Hair Control** in its Inspe
 | Setting | What it does |
 | --- | --- |
 | **Hair Control Ready** | Lets this slot sway. Off by default. |
-| **Hair Control Source** | Where the root-to-tip value comes from: **Vertex Color**, **ID Map Root** or **ID Map Tip**. |
+| **Hair Control Source** | Where the root-to-tip value comes from: **Vertex Color**, **ID Map Root** or **ID Map Tip**. The hair material can override it for testing; see [Trying a Source on the Material](#trying-a-source-on-the-material). |
 | **Hair Control Start** | Where along the strand the movement starts, from 0 (the scalp) to 1 (the tip). Hair before this point does not move. |
 | **Hair Control Angle** | How far the strand turns at full sway, in degrees. |
 | **Hair Control Length** | The length of a strand in meters. Leave it at **0** to have it measured from the mesh, which is right for nearly all hair. |

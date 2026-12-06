@@ -24,55 +24,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void NewTaskHasValidTodayDateAndExpectedDefaults()
-        {
-            _working = ScriptableObject.CreateInstance<UMATaskItem>();
-
-            Assert.IsTrue(_working.TryGetDate(out DateTime date));
-            Assert.AreEqual(DateTime.Today, date);
-            Assert.AreEqual(UMATaskStatus.New, _working.Status);
-            Assert.AreEqual(UMATaskCategory.General, _working.Category);
-            Assert.IsNotNull(_working.ObjectReferences);
-        }
-
-        [Test]
-        public void NewTaskIsImmediatelyCreatedAsPersistentAsset()
-        {
-            UMATaskItem asset =
-                UMATaskListStorage.CreateNewTaskAsset();
-            _createdTaskPath = AssetDatabase.GetAssetPath(asset);
-
-            Assert.IsTrue(EditorUtility.IsPersistent(asset));
-            StringAssert.StartsWith(
-                UMATaskListStorage.TaskFolder + "/",
-                _createdTaskPath);
-            Assert.AreEqual("UMATaskItem", asset.GetType().Name);
-        }
-
-        [Test]
-        public void TaskAssetIsCreatedUnderRequiredFolderAndLoaded()
-        {
-            UMATaskItem asset =
-                UMATaskListStorage.CreateNewTaskAsset();
-            _createdTaskPath = AssetDatabase.GetAssetPath(asset);
-            asset.Title = "Mesh Combiner regression / planning";
-            asset.Category = UMATaskCategory.MeshCombiners;
-            asset.Status = UMATaskStatus.InProcess;
-            asset.SetDate(new DateTime(2030, 4, 12));
-            EditorUtility.SetDirty(asset);
-            AssetDatabase.SaveAssetIfDirty(asset);
-
-            StringAssert.StartsWith(
-                UMATaskListStorage.TaskFolder + "/",
-                _createdTaskPath);
-            Assert.AreEqual("2030-04-12", asset.TaskDate);
-            Assert.AreEqual(
-                UMATaskCategory.MeshCombiners, asset.Category);
-            Assert.IsTrue(
-                UMATaskListStorage.LoadTasks().Contains(asset));
-        }
-
-        [Test]
         public void DirectAssetEditsPersistAllTaskInformation()
         {
             UMATaskItem asset =

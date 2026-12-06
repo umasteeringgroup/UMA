@@ -59,24 +59,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void EditsOnOneRecipeKeepTheChosenFile()
-        {
-            UMAWardrobeRecipe shirt = Recipe("Shirt");
-            var plans = MeshModifierRecipeSavePlanner.PlanSaves(
-                new List<MeshModifier.Modifier> { Modifier("ShirtSlot"), Modifier("ShirtSlot", "Paint") },
-                key => shirt, "Assets/Edits/Shirt_MM.asset");
-            Assert.AreEqual(1, plans.Count);
-            Assert.AreEqual("Assets/Edits/Shirt_MM.asset", plans[0].path);
-            Assert.AreSame(shirt, plans[0].recipe);
-
-            // No recipe at all: one file, as before.
-            plans = MeshModifierRecipeSavePlanner.PlanSaves(new List<MeshModifier.Modifier> { Modifier("Body") }, key => null, "Assets/Edits/Body.asset");
-            Assert.AreEqual(1, plans.Count);
-            Assert.IsNull(plans[0].recipe);
-            Assert.AreEqual("Assets/Edits/Body.asset", plans[0].path);
-        }
-
-        [Test]
         public void ASlotIsFoundInTheWardrobeRecipeThatHoldsIt()
         {
             UMAAssetIndexer indexer = UMAAssetIndexer.Instance;

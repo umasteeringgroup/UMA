@@ -1,0 +1,1827 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UMA.CharacterSystem;
+using UnityEditor;
+using UnityEngine;
+
+namespace UMA.Editors.RecipeBuilder
+{
+    /// <summary>A colour to tint one overlay with when its recipe is tested on an avatar.</summary>
+    [Serializable]
+    public sealed class RecipeBuilderTestColor
+    {
+        public OverlayDataAsset overlay;
+        public Color color = Color.white;
+    }
+
+    /// <summary>
+    /// Earthy greens and browns for trying a recipe on an avatar. Many older overlays are grey and meant
+    /// to be tinted; these show what they look like with a colour, without setting one in the recipe.
+    /// </summary>
+    public static class RecipeBuilderTestPalette
+    {
+        public static readonly string[] Names =
+        {
+            "Pine", "Forest", "Fern", "Moss", "Olive", "Sage", "Lichen",
+            "Dark Brown", "Umber", "Chestnut", "Rust", "Saddle", "Tan", "Sand"
+        };
+
+        public static readonly Color32[] Colors =
+        {
+            new Color32(32, 64, 48, 255), new Color32(40, 78, 44, 255), new Color32(79, 121, 66, 255), new Color32(96, 112, 54, 255),
+            new Color32(107, 110, 44, 255), new Color32(138, 154, 118, 255), new Color32(168, 174, 133, 255),
+            new Color32(64, 42, 28, 255), new Color32(84, 62, 44, 255), new Color32(106, 62, 38, 255), new Color32(140, 72, 42, 255),
+            new Color32(139, 94, 52, 255), new Color32(176, 140, 98, 255), new Color32(196, 172, 128, 255)
+        };
+
+        /// <summary>The first colours are greens, the rest browns.</summary>
+        public const int GreenCount = 7;
+
+        /// <summary>The palette name of a colour, or null when it is not a palette colour.</summary>
+        public static string NameOf(Color color)
+        {
+            Color32 c = color;
+            for (int i = 0; i < Colors.Length; i++)
+            {
+                if (Colors[i].r == c.r && Colors[i].g == c.g && Colors[i].b == c.b) return Names[i];
+            }
+            return null;
+        }
+    }
+
+    /// <summary>One slot of a planned recipe, with the overlays that go on it, bottom first.</summary>
+    [Serializable]
+    public sealed class RecipeBuilderSlot
+    {
+        public int id;
+        public SlotDataAsset slot;
+        public List<OverlayDataAsset> overlays = new List<OverlayDataAsset>();
+
+        /// <summary>Colours for testing only. They are worn on the test avatar and never written to the recipe asset.</summary>
+        public List<RecipeBuilderTestColor> testColors = new List<RecipeBuilderTestColor>();
+
+        public bool TryGetTestColor(OverlayDataAsset overlay, out Color color)
+        {
+            foreach (RecipeBuilderTestColor entry in testColors)
+            {
+                if (entry.overlay == overlay)
+                {
+                    color = entry.color;
+                    return true;
+                }
+            }
+            color = Color.white;
+            return false;
+        }
+
+        public void SetTestColor(OverlayDataAsset overlay, Color color)
+        {
+            if (overlay == null) return;
+            foreach (RecipeBuilderTestColor entry in testColors)
+            {
+                if (entry.overlay == overlay)
+                {
+                    entry.color = color;
+                    return;
+                }
+            }
+            testColors.Add(new RecipeBuilderTestColor { overlay = overlay, color = color });
+        }
+
+        public void ClearTestColor(OverlayDataAsset overlay)
+        {
+            testColors.RemoveAll(entry => entry.overlay == overlay);
+        }
+    }
+
+    /// <summary>One wardrobe recipe the Recipe Builder will create, or one it read from the folder and will update.</summary>
+    [Serializable]
+    public sealed class RecipeBuilderRecipe
+    {
+        public int id;
+        public string name;
+        public string wardrobeSlot = "None";
+        public List<string> races = new List<string>();
+        public List<RecipeBuilderSlot> slots = new List<RecipeBuilderSlot>();
+
+        /// <summary>
+        /// The UMA Material for this recipe's slots, when it is to differ from the plan's
+        /// (<see cref="UMARecipeBuilderPlan.material"/>). See <see cref="UMARecipeBuilderPlan.MaterialFor"/>.
+        /// </summary>
+        public UMAMaterial material;
+
+        /// <summary>
+        /// The asset this entry was read from (a recipe that was already in the folder) or written to (set by
+        /// Process). Process updates that asset.
+        /// </summary>
+        public UMAWardrobeRecipe asset;
+
+        /// <summary>
+        /// The slots and overlays <see cref="asset"/> holds, as <see cref="UMARecipeBuilderPlan.Content"/> writes
+        /// them. While the entry still has the same, Process leaves the slots of the asset as they are.
+        /// </summary>
+        public string savedContent;
+
+        /// <summary>The name <see cref="asset"/> had when it was read or last written.</summary>
+        public string savedName;
+
+        /// <summary>Slots and overlays <see cref="asset"/> names that are neither in the folder nor in the Global Library.</summary>
+        public List<string> notFound = new List<string>();
+
+        /// <summary>Wildcard slots of <see cref="asset"/>. They have no slot asset, are not shown, and are kept as saved.</summary>
+        public int wildcardSlots;
+    }
+
+    /// <summary>Where the Recipe Builder gets race names and their wardrobe slots. The window uses the Global Library.</summary>
+    public interface IRecipeBuilderRaces
+    {
+        /// <summary>The compatible races for content made for that body. Empty when unknown.</summary>
+        List<string> RacesFor(RecipeBuilderGender gender);
+
+        /// <summary>The wardrobe slots of those races, "None" first.</summary>
+        List<string> WardrobeSlotsFor(IList<string> raceNames);
+
+        /// <summary>Every race that can be chosen.</summary>
+        List<string> AllRaceNames();
+
+        /// <summary>The UMA 3 race that replaces a UMA 2 race (the race whose Legacy Rig converts its slots), or null when there is none.</summary>
+        string ReplacementFor(string raceName);
+
+        /// <summary>The UMA 2 races that have such a replacement, by name.</summary>
+        List<string> LegacyRaces();
+
+        /// <summary>The race of that name, or null when it is not known.</summary>
+        RaceData Find(string raceName);
+    }
+
+    /// <summary>
+    /// A UMA 2 race and a race that replaces it, set by hand in the Recipe Builder. It adds to the pairs read
+    /// from the races' Legacy Rigs (<see cref="IRecipeBuilderRaces.ReplacementFor"/>), for a race that has none.
+    /// </summary>
+    [Serializable]
+    public sealed class RecipeBuilderRacePair
+    {
+        public string legacyRace = string.Empty;
+        public string newRace = string.Empty;
+
+        /// <summary>True when both races are named and they are not the same.</summary>
+        public bool IsComplete
+        {
+            get { return !string.IsNullOrEmpty(legacyRace) && !string.IsNullOrEmpty(newRace) && legacyRace != newRace; }
+        }
+    }
+
+    /// <summary>
+    /// Races from the Global Library. Content made for a female or male body gets the UMA 2 race it was
+    /// built for (HumanFemale, HumanMale) and the UMA 3 race that replaces it: the one
+    /// <see cref="UMALegacyRecipeLibraryHook.GetRaceMap(List{string})"/> gives, whose Legacy Rig converts those slots.
+    /// </summary>
+    public sealed class UMARecipeBuilderLibraryRaces : IRecipeBuilderRaces
+    {
+        public const string LegacyFemale = "HumanFemale";
+        public const string LegacyMale = "HumanMale";
+
+        /// <summary>Used when none of a recipe's races is in the library.</summary>
+        public static readonly string[] StandardWardrobeSlots =
+        {
+            "None", "Face", "Hair", "Complexion", "Eyebrows", "Beard", "Ears", "Helmet", "Shoulders", "Chest", "Arms", "Hands", "Waist", "Cape", "Legs", "Feet"
+        };
+
+        private Dictionary<string, RaceData> races;
+        private Dictionary<string, RaceData> legacyMap;
+
+        private void Load()
+        {
+            if (races != null) return;
+            races = new Dictionary<string, RaceData>(StringComparer.Ordinal);
+            UMAAssetIndexer indexer = UMAAssetIndexer.Instance;
+            if (indexer != null)
+            {
+                foreach (AssetItem item in indexer.GetAssetDictionary(typeof(RaceData)).Values)
+                {
+                    if (item == null || string.IsNullOrEmpty(item._Guid)) continue;
+                    // Loaded through the AssetDatabase so the library's cached references are not changed.
+                    string path = AssetDatabase.GUIDToAssetPath(item._Guid);
+                    RaceData race = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<RaceData>(path);
+                    if (race != null && !races.ContainsKey(race.raceName)) races.Add(race.raceName, race);
+                }
+            }
+            legacyMap = UMALegacyRecipeLibraryHook.GetRaceMap(races.Values);
+        }
+
+        public List<string> RacesFor(RecipeBuilderGender gender)
+        {
+            var result = new List<string>();
+            if (gender == RecipeBuilderGender.Unknown) return result;
+            Load();
+            string legacy = gender == RecipeBuilderGender.Female ? LegacyFemale : LegacyMale;
+            result.Add(legacy);
+            if (legacyMap.TryGetValue(legacy, out RaceData replacement) && replacement != null && !result.Contains(replacement.raceName))
+            {
+                result.Add(replacement.raceName);
+            }
+            return result;
+        }
+
+        public List<string> WardrobeSlotsFor(IList<string> raceNames)
+        {
+            Load();
+            var result = new List<string> { "None" };
+            if (raceNames != null)
+            {
+                foreach (string raceName in raceNames)
+                {
+                    if (string.IsNullOrEmpty(raceName) || !races.TryGetValue(raceName, out RaceData race) || race.wardrobeSlots == null) continue;
+                    foreach (string wardrobeSlot in race.wardrobeSlots)
+                    {
+                        if (!string.IsNullOrEmpty(wardrobeSlot) && !result.Contains(wardrobeSlot)) result.Add(wardrobeSlot);
+                    }
+                }
+            }
+            if (result.Count == 1) result = new List<string>(StandardWardrobeSlots);
+            return result;
+        }
+
+        public List<string> AllRaceNames()
+        {
+            Load();
+            var names = new List<string>(races.Keys);
+            names.Sort(StringComparer.OrdinalIgnoreCase);
+            return names;
+        }
+
+        public string ReplacementFor(string raceName)
+        {
+            if (string.IsNullOrEmpty(raceName)) return null;
+            Load();
+            return legacyMap.TryGetValue(raceName, out RaceData replacement) && replacement != null && replacement.raceName != raceName ? replacement.raceName : null;
+        }
+
+        public List<string> LegacyRaces()
+        {
+            Load();
+            var names = new List<string>();
+            foreach (KeyValuePair<string, RaceData> pair in legacyMap)
+            {
+                if (pair.Value != null && pair.Value.raceName != pair.Key) names.Add(pair.Key);
+            }
+            names.Sort(StringComparer.OrdinalIgnoreCase);
+            return names;
+        }
+
+        public RaceData Find(string raceName)
+        {
+            if (string.IsNullOrEmpty(raceName)) return null;
+            Load();
+            return races.TryGetValue(raceName, out RaceData race) ? race : null;
+        }
+    }
+
+    /// <summary>
+    /// Where the Recipe Builder gets the Mesh Hide Assets that stand in for the UMA 2 body slots a recipe hides.
+    /// The window uses the project's legacy hides.
+    /// </summary>
+    public interface IRecipeBuilderHides
+    {
+        /// <summary>
+        /// The Mesh Hide Assets to add to a recipe that hides <paramref name="hiddenSlots"/>.
+        /// </summary>
+        /// <param name="raceNames">The recipe's compatible races.</param>
+        /// <param name="hiddenSlots">The slots it hides by name (its Hides).</param>
+        /// <param name="usesLegacyHead">The recipe puts a slot on the UMA 2 head.</param>
+        /// <param name="present">The Mesh Hide Assets it has already; those are not returned.</param>
+        /// <param name="withoutMeshHide">Gets the hidden slots for which there is no Mesh Hide Asset.</param>
+        List<MeshHideAsset> HidesFor(IList<string> raceNames, IList<string> hiddenSlots, bool usesLegacyHead, IList<MeshHideAsset> present, List<string> withoutMeshHide);
+    }
+
+    /// <summary>
+    /// The project's legacy mesh hides, by the rules of <see cref="UMALegacyRecipeLibraryHook"/>: a recipe for a
+    /// UMA 2 race that a UMA 3 race replaces gets, for each body slot it hides, the Mesh Hide Assets named
+    /// <c>Legacy{UMA 2 race}_{hidden slot}_{UMA 3 slot}</c>, wherever in the project they are. A recipe on the
+    /// UMA 2 head that does not list the UMA 3 race gets none, as it is not worn there. Races are not changed.
+    /// </summary>
+    public sealed class UMARecipeBuilderProjectHides : IRecipeBuilderHides
+    {
+        private Dictionary<string, RaceData> raceMap;
+        private List<string> hidePaths;
+
+        /// <summary>
+        /// Pairs of races set by hand, besides the ones read from the Legacy Rigs. The plan sets this to its own
+        /// (<see cref="UMARecipeBuilderPlan.racePairs"/>).
+        /// </summary>
+        public IList<RecipeBuilderRacePair> ExtraPairs;
+
+        /// <summary>Reads the races and the hides again at the next use.</summary>
+        public void Refresh()
+        {
+            raceMap = null;
+            hidePaths = null;
+        }
+
+        public List<MeshHideAsset> HidesFor(IList<string> raceNames, IList<string> hiddenSlots, bool usesLegacyHead, IList<MeshHideAsset> present, List<string> withoutMeshHide)
+        {
+            if (raceNames == null || raceNames.Count == 0 || hiddenSlots == null || hiddenSlots.Count == 0) return new List<MeshHideAsset>();
+            if (raceMap == null) raceMap = UMALegacyRecipeLibraryHook.GetRaceMap();
+            var legacy = new List<string>();
+            var active = new List<string>();
+            foreach (string race in raceNames)
+            {
+                if (string.IsNullOrEmpty(race) || legacy.Contains(race)) continue;
+                // The races that replace it: the one whose Legacy Rig names it, and those paired with it by hand.
+                var replacements = new List<string>();
+                if (raceMap.TryGetValue(race, out RaceData replacement) && replacement != null) replacements.Add(replacement.raceName);
+                if (ExtraPairs != null)
+                {
+                    foreach (RecipeBuilderRacePair pair in ExtraPairs)
+                    {
+                        if (pair != null && pair.IsComplete && pair.legacyRace == race && !replacements.Contains(pair.newRace)) replacements.Add(pair.newRace);
+                    }
+                }
+                if (replacements.Count == 0) continue;
+                legacy.Add(race);
+                if (!usesLegacyHead || replacements.Exists(raceNames.Contains)) active.Add(race);
+            }
+            if (legacy.Count == 0) return new List<MeshHideAsset>();
+            if (hidePaths == null) hidePaths = UMALegacyRecipeLibraryHook.FindMeshHidePaths();
+            return UMALegacyRecipeLibraryHook.FindHides(legacy, active, hiddenSlots, present, withoutMeshHide, hidePaths);
+        }
+    }
+
+    /// <summary>What <see cref="UMARecipeBuilderPlan.Process"/> wrote.</summary>
+    public sealed class RecipeBuilderResult
+    {
+        public readonly List<UMAWardrobeRecipe> Recipes = new List<UMAWardrobeRecipe>();
+        public readonly List<string> Created = new List<string>();
+        public readonly List<string> Updated = new List<string>();
+        /// <summary>Recipes that were already as planned: their files were not written.</summary>
+        public readonly List<string> Unchanged = new List<string>();
+        public readonly List<string> Skipped = new List<string>();
+        public readonly List<string> AddedToLibrary = new List<string>();
+        /// <summary>The overlay assets that were given another UMA Material.</summary>
+        public readonly List<string> MaterialsSet = new List<string>();
+        /// <summary>How many Mesh Hide Assets were added to recipes, for the body slots they hide.</summary>
+        public int MeshHidesAdded;
+        /// <summary>The recipes that got them, each with its count.</summary>
+        public readonly List<string> MeshHideRecipes = new List<string>();
+        /// <summary>The recipes that got the UMA 3 race that replaces their UMA 2 race, each with the races added.</summary>
+        public readonly List<string> RacesAdded = new List<string>();
+        /// <summary>The recipes that lost a retired race (HumanMaleDCS), each with the races removed.</summary>
+        public readonly List<string> RacesRemoved = new List<string>();
+
+        /// <summary>The counts, in one line.</summary>
+        public string Counts()
+        {
+            var sb = new StringBuilder();
+            sb.Append(Created.Count).Append(" created, ").Append(Updated.Count).Append(" updated");
+            if (Unchanged.Count > 0) sb.Append(", ").Append(Unchanged.Count).Append(" unchanged");
+            if (Skipped.Count > 0) sb.Append(", ").Append(Skipped.Count).Append(" skipped");
+            if (MaterialsSet.Count > 0) sb.Append("; UMA Material set on ").Append(MaterialsSet.Count).Append(MaterialsSet.Count == 1 ? " overlay" : " overlays");
+            if (RacesAdded.Count > 0) sb.Append("; UMA 3 race added to ").Append(RacesAdded.Count).Append(RacesAdded.Count == 1 ? " recipe" : " recipes");
+            if (RacesRemoved.Count > 0) sb.Append("; retired race removed from ").Append(RacesRemoved.Count).Append(RacesRemoved.Count == 1 ? " recipe" : " recipes");
+            if (MeshHidesAdded > 0)
+            {
+                sb.Append("; ").Append(MeshHidesAdded).Append(MeshHidesAdded == 1 ? " mesh hide" : " mesh hides").Append(" added to ")
+                  .Append(MeshHideRecipes.Count).Append(MeshHideRecipes.Count == 1 ? " recipe" : " recipes");
+            }
+            if (AddedToLibrary.Count > 0) sb.Append("; ").Append(AddedToLibrary.Count).Append(" added to the Global Library");
+            return sb.ToString();
+        }
+
+        public string Summary()
+        {
+            var sb = new StringBuilder(Counts());
+            foreach (string path in Created) sb.Append("\n  + ").Append(path);
+            foreach (string path in Updated) sb.Append("\n  ~ ").Append(path);
+            foreach (string line in Skipped) sb.Append("\n  - ").Append(line);
+            foreach (string path in MaterialsSet) sb.Append("\n  m ").Append(path);
+            foreach (string line in RacesAdded) sb.Append("\n  r ").Append(line);
+            foreach (string line in RacesRemoved) sb.Append("\n  r ").Append(line);
+            foreach (string line in MeshHideRecipes) sb.Append("\n  h ").Append(line);
+            return sb.ToString();
+        }
+    }
+
+    /// <summary>
+    /// The Recipe Builder's working list: the slots and overlays found in a folder and the wardrobe
+    /// recipes to make from them. Nothing here writes to the project except <see cref="Process"/>.
+    /// </summary>
+    [Serializable]
+    public sealed class UMARecipeBuilderPlan
+    {
+        public string folder = string.Empty;
+        public string outputFolder = string.Empty;
+        public bool addToGlobalLibrary = true;
+
+        /// <summary>
+        /// The UMA Material to put on the slots of every recipe, or null to leave their materials alone. A slot
+        /// takes its material from its overlays, so <see cref="Process"/> sets it on the overlay assets. A
+        /// recipe can have its own (<see cref="RecipeBuilderRecipe.material"/>).
+        /// </summary>
+        public UMAMaterial material;
+
+        /// <summary>
+        /// Give each recipe the Mesh Hide Assets for the UMA 2 body slots it hides by name (its Hides), so the
+        /// same part of a UMA 3 body is hidden. See <see cref="MeshHidesToAdd"/>. The Hides stay as they are.
+        /// </summary>
+        public bool applyMeshHides = true;
+
+        /// <summary>
+        /// Give each recipe for a UMA 2 race the UMA 3 race that replaces it (HumanMale gets Human Male 3.0), so
+        /// the UMA 3 race wears it. See <see cref="RacesToAdd"/>.
+        /// </summary>
+        public bool addUma3Race = true;
+
+        /// <summary>
+        /// Take the retired name of a UMA 2 race (HumanMaleDCS, HumanFemaleDCS) off each recipe that also lists
+        /// that race. See <see cref="RacesToRemove"/>.
+        /// </summary>
+        public bool removeRetiredRaces = true;
+
+        /// <summary>
+        /// UMA 2 races and the races that replace them, set by hand. They add to the pairs read from the races'
+        /// Legacy Rigs, so a race without a Legacy Rig can be given the recipes of a UMA 2 race too. See
+        /// <see cref="ReplacementsFor"/>.
+        /// </summary>
+        public List<RecipeBuilderRacePair> racePairs = new List<RecipeBuilderRacePair>();
+
+        /// <summary>The ending of a UMA 2 race's retired name: HumanMaleDCS is the old name of HumanMale.</summary>
+        public const string RetiredRaceSuffix = "DCS";
+
+        /// <summary>How many of the recipes were read from the folder by the last scan. 0 when the scan planned them from the slots.</summary>
+        public int recipesRead;
+
+        public List<SlotDataAsset> allSlots = new List<SlotDataAsset>();
+        public List<OverlayDataAsset> allOverlays = new List<OverlayDataAsset>();
+        public List<RecipeBuilderRecipe> recipes = new List<RecipeBuilderRecipe>();
+        [SerializeField] private int nextId = 1;
+
+        [NonSerialized] private IRecipeBuilderRaces raceSource;
+
+        /// <summary>Race names and wardrobe slots. The Global Library unless a test sets another.</summary>
+        public IRecipeBuilderRaces Races
+        {
+            get { return raceSource ?? (raceSource = new UMARecipeBuilderLibraryRaces()); }
+            set { raceSource = value; }
+        }
+
+        [NonSerialized] private IRecipeBuilderHides hideSource;
+
+        /// <summary>The Mesh Hide Assets for hidden body slots. The project's legacy hides unless a test sets another.</summary>
+        public IRecipeBuilderHides MeshHides
+        {
+            get
+            {
+                if (hideSource == null) hideSource = new UMARecipeBuilderProjectHides();
+                // The project's hides go by the pairs set here as well.
+                if (hideSource is UMARecipeBuilderProjectHides projectHides) projectHides.ExtraPairs = racePairs;
+                return hideSource;
+            }
+            set { hideSource = value; }
+        }
+
+        /// <summary>Looks for the project's mesh hides again at the next use: call after hides were made or deleted.</summary>
+        public void RefreshMeshHides()
+        {
+            if (hideSource is UMARecipeBuilderProjectHides projectHides) projectHides.Refresh();
+        }
+
+        public static string SlotName(SlotDataAsset slot)
+        {
+            return slot == null ? string.Empty : slot.slotName;
+        }
+
+        public static string OverlayName(OverlayDataAsset overlay)
+        {
+            return overlay == null ? string.Empty : overlay.overlayName;
+        }
+
+        // --- scanning ----------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Finds the slots, overlays and wardrobe recipes in a project folder (with its subfolders). When the
+        /// folder has wardrobe recipes, those are the list (<see cref="BuildFromRecipes"/>); otherwise one
+        /// recipe is planned per slot (<see cref="Build"/>). New recipes are saved to a "Recipes" folder
+        /// inside it unless that is changed.
+        /// </summary>
+        public void Scan(string projectFolder)
+        {
+            folder = (projectFolder ?? string.Empty).Replace('\\', '/').TrimEnd('/');
+            outputFolder = folder + "/Recipes";
+            if (hideSource is UMARecipeBuilderProjectHides projectHides) projectHides.Refresh(); // hides may have been made since
+            var slots = new List<SlotDataAsset>();
+            var overlays = new List<OverlayDataAsset>();
+            var saved = new List<UMAWardrobeRecipe>();
+            if (AssetDatabase.IsValidFolder(folder))
+            {
+                foreach (string guid in AssetDatabase.FindAssets("t:SlotDataAsset", new[] { folder }))
+                {
+                    var slot = AssetDatabase.LoadAssetAtPath<SlotDataAsset>(AssetDatabase.GUIDToAssetPath(guid));
+                    if (slot != null && !slots.Contains(slot)) slots.Add(slot);
+                }
+                foreach (string guid in AssetDatabase.FindAssets("t:OverlayDataAsset", new[] { folder }))
+                {
+                    var overlay = AssetDatabase.LoadAssetAtPath<OverlayDataAsset>(AssetDatabase.GUIDToAssetPath(guid));
+                    if (overlay != null && !overlays.Contains(overlay)) overlays.Add(overlay);
+                }
+                foreach (string guid in AssetDatabase.FindAssets("t:UMAWardrobeRecipe", new[] { folder }))
+                {
+                    var recipe = AssetDatabase.LoadAssetAtPath<UMAWardrobeRecipe>(AssetDatabase.GUIDToAssetPath(guid));
+                    if (recipe != null && !saved.Contains(recipe)) saved.Add(recipe);
+                }
+            }
+            if (saved.Count > 0) BuildFromRecipes(slots, overlays, saved);
+            else Build(slots, overlays);
+        }
+
+        /// <summary>
+        /// Makes the list from wardrobe recipes that already exist, instead of planning new ones: each keeps
+        /// its name, wardrobe slot, races, slots and overlays, and Process updates its asset. A slot or
+        /// overlay a recipe names is looked up among <paramref name="slots"/> and <paramref name="overlays"/>
+        /// first, then in the Global Library. Slots that are in none of the recipes are left unused.
+        /// </summary>
+        public void BuildFromRecipes(IList<SlotDataAsset> slots, IList<OverlayDataAsset> overlays, IList<UMAWardrobeRecipe> saved)
+        {
+            SetAssets(slots, overlays);
+            var slotsByName = new Dictionary<string, SlotDataAsset>(StringComparer.Ordinal);
+            foreach (SlotDataAsset slot in allSlots)
+            {
+                if (slot != null && !slotsByName.ContainsKey(SlotName(slot))) slotsByName.Add(SlotName(slot), slot);
+            }
+            var overlaysByName = new Dictionary<string, OverlayDataAsset>(StringComparer.Ordinal);
+            foreach (OverlayDataAsset overlay in allOverlays)
+            {
+                if (overlay != null && !overlaysByName.ContainsKey(OverlayName(overlay))) overlaysByName.Add(OverlayName(overlay), overlay);
+            }
+
+            var ordered = new List<UMAWardrobeRecipe>();
+            foreach (UMAWardrobeRecipe recipe in saved)
+            {
+                if (recipe != null && !ordered.Contains(recipe)) ordered.Add(recipe);
+            }
+            ordered.Sort((a, b) => EditorUtility.NaturalCompare(a.name, b.name));
+            foreach (UMAWardrobeRecipe recipe in ordered) recipes.Add(EntryFor(recipe, slotsByName, overlaysByName));
+            recipesRead = recipes.Count;
+        }
+
+        private void SetAssets(IList<SlotDataAsset> slots, IList<OverlayDataAsset> overlays)
+        {
+            allSlots = new List<SlotDataAsset>(slots);
+            allOverlays = new List<OverlayDataAsset>(overlays);
+            allSlots.Sort((a, b) => EditorUtility.NaturalCompare(SlotName(a), SlotName(b)));
+            allOverlays.Sort((a, b) => EditorUtility.NaturalCompare(OverlayName(a), OverlayName(b)));
+            recipes = new List<RecipeBuilderRecipe>();
+            recipesRead = 0;
+        }
+
+        // The list entry for a recipe that is already saved. Its name is kept as it is, also when another
+        // recipe in another subfolder has the same: a changed name would rename the file.
+        private RecipeBuilderRecipe EntryFor(UMAWardrobeRecipe saved, Dictionary<string, SlotDataAsset> slotsByName, Dictionary<string, OverlayDataAsset> overlaysByName)
+        {
+            var entry = new RecipeBuilderRecipe
+            {
+                id = nextId++,
+                name = saved.name,
+                wardrobeSlot = string.IsNullOrEmpty(saved.wardrobeSlot) ? "None" : saved.wardrobeSlot,
+                asset = saved,
+            };
+            if (saved.compatibleRaces != null) entry.races.AddRange(saved.compatibleRaces);
+
+            UMAPackedRecipeBase.PackedSlotDataV3[] packed = null;
+            try
+            {
+                if (!string.IsNullOrEmpty(saved.recipeString))
+                {
+                    packed = UMAScanRepairUtility.GetRecipeSlotsForScan(JsonUtility.FromJson<UMAPackedRecipeBase.UMAPackRecipe>(saved.recipeString));
+                }
+            }
+            catch (Exception)
+            {
+                entry.notFound.Add("its slots (the recipe's data could not be read)");
+            }
+
+            for (int i = 0; packed != null && i < packed.Length; i++)
+            {
+                UMAPackedRecipeBase.PackedSlotDataV3 packedSlot = packed[i];
+                if (packedSlot == null) continue;
+                if (packedSlot.isPlaceholderSlot)
+                {
+                    entry.wildcardSlots++;
+                    continue;
+                }
+                if (string.IsNullOrEmpty(packedSlot.id)) continue;
+                if (!slotsByName.TryGetValue(packedSlot.id, out SlotDataAsset slotAsset)) slotAsset = FromLibrary<SlotDataAsset>(packedSlot.id);
+                if (slotAsset == null)
+                {
+                    entry.notFound.Add("slot '" + packedSlot.id + "'");
+                    continue;
+                }
+
+                var slot = new RecipeBuilderSlot { id = nextId++, slot = slotAsset };
+                // A slot can share the overlays of an earlier slot instead of listing its own.
+                UMAPackedRecipeBase.PackedOverlayDataV3[] packedOverlays = packedSlot.overlays;
+                int source = packedSlot.copyIdx;
+                for (int hops = 0; source >= 0 && source < packed.Length && packed[source] != null && hops < packed.Length; hops++)
+                {
+                    packedOverlays = packed[source].overlays;
+                    source = packed[source].copyIdx;
+                }
+                for (int o = 0; packedOverlays != null && o < packedOverlays.Length; o++)
+                {
+                    UMAPackedRecipeBase.PackedOverlayDataV3 packedOverlay = packedOverlays[o];
+                    if (packedOverlay == null || string.IsNullOrEmpty(packedOverlay.id)) continue;
+                    if (!overlaysByName.TryGetValue(packedOverlay.id, out OverlayDataAsset overlay)) overlay = FromLibrary<OverlayDataAsset>(packedOverlay.id);
+                    if (overlay == null) entry.notFound.Add("overlay '" + packedOverlay.id + "' (on slot '" + packedSlot.id + "')");
+                    else if (!slot.overlays.Contains(overlay)) slot.overlays.Add(overlay);
+                }
+                entry.slots.Add(slot);
+            }
+
+            entry.savedContent = Content(entry);
+            entry.savedName = entry.name;
+            return entry;
+        }
+
+        // An asset the Global Library has under that name. Loaded through the AssetDatabase, so the library's
+        // cached references are not changed.
+        private static T FromLibrary<T>(string name) where T : UnityEngine.Object
+        {
+            try
+            {
+                UMAAssetIndexer indexer = UMAAssetIndexer.Instance;
+                if (indexer == null || !indexer.HasAsset<T>(name)) return null;
+                AssetItem item = indexer.GetAssetItem<T>(name);
+                if (item == null || string.IsNullOrEmpty(item._Guid)) return null;
+                string path = AssetDatabase.GUIDToAssetPath(item._Guid);
+                return string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<T>(path);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// The slots of a recipe with their overlays, by name, in order. Two recipes with the same text hold
+        /// the same slots and overlays. Colours, tags and the like are not part of it.
+        /// </summary>
+        public static string Content(RecipeBuilderRecipe recipe)
+        {
+            var sb = new StringBuilder();
+            if (recipe == null) return sb.ToString();
+            foreach (RecipeBuilderSlot slot in recipe.slots)
+            {
+                if (slot.slot == null) continue;
+                sb.Append(SlotName(slot.slot));
+                foreach (OverlayDataAsset overlay in slot.overlays)
+                {
+                    if (overlay != null) sb.Append('\t').Append(OverlayName(overlay));
+                }
+                sb.Append('\n');
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Plans one recipe per slot, each with the overlays whose names fit it best.</summary>
+        public void Build(IList<SlotDataAsset> slots, IList<OverlayDataAsset> overlays)
+        {
+            SetAssets(slots, overlays);
+
+            List<List<OverlayDataAsset>> matches = MatchOverlays(allSlots, allOverlays);
+            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < allSlots.Count; i++)
+            {
+                RecipeBuilderRecipe recipe = NewRecipeFor(allSlots[i], usedNames);
+                recipe.slots[0].overlays.AddRange(matches[i]);
+                recipes.Add(recipe);
+            }
+        }
+
+        /// <summary>
+        /// The overlays for each slot, by name (see <see cref="UMARecipeBuilderNames.Score"/>). An overlay goes
+        /// to the slot it fits best, and to several when they tie. A slot left without one takes the overlay
+        /// that fits it best, if any fits. On each slot the tintable overlays ("... Color") come last.
+        /// </summary>
+        public static List<List<OverlayDataAsset>> MatchOverlays(IList<SlotDataAsset> slots, IList<OverlayDataAsset> overlays)
+        {
+            var slotTokens = new List<List<string>>();
+            foreach (SlotDataAsset slot in slots) slotTokens.Add(UMARecipeBuilderNames.Tokens(SlotName(slot)));
+            var weights = new UMARecipeBuilderNames.WordWeights(slotTokens);
+
+            var overlayTokens = new List<List<string>>();
+            var accent = new List<bool>();
+            foreach (OverlayDataAsset overlay in overlays)
+            {
+                overlayTokens.Add(UMARecipeBuilderNames.Tokens(OverlayName(overlay), out bool isAccent));
+                accent.Add(isAccent);
+            }
+
+            var scores = new float[slots.Count, overlays.Count];
+            for (int s = 0; s < slots.Count; s++)
+            {
+                for (int o = 0; o < overlays.Count; o++)
+                {
+                    scores[s, o] = UMARecipeBuilderNames.Score(slotTokens[s], overlayTokens[o], weights);
+                }
+            }
+
+            var chosen = new List<List<int>>();
+            for (int s = 0; s < slots.Count; s++) chosen.Add(new List<int>());
+
+            for (int o = 0; o < overlays.Count; o++)
+            {
+                float best = 0f;
+                for (int s = 0; s < slots.Count; s++) best = Mathf.Max(best, scores[s, o]);
+                if (best < UMARecipeBuilderNames.MatchThreshold) continue;
+                for (int s = 0; s < slots.Count; s++)
+                {
+                    if (scores[s, o] >= best - UMARecipeBuilderNames.TieMargin) chosen[s].Add(o);
+                }
+            }
+
+            for (int s = 0; s < slots.Count; s++)
+            {
+                if (chosen[s].Count > 0) continue;
+                int bestOverlay = -1;
+                float best = UMARecipeBuilderNames.MatchThreshold;
+                for (int o = 0; o < overlays.Count; o++)
+                {
+                    if (scores[s, o] >= best && (bestOverlay < 0 || scores[s, o] > best))
+                    {
+                        best = scores[s, o];
+                        bestOverlay = o;
+                    }
+                }
+                if (bestOverlay >= 0) chosen[s].Add(bestOverlay);
+            }
+
+            var result = new List<List<OverlayDataAsset>>();
+            for (int s = 0; s < slots.Count; s++)
+            {
+                int slotIndex = s;
+                List<int> list = chosen[s];
+                // Plain overlays first, best fit lowest; tintable ones on top. List.Sort is not stable, so
+                // the overlay's own position settles ties.
+                list.Sort((a, b) =>
+                {
+                    if (accent[a] != accent[b]) return accent[a] ? 1 : -1;
+                    int byScore = scores[slotIndex, b].CompareTo(scores[slotIndex, a]);
+                    return byScore != 0 ? byScore : a.CompareTo(b);
+                });
+                var assets = new List<OverlayDataAsset>();
+                foreach (int o in list) assets.Add(overlays[o]);
+                result.Add(assets);
+            }
+            return result;
+        }
+
+        private RecipeBuilderRecipe NewRecipeFor(SlotDataAsset slot, HashSet<string> usedNames)
+        {
+            string slotName = SlotName(slot);
+            var recipe = new RecipeBuilderRecipe
+            {
+                id = nextId++,
+                name = UniqueName(UMARecipeBuilderNames.RecipeName(slotName), usedNames),
+                races = Races.RacesFor(GuessGender(slot)),
+            };
+            recipe.wardrobeSlot = UMARecipeBuilderNames.GuessWardrobeSlot(slotName, Races.WardrobeSlotsFor(recipe.races));
+            recipe.slots.Add(new RecipeBuilderSlot { id = nextId++, slot = slot });
+            return recipe;
+        }
+
+        /// <summary>The body a slot was made for, from its name, or failing that from the folders it is in.</summary>
+        public static RecipeBuilderGender GuessGender(SlotDataAsset slot)
+        {
+            RecipeBuilderGender gender = UMARecipeBuilderNames.GuessGender(SlotName(slot));
+            if (gender != RecipeBuilderGender.Unknown || slot == null) return gender;
+            string path = AssetDatabase.GetAssetPath(slot);
+            if (string.IsNullOrEmpty(path)) return gender;
+            string[] parts = path.Split('/');
+            for (int i = parts.Length - 2; i >= 1 && gender == RecipeBuilderGender.Unknown; i--)
+            {
+                gender = UMARecipeBuilderNames.GuessGender(parts[i]);
+            }
+            return gender;
+        }
+
+        private static string UniqueName(string name, HashSet<string> usedNames)
+        {
+            string unique = name;
+            for (int n = 2; !usedNames.Add(unique); n++) unique = name + " " + n;
+            return unique;
+        }
+
+        private HashSet<string> UsedNames()
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (RecipeBuilderRecipe recipe in recipes) names.Add(recipe.name);
+            return names;
+        }
+
+        // --- lookups -----------------------------------------------------------------------------------
+
+        public RecipeBuilderRecipe FindRecipe(int id)
+        {
+            foreach (RecipeBuilderRecipe recipe in recipes) if (recipe.id == id) return recipe;
+            return null;
+        }
+
+        public RecipeBuilderSlot FindSlot(int id)
+        {
+            foreach (RecipeBuilderRecipe recipe in recipes)
+                foreach (RecipeBuilderSlot slot in recipe.slots)
+                    if (slot.id == id) return slot;
+            return null;
+        }
+
+        public RecipeBuilderRecipe RecipeOf(RecipeBuilderSlot slot)
+        {
+            foreach (RecipeBuilderRecipe recipe in recipes) if (recipe.slots.Contains(slot)) return recipe;
+            return null;
+        }
+
+        /// <summary>The UMA Material a recipe's slots are to get: its own, else the plan's. Null leaves their materials alone.</summary>
+        public UMAMaterial MaterialFor(RecipeBuilderRecipe recipe)
+        {
+            return recipe != null && recipe.material != null ? recipe.material : material;
+        }
+
+        /// <summary>
+        /// The overlay assets that would get another UMA Material if every recipe were processed, each with
+        /// that material. An overlay that is in two recipes with different materials gets the material of the
+        /// recipe that comes first; <see cref="Issues"/> reports it on both.
+        /// </summary>
+        public List<KeyValuePair<OverlayDataAsset, UMAMaterial>> MaterialChanges()
+        {
+            var changes = new List<KeyValuePair<OverlayDataAsset, UMAMaterial>>();
+            var seen = new HashSet<OverlayDataAsset>();
+            foreach (RecipeBuilderRecipe recipe in recipes) MaterialChanges(recipe, seen, changes);
+            return changes;
+        }
+
+        private void MaterialChanges(RecipeBuilderRecipe recipe, HashSet<OverlayDataAsset> seen, List<KeyValuePair<OverlayDataAsset, UMAMaterial>> changes)
+        {
+            UMAMaterial target = MaterialFor(recipe);
+            if (target == null) return;
+            foreach (RecipeBuilderSlot slot in recipe.slots)
+            {
+                foreach (OverlayDataAsset overlay in slot.overlays)
+                {
+                    if (overlay != null && seen.Add(overlay) && overlay.material != target)
+                    {
+                        changes.Add(new KeyValuePair<OverlayDataAsset, UMAMaterial>(overlay, target));
+                    }
+                }
+            }
+        }
+
+        /// <summary>The UMA Material a slot has now: that of its first overlay.</summary>
+        public static UMAMaterial CurrentMaterial(RecipeBuilderSlot slot)
+        {
+            return slot != null && slot.overlays.Count > 0 && slot.overlays[0] != null ? slot.overlays[0].material : null;
+        }
+
+        /// <summary>Slots from the folder that are in no recipe.</summary>
+        public List<SlotDataAsset> UnusedSlots()
+        {
+            var unused = new List<SlotDataAsset>();
+            foreach (SlotDataAsset slot in allSlots)
+            {
+                if (slot == null) continue;
+                bool used = false;
+                foreach (RecipeBuilderRecipe recipe in recipes)
+                {
+                    if (recipe.slots.Exists(s => s.slot == slot)) { used = true; break; }
+                }
+                if (!used) unused.Add(slot);
+            }
+            return unused;
+        }
+
+        /// <summary>Overlays from the folder that are on no slot.</summary>
+        public List<OverlayDataAsset> UnusedOverlays()
+        {
+            var unused = new List<OverlayDataAsset>();
+            foreach (OverlayDataAsset overlay in allOverlays)
+            {
+                if (overlay == null) continue;
+                bool used = false;
+                foreach (RecipeBuilderRecipe recipe in recipes)
+                {
+                    if (recipe.slots.Exists(s => s.overlays.Contains(overlay))) { used = true; break; }
+                }
+                if (!used) unused.Add(overlay);
+            }
+            return unused;
+        }
+
+        // --- editing -----------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Merges recipes into one: <paramref name="into"/> when it is one of them, otherwise the first of
+        /// them in list order. Its name is kept, the slots of the others are added after its own, and the
+        /// races are combined. A wardrobe slot of "None" is taken from the first recipe that has one.
+        /// </summary>
+        /// <returns>The merged recipe, or null when fewer than two of the plan's recipes were given.</returns>
+        public RecipeBuilderRecipe Merge(IEnumerable<RecipeBuilderRecipe> toMerge, RecipeBuilderRecipe into = null)
+        {
+            var ordered = new List<RecipeBuilderRecipe>();
+            foreach (RecipeBuilderRecipe recipe in recipes)
+            {
+                foreach (RecipeBuilderRecipe candidate in toMerge)
+                {
+                    if (candidate == recipe && !ordered.Contains(recipe)) ordered.Add(recipe);
+                }
+            }
+            if (ordered.Count < 2) return null;
+            if (into != null && ordered.Remove(into)) ordered.Insert(0, into);
+
+            RecipeBuilderRecipe target = ordered[0];
+            for (int i = 1; i < ordered.Count; i++)
+            {
+                RecipeBuilderRecipe other = ordered[i];
+                target.slots.AddRange(other.slots);
+                foreach (string race in other.races) if (!target.races.Contains(race)) target.races.Add(race);
+                if (IsNone(target.wardrobeSlot) && !IsNone(other.wardrobeSlot)) target.wardrobeSlot = other.wardrobeSlot;
+                other.slots.Clear();
+                recipes.Remove(other);
+            }
+            return target;
+        }
+
+        /// <summary>
+        /// Moves a slot, with its overlays, to another recipe, or to a new recipe of its own when
+        /// <paramref name="target"/> is null. A recipe left without slots is removed.
+        /// </summary>
+        /// <param name="index">Position among the target's slots; -1 adds it last.</param>
+        /// <returns>The recipe the slot is in afterwards.</returns>
+        public RecipeBuilderRecipe MoveSlot(RecipeBuilderSlot slot, RecipeBuilderRecipe target, int index = -1)
+        {
+            if (slot == null) return null;
+            RecipeBuilderRecipe source = RecipeOf(slot);
+            if (source == null) return null;
+
+            if (target == null)
+            {
+                if (source.slots.Count == 1) return source; // already alone
+                source.slots.Remove(slot);
+                target = NewRecipeFor(slot.slot, UsedNames());
+                target.slots[0] = slot;
+                recipes.Insert(recipes.IndexOf(source) + 1, target);
+                return target;
+            }
+
+            if (source == target)
+            {
+                int from = source.slots.IndexOf(slot);
+                if (index < 0) index = source.slots.Count;
+                if (index > from) index--;
+                source.slots.RemoveAt(from);
+                source.slots.Insert(Mathf.Clamp(index, 0, source.slots.Count), slot);
+                return source;
+            }
+
+            source.slots.Remove(slot);
+            if (index < 0 || index > target.slots.Count) index = target.slots.Count;
+            target.slots.Insert(index, slot);
+            if (source.slots.Count == 0) recipes.Remove(source);
+            return target;
+        }
+
+        /// <summary>
+        /// Adds a slot that is in no recipe (see <see cref="UnusedSlots"/>) to a recipe, or to a new recipe
+        /// when <paramref name="target"/> is null. A new recipe's slot gets the overlays that fit its name.
+        /// </summary>
+        public RecipeBuilderSlot AddSlot(SlotDataAsset slotAsset, RecipeBuilderRecipe target, int index = -1)
+        {
+            if (slotAsset == null) return null;
+            foreach (RecipeBuilderRecipe recipe in recipes)
+            {
+                RecipeBuilderSlot existing = recipe.slots.Find(s => s.slot == slotAsset);
+                if (existing != null)
+                {
+                    MoveSlot(existing, target, index);
+                    return existing;
+                }
+            }
+
+            var entry = new RecipeBuilderSlot { id = nextId++, slot = slotAsset };
+            int slotIndex = allSlots.IndexOf(slotAsset);
+            if (slotIndex >= 0) entry.overlays.AddRange(MatchOverlays(allSlots, allOverlays)[slotIndex]);
+            if (target == null)
+            {
+                target = NewRecipeFor(slotAsset, UsedNames());
+                target.slots[0] = entry;
+                recipes.Add(target);
+            }
+            else
+            {
+                if (index < 0 || index > target.slots.Count) index = target.slots.Count;
+                target.slots.Insert(index, entry);
+            }
+            return entry;
+        }
+
+        /// <summary>Takes a slot out of its recipe; it stays available under the unused slots. An empty recipe is removed.</summary>
+        public void RemoveSlot(RecipeBuilderSlot slot)
+        {
+            RecipeBuilderRecipe recipe = RecipeOf(slot);
+            if (recipe == null) return;
+            recipe.slots.Remove(slot);
+            if (recipe.slots.Count == 0) recipes.Remove(recipe);
+        }
+
+        /// <summary>Takes a recipe out of the plan. Its slots stay available under the unused slots.</summary>
+        public void RemoveRecipe(RecipeBuilderRecipe recipe)
+        {
+            recipes.Remove(recipe);
+        }
+
+        /// <summary>Puts an overlay on a slot. An overlay already on the slot is moved to the new position.</summary>
+        /// <param name="index">Position among the slot's overlays (0 is the bottom); -1 puts it on top.</param>
+        public void AddOverlay(RecipeBuilderSlot slot, OverlayDataAsset overlay, int index = -1)
+        {
+            if (slot == null || overlay == null) return;
+            int existing = slot.overlays.IndexOf(overlay);
+            if (existing >= 0)
+            {
+                if (index < 0) index = slot.overlays.Count;
+                if (index > existing) index--;
+                slot.overlays.RemoveAt(existing);
+            }
+            if (index < 0 || index > slot.overlays.Count) index = slot.overlays.Count;
+            slot.overlays.Insert(index, overlay);
+        }
+
+        public void RemoveOverlay(RecipeBuilderSlot slot, OverlayDataAsset overlay)
+        {
+            if (slot == null) return;
+            slot.overlays.Remove(overlay);
+            slot.ClearTestColor(overlay);
+        }
+
+        /// <summary>Moves an overlay from one slot to another, or within one slot. Its test colour goes with it.</summary>
+        public void MoveOverlay(RecipeBuilderSlot from, OverlayDataAsset overlay, RecipeBuilderSlot to, int index = -1)
+        {
+            if (to == null || overlay == null) return;
+            if (from != null && from != to)
+            {
+                from.overlays.Remove(overlay);
+                if (from.TryGetTestColor(overlay, out Color color)) to.SetTestColor(overlay, color);
+                from.ClearTestColor(overlay);
+            }
+            AddOverlay(to, overlay, index);
+        }
+
+        /// <summary>Renames a recipe. The name is trimmed, cleaned of characters a file cannot have, and kept unique.</summary>
+        public void Rename(RecipeBuilderRecipe recipe, string name)
+        {
+            if (recipe == null) return;
+            name = SafeFileName((name ?? string.Empty).Trim());
+            if (name.Length == 0 || name == recipe.name) return;
+            HashSet<string> used = UsedNames();
+            used.Remove(recipe.name);
+            recipe.name = UniqueName(name, used);
+        }
+
+        /// <summary>Turns a compatible race on or off for a recipe.</summary>
+        public static void SetRace(RecipeBuilderRecipe recipe, string raceName, bool compatible)
+        {
+            if (recipe == null || string.IsNullOrEmpty(raceName)) return;
+            bool has = recipe.races.Contains(raceName);
+            if (compatible && !has) recipe.races.Add(raceName);
+            if (!compatible && has) recipe.races.Remove(raceName);
+        }
+
+        public static bool IsNone(string wardrobeSlot)
+        {
+            return string.IsNullOrEmpty(wardrobeSlot) || wardrobeSlot == "None";
+        }
+
+        public static string SafeFileName(string name)
+        {
+            foreach (char invalid in Path.GetInvalidFileNameChars()) name = name.Replace(invalid, '_');
+            return name;
+        }
+
+        // --- checks ------------------------------------------------------------------------------------
+
+        /// <summary>What is wrong or unusual about a planned recipe, one line each. Empty when it is ready.</summary>
+        public List<string> Issues(RecipeBuilderRecipe recipe)
+        {
+            var issues = new List<string>();
+            if (recipe == null) return issues;
+            if (IsNone(recipe.wardrobeSlot)) issues.Add("No wardrobe slot: an avatar cannot wear it until one is chosen.");
+            if (recipe.slots.Count == 0 && !OnlyWildcardSlots(recipe)) issues.Add("No slots.");
+            if (recipe.notFound.Count > 0)
+            {
+                issues.Add("Not found in the folder or the Global Library: " + string.Join(", ", recipe.notFound) +
+                           ". The saved recipe keeps them as long as its slots and overlays are not changed here.");
+            }
+
+            UMAMaterial target = MaterialFor(recipe);
+            int channels = target != null && target.channels != null ? target.channels.Length : 0;
+            var checkedOverlays = new HashSet<OverlayDataAsset>();
+            foreach (RecipeBuilderSlot slot in recipe.slots)
+            {
+                if (slot.slot == null)
+                {
+                    issues.Add("A slot asset is missing.");
+                    continue;
+                }
+                if (slot.overlays.Count == 0)
+                {
+                    issues.Add("Slot '" + SlotName(slot.slot) + "' has no overlay.");
+                    continue;
+                }
+
+                if (target != null)
+                {
+                    // Every overlay of the slot gets the new material, so they cannot differ; what can go
+                    // wrong is an overlay with too few or too many textures for it.
+                    foreach (OverlayDataAsset overlay in slot.overlays)
+                    {
+                        if (overlay == null || !checkedOverlays.Add(overlay)) continue;
+                        if (overlay.textureCount != channels)
+                        {
+                            issues.Add("Overlay '" + OverlayName(overlay) + "' has " + overlay.textureCount + (overlay.textureCount == 1 ? " texture" : " textures") +
+                                       ", but UMA Material '" + target.name + "' has " + channels + (channels == 1 ? " channel" : " channels") +
+                                       ". A character cannot be built with it until they match.");
+                        }
+                        RecipeBuilderRecipe other = OtherRecipeWith(overlay, recipe, target);
+                        if (other != null)
+                        {
+                            UMAMaterial theirs = MaterialFor(other);
+                            issues.Add("Overlay '" + OverlayName(overlay) + "' is also in '" + other.name + "', which " +
+                                       (theirs != null ? "gets UMA Material '" + theirs.name + "'" : "keeps its UMA Material") +
+                                       ". An overlay has one UMA Material, so both recipes get the same.");
+                        }
+                    }
+                    continue;
+                }
+
+                UMAMaterial material = slot.overlays[0] != null ? slot.overlays[0].material : null;
+                for (int i = 1; i < slot.overlays.Count; i++)
+                {
+                    OverlayDataAsset overlay = slot.overlays[i];
+                    if (overlay != null && overlay.material != material)
+                    {
+                        issues.Add("Slot '" + SlotName(slot.slot) + "': overlay '" + OverlayName(overlay) + "' uses another UMA Material (" +
+                                   (overlay.material != null ? overlay.material.name : "none") + ") than the first overlay (" +
+                                   (material != null ? material.name : "none") + ").");
+                    }
+                }
+            }
+            return issues;
+        }
+
+        /// <summary>
+        /// A saved recipe that has wildcard slots and no other: it adds overlays to slots of other recipes.
+        /// Wildcard slots have no slot asset and are not shown, so the recipe has no slots in the list. It is
+        /// complete as it is: Process keeps its slots and writes only what was changed here.
+        /// </summary>
+        public static bool OnlyWildcardSlots(RecipeBuilderRecipe recipe)
+        {
+            return recipe != null && recipe.asset != null && recipe.slots.Count == 0 && recipe.wildcardSlots > 0 && recipe.notFound.Count == 0;
+        }
+
+        // --- UMA 3 race --------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The races Process adds to a recipe: for each UMA 2 race it is compatible with, the UMA 3 race that
+        /// replaces it, when the recipe does not list that one yet. A recipe that puts a slot on the UMA 2 head
+        /// gets none: on a UMA 3 character it would add a second, UMA 2 head. Empty when
+        /// <see cref="addUma3Race"/> is off.
+        /// </summary>
+        public List<string> RacesToAdd(RecipeBuilderRecipe entry)
+        {
+            var add = new List<string>();
+            if (!addUma3Race || entry == null || entry.races.Count == 0 || UsesLegacyHead(entry)) return add;
+            foreach (string race in entry.races)
+            {
+                foreach (string replacement in ReplacementsFor(race))
+                {
+                    if (!entry.races.Contains(replacement) && !add.Contains(replacement)) add.Add(replacement);
+                }
+            }
+            return add;
+        }
+
+        /// <summary>
+        /// The races that replace a UMA 2 race: the UMA 3 race whose Legacy Rig converts its slots
+        /// (<see cref="IRecipeBuilderRaces.ReplacementFor"/>), then the races paired with it by hand
+        /// (<see cref="racePairs"/>). Empty for a race that nothing replaces.
+        /// </summary>
+        public List<string> ReplacementsFor(string raceName)
+        {
+            var replacements = new List<string>();
+            if (string.IsNullOrEmpty(raceName)) return replacements;
+            string fromRig = Races.ReplacementFor(raceName);
+            if (!string.IsNullOrEmpty(fromRig)) replacements.Add(fromRig);
+            foreach (RecipeBuilderRacePair pair in racePairs)
+            {
+                if (pair != null && pair.IsComplete && pair.legacyRace == raceName && !replacements.Contains(pair.newRace)) replacements.Add(pair.newRace);
+            }
+            return replacements;
+        }
+
+        /// <summary>
+        /// The races Process takes off a recipe: the retired name of a UMA 2 race (the race's name with
+        /// <see cref="RetiredRaceSuffix"/>, such as HumanMaleDCS), when the recipe lists that UMA 2 race too, a
+        /// race replaces it (<see cref="ReplacementsFor"/>) and no race has the retired name any more. A recipe
+        /// that lists only the retired name keeps it: without it the recipe would be for any race. Empty when
+        /// <see cref="removeRetiredRaces"/> is off.
+        /// </summary>
+        public List<string> RacesToRemove(RecipeBuilderRecipe entry)
+        {
+            var remove = new List<string>();
+            if (!removeRetiredRaces || entry == null) return remove;
+            foreach (string race in entry.races)
+            {
+                if (string.IsNullOrEmpty(race) || race.Length <= RetiredRaceSuffix.Length || !race.EndsWith(RetiredRaceSuffix, StringComparison.Ordinal)) continue;
+                string legacy = race.Substring(0, race.Length - RetiredRaceSuffix.Length);
+                if (!entry.races.Contains(legacy) || remove.Contains(race)) continue;
+                if (ReplacementsFor(legacy).Count == 0) continue;
+                if (Races.Find(race) != null) continue; // a race of that name is still in use
+                remove.Add(race);
+            }
+            return remove;
+        }
+
+        /// <summary>The races a recipe has after Process: those in the list without <see cref="RacesToRemove"/>, and <see cref="RacesToAdd"/>.</summary>
+        public List<string> RacesAfterProcess(RecipeBuilderRecipe entry)
+        {
+            var races = new List<string>();
+            if (entry == null) return races;
+            List<string> retired = RacesToRemove(entry);
+            foreach (string race in entry.races)
+            {
+                if (!retired.Contains(race)) races.Add(race);
+            }
+            races.AddRange(RacesToAdd(entry));
+            return races;
+        }
+
+        /// <summary>
+        /// What stands in the way of a recipe on the race that replaces its UMA 2 race, one line each. These do
+        /// not make the recipe incomplete: Process writes it all the same.
+        /// <list type="bullet">
+        /// <item>The replacing race has no wardrobe slot of the recipe's name (UMA 2's Cape, for example), so the
+        /// recipe is not worn there.</item>
+        /// <item>The replacing race has no Legacy Rig baked from the UMA 2 race, so the recipe's UMA 2 slots are
+        /// not converted to its rig when a character is built.</item>
+        /// </list>
+        /// Only races the recipe has after Process are looked at, and only races that are known
+        /// (<see cref="IRecipeBuilderRaces.Find"/>).
+        /// </summary>
+        public List<string> Warnings(RecipeBuilderRecipe entry)
+        {
+            var warnings = new List<string>();
+            if (entry == null || entry.races.Count == 0) return warnings;
+            List<string> after = RacesAfterProcess(entry);
+            var seen = new List<string>();
+            foreach (string legacy in entry.races)
+            {
+                foreach (string replacement in ReplacementsFor(legacy))
+                {
+                    if (!after.Contains(replacement)) continue;
+                    RaceData race = Races.Find(replacement);
+                    if (race == null) continue;
+
+                    if (!seen.Contains(replacement))
+                    {
+                        seen.Add(replacement);
+                        if (!IsNone(entry.wardrobeSlot) && race.wardrobeSlots != null && race.wardrobeSlots.Count > 0 && !race.wardrobeSlots.Contains(entry.wardrobeSlot))
+                        {
+                            warnings.Add("Wardrobe slot '" + entry.wardrobeSlot + "' is not one of " + replacement + "'s wardrobe slots, so the recipe cannot be worn there.");
+                        }
+                    }
+
+                    if (!ConvertsSlotsOf(race, legacy))
+                    {
+                        warnings.Add(replacement + " has no Legacy Rig baked from " + legacy + ", so this recipe's UMA 2 slots are not converted to its rig when a character is built.");
+                    }
+                }
+            }
+            return warnings;
+        }
+
+        /// <summary>
+        /// True when a race converts the slots of a UMA 2 race while a character is built: its Legacy Rig, or
+        /// when it has none that of a race it is cross-compatible with, was baked from that UMA 2 race.
+        /// </summary>
+        /// <remarks>
+        /// Read from the races' fields and not with <see cref="RaceData.GetLegacyRig(out UMASlotRigConversionProfile)"/>:
+        /// asking a race from before the cross-compatibility settings for its cross-compatible races converts
+        /// that race and saves the project, which a check must not do.
+        /// </remarks>
+        public bool ConvertsSlotsOf(RaceData race, string legacyRace)
+        {
+            if (race == null || string.IsNullOrEmpty(legacyRace)) return false;
+            if (race.legacyRig != null) return race.legacyRig.sourceRaceName == legacyRace;
+            if (IsFromBeforeCrossCompatibility(race)) return false;
+            foreach (string name in race.GetCrossCompatibleRaces())
+            {
+                RaceData other = Races.Find(name);
+                if (other != null && other != race && other.legacyRig != null && other.legacyRig.sourceRaceName == legacyRace) return true;
+            }
+            return false;
+        }
+
+        private static bool IsFromBeforeCrossCompatibility(RaceData race)
+        {
+#pragma warning disable 618
+            return race.backwardsCompatibleWith != null && race.backwardsCompatibleWith.Count > 0;
+#pragma warning restore 618
+        }
+
+        /// <summary>True when the recipe puts a slot on the UMA 2 head, so it is not worn on a UMA 3 body.</summary>
+        public static bool IsOnLegacyHead(RecipeBuilderRecipe entry)
+        {
+            return entry != null && UsesLegacyHead(entry);
+        }
+
+        // --- mesh hides --------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The Mesh Hide Assets Process adds to a recipe: those made for the UMA 2 body slots the recipe hides
+        /// by name, which hide the same part of the UMA 3 body. They go by the recipe's saved Hides and the
+        /// races it has after Process (<see cref="RacesAfterProcess"/>). Empty when <see cref="applyMeshHides"/> is off, for a recipe that hides nothing,
+        /// and when it has them already.
+        /// </summary>
+        /// <param name="asset">The recipe to look at instead of the entry's own asset (a test copy, or a file found under its name).</param>
+        /// <param name="withoutMeshHide">Gets the hidden slots for which there is no Mesh Hide Asset.</param>
+        public List<MeshHideAsset> MeshHidesToAdd(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset = null, List<string> withoutMeshHide = null)
+        {
+            if (entry != null && asset == null) asset = entry.asset;
+            if (!applyMeshHides || entry == null || asset == null || asset.Hides == null || asset.Hides.Count == 0) return new List<MeshHideAsset>();
+            return MeshHides.HidesFor(RacesAfterProcess(entry), asset.Hides, UsesLegacyHead(entry), asset.MeshHideAssets, withoutMeshHide) ?? new List<MeshHideAsset>();
+        }
+
+        /// <summary>Adds <see cref="MeshHidesToAdd"/> to a recipe. Returns how many were added. Does not save.</summary>
+        public int ApplyMeshHides(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset)
+        {
+            List<MeshHideAsset> hides = MeshHidesToAdd(entry, asset);
+            if (hides.Count == 0) return 0;
+            if (asset.MeshHideAssets == null) asset.MeshHideAssets = new List<MeshHideAsset>();
+            asset.MeshHideAssets.AddRange(hides);
+            return hides.Count;
+        }
+
+        // A recipe on the UMA 2 head is not worn on a UMA 3 body unless it lists that race.
+        private static bool UsesLegacyHead(RecipeBuilderRecipe entry)
+        {
+            foreach (RecipeBuilderSlot slot in entry.slots)
+            {
+                foreach (string head in UMALegacyRecipeLibraryHook.LegacyHeadSlots)
+                {
+                    if (slot.slot != null && string.Equals(SlotName(slot.slot), head, StringComparison.OrdinalIgnoreCase)) return true;
+                }
+            }
+            // Slots that were not found, and wildcard slots (a hair recipe's overlay for the UMA 2 head), are
+            // not in the list; the saved recipe still names them.
+            return (entry.notFound.Count > 0 || entry.wildcardSlots > 0) && entry.asset != null && UMALegacyRecipeLibraryHook.UsesLegacyHeadSlot(entry.asset);
+        }
+
+        // Another recipe that has the overlay and is to get another UMA Material (or none).
+        private RecipeBuilderRecipe OtherRecipeWith(OverlayDataAsset overlay, RecipeBuilderRecipe recipe, UMAMaterial target)
+        {
+            foreach (RecipeBuilderRecipe other in recipes)
+            {
+                UMAMaterial theirs = MaterialFor(other);
+                if (other == recipe || theirs == target) continue;
+                if (theirs == null && overlay.material == target) continue; // it keeps what it has, which is the same
+                if (other.slots.Exists(s => s.overlays.Contains(overlay))) return other;
+            }
+            return null;
+        }
+
+        /// <summary>The project path a recipe will be written to.</summary>
+        public string AssetPath(RecipeBuilderRecipe recipe)
+        {
+            if (recipe.asset != null)
+            {
+                string current = AssetDatabase.GetAssetPath(recipe.asset);
+                if (!string.IsNullOrEmpty(current))
+                {
+                    return Path.GetDirectoryName(current).Replace('\\', '/') + "/" + SafeFileName(recipe.name) + ".asset";
+                }
+            }
+            return outputFolder.Replace('\\', '/').TrimEnd('/') + "/" + SafeFileName(recipe.name) + ".asset";
+        }
+
+        /// <summary>Planned recipes whose file already holds a wardrobe recipe: Process updates those in place.</summary>
+        public List<RecipeBuilderRecipe> RecipesThatExist()
+        {
+            var existing = new List<RecipeBuilderRecipe>();
+            foreach (RecipeBuilderRecipe recipe in recipes)
+            {
+                if (recipe.asset != null || AssetDatabase.LoadAssetAtPath<UMAWardrobeRecipe>(AssetPath(recipe)) != null) existing.Add(recipe);
+            }
+            return existing;
+        }
+
+        // --- writing -----------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Fills a wardrobe recipe from a planned one: its slots with their overlays, wardrobe slot, compatible
+        /// races and display name. Other settings of an existing recipe (hides, mesh hide assets,
+        /// thumbnails...) are kept.
+        /// <para>With no <paramref name="into"/>, a new recipe object is made (not an asset): a copy of the
+        /// entry's own asset when it has one, so a test shows the recipe with the colours it is saved with.</para>
+        /// <para>The entry's own asset (<see cref="RecipeBuilderRecipe.asset"/>), or a copy of it, keeps its
+        /// slots as they are while the entry has the same slots and overlays as when it was read or last
+        /// written. When they differ, the slots and overlays that stay keep what the recipe holds for them
+        /// (colours, tags, transforms); the recipe is read through the Global Library for that, as the recipe
+        /// editor does. Any other recipe gets its slots written new.</para>
+        /// </summary>
+        /// <param name="useTestColors">Tint the overlays with their test colours. Only for a recipe shown on a test avatar: Process never does.</param>
+        public static UMAWardrobeRecipe BuildRecipe(RecipeBuilderRecipe entry, UMAWardrobeRecipe into = null, bool useTestColors = false)
+        {
+            bool own = entry.asset != null && (into == null || into == entry.asset);
+            UMAWardrobeRecipe asset = into;
+            if (asset == null)
+            {
+                asset = own ? UnityEngine.Object.Instantiate(entry.asset) : ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+                asset.name = entry.name;
+            }
+            Fill(entry, asset, own, useTestColors);
+            return asset;
+        }
+
+        // Brings a wardrobe recipe in line with a planned one. Returns true when it changed anything.
+        // own: the recipe is the entry's own asset or a copy of it (see BuildRecipe).
+        private static bool Fill(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset, bool own, bool useTestColors)
+        {
+            bool changed = false;
+            if (asset.recipeType != "Wardrobe")
+            {
+                asset.recipeType = "Wardrobe";
+                changed = true;
+            }
+            string wardrobeSlot = string.IsNullOrEmpty(entry.wardrobeSlot) ? "None" : entry.wardrobeSlot;
+            if (asset.wardrobeSlot != wardrobeSlot)
+            {
+                asset.wardrobeSlot = wardrobeSlot;
+                changed = true;
+            }
+            if (!SameNames(asset.compatibleRaces, entry.races))
+            {
+                asset.compatibleRaces = new List<string>(entry.races);
+                changed = true;
+            }
+
+            // The display name follows the recipe's name. A recipe's own asset keeps the one it has, unless
+            // the recipe was renamed here and the display name was still the one made from the old name.
+            string display = DisplayValue(entry.name);
+            bool keepDisplay = own && (entry.name == entry.savedName ||
+                                       (!string.IsNullOrEmpty(asset.DisplayValue) && asset.DisplayValue != DisplayValue(entry.savedName)));
+            if (!keepDisplay && asset.DisplayValue != display)
+            {
+                asset.DisplayValue = display;
+                changed = true;
+            }
+
+            bool hasSlots = !string.IsNullOrEmpty(asset.recipeString);
+            bool tinted = useTestColors && entry.slots.Exists(s => s.testColors.Count > 0);
+            if (!own || !hasSlots || tinted || Content(entry) != entry.savedContent)
+            {
+                WriteSlots(entry, asset, own && hasSlots, useTestColors);
+                changed = true;
+            }
+            return changed;
+        }
+
+        private static bool SameNames(List<string> a, List<string> b)
+        {
+            if (a == null || b == null || a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (a[i] != b[i]) return false;
+            }
+            return true;
+        }
+
+        // Writes the entry's slots and overlays into the recipe. keep: start from what the recipe holds, so
+        // the slots and overlays that stay keep their colours, tags and transforms, and its shared colours,
+        // DNA and wildcard slots stay too. That reads the recipe through the Global Library; a slot or overlay
+        // the library does not have is written new.
+        private static void WriteSlots(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset, bool keep, bool useTestColors)
+        {
+            var recipe = new UMAData.UMARecipe();
+            var saved = new List<SlotData>();
+            if (keep)
+            {
+                try
+                {
+                    asset.Load(recipe, true);
+                    if (recipe.slotDataList != null)
+                    {
+                        foreach (SlotData slotData in recipe.slotDataList)
+                        {
+                            if (slotData != null) saved.Add(slotData);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning("[UMA] Recipe Builder: '" + asset.name + "' could not be read (" + ex.Message + "). Its slots are written new.", asset);
+                    recipe = new UMAData.UMARecipe();
+                    saved.Clear();
+                    keep = false;
+                }
+            }
+            if (!keep) recipe.ClearDna();
+
+            var slots = new List<SlotData>();
+            foreach (RecipeBuilderSlot slot in entry.slots)
+            {
+                if (slot.slot == null) continue;
+                string slotName = SlotName(slot.slot);
+                var had = new List<OverlayData>();
+                SlotData slotData;
+                int at = saved.FindIndex(s => !s.isPlaceholderSlot && s.asset != null && s.asset.slotName == slotName);
+                if (at >= 0)
+                {
+                    slotData = saved[at];
+                    saved.RemoveAt(at);
+                    had.AddRange(slotData.GetOverlayList());
+                }
+                else
+                {
+                    slotData = new SlotData(slot.slot);
+                }
+
+                // A list of its own: a slot that shared its overlays with another must not change that one's.
+                // Saving shares equal lists again.
+                var overlays = new List<OverlayData>();
+                foreach (OverlayDataAsset overlay in slot.overlays)
+                {
+                    if (overlay == null) continue;
+                    string overlayName = OverlayName(overlay);
+                    OverlayData overlayData;
+                    int found = had.FindIndex(o => o != null && o.asset != null && o.asset.overlayName == overlayName);
+                    bool tint = useTestColors && slot.TryGetTestColor(overlay, out _);
+                    if (found >= 0)
+                    {
+                        // Tinted for a test: a copy, as the overlay can be on another slot of the recipe too.
+                        overlayData = tint ? had[found].Duplicate() : had[found];
+                        had.RemoveAt(found);
+                    }
+                    else
+                    {
+                        overlayData = new OverlayData(overlay);
+                        // A color channel for each texture, as the recipe editor shows them.
+                        if (overlayData.colorData != null && overlayData.colorData.channelCount > 0 && overlayData.colorData.channelCount < overlay.textureCount)
+                        {
+                            overlayData.colorData.EnsureChannels(overlay.textureCount);
+                        }
+                    }
+                    if (tint && overlayData.colorData != null && slot.TryGetTestColor(overlay, out Color color))
+                    {
+                        // A colour of its own: the one it had may be a shared colour of the recipe.
+                        overlayData.colorData = overlayData.colorData.Clone();
+                        overlayData.colorData.name = OverlayColorData.UNSHARED;
+                        overlayData.colorData.color = color;
+                    }
+                    overlays.Add(overlayData);
+                }
+                slotData.SetOverlayList(overlays);
+                slots.Add(slotData);
+            }
+            foreach (SlotData left in saved)
+            {
+                if (left.isPlaceholderSlot) slots.Add(left);
+            }
+
+            recipe.SetSlots(slots.ToArray());
+            asset.Save(recipe);
+        }
+
+        private static string DisplayValue(string recipeName)
+        {
+            const string suffix = "_Recipe";
+            string display = recipeName ?? string.Empty;
+            if (display.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && display.Length > suffix.Length)
+            {
+                display = display.Substring(0, display.Length - suffix.Length);
+            }
+            return display.Replace('_', ' ').Trim();
+        }
+
+        /// <summary>
+        /// Writes the list. A recipe that was read from the folder, or written by an earlier run, is updated
+        /// where it is, and only when something changed (see <see cref="BuildRecipe"/>); a new one is created
+        /// in <see cref="outputFolder"/>, or, when that file already holds a wardrobe recipe, replaces its
+        /// slots. References to an updated recipe stay valid. The overlays of each recipe get its UMA Material
+        /// (<see cref="MaterialFor"/>), when one is set. Each asset is saved on its own; the project's other
+        /// unsaved assets are not written. With <see cref="addToGlobalLibrary"/>, the recipes and any of their
+        /// slots and overlays that are missing from the Global Library are added to it.
+        /// </summary>
+        /// <param name="skipIncomplete">Leave out recipes that have <see cref="Issues"/>.</param>
+        public RecipeBuilderResult Process(bool skipIncomplete = false)
+        {
+            var result = new RecipeBuilderResult();
+            if (recipes.Count == 0) return result;
+            var materialSeen = new HashSet<OverlayDataAsset>();
+            var materialChanges = new List<KeyValuePair<OverlayDataAsset, UMAMaterial>>();
+
+            foreach (RecipeBuilderRecipe entry in recipes)
+            {
+                if ((entry.slots.Count == 0 || entry.slots.TrueForAll(s => s.slot == null)) && !OnlyWildcardSlots(entry))
+                {
+                    result.Skipped.Add(entry.name + ": no slots");
+                    continue;
+                }
+                if (skipIncomplete)
+                {
+                    List<string> issues = Issues(entry);
+                    if (issues.Count > 0)
+                    {
+                        result.Skipped.Add(entry.name + ": " + issues[0]);
+                        continue;
+                    }
+                }
+
+                // The UMA 3 race goes into the list and the retired race out of it, so the list is what is written.
+                List<string> newRaces = RacesToAdd(entry);
+                List<string> retiredRaces = RacesToRemove(entry);
+                if (newRaces.Count > 0)
+                {
+                    entry.races.AddRange(newRaces);
+                    result.RacesAdded.Add(entry.name + ": +" + string.Join(", +", newRaces));
+                }
+                if (retiredRaces.Count > 0)
+                {
+                    entry.races.RemoveAll(retiredRaces.Contains);
+                    result.RacesRemoved.Add(entry.name + ": -" + string.Join(", -", retiredRaces));
+                }
+
+                string path = AssetPath(entry);
+                UMAWardrobeRecipe asset = entry.asset;
+                bool renamed = false;
+                if (asset != null)
+                {
+                    string current = AssetDatabase.GetAssetPath(asset);
+                    if (!string.IsNullOrEmpty(current) && current != path)
+                    {
+                        string error = AssetDatabase.RenameAsset(current, Path.GetFileNameWithoutExtension(path));
+                        if (!string.IsNullOrEmpty(error))
+                        {
+                            result.Skipped.Add(entry.name + ": " + error);
+                            continue;
+                        }
+                        renamed = true;
+                    }
+                }
+                else
+                {
+                    asset = AssetDatabase.LoadAssetAtPath<UMAWardrobeRecipe>(path);
+                    if (asset == null && AssetDatabase.LoadMainAssetAtPath(path) != null)
+                    {
+                        path = AssetDatabase.GenerateUniqueAssetPath(path); // another kind of asset has the name
+                    }
+                }
+
+                // The overlays first: a slot takes its UMA Material from them.
+                materialChanges.Clear();
+                MaterialChanges(entry, materialSeen, materialChanges);
+                foreach (KeyValuePair<OverlayDataAsset, UMAMaterial> change in materialChanges)
+                {
+                    SetMaterial(change.Key, change.Value);
+                    string overlayPath = AssetDatabase.GetAssetPath(change.Key);
+                    result.MaterialsSet.Add(string.IsNullOrEmpty(overlayPath) ? OverlayName(change.Key) : overlayPath);
+                }
+
+                if (asset != null)
+                {
+                    // Its own asset is written only when something changed; a file found under the name is replaced.
+                    bool changed = Fill(entry, asset, asset == entry.asset, false);
+                    int hides = ApplyMeshHides(entry, asset);
+                    if (hides > 0)
+                    {
+                        changed = true;
+                        result.MeshHidesAdded += hides;
+                        result.MeshHideRecipes.Add(path + ": +" + hides);
+                    }
+                    if (changed)
+                    {
+                        EditorUtility.SetDirty(asset);
+                        AssetDatabase.SaveAssetIfDirty(asset);
+                    }
+                    (changed || renamed ? result.Updated : result.Unchanged).Add(path);
+                }
+                else
+                {
+                    EnsureFolder(Path.GetDirectoryName(path).Replace('\\', '/'));
+                    asset = BuildRecipe(entry);
+                    AssetDatabase.CreateAsset(asset, path);
+                    EditorUtility.SetDirty(asset);
+                    AssetDatabase.SaveAssetIfDirty(asset);
+                    result.Created.Add(path);
+                }
+                entry.asset = asset;
+                entry.savedContent = Content(entry);
+                entry.savedName = entry.name;
+                result.Recipes.Add(asset);
+            }
+
+            if (addToGlobalLibrary)
+            {
+                AddToGlobalLibrary(result);
+                // A UMA 2 recipe that is new to the library is brought to the UMA 3 races there
+                // (UMALegacyRecipeLibraryHook), which can add a race. The list follows, so the next Process
+                // does not take it off again.
+                foreach (RecipeBuilderRecipe entry in recipes)
+                {
+                    if (entry.asset != null && entry.asset.compatibleRaces != null && result.Recipes.Contains(entry.asset) &&
+                        !SameNames(entry.asset.compatibleRaces, entry.races))
+                    {
+                        entry.races = new List<string>(entry.asset.compatibleRaces);
+                    }
+                }
+            }
+            return result;
+        }
+
+        // Gives an overlay asset another UMA Material and saves that asset alone.
+        private static void SetMaterial(OverlayDataAsset overlay, UMAMaterial target)
+        {
+            overlay.material = target;
+            overlay.materialName = target != null ? target.name : string.Empty;
+            if (!EditorUtility.IsPersistent(overlay)) return; // not an asset (a test)
+            EditorUtility.SetDirty(overlay);
+            AssetDatabase.SaveAssetIfDirty(overlay);
+        }
+
+        private void AddToGlobalLibrary(RecipeBuilderResult result)
+        {
+            UMAAssetIndexer indexer = UMAAssetIndexer.Instance;
+            if (indexer == null) return;
+
+            // The recipes find their slots and overlays in the library by name.
+            var written = new HashSet<UMAWardrobeRecipe>(result.Recipes);
+            var checkedAssets = new HashSet<UnityEngine.Object>();
+            foreach (RecipeBuilderRecipe entry in recipes)
+            {
+                if (entry.asset == null || !written.Contains(entry.asset)) continue;
+                foreach (RecipeBuilderSlot slot in entry.slots)
+                {
+                    if (slot.slot != null && checkedAssets.Add(slot.slot) && !indexer.HasAsset<SlotDataAsset>(SlotName(slot.slot)) &&
+                        UMAGlobalLibraryAutoRegistration.AddAndSave(slot.slot))
+                    {
+                        result.AddedToLibrary.Add(AssetDatabase.GetAssetPath(slot.slot));
+                    }
+                    foreach (OverlayDataAsset overlay in slot.overlays)
+                    {
+                        if (overlay != null && checkedAssets.Add(overlay) && !indexer.HasAsset<OverlayDataAsset>(OverlayName(overlay)) &&
+                            UMAGlobalLibraryAutoRegistration.AddAndSave(overlay))
+                        {
+                            result.AddedToLibrary.Add(AssetDatabase.GetAssetPath(overlay));
+                        }
+                    }
+                }
+            }
+            foreach (UMAWardrobeRecipe added in UMAGlobalLibraryAutoRegistration.AddWardrobeRecipesAndSave(result.Recipes))
+            {
+                result.AddedToLibrary.Add(AssetDatabase.GetAssetPath(added));
+            }
+        }
+
+        /// <summary>The slots and overlays of a recipe that the Global Library does not have. A recipe cannot be built without them.</summary>
+        public static List<UnityEngine.Object> MissingFromLibrary(RecipeBuilderRecipe recipe)
+        {
+            var missing = new List<UnityEngine.Object>();
+            UMAAssetIndexer indexer = UMAAssetIndexer.Instance;
+            if (indexer == null || recipe == null) return missing;
+            foreach (RecipeBuilderSlot slot in recipe.slots)
+            {
+                if (slot.slot != null && !missing.Contains(slot.slot) && !indexer.HasAsset<SlotDataAsset>(SlotName(slot.slot))) missing.Add(slot.slot);
+                foreach (OverlayDataAsset overlay in slot.overlays)
+                {
+                    if (overlay != null && !missing.Contains(overlay) && !indexer.HasAsset<OverlayDataAsset>(OverlayName(overlay))) missing.Add(overlay);
+                }
+            }
+            return missing;
+        }
+
+        // AssetDatabase.CreateFolder also saves the project's other unsaved assets; making the directory
+        // and importing it does not.
+        internal static void EnsureFolder(string projectFolder)
+        {
+            projectFolder = projectFolder.Replace('\\', '/').TrimEnd('/');
+            if (AssetDatabase.IsValidFolder(projectFolder)) return;
+            Directory.CreateDirectory(projectFolder);
+            string parent = projectFolder;
+            var toImport = new List<string>();
+            while (!string.IsNullOrEmpty(parent) && !AssetDatabase.IsValidFolder(parent))
+            {
+                toImport.Insert(0, parent);
+                int cut = parent.LastIndexOf('/');
+                parent = cut > 0 ? parent.Substring(0, cut) : string.Empty;
+            }
+            foreach (string path in toImport) AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        }
+    }
+}

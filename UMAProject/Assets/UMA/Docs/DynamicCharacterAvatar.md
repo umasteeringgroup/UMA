@@ -121,6 +121,16 @@ The shared color name must match what the content expects. If a color control ap
 - The target color or channel is enabled in the material.
 - The avatar was rebuilt after the change.
 
+### Live color updates
+
+The **Table** button on a color row opens the Shared Color Table that row takes its palette from, in its own Inspector. Tick **Live color updates** in the avatar's **Colors** section to see a table color on the character while you edit it: the color you change in the table is put on that row's color, and the character is rebuilt.
+
+- The table is connected to the row whose **Table** button opened it, on that avatar. Other rows and other avatars are not changed. Pressing **Table** on another row that uses the same table moves the connection to that row.
+- The avatar's color is replaced by the table color, as when you pick it from the row's dropdown, and the avatar keeps it. The change is recorded for Undo together with the table edit.
+- Editing another color in the table shows that color instead. Renaming a color, ticking it, or adding, removing and reordering colors changes nothing on the avatar.
+- While a table is connected, its Inspector shows the same check box with the color and avatar it updates, for example **Live color updates: Hair on MyAvatar**.
+- The option is off by default and is remembered in the Editor's preferences. In Edit mode the avatar needs **Editor Time Generation** on to show the change; in Play mode its colors are updated with `UpdateColors`.
+
 ### Copying colors to a Shared Color Table
 
 In the avatar Inspector's **Edit Shared Color** dialog, **Copy** stores all channel multipliers and additive colors, material-parameter names and values, and property-block settings. It does not copy the color's name.
@@ -158,6 +168,28 @@ Leave it enabled for normal scene use. Turn it off temporarily when a setup scri
 4. Request one build.
 
 This prevents redundant work and reduces frame spikes when spawning or configuring many avatars.
+
+## Editor Time Generation and Prefabs
+
+With **Editor Time Generation** on, the avatar is built in the Editor, so the scene shows the finished character without entering Play mode. The build adds a `Root` object (the skeleton) and one or more `UMARenderer` objects under the avatar.
+
+By default those objects are saved like any others. A prefab made from a built avatar then contains the whole skeleton and renderer, and because Unity does not allow objects that belong to a prefab to be destroyed on an instance, UMA unpacks such an instance the first time it rebuilds (**Unpack Prefab On Build**).
+
+**Don't Save Generated Objects** (Generation panel, under Editor Time Generation) changes that. It only affects the Editor; a build of the game is the same either way.
+
+- The `Root`, the generated renderers and the generated Animator avatar are marked so that Unity does not write them. They stay in the scene and work as before.
+- A prefab saved from the avatar holds the avatar and its settings only. In a test with Human Female 3.0 the prefab was 34 KB instead of 275 KB (2 transforms instead of 160).
+- An instance of that prefab builds and rebuilds without being unpacked. The generated objects are not listed as overrides, and **Apply Overrides** does not add them to the prefab.
+- A scene save writes none of the generated objects, and the character stays visible while it saves. **Clean and regenerate on save** (UMA Settings) leaves these avatars alone, because there is nothing to clean.
+- The generated objects are discarded when the scene closes and built again when it is opened.
+
+The option is off by default and can be changed at any time; the objects that exist are re-marked at once.
+
+A prefab instance is unpacked only when the prefab asset itself contains a `Root` or a renderer, with the option on or off. A prefab saved while the avatar was not built, or with this option on, is never unpacked.
+
+A prefab that already holds a skeleton keeps it: objects owned by the prefab asset are not marked, and its instances still unpack. To clean such a prefab, turn the option on for an unpacked instance in a scene and save it as the prefab again.
+
+Objects that you add under `Root` yourself, such as a weapon parented to a hand bone, are inside the unsaved skeleton and are not saved either. Keep those outside `Root` and attach them by script, or leave the option off for that avatar.
 
 ## Build and Update Lifecycle
 

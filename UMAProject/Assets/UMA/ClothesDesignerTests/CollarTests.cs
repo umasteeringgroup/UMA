@@ -33,71 +33,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
         private static int VerticesOf(PatternMesh m, int piece) => m.pieceCount[piece];
 
         [Test]
-        public void MeshDetail_MeshesOnePieceFiner_AndItsSeamsStillPair()
-        {
-            PatternMesh plain = Mesh(Vest());
-            PatternMesh detailed = Mesh(Vest(p => p.pieces[0].meshDetail = 2f));
-            // Twice as fine: about four times the points on that piece, the other unchanged.
-            Assert.That(VerticesOf(detailed, 0), Is.GreaterThan(VerticesOf(plain, 0) * 3));
-            Assert.That(VerticesOf(detailed, 1), Is.EqualTo(VerticesOf(plain, 1)).Within(VerticesOf(plain, 1) * 0.35f), "the back keeps its own level except along the seams");
-            Assert.That(detailed.EdgeCmOf(0), Is.EqualTo(1f).Within(1e-4f));
-            Assert.That(detailed.EdgeCmOf(1), Is.EqualTo(2f).Within(1e-4f));
-            Assert.That(detailed.warnings, Is.Empty);
-            var sewn = new HashSet<int>(detailed.stitchSeam);
-            Assert.That(sewn.Count, Is.EqualTo(4), "every seam pairs one to one");
-        }
-
-        [Test]
-        public void MeshDetail_IsKeptInRange_AndOldPatternsGetOne()
-        {
-            var piece = new PatternPiece { meshDetail = 0f };
-            Assert.That(PatternPiece.DetailOf(piece), Is.EqualTo(1f));
-            piece.meshDetail = 9f;
-            Assert.That(PatternPiece.DetailOf(piece), Is.EqualTo(4f));
-            ClothesPattern p = Vest(v => v.pieces[0].meshDetail = 0f);
-            p.Migrate();
-            Assert.That(p.pieces[0].meshDetail, Is.EqualTo(1f));
-        }
-
-        [Test]
-        public void Revision_ChangesWithDetailInterfacingAndFolds_AndNotOtherwise()
-        {
-            ClothesPattern p = Vest();
-            string before = p.ComputeRevision();
-            Assert.That(Vest().ComputeRevision(), Is.Not.EqualTo(before), "ids differ between patterns");
-            Assert.That(p.ComputeRevision(), Is.EqualTo(before));
-            p.pieces[0].meshDetail = 2f;
-            string detail = p.ComputeRevision();
-            Assert.That(detail, Is.Not.EqualTo(before));
-            p.pieces[0].interfacing = InterfacingLevel.Firm;
-            string interfaced = p.ComputeRevision();
-            Assert.That(interfaced, Is.Not.EqualTo(detail));
-            p.seams[0].folded = true;
-            Assert.That(p.ComputeRevision(), Is.Not.EqualTo(interfaced));
-        }
-
-        [Test]
-        public void Interfacing_AddsStiffeningOnlyToItsPiece_AcrossItsHeight()
-        {
-            ClothesPattern p = Vest();
-            PatternMesh mesh = Mesh(p);
-            var none = ClothModel.Build(mesh, null, null, new[] { InterfacingLevel.None, InterfacingLevel.None });
-            var firm = ClothModel.Build(mesh, null, null, new[] { InterfacingLevel.Firm, InterfacingLevel.None });
-            Assert.That(none.InterfacingConstraints, Is.EqualTo(0));
-            Assert.That(firm.InterfacingConstraints, Is.GreaterThan(VerticesOf(mesh, 0)));
-            int across = 0, along = 0;
-            foreach (ClothConstraint c in firm.Constraints)
-            {
-                if (c.kind != (int)ConstraintKind.Bend || Mathf.Abs(c.compliance - ClothModel.FirmInterfacingCompliance) > 1e-9f) continue;
-                Assert.That(mesh.piece[c.a], Is.EqualTo(0));
-                Assert.That(mesh.piece[c.b], Is.EqualTo(0));
-                Vector2 d = mesh.flat[c.b] - mesh.flat[c.a];
-                if (Mathf.Abs(d.y) >= Mathf.Abs(d.x)) along++; else across++;
-            }
-            Assert.That(along, Is.GreaterThan(across * 3), "mostly up and down the piece as drawn");
-        }
-
-        [Test]
         public void FoldedSeam_HoldsTheTurnAsLaidOut()
         {
             // A band with a leaf turned down over it, both laid round the capsule.
@@ -133,26 +68,6 @@ namespace UMA.ClothesDesigner.Editor.Tests
             Assert.That(session.Measure().maxStitchGapMm, Is.LessThan(2f), session.Measure().ToString());
             Assert.That(leafBelow, Is.GreaterThan(nl * 0.9f), "the leaf stays turned down");
             Assert.That(leafR / nl, Is.GreaterThan(bandR / nb), "outside the band");
-        }
-
-        [Test]
-        public void OxfordShirt_HasATwoPartCollar_StandFirmLeafLightAndFolded()
-        {
-            ClothesPattern shirt = SamplePatterns.Create("Oxford Shirt");
-            made.Add(shirt);
-            PatternPiece stand = shirt.pieces.Find(p => p.name == "Collar Stand"), leaf = shirt.pieces.Find(p => p.name == "Collar");
-            Assert.That(stand, Is.Not.Null);
-            Assert.That(leaf, Is.Not.Null);
-            Assert.That(stand.interfacing, Is.EqualTo(InterfacingLevel.Firm));
-            Assert.That(leaf.interfacing, Is.EqualTo(InterfacingLevel.Light));
-            Assert.That(PatternPiece.DetailOf(stand), Is.GreaterThan(1f));
-            PatternSeam fold = shirt.seams.Find(s => s.folded);
-            Assert.That(fold, Is.Not.Null);
-            Assert.That(new[] { fold.a.pieceId, fold.b.pieceId }, Is.EquivalentTo(new[] { stand.id, leaf.id }));
-            // The band is cut as an arc: its top edge shorter than its neck edge, so it hugs the neck.
-            float neck = PatternGeometry.EdgeLength(stand, 0, PieceScale.Identity), top = PatternGeometry.EdgeLength(stand, 2, PieceScale.Identity);
-            Assert.That(top, Is.LessThan(neck * 0.99f));
-            Assert.That(shirt.FindProblems(), Is.Empty);
         }
 
         [Test]

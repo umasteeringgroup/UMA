@@ -53,7 +53,7 @@ namespace UMA.Editors
             var slot = LoadUMA3Head();
             if (slot == null) return;
             if (File.Exists(UMA3WrinkleMapPath) && !EditorUtility.DisplayDialog("Wrinkle Maps", "Replace the existing wrinkle maps with a procedural bake?\n" + UMA3WrinkleMapPath + "\n" + UMA3ControlMapPath +
-                "\n\nA wrinkle map imported from edited sources is replaced too. Import the sources again afterwards to get it back.", "Replace", "Cancel"))
+                "\n\nThe UMA 3 head ships with sculpted wrinkles by Sam3DX. The bake replaces them, and any map imported from edited sources, with generated lines.", "Replace", "Cancel"))
                 return;
             try
             {
@@ -192,15 +192,18 @@ namespace UMA.Editors
             if (string.IsNullOrEmpty(folder)) return;
             bool exists = File.Exists(SourcePath(folder, UMA3WrinkleMapPath, SourceHeightSuffix)) || File.Exists(SourcePath(folder, UMA3WrinkleMapPath, SourceCreaseSuffix)) ||
                           File.Exists(SourcePath(folder, UMA3WrinkleMapPath, SourceFlushSuffix));
-            if (exists && !EditorUtility.DisplayDialog("Wrinkle Maps", "Replace the wrinkle map sources in\n" + folder + "\nwith a fresh procedural bake? Edits made to them are lost.", "Replace", "Cancel"))
+            // The installed map is what gets edited. Only a project without its height falls back to a procedural bake.
+            bool current = HasCurrentSources(UMA3WrinkleMapPath);
+            if (exists && !EditorUtility.DisplayDialog("Wrinkle Maps", "Replace the wrinkle map sources in\n" + folder + "\nwith " + (current ? "the current wrinkle map" : "a fresh procedural bake") + "? Edits made to them are lost.", "Replace", "Cancel"))
                 return;
             try
             {
-                EditorUtility.DisplayProgressBar("Wrinkle Maps", "Baking procedural wrinkles", 0.3f);
-                ExportSources(slot, UMAWrinkleFaceLandmarks.UMA3Head(), DefaultSeed, DefaultSize, folder, UMA3WrinkleMapPath);
+                EditorUtility.DisplayProgressBar("Wrinkle Maps", current ? "Writing the wrinkle map sources" : "Baking procedural wrinkles", 0.3f);
+                if (current) ExportCurrentSources(folder, UMA3WrinkleMapPath, UMA3ControlMapPath);
+                else ExportSources(slot, UMAWrinkleFaceLandmarks.UMA3Head(), DefaultSeed, DefaultSize, folder, UMA3WrinkleMapPath);
                 EditorPrefs.SetString(SourceFolderPref, folder);
                 UMAWrinkleSourceWatcher.Reset(); // the fresh files are the starting point, not an edit
-                Debug.Log("Wrinkle map sources exported to " + folder + ". Edit the height, crease and flush images (16-bit grayscale; the guide shows the zones), then use UMA > Skin > Import Wrinkle Map Sources (UMA 3 Head)" +
+                Debug.Log("Wrinkle map sources " + (current ? "of the current map" : "of a procedural bake") + " exported to " + folder + ". Edit the height, crease and flush images (16-bit grayscale; the guide shows the zones), then use UMA > Skin > Import Wrinkle Map Sources (UMA 3 Head)" +
                     (UMAWrinkleSourceWatcher.Enabled ? ". Auto-import is on: saving one of them rebuilds the map." : ", or turn on UMA > Skin > Auto-Import Wrinkle Map Sources to rebuild the map whenever you save."));
                 EditorUtility.RevealInFinder(SourcePath(folder, UMA3WrinkleMapPath, SourceHeightSuffix));
             }
@@ -285,6 +288,54 @@ namespace UMA.Editors
                 guide[i * 4 + 3] = 255;
             }
             File.WriteAllBytes(SourcePath(folder, wrinkleMapPath, SourceHeightSuffix), EncodeGray16(height, size));
+            File.WriteAllBytes(SourcePath(folder, wrinkleMapPath, SourceCreaseSuffix), EncodeGray16(crease, size));
+            File.WriteAllBytes(SourcePath(folder, wrinkleMapPath, SourceFlushSuffix), EncodeGray16(flush, size));
+            File.WriteAllBytes(SourcePath(folder, wrinkleMapPath, SourceGuideSuffix), EncodeRgba32(guide, size));
+        }
+
+        /// <summary>True when the wrinkle map and the height it was made from are both in the project.</summary>
+        public static bool HasCurrentSources(string wrinkleMapPath)
+        {
+            return File.Exists(wrinkleMapPath) && File.Exists(HeightSourcePath(wrinkleMapPath));
+        }
+
+        /// <summary>
+        /// Writes the editable sources of the wrinkle map that is in the project now, whatever made it (a procedural
+        /// bake, converted art, or earlier edits): the height kept next to the map, crease and flush from the map's
+        /// blue and alpha, and a guide tinted with the zones of the control map.
+        /// </summary>
+        public static void ExportCurrentSources(string folder, string wrinkleMapPath, string controlMapPath)
+        {
+            var map = UMAPngReader.Read(File.ReadAllBytes(wrinkleMapPath));
+            var height = UMAPngReader.Read(File.ReadAllBytes(HeightSourcePath(wrinkleMapPath)));
+            if (map.Channels < 4) throw new InvalidDataException(Path.GetFileName(wrinkleMapPath) + " has no alpha channel: a wrinkle map stores flush there.");
+            if (map.Width != map.Height || height.Width != map.Width || height.Height != map.Height)
+                throw new InvalidDataException("The wrinkle map and its height must be the same square size.");
+            int size = map.Width, n = size * size;
+            UMAPngImage control = !string.IsNullOrEmpty(controlMapPath) && File.Exists(controlMapPath) ? UMAPngReader.Read(File.ReadAllBytes(controlMapPath)) : null;
+            if (control != null && (control.Channels < 4 || control.Width != size || control.Height != size)) control = null;
+            Directory.CreateDirectory(folder);
+            var gray = height.FirstChannel();
+            var crease = new float[n]; var flush = new float[n];
+            var guide = new byte[n * 4];
+            for (int i = 0; i < n; i++)
+            {
+                crease[i] = map.Values[i * map.Channels + 2];
+                flush[i] = map.Values[i * map.Channels + 3];
+                Color c = Color.gray * (1f + Mathf.Clamp(UMAWrinkleSourceMaps.GrayToHeight(gray[i]) * 0.8f, -0.6f, 0.6f));
+                if (control != null)
+                    for (int layer = 0; layer < 2; layer++)
+                    {
+                        int zone = UMAWrinkleZones.DecodeId(control.Values[i * control.Channels + layer * 2]);
+                        float mask = control.Values[i * control.Channels + layer * 2 + 1];
+                        if (zone > 0 && mask > 0) c = Color.Lerp(c, Color.HSVToRGB(zone * 0.381966f % 1f, 0.75f, 1f), mask * 0.6f);
+                    }
+                guide[i * 4] = (byte)Mathf.Clamp(Mathf.RoundToInt(c.r * 255f), 0, 255);
+                guide[i * 4 + 1] = (byte)Mathf.Clamp(Mathf.RoundToInt(c.g * 255f), 0, 255);
+                guide[i * 4 + 2] = (byte)Mathf.Clamp(Mathf.RoundToInt(c.b * 255f), 0, 255);
+                guide[i * 4 + 3] = 255;
+            }
+            File.WriteAllBytes(SourcePath(folder, wrinkleMapPath, SourceHeightSuffix), EncodeGray16(gray, size));
             File.WriteAllBytes(SourcePath(folder, wrinkleMapPath, SourceCreaseSuffix), EncodeGray16(crease, size));
             File.WriteAllBytes(SourcePath(folder, wrinkleMapPath, SourceFlushSuffix), EncodeGray16(flush, size));
             File.WriteAllBytes(SourcePath(folder, wrinkleMapPath, SourceGuideSuffix), EncodeRgba32(guide, size));

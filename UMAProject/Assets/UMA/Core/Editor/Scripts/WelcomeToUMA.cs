@@ -251,6 +251,17 @@ namespace UMA
             OpenWindow();
         }
 
+        private static bool pluginsPageRequested;
+
+        /// <summary>Opens the window on the Plugins page.</summary>
+        public static void ShowPlugins()
+        {
+            // The page is chosen when the window next draws: a window opened just now is not initialized yet.
+            pluginsPageRequested = true;
+            OpenWindow();
+            if (Instance != null) Instance.Repaint();
+        }
+
         private static void OpenWindow()
         {
             Texture umaTex = null;
@@ -536,6 +547,11 @@ namespace UMA
                     DoContentPackagesPage();
                 else
                     DoWelcome();
+            }
+            if (pluginsPageRequested)
+            {
+                pluginsPageRequested = false;
+                ShowPluginsPage();
             }
             RefreshSettingsReference();
             HeaderRect = new Rect(0, 0, position.width, 50);

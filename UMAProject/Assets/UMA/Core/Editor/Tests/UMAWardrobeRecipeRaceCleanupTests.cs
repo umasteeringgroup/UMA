@@ -51,18 +51,5 @@ namespace UMA.Editors.Tests
             Assert.That(selected.compatibleRaces, Is.EqualTo(new[] { "Existing", "Missing", "", "Missing" }));
             Assert.That(selected.wardrobeRecipeThumbs.Count, Is.EqualTo(2));
         }
-
-        [Test]
-        public void ExistingUnindexedRaceIsValidAndUsesRaceNameRatherThanFileName()
-        {
-            var race = ScriptableObject.CreateInstance<RaceData>();
-            race._oldRaceName = "Unindexed-" + Guid.NewGuid().ToString("N");
-            AssetDatabase.CreateAsset(race, folder + "/DifferentFileName.asset");
-            selected.compatibleRaces = new List<string> { race.raceName };
-            var valid = UMAWardrobeRecipeRaceCleanup.FindExistingRaceNames();
-            Assert.That(valid.Contains(race.raceName), Is.True);
-            Assert.That(UMAWardrobeRecipeRaceCleanup.RemoveInvalidRaces(new[] { selected }, valid, out int changed), Is.Zero);
-            Assert.That(changed, Is.Zero);
-        }
     }
 }

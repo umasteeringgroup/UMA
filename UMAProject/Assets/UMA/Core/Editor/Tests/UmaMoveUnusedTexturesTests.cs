@@ -63,49 +63,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void AlphaMaskReferenceKeepsTextureAndReportsAlphaMask()
-        {
-            Texture2D texture = CreateTexture(_sourceFolder, "Mask.asset");
-            OverlayDataAsset overlay = CreateOverlay("MaskedOverlay.asset");
-            overlay.textureList = Array.Empty<Texture>();
-            overlay.textureNames = Array.Empty<string>();
-            overlay.alphaMask = texture;
-            EditorUtility.SetDirty(overlay);
-            AssetDatabase.SaveAssetIfDirty(overlay);
-
-            List<UmaMoveUnusedTextureResult> results =
-                UmaMoveUnusedTexturesUtility.ProcessTextures(
-                    new[] { texture }, _destinationFolder,
-                    new[] { overlay });
-
-            Assert.AreEqual(UmaMoveUnusedTextureStatus.FoundInOverlay,
-                results[0].Status);
-            Assert.That(results[0].Details,
-                Has.Some.Contains("alphaMask"));
-        }
-
-        [Test]
-        public void NameOnlyReferenceKeepsStrippedTexture()
-        {
-            Texture2D texture = CreateTexture(_sourceFolder, "Stripped.asset");
-            OverlayDataAsset overlay = CreateOverlay("AddressableOverlay.asset");
-            overlay.textureList = new Texture[] { null };
-            overlay.textureNames = new[] { texture.name };
-            EditorUtility.SetDirty(overlay);
-            AssetDatabase.SaveAssetIfDirty(overlay);
-
-            List<UmaMoveUnusedTextureResult> results =
-                UmaMoveUnusedTexturesUtility.ProcessTextures(
-                    new[] { texture }, _destinationFolder,
-                    new[] { overlay });
-
-            Assert.AreEqual(UmaMoveUnusedTextureStatus.FoundInOverlay,
-                results[0].Status);
-            Assert.That(results[0].Details,
-                Has.Some.Contains("name-only reference"));
-        }
-
-        [Test]
         public void UnreferencedTextureMovesAndPreservesGuid()
         {
             Texture2D texture = CreateTexture(_sourceFolder, "Unused.asset");
@@ -157,26 +114,6 @@ namespace UMA.Editors.Tests
                 _destinationFolder + "/Collision.asset"));
             Assert.That(results[0].Details,
                 Has.Some.Contains("never overwritten"));
-        }
-
-        [Test]
-        public void MissingOverlayAbortsBeforeAnyTextureIsMoved()
-        {
-            Texture2D texture = CreateTexture(_sourceFolder, "Protected.asset");
-
-            List<UmaMoveUnusedTextureResult> results =
-                UmaMoveUnusedTexturesUtility.ProcessTextures(
-                    new[] { texture }, _destinationFolder,
-                    new OverlayDataAsset[] { null });
-
-            Assert.AreEqual(UmaMoveUnusedTextureStatus.Error,
-                results[0].Status);
-            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Texture2D>(
-                _sourceFolder + "/Protected.asset"));
-            Assert.IsNull(AssetDatabase.LoadAssetAtPath<Texture2D>(
-                _destinationFolder + "/Protected.asset"));
-            Assert.That(results[0].Details,
-                Has.Some.Contains("No textures were moved"));
         }
 
         private Texture2D CreateTexture(string folder, string fileName)

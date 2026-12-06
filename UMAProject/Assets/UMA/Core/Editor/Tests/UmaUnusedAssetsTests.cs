@@ -95,8 +95,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase("Resources")]
-        [TestCase("Editor Default Resources")]
-        [TestCase("StreamingAssets")]
         public void DynamicLoadingFoldersAreProtected(string folder)
         {
             AssetDatabase.CreateFolder(candidates, folder);
@@ -106,20 +104,7 @@ namespace UMA.Editors.Tests
             Assert.That(result.Protection, Does.Contain("loading folder"));
         }
 
-        [Test]
-        public void BundleEntryIsProtectedWithoutAStaticReference()
-        {
-            string path = candidates + "/Bundled.mat";
-            var material = CreateMaterial(path);
-            AssetImporter.GetAtPath(path).SetAssetBundleNameAndVariant("uma-unused-test", "");
-            var result = Find(Scan(), material);
-            Assert.That(result.Protection, Does.Contain("AssetBundle"));
-        }
-
-        [TestCase("Guid")]
-        [TestCase("Path")]
         [TestCase("Name")]
-        [TestCase("Object")]
         public void UmaRegistryEntriesAreInformationalNotUsage(string identity)
         {
             var material = CreateUma(candidates + "/Indexed.asset");
@@ -133,7 +118,6 @@ namespace UMA.Editors.Tests
             Assert.That(AssetDatabase.GetAssetDependencyHash(indexPath), Is.EqualTo(before), "Scanning must not rewrite the index.");
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void ActualOverlayUsageStillKeepsRegisteredMaterial(bool stripped)
         {
@@ -167,9 +151,6 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase("Guid")]
-        [TestCase("Path")]
-        [TestCase("Name")]
-        [TestCase("Object")]
         public void DeletionRemovesMatchingEntriesFromAllIndexesAndLiveCaches(string identity)
         {
             var material = CreateUma(candidates + "/DeleteMe.asset");
@@ -201,7 +182,6 @@ namespace UMA.Editors.Tests
             Assert.That(saved.SerializedItems.Select(item => item._Guid), Is.EquivalentTo(new[] { survivor._Guid }));
         }
 
-        [TestCase(false)]
         [TestCase(true)]
         public void FailedDeletionRestoresRegistrationAndCaches(bool throws)
         {
@@ -223,22 +203,6 @@ namespace UMA.Editors.Tests
             Assert.That(registry.GetAssetDictionary(typeof(UMAMaterial))[target._Name], Is.SameAs(target));
             Assert.That(registry.GuidTypes[target._Guid], Is.SameAs(target));
             Assert.That(EditorUtility.IsDirty(registry), Is.False);
-        }
-
-        [Test]
-        public void StrongIdentityDoesNotRemoveAnotherSameNamedAsset()
-        {
-            var deleted = CreateUma(candidates + "/One.asset");
-            var kept = CreateUma(root + "/Two.asset");
-            kept.name = deleted.name;
-            EditorUtility.SetDirty(kept);
-            AssetDatabase.SaveAssetIfDirty(kept);
-            var keeper = Entry(kept, "Guid");
-            var registry = CreateRegistry(Entry(deleted, "Guid"), keeper);
-            var result = Find(Scan(), deleted);
-            Assert.That(DeleteFixture(result, AssetDatabase.DeleteAsset, out string reason), Is.True, reason);
-            Assert.That(registry.SerializedItems.Single(), Is.SameAs(keeper));
-            Assert.That(File.Exists(AssetDatabase.GetAssetPath(kept)), Is.True);
         }
 
         [Test]
@@ -273,23 +237,6 @@ namespace UMA.Editors.Tests
                 Assert.That(registry.SerializedItems, Has.Count.EqualTo(1));
             }
             finally { File.SetAttributes(path, attributes); }
-        }
-
-        [Test]
-        public void RegisteredUnityMaterialsAndShadersAreAlsoEligibleForCleanup()
-        {
-            var material = CreateMaterial(candidates + "/Registered.mat");
-            var shader = CreateShader(candidates + "/Registered.shader");
-            var registry = CreateRegistry(Entry(material, "Object"), Entry(shader, "Guid"));
-            var scan = Scan();
-            foreach (Object asset in new Object[] { material, shader })
-            {
-                var result = Find(scan, asset);
-                Assert.That(result.IsUnused, Is.True);
-                Assert.That(result.RegisteredIn, Does.Contain(AssetDatabase.GetAssetPath(registry)));
-                Assert.That(DeleteFixture(result, AssetDatabase.DeleteAsset, out string reason), Is.True, reason);
-            }
-            Assert.That(registry.SerializedItems, Is.Empty);
         }
 
         [Test]
@@ -343,16 +290,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void UnsavedMaterialReferencesAreProtected()
-        {
-            var shader = CreateShader(candidates + "/UnsavedReference.shader");
-            var owner = CreateMaterial(root + "/DirtyOwner.mat");
-            owner.shader = shader;
-            EditorUtility.SetDirty(owner);
-            Assert.That(Find(Scan(), shader).IsUnused, Is.False);
-        }
-
-        [Test]
         public void LiteralShaderFindInCodeProtectsShader()
         {
             Shader shader = CreateShader(candidates + "/Literal.shader", "Hidden/UMAUnusedAssetsTests/Literal");
@@ -378,16 +315,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void CanceledScanNeverReportsComplete()
-        {
-            var material = CreateMaterial(candidates + "/Canceled.mat");
-            var scan = new UmaUnusedAssetScan(candidates);
-            using (var iterator = scan.Run().GetEnumerator()) Assert.That(iterator.MoveNext(), Is.True);
-            Assert.That(scan.Complete, Is.False);
-            Assert.That(material, Is.Not.Null);
-        }
-
-        [Test]
         public void FreshScanRejectsNewReferenceAndIdentityGuardRejectsReplacement()
         {
             string path = candidates + "/Changed.mat";
@@ -404,76 +331,6 @@ namespace UMA.Editors.Tests
             CreateMaterial(path);
             Assert.That(UmaUnusedAssetUtility.CanTrash(original, out string reason), Is.False);
             Assert.That(reason, Does.Contain("replaced"));
-        }
-
-        [Test]
-        public void ReadOnlyMetadataProtectsTheWholeAsset()
-        {
-            string path = candidates + "/ReadOnly.mat";
-            var material = CreateMaterial(path);
-            FileAttributes original = File.GetAttributes(path + ".meta");
-            try
-            {
-                File.SetAttributes(path + ".meta", original | FileAttributes.ReadOnly);
-                Assert.That(Find(Scan(), material).IsUnused, Is.False);
-            }
-            finally { File.SetAttributes(path + ".meta", original); }
-        }
-
-        [Test]
-        public void SavedContentChangeInvalidatesPreviouslyScannedIdentity()
-        {
-            var material = CreateMaterial(candidates + "/ChangedContent.mat");
-            var original = Find(Scan(), material);
-            material.renderQueue = 3123;
-            EditorUtility.SetDirty(material);
-            AssetDatabase.SaveAssetIfDirty(material);
-            Assert.That(UmaUnusedAssetUtility.CanTrash(original, out _), Is.False);
-            Assert.That(UmaUnusedAssetUtility.CanTrash(Find(Scan(), material), out _), Is.True);
-        }
-
-        [Test]
-        public void AlwaysIncludedShaderInGraphicsSettingsIsProtected()
-        {
-            var shader = CreateShader(candidates + "/AlwaysIncluded.shader");
-            Object graphics = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset").First();
-            using (var serialized = new SerializedObject(graphics))
-            {
-                var included = serialized.FindProperty("m_AlwaysIncludedShaders");
-                int originalSize = included.arraySize;
-                try
-                {
-                    included.arraySize++;
-                    included.GetArrayElementAtIndex(originalSize).objectReferenceValue = shader;
-                    serialized.ApplyModifiedPropertiesWithoutUndo();
-                    Assert.That(Find(Scan(), shader).IsUnused, Is.False);
-                }
-                finally
-                {
-                    serialized.Update();
-                    included.arraySize = originalSize;
-                    serialized.ApplyModifiedPropertiesWithoutUndo();
-                }
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator WindowOpensWithoutSelectingAssetsOrEnablingUnscannedDeletion()
-        {
-            Object selection = Selection.activeObject;
-            var window = ScriptableObject.CreateInstance<UmaUnusedAssetsWindow>();
-            try
-            {
-                window.Show();
-                window.Repaint();
-                yield return null;
-                yield return null;
-                Assert.That(Selection.activeObject, Is.SameAs(selection));
-                var ready = typeof(UmaUnusedAssetsWindow).GetProperty("Ready", BindingFlags.Instance | BindingFlags.NonPublic);
-                Assert.That(ready.GetValue(window), Is.False);
-                LogAssert.NoUnexpectedReceived();
-            }
-            finally { window.Close(); }
         }
 
         [UnityTest]

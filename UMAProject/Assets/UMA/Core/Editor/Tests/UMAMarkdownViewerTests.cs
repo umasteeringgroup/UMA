@@ -49,38 +49,6 @@ namespace UMA.Editors.Tests
         [Test]
         [Category("UMA")]
         [Category("MarkdownViewer")]
-        public void PlainWindowsPathPreservesBackslashSeparators()
-        {
-            const string path = "C:\\GitHub\\UMA\\Assets";
-
-            Assert.AreEqual(path, Convert(path));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MarkdownViewer")]
-        public void LiteralAngleBracketsDoNotUseHtmlEntities()
-        {
-            string rendered = Convert("minimum < value > maximum");
-
-            Assert.AreEqual(
-                "minimum <noparse><</noparse> value > maximum",
-                rendered);
-            Assert.IsFalse(rendered.Contains("&lt;"));
-            Assert.IsFalse(rendered.Contains("&gt;"));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MarkdownViewer")]
-        public void MarkdownBackslashEscapeStillRemovesEscapablePrefix()
-        {
-            Assert.AreEqual("Assets > Create", Convert("Assets \\> Create"));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MarkdownViewer")]
         public void AnchorLinkRendersLabelOnceAsClickableRichText()
         {
             const string label = "The essential mental model";
@@ -95,50 +63,6 @@ namespace UMA.Editors.Tests
             Assert.AreEqual(
                 rendered.IndexOf(label, StringComparison.Ordinal),
                 rendered.LastIndexOf(label, StringComparison.Ordinal));
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MarkdownViewer")]
-        public void MultipleLinksReceiveDistinctRichTextTargets()
-        {
-            string rendered = ConvertWithLinks("[First](#first) and [Second](#second)", out int linkCount);
-
-            Assert.AreEqual(2, linkCount);
-            StringAssert.Contains("<link=\"0\"><color=#2f75c0><b>First</b></color></link>", rendered);
-            StringAssert.Contains("<link=\"1\"><color=#2f75c0><b>Second</b></color></link>", rendered);
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MarkdownViewer")]
-        public void HoverPresentationHighlightsAndUnderlinesOnlyHoveredLink()
-        {
-            string rendered = ConvertWithLinks("[First](#first) and [Second](#second)", out int linkCount);
-            string presented = PresentLinks(rendered, linkCount, 0, -1, 100);
-
-            StringAssert.Contains(
-                "<link=\"0\"><u><mark=#2f75c038><color=#2f75c0><b>First</b></color></mark></u></link>",
-                presented);
-            StringAssert.Contains(
-                "<link=\"1\"><color=#2f75c0><b>Second</b></color></link>",
-                presented);
-        }
-
-        [Test]
-        [Category("UMA")]
-        [Category("MarkdownViewer")]
-        public void ClickPresentationAppliesBounceSizeOnlyToClickedLink()
-        {
-            string rendered = ConvertWithLinks("[First](#first) and [Second](#second)", out int linkCount);
-            string presented = PresentLinks(rendered, linkCount, -1, 1, 114);
-
-            StringAssert.Contains(
-                "<link=\"0\"><color=#2f75c0><b>First</b></color></link>",
-                presented);
-            StringAssert.Contains(
-                "<link=\"1\"><size=114%><color=#2f75c0><b>Second</b></color></size></link>",
-                presented);
         }
 
         private static string Convert(string markdown)

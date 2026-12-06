@@ -33,6 +33,9 @@ namespace UMA.HairCards.Editor
             {
                 foreach (string name in new[] { "_TextureColor", "_DepthInfluence", "_DepthMap", "_UseDepthMap", "_OcclusionMap", "_OcclusionStrength", "_BumpMap", "_BumpScale", "_ShadowCutoff", "_VertexColorInfluence", "_VertexAlphaInfluence", "_DebugView" }) Field(name);
                 EditorGUILayout.HelpBox("Depth shading reads atlas red, or the optional separate depth map using the same UVs. Set depth influence to 0 for ordinary color-only shading. Both shaders shade both faces; duplicate backface geometry is unnecessary. Hybrid deliberately adds a transparent second material pass.", MessageType.Info);
+                EditorGUILayout.LabelField("Strand maps", EditorStyles.boldLabel);
+                foreach (string name in new[] { "_StrandIdMap", "_RootDarkening", "_StrandIdColor", "_StrandIdShift", "_FlowMap", "_FlowStrength" }) Field(name);
+                EditorGUILayout.HelpBox("The strand map uses the atlas layout. Red marks roots (upper half of the range darkens them, scaled by Root Darkening). Green is a random ID per drawn strand: Per-Strand Brightness varies color and Per-Strand Highlight Shift moves highlights strand by strand. The flow map's RG direction bends highlights along the drawn strands. All strengths at 0 leave the material unchanged.", MessageType.None);
                 editor.EnableInstancingField(); editor.RenderQueueField();
             }
         }
@@ -54,10 +57,23 @@ namespace UMA.HairCards.Editor
             var shader = Shader.Find(ShaderName);
             if (shader == null) return null;
             var material = new Material(shader) { name = groom.name + " Swept Hair", renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest };
-            if (atlas?.albedo != null) material.SetTexture("_BaseMap", atlas.albedo);
-            if (atlas?.normal != null) material.SetTexture("_BumpMap", atlas.normal);
-            if (atlas?.mask != null) material.SetTexture("_OcclusionMap", atlas.mask);
+            // Same bindings as runtime, including the optional strand and flow maps.
+            atlas?.ApplyTexturesTo(material);
             HairGenerationEditor.SaveResourceNear(groom, material, resourceFolder);
+            if (atlas != null) { Undo.RecordObject(atlas, "Assign Swept Hair Material"); atlas.material = material; EditorUtility.SetDirty(atlas); }
+            return material;
+        }
+
+        /// <summary>Swept hair material saved in a folder without a groom, assigned to the atlas.</summary>
+        internal static Material CreateMaterial(HairAtlasProfileAsset atlas, string folder, string materialName)
+        {
+            var shader = Shader.Find(ShaderName);
+            if (shader == null || string.IsNullOrEmpty(folder)) return null;
+            var material = new Material(shader) { name = materialName, renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest };
+            atlas?.ApplyTexturesTo(material);
+            string fileName = materialName;
+            foreach (char c in System.IO.Path.GetInvalidFileNameChars()) fileName = fileName.Replace(c, '_');
+            AssetDatabase.CreateAsset(material, AssetDatabase.GenerateUniqueAssetPath(folder + "/" + fileName + ".mat"));
             if (atlas != null) { Undo.RecordObject(atlas, "Assign Swept Hair Material"); atlas.material = material; EditorUtility.SetDirty(atlas); }
             return material;
         }

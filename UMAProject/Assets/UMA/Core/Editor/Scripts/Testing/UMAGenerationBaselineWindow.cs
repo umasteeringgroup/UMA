@@ -153,6 +153,8 @@ namespace UMA.Editors
             public bool asyncMipRegen;
             public bool keepConvertedTexturesReadable;
             public bool forceGPUTextureCompression;
+            public bool downsampleRenderTextures;
+            public int downsampleRenderTexturePercent;
             public bool convertMipMaps;
             public bool multiThreadTextureConversion;
             public int maxQueuedConversionsPerFrame;
@@ -177,6 +179,8 @@ namespace UMA.Editors
                 result.asyncMipRegen = generator.asyncMipRegen;
                 result.keepConvertedTexturesReadable = generator.keepConvertedTexturesReadable;
                 result.forceGPUTextureCompression = generator.forceGPUTextureCompression;
+                result.downsampleRenderTextures = generator.downsampleRenderTextures;
+                result.downsampleRenderTexturePercent = generator.downsampleRenderTexturePercent;
                 result.convertMipMaps = generator.convertMipMaps;
                 result.multiThreadTextureConversion = generator.MultiThreadTextureConversion;
                 result.maxQueuedConversionsPerFrame = generator.MaxQueuedConversionsPerFrame;

@@ -1,0 +1,1807 @@
+{
+    "formatVersion": 2,
+    "requiredPluginApiVersion": 1,
+    "contentId": "hair-cards-examples",
+    "contentVersion": "3.1.7",
+    "umaVersion": "3.1.7",
+    "requiredCoreVersion": "3.1.7",
+    "minimumCoreVersion": "3.1.7",
+    "maximumCoreVersionExclusive": "3.2.0",
+    "installRoot": "Assets/UMA/HairCardsExamples",
+    "dependencies": [
+        "core",
+        "hair-cards",
+        "uma3",
+        "srp"
+    ],
+    "requiredPaths": [
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom.asset"
+    ],
+    "ownedPaths": [
+        "Assets/UMA/HairCardsExamples/BraidedBun",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Atlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_BunTuck_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_BunVolume_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Bunbraid_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Coverage.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_CoverageAtlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_FlyawayAtlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Flyaways.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Hair.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_LOD0.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_LOD1.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_LOD2.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Napeandhairline_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Preview.prefab",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Rootcoverage_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_SoftFringe.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Source.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_SweepAtlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_SweepCore.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_SweepFringe.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Sweptpanels_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Atlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_BunTuck_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_BunVolume_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Bunbraid_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Coverage.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_CoverageAtlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_FlyawayAtlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Flyaways.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Hair.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_LOD0.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_LOD1.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_LOD2.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Napeandhairline_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Preview.prefab",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Rootcoverage_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_SoftFringe.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Source.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_SweepAtlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_SweepCore.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_SweepFringe.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Sweptpanels_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Atlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_BunTuck_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_BunVolume_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Bunbraid_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Coverage.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_CoverageAtlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_FlyawayAtlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Flyaways.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Hair.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_LOD0.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_LOD1.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_LOD2.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Napeandhairline_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Preview.prefab",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Rootcoverage_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_SoftFringe.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Source.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_SweepAtlas.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_SweepCore.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_SweepFringe.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Sweptpanels_Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_URP_Review.unity",
+        "Assets/UMA/HairCardsExamples/BraidedBun/Preview.png",
+        "Assets/UMA/HairCardsExamples/BraidedBun/Preview_Compact.png",
+        "Assets/UMA/HairCardsExamples/BraidedBun/Preview_Loose.png",
+        "Assets/UMA/HairCardsExamples/BraidedBun/README.md",
+        "Assets/UMA/HairCardsExamples/BraidedBun/ReviewPipeline.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/ReviewRenderer.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/ScalpPreview.mat",
+        "Assets/UMA/HairCardsExamples/BraidedBun/ShadedSourcePreview.asset",
+        "Assets/UMA/HairCardsExamples/BraidedBun/Textures",
+        "Assets/UMA/HairCardsExamples/BraidedBun/Textures/ShortStrands.png",
+        "Assets/UMA/HairCardsExamples/BraidedBun/Textures/StrandAO.png",
+        "Assets/UMA/HairCardsExamples/BraidedBun/Textures/StrandNormals.png",
+        "Assets/UMA/HairCardsExamples/CurlyVolume",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_CardsPreview.prefab",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/CurlAO.png",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/CurlDepth.png",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/CurlNormals.png",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/Curly_HairGroom Curl Atlas.asset",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/Curly_HairGroom Curl Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/Curly_HairGroom Swept Hair.mat",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/Source.asset",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom.asset",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_URP_Review.unity",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/GeneratedCards.asset",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/Preview.png",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/README.md",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/ReviewPipeline.asset",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/ReviewRenderer.asset",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/ScalpPreview.mat",
+        "Assets/UMA/HairCardsExamples/CurlyVolume/ShadedSourcePreview.asset",
+        "Assets/UMA/HairCardsExamples/PointySwept",
+        "Assets/UMA/HairCardsExamples/PointySwept/GeneratedCards.asset",
+        "Assets/UMA/HairCardsExamples/PointySwept/HairAtlasDiffuse_New_Review.png",
+        "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Resources",
+        "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Resources/Source.asset",
+        "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Resources/StrandAtlas.png",
+        "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Swept Atlas.asset",
+        "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Swept Hair.mat",
+        "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Swept Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom.asset",
+        "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom_Dupe Layered Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom_Dupe.asset",
+        "Assets/UMA/HairCardsExamples/PointySwept/Pointy_ScalpVertexColors.asset",
+        "Assets/UMA/HairCardsExamples/PointySwept/Pointy_URP_Review.unity",
+        "Assets/UMA/HairCardsExamples/PointySwept/README.md",
+        "Assets/UMA/HairCardsExamples/PointySwept/ReviewPipeline.asset",
+        "Assets/UMA/HairCardsExamples/PointySwept/ReviewRenderer.asset",
+        "Assets/UMA/HairCardsExamples/PointySwept/Review_Rear.png",
+        "Assets/UMA/HairCardsExamples/PointySwept/Review_ThreeQuarter.png",
+        "Assets/UMA/HairCardsExamples/PointySwept/ScalpPreview.mat",
+        "Assets/UMA/HairCardsExamples/PointySwept/ShadedSourcePreview.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/Preview.png",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/Preview_CloseCut.png",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/Preview_Relaxed.png",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/README.md",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ReviewPipeline.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ReviewRenderer.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ScalpPreview.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShadedSourcePreview.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Cutout Hair.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Resources",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Resources/ShortHairPart_CloseCut_HairGroom Short Atlas.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Resources/ShortHairPart_CloseCut_HairGroom Short Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Resources/ShortHairPart_CloseCut_HairGroom Swept Hair.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Resources/Source.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Soft Fringe.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom_LOD0.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom_LOD1.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom_LOD2.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom_Preview.prefab",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom_SideRibbon.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources/CrownProfile.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources/NaturalAtlas.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources/NaturalCore.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources/NaturalFringe.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources/SideProfile.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom_LOD0.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom_LOD1.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom_LOD2.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom_Preview.png",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom_Preview.prefab",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Cutout Hair.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Resources",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Resources/ShortHairPart_HairGroom Short Atlas.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Resources/ShortHairPart_HairGroom Short Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Resources/ShortHairPart_HairGroom Swept Hair.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Resources/Source.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Soft Fringe.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom_LOD0.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom_LOD1.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom_LOD2.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom_Preview.prefab",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom_SideRibbon.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources/CrownProfile.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources/NaturalAtlas.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources/NaturalCore.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources/NaturalFringe.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources/SideProfile.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom_LOD0.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom_LOD1.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom_LOD2.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom_Preview.png",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom_Preview.prefab",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_URP_Review.unity",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Cutout Hair.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Resources",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Resources/ShortHairPart_Relaxed_HairGroom Short Atlas.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Resources/ShortHairPart_Relaxed_HairGroom Short Ribbon.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Resources/ShortHairPart_Relaxed_HairGroom Swept Hair.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Resources/Source.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Soft Fringe.mat",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom_LOD0.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom_LOD1.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom_LOD2.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom_Preview.prefab",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom_SideRibbon.asset",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_URP_Review.unity",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/Textures",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/Textures/ShortStrands.png",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/Textures/StrandAO.png",
+        "Assets/UMA/HairCardsExamples/ShortHairPart/Textures/StrandNormals.png",
+        "Assets/UMA/HairCardsExamples/UMAContentManifest.json"
+    ],
+    "assets": [
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun",
+            "guid": "e09f81b14d2853c45ae0a1801d52a08c",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "121dd59c751d8aa0059809db8f11127011ca19bc34799356deaa3780a24841f4"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom.asset",
+            "guid": "cac661f66ec726341ad5cdeeb2ffe9ef",
+            "bytes": 20478487,
+            "sha256": "7732709c9eaf04f4e0c7ca0d649b1419f11331df82d5696bbac2dcb8fd26eee3",
+            "metaBytes": 197,
+            "metaSha256": "a69b4efb7c4448b036be1b62cd4e785b4cd44c4da14ee0c3920e1cbd4c32dec6"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Atlas.asset",
+            "guid": "106c0ebcdbb34b0409c45860402b95ac",
+            "bytes": 1509,
+            "sha256": "f263fc675d406225dcff541ea314eeb9f42e4db53a88fecb8353df78a0a3a98d",
+            "metaBytes": 197,
+            "metaSha256": "daa356a9a8f23b0f6e83b7daa6f53e8f349be7dda6e5cb43f055bb8bd082b830"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_BunTuck_Ribbon.asset",
+            "guid": "cf2e76afa1449464997210463d2f3705",
+            "bytes": 1410,
+            "sha256": "73ed73d5acc22223b760640b9e57fffc179270080c057373fb95093738015321",
+            "metaBytes": 197,
+            "metaSha256": "6861541e8902c077f46044ec9bb7d4089e4fa7ca1d8df63f8fd881f959270241"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_BunVolume_Ribbon.asset",
+            "guid": "2643bec58dec43d4aabc32107debe1d0",
+            "bytes": 1412,
+            "sha256": "0faf9759e7aa12f4c6d94c37e54e0846ba3ca795ae5b07429f6621629d3449ad",
+            "metaBytes": 197,
+            "metaSha256": "281fb922f872b337a784bd852f8c1b9a4cf074ba33ae9e191b8dfd899f5eb44c"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Bunbraid_Ribbon.asset",
+            "guid": "8ff49d9b0aefbee4983a55fa71529ee6",
+            "bytes": 1411,
+            "sha256": "4e6dcfc6856262114321728ec03174d87e838f2efc53241c01f3d6b1888453d7",
+            "metaBytes": 197,
+            "metaSha256": "3a0e9a0fd27747b23b3db0d132c56ca92d84ee54eb9df068038f56594485b8dc"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Coverage.mat",
+            "guid": "d3f492d631ac9dc47bd54c3fa81df541",
+            "bytes": 2615,
+            "sha256": "e15e09bd043dc1660dd472ef93da2371bcda451dd92fa960a32c1c5982cba173",
+            "metaBytes": 196,
+            "metaSha256": "2fcf73abcb2d9cfa5caf4a4b5373e1a7af6276f4d71e1fe2283cf7d7a479a613"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_CoverageAtlas.asset",
+            "guid": "f68f0d71b5a42e144aaab7c0f0df7b42",
+            "bytes": 1462,
+            "sha256": "b4a2dc26bec74a79c347aac73c368fd13b40c78e9b5fc89aaa40841e70e11e05",
+            "metaBytes": 197,
+            "metaSha256": "f1ea3fa8d5a9c57df5e36dd1ea38b4e33f33e38e8dd0a1984d14bdbe7fe51142"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_FlyawayAtlas.asset",
+            "guid": "b428a6290a3df4049becac553ff54226",
+            "bytes": 1200,
+            "sha256": "425844f2df4d32bb893ac9e439c1893c08cb8f253e8cb0c5ddcc3cf49cac8f89",
+            "metaBytes": 197,
+            "metaSha256": "e05c7b5d94c5f9d6eb65371923f055f8d4cecb2ac58f5b22aa347120d9bf06d3"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Flyaways.mat",
+            "guid": "4ec3fb96cf6f90d4091603140e295907",
+            "bytes": 2585,
+            "sha256": "58c00057c3d2478e8f003c9bed9f3607108e0a379909c1fb9b505b5a48767202",
+            "metaBytes": 196,
+            "metaSha256": "6070494384af5c622da09ddba18c7924f827cb9d95cb55a7e81e332830b07ba5"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Hair.mat",
+            "guid": "5935486d4fe79c1469ec01139e3b4b44",
+            "bytes": 2581,
+            "sha256": "c1ef4f1c2f10d02da9f1514bac1b28fca13ccde7e1f26983dbe1ff750f8614bc",
+            "metaBytes": 196,
+            "metaSha256": "cb829f9220b74a4a9fd2a4938565da094cd3b4dc3ab07c825d63e4dcb925073b"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_LOD0.asset",
+            "guid": "8adb89edc2a67244b8950d9b086b06bf",
+            "bytes": 13732350,
+            "sha256": "0c100e92fbf26962ef22ce574021526cd73c790abab4225e69708f11a82f3879",
+            "metaBytes": 196,
+            "metaSha256": "71b89c8078db4b09605037686b8009a502911b11a33b81bc9d72ad537b6d53dc"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_LOD1.asset",
+            "guid": "0cce1e66b3c19bd45b79c741bc637133",
+            "bytes": 8358994,
+            "sha256": "20da522eb756a688fbdb88605e04592e1e001ba912f70fce3ec19532d2777596",
+            "metaBytes": 196,
+            "metaSha256": "c2cd4909bacc2b5142747771d68ba67b54f69bff23d0c5c945d53a0f76a88f80"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_LOD2.asset",
+            "guid": "95d6320e39b3b14488c0a9635d88cbf1",
+            "bytes": 5094444,
+            "sha256": "78b694f916f588bfe07646021113dd554a273b008eac4b6edb4b71268a01c00f",
+            "metaBytes": 196,
+            "metaSha256": "efef93b42c0b90e07c3a451b1c7172af2c5945d2bce68924b1f471545db7dc0d"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Napeandhairline_Ribbon.asset",
+            "guid": "b5177292a8bce11408c737fa574aedc8",
+            "bytes": 1421,
+            "sha256": "766ef73d227f03fd9648d784287540e6e25405a728e6201607a9a6ffe0645e7e",
+            "metaBytes": 197,
+            "metaSha256": "bd4e6a34825fc91d9e51019e3d420a5f03f1321cf89116e99f17d3616bfb5d7a"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Preview.prefab",
+            "guid": "bac4186affc40a9498de55a4de61e7cd",
+            "bytes": 11100,
+            "sha256": "5a399cfcf63eddc7ebb6f75376e146181d2b5b1c0f68d93c601b89aa7c0c25c2",
+            "metaBytes": 161,
+            "metaSha256": "90b56b1da00570cca78ee7f899b6861ef6a6be000765ecd56837e84f8b2f51ab"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Rootcoverage_Ribbon.asset",
+            "guid": "e08cc26f389f6814cb9c4bd2bd22ee3c",
+            "bytes": 1781,
+            "sha256": "8d764ef1bad902d24e9eb79a5dfe75d494223d70e3e4e76042d3314f41192490",
+            "metaBytes": 197,
+            "metaSha256": "7a9125a89ef7d087d50f5bccae5f54c523433d3d6f9ada2e6725843e1e594bb1"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_SoftFringe.mat",
+            "guid": "e82c0e82e6f87e0418f9ea466497f13d",
+            "bytes": 2602,
+            "sha256": "25fa1c65327ad3082f43ed3b140265a8a250965c5d68aec01fc91c2d4c6d6bff",
+            "metaBytes": 196,
+            "metaSha256": "22b2b0de723f085e7d3421df6a0c7ea20089544ccb29e7fd1a1457d325491b8c"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Source.asset",
+            "guid": "2be131497eec22a409f0a5ffa1b36a75",
+            "bytes": 1406107,
+            "sha256": "8f6d5d691978fb07cd7b2965940ebfe531176320fd6420b08a44686d819e0e42",
+            "metaBytes": 196,
+            "metaSha256": "bd5d0965af4e561fc9743d2c81ad9b383594ecf114a4ea0ce6ce3d8102171cc9"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_SweepAtlas.asset",
+            "guid": "16cb3e488d4663047a00ff7bfe87598f",
+            "bytes": 1514,
+            "sha256": "902a4a4d43513e378e4e85dfd0353155f480b0bc099b637f858aef2d1867e8f6",
+            "metaBytes": 197,
+            "metaSha256": "31a01ef585c33d4d04a37594ae1bdde9ec8ed99ac462d2da6d4a4274bc31fa3e"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_SweepCore.mat",
+            "guid": "177b3a307a863a4488625aa2f7ac914c",
+            "bytes": 2611,
+            "sha256": "b4073c4da604e7724d9c94332f9fe82e2a2dd701e61e31115da73530297c95ba",
+            "metaBytes": 196,
+            "metaSha256": "a1a49812da107388e276afdb77d7e8d2d9c99def913871196fe496a7184669d8"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_SweepFringe.mat",
+            "guid": "c411db5fbb39c4246a97cab1c0c78d2e",
+            "bytes": 2628,
+            "sha256": "f40662f4682d5ae2329dda9318a23350c6c45abb5496525b1f03dd1e080c602d",
+            "metaBytes": 196,
+            "metaSha256": "901e218215b6bcc7e7a7e43457b3e3b891a7466959ee8df526698ae590f2568b"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Compact_HairGroom_Sweptpanels_Ribbon.asset",
+            "guid": "39a388caa95f1b94e8d60148605116f8",
+            "bytes": 1782,
+            "sha256": "0aa9f5ddec338702dde917a1b9d18b439f3ebc66b11d798beec5848b212af7e3",
+            "metaBytes": 197,
+            "metaSha256": "413c24e1c71226a13863ef34886abdc3f51397f533c05dbdf73bc2eb67bc2c01"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom.asset",
+            "guid": "4d3088a088505004e865130ff4c7f354",
+            "bytes": 31090775,
+            "sha256": "6d00b91190f7d7c1a6382d422555edcd4b6090d30c216c98b5ea6895792acedc",
+            "metaBytes": 197,
+            "metaSha256": "46f3e99e20de8e165c46bb45e66fa0c7f1c133f3e54ede4150dd1694aa46edc8"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Atlas.asset",
+            "guid": "c0b8f108024938a4f9096a4e5ad99976",
+            "bytes": 1501,
+            "sha256": "6a9ffbd5492e1cac938cdac430f68502aedd2259726af625328d5c774294d5bb",
+            "metaBytes": 197,
+            "metaSha256": "61713335f3f92092d7db97f871d5460231d0557e4746f4f191f3378e156f65b4"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_BunTuck_Ribbon.asset",
+            "guid": "e3f9f6cfa0668f645903baafe0d48b49",
+            "bytes": 1402,
+            "sha256": "aa41fac70ce5a6a8e01e6835d46be9825a70b9effa80abaf3d0887e20e9b82e6",
+            "metaBytes": 197,
+            "metaSha256": "f4e538eb6f37b230e1fafe8f6b6f10d58e9d19b2d424472803bac6b90662260f"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_BunVolume_Ribbon.asset",
+            "guid": "6e854f5c75ff2594095a4952376db5ad",
+            "bytes": 1404,
+            "sha256": "2fec68063335a0b9194cb3c32aaead0a64cf0d3f317b96c09ca596378a956920",
+            "metaBytes": 197,
+            "metaSha256": "f596287c78ec129b31ef1a32c90c50fe5a907d382b71f9ab88582daf0685c3d5"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Bunbraid_Ribbon.asset",
+            "guid": "63ddf90f83b6fa346876f02e2cdfa2f0",
+            "bytes": 1403,
+            "sha256": "6faab246bd0d4aa2c2514c752a70acd35e015778a92d86bb8e5ddd9559289cad",
+            "metaBytes": 197,
+            "metaSha256": "052925bfcf79ac3a98826005921f74b1b4adaf779357a213af77fb1228f6ea2c"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Coverage.mat",
+            "guid": "fe813e4188173844c908ad096a8dad65",
+            "bytes": 2641,
+            "sha256": "552f3bdb6a7d9efa1da8cdf4ff3aecfd85ea4b703582d5de947e9dd16e7d5c56",
+            "metaBytes": 196,
+            "metaSha256": "3f09e80c681067f8b9785bb5a00cac3fd23189895988998fd8f79439abffb83a"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_CoverageAtlas.asset",
+            "guid": "a44c37fbbbca05a48bb707708a612b56",
+            "bytes": 1454,
+            "sha256": "3bb6f04e119ff3c0b75dfce570ee1ad8f095fdc26917751217b215d43a2ff430",
+            "metaBytes": 197,
+            "metaSha256": "6f50ce52fa3ac6c03ea67ef0329542cd7c03971c27d33c475772090b9d3909cb"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_FlyawayAtlas.asset",
+            "guid": "41bacfb33618a6d419ae488ef027e5ea",
+            "bytes": 1192,
+            "sha256": "4390e9542ca950644fd3c519a01850e426131cbf7843f6c7e346b5803044d98a",
+            "metaBytes": 197,
+            "metaSha256": "3970477eba78c31fc2d64d324db924d8b9daf34b539f5e5a9d3968fb63ba7c8a"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Flyaways.mat",
+            "guid": "9292e4cd8bb0922438f6c9829c67d680",
+            "bytes": 2579,
+            "sha256": "aac329aeb309914e2b50b756c13a0e03ed300e7794b478b8230f7aa257b07cf9",
+            "metaBytes": 196,
+            "metaSha256": "e7eb22ca72032f55186e7c5aba46957a595bbfc6118cd3ee27391f40f9e41e9e"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Hair.mat",
+            "guid": "4decb987b91cb8c4e80b093d80bd82f2",
+            "bytes": 2623,
+            "sha256": "ea21ee91db8df57b2b86949002842935e569d945763eca866896fb7b8446b0c0",
+            "metaBytes": 196,
+            "metaSha256": "fef1547841990e760cc7d8d0685d808df60ae26cff64491c2afee69b28b5f118"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_LOD0.asset",
+            "guid": "895f1e02d2fae604da54e4b8117548b6",
+            "bytes": 14394017,
+            "sha256": "d524024509dc5eb33a78f70359157972b163b1e133007e32d0bd9f55c712fd76",
+            "metaBytes": 196,
+            "metaSha256": "44f1539867dccf81ddfb7bfaf5e91feac09786d59722df9df67907c5918fab32"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_LOD1.asset",
+            "guid": "47a62341253012243b3ccf6092017379",
+            "bytes": 8600543,
+            "sha256": "37df8d6779b2e6cf6390b7909e3cd005c98017fc5cf9bf3d139f0d0a37338bfc",
+            "metaBytes": 196,
+            "metaSha256": "8a32fa292fd32da0f1802599931088b0e636a6e0965ea6f69e82b0f0caa81d45"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_LOD2.asset",
+            "guid": "c994182ad3b936e4487968dab89059ef",
+            "bytes": 5319910,
+            "sha256": "29bd199bf8c004dd17a6f97948388f8c47d6a441c1e12ec526673028f90f261b",
+            "metaBytes": 196,
+            "metaSha256": "e72cfca1ca3c034727c12b64538c59742398ac812bba3ec5af122ccdd403ff85"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Napeandhairline_Ribbon.asset",
+            "guid": "13810a16433bddc4982bea1bb274de2d",
+            "bytes": 1413,
+            "sha256": "795cec93a052a3cf6548b6c24586189dd88e43f5441f679f387e2db9ae420205",
+            "metaBytes": 197,
+            "metaSha256": "fe6bd465d874fced4f7767e381638467b61bf17c1924890d555a62a9ac743595"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Preview.prefab",
+            "guid": "893f4149996fdc749be9bb99dbe3ef5c",
+            "bytes": 11088,
+            "sha256": "1d5cf682f16749261d2ece3823bacbc2aeec8bc19b213d18e5f505e991c8f69a",
+            "metaBytes": 161,
+            "metaSha256": "7728a8727ac349f718272ec4693ce47397f8547824cf8f2b1b10b5245a32fe3d"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Rootcoverage_Ribbon.asset",
+            "guid": "d9fff1d89bc6a5243920056eb26fd86a",
+            "bytes": 1773,
+            "sha256": "413f15cedbd7247c5941d388022145216daffb8e5e48a4680bad2113393679b5",
+            "metaBytes": 197,
+            "metaSha256": "d0d3f2f436db1ed5d7a66f1e3ea7278a74868c704dff188a15c5846f2f865e1a"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_SoftFringe.mat",
+            "guid": "f696c3e24fc89a4409c2a2747317d5d5",
+            "bytes": 2646,
+            "sha256": "10e404f50ff34dee0cb79b4861edcb8601eb0d8ea658c0fb8298ca8d2ee5a410",
+            "metaBytes": 196,
+            "metaSha256": "cda3c856e16a3d44afa13eabc0d22b4b8568c6dba75aceb238fc4fcc7aca0d02"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Source.asset",
+            "guid": "a0aed1911d7e3f74f90b3f6f7eca34b0",
+            "bytes": 1406099,
+            "sha256": "b9d483ea0b999ca3f443f4c07a841b831f414cbb36044fe23f6f0cb9a6d1c1cd",
+            "metaBytes": 196,
+            "metaSha256": "001b17ea47a1d774680af6839f47b9fdf2a83271052eaf713a495a42c9fa9283"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_SweepAtlas.asset",
+            "guid": "ab6380aa22568544cb1f490699273896",
+            "bytes": 1506,
+            "sha256": "490dcce7cb9b1911ccc205272654d27ebc4131c23e2cae8d2634057a359ce751",
+            "metaBytes": 197,
+            "metaSha256": "32288166929621cf8781f30131773d8acf7cb042d56e83a2924b12da1e559f13"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_SweepCore.mat",
+            "guid": "1f059c5505a31874088475f440bf5e4e",
+            "bytes": 2649,
+            "sha256": "da0e79a435b8652723ab74b9e41342a19ce7ce61d8c4d7ef7afd4641c57f1795",
+            "metaBytes": 196,
+            "metaSha256": "3a2e8d28f10d169059a6816c18cb0c16f4a42ba7c39fa704f7a69a56a3830ede"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_SweepFringe.mat",
+            "guid": "1d2bfbb991fa8d247a12bf37e30ef148",
+            "bytes": 2668,
+            "sha256": "f43cbfc372ca7434d8582221868dc980d3658bb7a04df2310e49c3a4763cbe22",
+            "metaBytes": 196,
+            "metaSha256": "abc22600d616a9631f1b838a7e3f69eba2be32df70bfee0600c365def84c425a"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_HairGroom_Sweptpanels_Ribbon.asset",
+            "guid": "ac42861f66780bb40a76792815dc41f2",
+            "bytes": 1803,
+            "sha256": "b4416bcbaade9518942d6259cd9b7d050d3e93d6a81b2f85982dd1fa8b2b2aa3",
+            "metaBytes": 197,
+            "metaSha256": "a9c8e1d5041df587a1f218e2690eed8f32ba7a160b7e9bf39ecac00ac10c2743"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom.asset",
+            "guid": "653cfc0edb2ac09408fe757402d8f48f",
+            "bytes": 20545148,
+            "sha256": "9459a0d806145b7d29280e331bc3cdd139e9610b31373df6673002962fc58fd7",
+            "metaBytes": 197,
+            "metaSha256": "06180252c01845877aa8a39040886bd07c41d6ed2b9a0b1e737853b33df84c86"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Atlas.asset",
+            "guid": "87a53b99db28bbc48a1ed5268400c976",
+            "bytes": 1507,
+            "sha256": "3a132ba13db0ec410f4448176b4195b39cc9ccefdbb6b616133a0bab5b112803",
+            "metaBytes": 197,
+            "metaSha256": "2b3697800f27005ab3312c3b796f62029fed86548102edb1a25895c516a3f377"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_BunTuck_Ribbon.asset",
+            "guid": "a8a2ca0d463d7b74283b8631a4fe8342",
+            "bytes": 1408,
+            "sha256": "828607bdaea1d8544411a3f794ca158ba6f91870c9838ca371a8cad9a5f5d42a",
+            "metaBytes": 197,
+            "metaSha256": "2b57a547e06c77699f3a17ca52fe3b184e985e145c40d299e2adc5a8f781635f"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_BunVolume_Ribbon.asset",
+            "guid": "124c98cc82b1c0d4ab1538142703f804",
+            "bytes": 1410,
+            "sha256": "13fcddd3ce8aca3f8d2b0379698ac8917ac92791bab66a0c095c2449c1d81d29",
+            "metaBytes": 197,
+            "metaSha256": "42ba1b6a0f3bdec1b523fdfce47ab1a5ef272e76f4b79b1ec6baade33eeb7753"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Bunbraid_Ribbon.asset",
+            "guid": "0b8d12f703224024b8d2110cb903ace9",
+            "bytes": 1409,
+            "sha256": "9f277900b0de33e877a87740eecef726e0bbfdfd1a7f849bcf4ee4e0d45355b1",
+            "metaBytes": 197,
+            "metaSha256": "92ed82ea346f262b28b16d7600471ef8be304a820e2eeb64d85cdedb2c401c52"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Coverage.mat",
+            "guid": "b0bf768bcdbbdd4439f7b3423033d2c5",
+            "bytes": 2617,
+            "sha256": "c093708ceb3fe8e9e0d9f0a5fbd5d0278982714915819b95c60777c27f8b5da3",
+            "metaBytes": 196,
+            "metaSha256": "519edab98fa2c4bf4478d4466687e53e64dd69f4a1cc937f3f9006431e3691ee"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_CoverageAtlas.asset",
+            "guid": "8172ae5113599b6439355171e18a6b2d",
+            "bytes": 1460,
+            "sha256": "88f3e576329441a1f7174e9d5e8aea8bc2534cd1ad1b64b6d9d0d6c20d1b8de2",
+            "metaBytes": 197,
+            "metaSha256": "5fab6df54b362bdc40b57d26c3bc713be9c09d13436f2465082ea014503296fe"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_FlyawayAtlas.asset",
+            "guid": "9f3298c4e7c96fc4eba1b7f89a8f84d2",
+            "bytes": 1198,
+            "sha256": "d392eddff58233d2a41bbdeeed594eada3ba75d8c32fd12d9d8e6281228a64bb",
+            "metaBytes": 197,
+            "metaSha256": "78c215274e5b91e83d57902049c49d5d34e91d6d989cd61c906bb0fd2d2b5c09"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Flyaways.mat",
+            "guid": "2fe81226f03e7d943864a6c01c2ee200",
+            "bytes": 2586,
+            "sha256": "c38a04c7f299a2297d3a52c51dd277c058de9c6b7d9340109ebf3ea8253752d2",
+            "metaBytes": 196,
+            "metaSha256": "f0f737d3e8e6b6a18c380b5a130ba708df6ea5fa3734406676fde27a6e5ff195"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Hair.mat",
+            "guid": "8916cb3d773cee04c9f3a5db7f345ad1",
+            "bytes": 2582,
+            "sha256": "82b930989f61f15787399c4cbc22480331d1cfc096d8de981e1fd609cb3bfe97",
+            "metaBytes": 196,
+            "metaSha256": "310ef7f5b06cb5edb55abfcdc164ae2337ec74079c71149a0ef0c0a69ef73dad"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_LOD0.asset",
+            "guid": "cd27e8f44db6be445906f956fe5ea4b5",
+            "bytes": 14698143,
+            "sha256": "b034f5f79697413a18260ae248e564bbb65ec1ec5aecf37b16e087cfa9efc5ec",
+            "metaBytes": 196,
+            "metaSha256": "99b36b44f5491b89046c15d50fef3357de3e57a7918fc6a2b8485e7d7672fd8a"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_LOD1.asset",
+            "guid": "a592cab212fc04c4b882753a3f2d1678",
+            "bytes": 9001769,
+            "sha256": "2a1e871d8fb32be737769ecde2541db08bad8c606d0469e4c0d74de7073e2152",
+            "metaBytes": 196,
+            "metaSha256": "4c56cf6077cbc5561bd35ef4741d3e4528740432ac7aad530ac0cbc133a6f599"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_LOD2.asset",
+            "guid": "8d2f335270b1e2a439c9684587159ac3",
+            "bytes": 5669313,
+            "sha256": "2b2668cd7da0c081961f94e4a5c6fb04d7b0dfbaa70d17228723a6ccd1b60607",
+            "metaBytes": 196,
+            "metaSha256": "4cb1b2e7ab235810c4689a26ce22e820f2fa07d6b35510abd9c76329a46129a6"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Napeandhairline_Ribbon.asset",
+            "guid": "6c53ae79a020cf9439ba1f0429e72a94",
+            "bytes": 1419,
+            "sha256": "eaf315dcb86510642baa4c1e7da6256b12b21263b7b5b4c933a5f3176d98b2e1",
+            "metaBytes": 197,
+            "metaSha256": "c0f76a2f9387c95d3f8777226eff97458f941d69a0f5313963872b72c125a50f"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Preview.prefab",
+            "guid": "1801414045f1086459d5099ab376c0aa",
+            "bytes": 11099,
+            "sha256": "45c2062cf98eb54e2dd23f90b632bd5590d900845ac7e3b8f36a0225d58a98cd",
+            "metaBytes": 161,
+            "metaSha256": "448d80a898f5822a5badf52c9e17d304ffe9e82ec9f32ab2cc16da22448ab878"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Rootcoverage_Ribbon.asset",
+            "guid": "7848a8509ec42d14b9c2ca1132514ecd",
+            "bytes": 1779,
+            "sha256": "663b702057dab17974cd3238b90fcaf64678ed2518caa29ccad90efa5e6d104c",
+            "metaBytes": 197,
+            "metaSha256": "6f100985fd200fe01747b984246d1d870b40f2f7a09120c890a2b8233398cdb2"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_SoftFringe.mat",
+            "guid": "2eaa13e1612aa174f8109912c064552c",
+            "bytes": 2603,
+            "sha256": "fe8eb1006f03aa421930a2e933b734c011a63b8a43955a0307d32cb07ec70541",
+            "metaBytes": 196,
+            "metaSha256": "1a91e10f59b474ba720a444a6c190595679d14e05e7e02dcb0c140dcba751d01"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Source.asset",
+            "guid": "03aa13651dc9bea4facdad871f71ee00",
+            "bytes": 1406105,
+            "sha256": "531304955bd213baeecc12cf4648d7ea1e9c4d0a6008282ede3bc092bd342568",
+            "metaBytes": 196,
+            "metaSha256": "7ce881e7b3da3616d138813ff2bcc7f0621681bb074c7d55919407ce967c67a0"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_SweepAtlas.asset",
+            "guid": "a870343f9aca1bf49a6703ed8b67daf5",
+            "bytes": 1512,
+            "sha256": "c00c63f9b4cd6342cd8f783b5745c876a4f2f3c2e825380f345d7b98c3e64bc5",
+            "metaBytes": 197,
+            "metaSha256": "778eec5637bd4b80d6610e7a4e92c2e44dfca353dd7e043dd6c4ff3aa74a8beb"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_SweepCore.mat",
+            "guid": "86640b9bf6d0c5d4b94d90dc631255dc",
+            "bytes": 2612,
+            "sha256": "da9c210b5fea1d6f069679293583bd1bbefa6379af9a1fb0ff848d211acd9951",
+            "metaBytes": 196,
+            "metaSha256": "bfd5cec1e5f99bb5a880b61016f34bfebc8e1ade08f611ed8a2fd063ae94c5b2"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_SweepFringe.mat",
+            "guid": "a6a0522777bb8ec4eaa8bab5ea93395b",
+            "bytes": 2629,
+            "sha256": "dc2f76b936f162b22da25ab7ac394bf9d9d241fdd3ba31adfc6ac49f8cca7f11",
+            "metaBytes": 196,
+            "metaSha256": "b1525fcb62d65c06e139bd9adb4f741aef0f52c9d75e3866e2dacdff0afcd8f5"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_Loose_HairGroom_Sweptpanels_Ribbon.asset",
+            "guid": "c7372244895daa64cb6ec1c40048eb34",
+            "bytes": 1780,
+            "sha256": "0e874af55318d5dba6d549504ecb95ac05c46c855641a4d06a76a93f89d66db5",
+            "metaBytes": 197,
+            "metaSha256": "b14a16c05e93dd5c6375d9cae1b50f7689831df240f1a7a0a14168aaa2a6a088"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/BraidedBun_URP_Review.unity",
+            "guid": "f47218c95b6ea9447b1f8baa2d200000",
+            "bytes": 21141,
+            "sha256": "5ab6e5227d679faa8dc6cdeb3a7a0a91fb2a7ba5255e19d6974845d6e1e602df",
+            "metaBytes": 162,
+            "metaSha256": "7f9da033e0221a84516904367d39af44c4ca4397888f41212d74c3cc1a1fd9ea"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/Preview.png",
+            "guid": "52afe37917e25ae4bb0b015bb3f83e17",
+            "bytes": 394407,
+            "sha256": "e36ade50191cc0f225ff3fa7dd50028d7b93227f709df6168677915db013041d",
+            "metaBytes": 3507,
+            "metaSha256": "def05a1b4f7e125ad9fe9d41b55c1bb04a99f39fb829cc8143530425299fad47"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/Preview_Compact.png",
+            "guid": "1cb2bd20b3a961648971ce23e1254761",
+            "bytes": 371154,
+            "sha256": "71e24ef7bd706bcb63c58abc63d4f8702fa4f564344e78d3422c3636cacb862c",
+            "metaBytes": 3507,
+            "metaSha256": "7235955b58b799748fdc982986670ed8637fa09d39af702818749e514fe2e8d3"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/Preview_Loose.png",
+            "guid": "a8284876d5ed0b84da7b96d33d875622",
+            "bytes": 435134,
+            "sha256": "b12a668e0d0a069a5499960cf43786e035c40e6c25b9ad15d903404684a5a85f",
+            "metaBytes": 3507,
+            "metaSha256": "0ec9a0c63cb3ff636ec977227e3a4b644c38b630f7a40a55b219789d82a4297d"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/README.md",
+            "guid": "ef7b502aee88432eab6e59d3155c815a",
+            "bytes": 2771,
+            "sha256": "9361b370204eb3ca16d6a55b818f27ec5b8f652f38d515d5441c37d1132af8f6",
+            "metaBytes": 62,
+            "metaSha256": "f6780e2bbbd2adab9804cbd149bde6026de25fafd906c833eb3cc070845082d7"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/ReviewPipeline.asset",
+            "guid": "8b7e825951590d246b9a2fdcaf317bdd",
+            "bytes": 4837,
+            "sha256": "9a1be9ae0ae4d9de02cb9f55db969853c3433f9523a98d8eb46e74855bd3fbe8",
+            "metaBytes": 197,
+            "metaSha256": "0f3c7210daf45fff5c739be07f1775f570b0ceb8581fc482b1204585d43d4afc"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/ReviewRenderer.asset",
+            "guid": "1b43227a478687c4881ff60ed5a68600",
+            "bytes": 1947,
+            "sha256": "ec6245a7ceba9c81f59aa306495c2fc52c027637c3d265710e6ceb0171db32d7",
+            "metaBytes": 197,
+            "metaSha256": "3d8ab8b731789cf43b3899e0831813a89361a002edc4e94f7c6b0864808f5e3c"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/ScalpPreview.mat",
+            "guid": "cbd6c9689c1d91742b2d54823c1b9a22",
+            "bytes": 837,
+            "sha256": "f6dea871ca3e5e2cf4497dc39701f72519985a53d370d06093eb73b9fcbde38d",
+            "metaBytes": 196,
+            "metaSha256": "e203ba7590c71afc0036f2026aedbf0842b6fc97282571b31310dc50a90e4674"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/ShadedSourcePreview.asset",
+            "guid": "46fac22497910e14e97642b990af6db9",
+            "bytes": 1506308,
+            "sha256": "fb5f088f47d0c506dafade28004c7547628586e0887ea46f917ae6da59f6ea7b",
+            "metaBytes": 196,
+            "metaSha256": "9371cced7dd122592133b9cba7376d10a13b9df3f6bcab022237a3a149707116"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/Textures",
+            "guid": "9c088e40b579e7c48b9f67bbec47e546",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "e84f2e6adc09324df20a6e4968bcf404c502248bc1accb43e555f25a11191de2"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/Textures/ShortStrands.png",
+            "guid": "f060cc168182fd042b3496de78796eea",
+            "bytes": 1158613,
+            "sha256": "6f4406b42e050c5388c4581e5859768db64535f2a4d6daec14a9a6abe15d45c8",
+            "metaBytes": 3507,
+            "metaSha256": "95d008db55c5f95a74646d0b276a8b82837c03dbf381be7a21d9f093f308ff60"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/Textures/StrandAO.png",
+            "guid": "793d3486a6e75ba468ce50f451cb035f",
+            "bytes": 1608028,
+            "sha256": "8a57ec54bc8536d76ecd39713b48d7a7fa2f1798c002fb4d3b9ef3c15f25053e",
+            "metaBytes": 3507,
+            "metaSha256": "12d52184234219b88f081e9d68a20b1c574e8a85c076e07f0a2ad1b474751598"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/BraidedBun/Textures/StrandNormals.png",
+            "guid": "a5fbb2922e669994f83edd6c6328b61e",
+            "bytes": 2271086,
+            "sha256": "d0fe00732188d27917da05f093092a2f76af1edc044dfc1aa11c93abdbe8febb",
+            "metaBytes": 3509,
+            "metaSha256": "bf4ad79780edf3cd7ac2889012bb278a17d1edbb3cb2c531ca8cd7c88117e6c8"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume",
+            "guid": "5e43548819f3d1740965794d5bf603ad",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "c95a906cc784924b6f2f80c47d1f70c60b45ffb03c3bd73e267d1af7fa7f5fbd"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_CardsPreview.prefab",
+            "guid": "c0eba39b37c824c4794a36a4306114a2",
+            "bytes": 2738,
+            "sha256": "b86addad1da81c60ad04405a86cfdba589d94e9e89c89dbf5fc442abfd0a753c",
+            "metaBytes": 161,
+            "metaSha256": "de1023badab4e8d44c741a2b51c7a9021a22f36ec87e5904a23a139eb3c9f5b5"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources",
+            "guid": "522e4e19aa6eed0488cf9dcf3fb79e1c",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "a925e055c4b7a6e586a83ace92fcf51ec350b1ff44ce18480c66be7b203f5cb4"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/CurlAO.png",
+            "guid": "50302f02f1b57eb4c97de4baec0f9038",
+            "bytes": 1608028,
+            "sha256": "8a57ec54bc8536d76ecd39713b48d7a7fa2f1798c002fb4d3b9ef3c15f25053e",
+            "metaBytes": 3508,
+            "metaSha256": "12b80d4e7cc300309c795caed11c58ffbb40ee5aa38e0bfb952ce9168f3450f2"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/CurlDepth.png",
+            "guid": "57b22c97aef562e46abf43248b421378",
+            "bytes": 1158613,
+            "sha256": "6f4406b42e050c5388c4581e5859768db64535f2a4d6daec14a9a6abe15d45c8",
+            "metaBytes": 3508,
+            "metaSha256": "d973756a5315e27a5c54c5a9e6820c9535a314f6bbedc83067a29e36366af7b2"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/CurlNormals.png",
+            "guid": "dc6191f9f5bc7834baa0f4df1ee3aa09",
+            "bytes": 2271086,
+            "sha256": "d0fe00732188d27917da05f093092a2f76af1edc044dfc1aa11c93abdbe8febb",
+            "metaBytes": 3509,
+            "metaSha256": "a93f7279e30b2c5f4c7d417c3eaa7a24bab7170779221479552671c082ae38b2"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/Curly_HairGroom Curl Atlas.asset",
+            "guid": "f457070840b3462499147e4819ced6f0",
+            "bytes": 1676,
+            "sha256": "aa6bbecf514fcab18213c1bbd4f59df95ee0a17076acba93f531440eb459c0a2",
+            "metaBytes": 197,
+            "metaSha256": "33a99d8c5de299c896bcf5ee83ecd8e37573560b3279636ef40d99f1e6f28b06"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/Curly_HairGroom Curl Ribbon.asset",
+            "guid": "ff82715b65ebb09478c743b51587d4e1",
+            "bytes": 1389,
+            "sha256": "59fe3cba9090bda9c9b3ee8a56cffce876221c47338fb3a101edb70ab18e06d1",
+            "metaBytes": 197,
+            "metaSha256": "eab5a4d5f3283347346a982f601ee416a80d4b3149b129b007ff0e0c5f60c9b6"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/Curly_HairGroom Swept Hair.mat",
+            "guid": "e19951c3072950044ae4d8f77c64b576",
+            "bytes": 2539,
+            "sha256": "2e8803164da0a2696dcd2e0c1d62b24f17453d8d8f27dbd676021df07cd6c7b1",
+            "metaBytes": 196,
+            "metaSha256": "09a68d49d040b07931a534ac18e281d8c2eadadb1041ed45452e33f63ec8dc53"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom Resources/Source.asset",
+            "guid": "eb1b4af3008e19548adf809089e35d7d",
+            "bytes": 1105742,
+            "sha256": "d5e020c23daa12c92a8928227a6145be5b914303b9cd2262a05fe820521bb3b5",
+            "metaBytes": 196,
+            "metaSha256": "ec791595f401e18f1e153fbf514b7685fe2e5fee733821842262bd22227c3df8"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_HairGroom.asset",
+            "guid": "070c3ef39063f72469254bc892a5edda",
+            "bytes": 585999,
+            "sha256": "50814d0ae3a4a67483f8fc0f6845dec1ac3d46348c1eae1ab7986c570cdb5389",
+            "metaBytes": 197,
+            "metaSha256": "9512e277448f5980261361604f8e221b6207d70bde7b523cc4b2d8a654523606"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Curly_URP_Review.unity",
+            "guid": "8b29ba4567a050f4c96279735b655ed3",
+            "bytes": 19783,
+            "sha256": "b8ae25f1d7c7cb9575cef181be44b97af930134f42d651b476416966ef26fb8a",
+            "metaBytes": 162,
+            "metaSha256": "7cba01b37c497c56b820d24cca94a61e15f55e9afc8b8d43e7e6be063f1a93a6"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/GeneratedCards.asset",
+            "guid": "617dd195d09ce1c43923834151f7b9f6",
+            "bytes": 7749188,
+            "sha256": "16568fee4459b8145a00a007cde9a79ab415a6716a842d60c0ddc389d968043a",
+            "metaBytes": 196,
+            "metaSha256": "2ecd29a5deefa4e8a1b06c6e6b174a1630095783cd301c567fe14373cf791d15"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/Preview.png",
+            "guid": "482da6cffec857e4da363d6d90f9b7c9",
+            "bytes": 927360,
+            "sha256": "4c624e03d1bd3d9cb75419e1e422e7d38f29a77321802226b67ef4b8ab51e554",
+            "metaBytes": 3507,
+            "metaSha256": "54c1ab6ce38b75d65d686363d4f17e5f9189edf9b5b855eed4625bd84040d95c"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/README.md",
+            "guid": "3bcb51bd59d3448f90a05259c9e45402",
+            "bytes": 3403,
+            "sha256": "6fd41e6f5de1762963adf6430a0c6e57fa459ede1cb984f53fa1c5edaec8ad7c",
+            "metaBytes": 62,
+            "metaSha256": "f070543cd767f6ef5c3673d544060213b87d34a37ed1d1dffc8225c04d270d12"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/ReviewPipeline.asset",
+            "guid": "daa4a8736978d6044bf0a108a91a6959",
+            "bytes": 4837,
+            "sha256": "326a623dab8217ba316eb98911f49c46358d1beab1b97926ef4985de0cd8c47c",
+            "metaBytes": 197,
+            "metaSha256": "5c7fd22df0e03f173cca636cf1c72e7de3e651d64f1a0bee0a63173187a88308"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/ReviewRenderer.asset",
+            "guid": "d4f80f94777fc5a4eb35324d17b9d68c",
+            "bytes": 1947,
+            "sha256": "ec6245a7ceba9c81f59aa306495c2fc52c027637c3d265710e6ceb0171db32d7",
+            "metaBytes": 197,
+            "metaSha256": "4b488041a8a7e8defa8e7bfaa77555910dcef5f768bebc766ed05390f12c1f41"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/ScalpPreview.mat",
+            "guid": "eccd3cec9076cbd4eaac0e72ebc9fb8a",
+            "bytes": 837,
+            "sha256": "f6dea871ca3e5e2cf4497dc39701f72519985a53d370d06093eb73b9fcbde38d",
+            "metaBytes": 196,
+            "metaSha256": "f91bd3dad0cc657c2c7a733ed4bd2b1d132855132235a7f0dad4ae0f76248783"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/CurlyVolume/ShadedSourcePreview.asset",
+            "guid": "111b49b4bdb6c01428d80a503cdd258c",
+            "bytes": 1506620,
+            "sha256": "8e0937467cc37bb4f3f98cd0e26b879a3d983ed1097a890bff0fedac5d87b0be",
+            "metaBytes": 196,
+            "metaSha256": "16feec8f90a6ae62bb9debc1e1dc90bbb1a55af0e27877b3518dbcea869434ee"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept",
+            "guid": "504c5fbc14d24e389743399659fb5155",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 177,
+            "metaSha256": "7b8e971aa5705e074f1aeb6f99a5d99866dd8e393cd87c7510786ce90387ba7a"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/GeneratedCards.asset",
+            "guid": "f8611574b7308c546a716e69bf8caeae",
+            "bytes": 13709606,
+            "sha256": "13ad9bc949a80b99a0ce5b29ccc4fb74440e132e5166fe16783bf146a121c84c",
+            "metaBytes": 190,
+            "metaSha256": "2552ca2db826bdd7d794473e11157c5c50c4cd544e979e3cce829775679b8cc8"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/HairAtlasDiffuse_New_Review.png",
+            "guid": "bc38a52b0881f5d478ada318191e6bea",
+            "bytes": 2611972,
+            "sha256": "92ba03afb4a5027aa7915470bb9d571b66cc15552f1ef59b8b7d604d65d82c16",
+            "metaBytes": 3507,
+            "metaSha256": "d22ea009620665d9582cd567576d7468a4934169127639e8680478740cbb00be"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Resources",
+            "guid": "7a2ee6405e984dbcac0ce1678186c6ea",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 177,
+            "metaSha256": "b131fbd1519c0e7e64bd925b804bf973024f706aaa76025668afaf38ab60c899"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Resources/Source.asset",
+            "guid": "1862766f1a6068f4cbe127bf6ca5da89",
+            "bytes": 1105742,
+            "sha256": "db615f7d06254e215c66a428c8a68686890def68ee4ad3dd1f12938e92124f77",
+            "metaBytes": 196,
+            "metaSha256": "d921da800a742f9e11f94ddc30ef6b7069a56162c1ccf92240a158c36a9c90d5"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Resources/StrandAtlas.png",
+            "guid": "6d8d7e6a5f13b85419bec7a75218a8ad",
+            "bytes": 1158613,
+            "sha256": "6f4406b42e050c5388c4581e5859768db64535f2a4d6daec14a9a6abe15d45c8",
+            "metaBytes": 3507,
+            "metaSha256": "df9c168935d8f0af753c60d5ce783e516b87b4e406d4450f134b2b65b264241e"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Swept Atlas.asset",
+            "guid": "4483faf9ca6876a43a56cff7da547b45",
+            "bytes": 1714,
+            "sha256": "295ea818136e62e3f04e8b5a8b7e2c7306e49d3638318b621aa6386eef65e73e",
+            "metaBytes": 197,
+            "metaSha256": "a66159df0de1fce3705beb9a7d7256d21524b469152282ea7a35e8217e2c3b87"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Swept Hair.mat",
+            "guid": "b2cb4cd9b25aba34ab022ccb914cf1f6",
+            "bytes": 2477,
+            "sha256": "280b759f459a458fd311714e6d770298e82bbc37037b59002d927973768cfd37",
+            "metaBytes": 196,
+            "metaSha256": "f340f4e6ba43bc822a0f0b220e4f668ec9b3077fa2b2517a188cca4a435c172d"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom Swept Ribbon.asset",
+            "guid": "32bd861f1aa0fb440b89be0f083e77c0",
+            "bytes": 1390,
+            "sha256": "871e533d5514e01c9f71148f6e5f4e5ac5c340c3012d386c4b164a4d333ceefc",
+            "metaBytes": 197,
+            "metaSha256": "ff38dccbcfe2b1c8a1618e3866ed7f6cf5649fadeca57e8904ba3876fdb9ce33"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom.asset",
+            "guid": "9402b82397e57a2418a343b826725781",
+            "bytes": 529598,
+            "sha256": "1802e7ddc0a76c272ec668734bfb15e887da5d8b55389c15d9376a8addcebc88",
+            "metaBytes": 197,
+            "metaSha256": "3f427cd5a1a1037238ba2bc262d9facc9c5c6dd78ba128f40a39d53a9446656f"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom_Dupe Layered Ribbon.asset",
+            "guid": "f7295f2ec2dcae749b44ce387e82d215",
+            "bytes": 1397,
+            "sha256": "58b379f4b0a809bfc104084bef4de90d8c90e79e40fa374c0ce535edc97df0fa",
+            "metaBytes": 189,
+            "metaSha256": "f7e12d3c6a7a4bb42195a271b2657901d9db398965acdc0093f4b30dfaa71b82"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Pointy_HairGroom_Dupe.asset",
+            "guid": "2ab5008befbb0a5438fab014bce47a60",
+            "bytes": 502334,
+            "sha256": "9ba0d5257c6e90a893e0973e12c155a41aab85c8edf0fef3f91e07fedce48812",
+            "metaBytes": 189,
+            "metaSha256": "fb183eec38db9b19b829fab0782c371e547f791ec132ec65a04ed9616b03e915"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Pointy_ScalpVertexColors.asset",
+            "guid": "d3523caf066df8e4086c396fee37e795",
+            "bytes": 282122,
+            "sha256": "49e4840598f75443f6bfaaf1fc12a641d5c9284f1962f01044df57766ee45d8e",
+            "metaBytes": 197,
+            "metaSha256": "b9479a4eb4d37788332112efceb7f51a4262528e869e94473ae0d9ff7b84eb78"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Pointy_URP_Review.unity",
+            "guid": "b2af4b76eda4d5948bd5461afc5484f5",
+            "bytes": 19779,
+            "sha256": "618f3d1ac7e3bedf937fdf73e7bfc993eceda110dfacfb4b030a88b6f6431362",
+            "metaBytes": 162,
+            "metaSha256": "ff9e0e709285b294be5e7471ccbade246add63201af0d739fd6946234e62c864"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/README.md",
+            "guid": "ef295c7dc6cc499c8d4c0d187485957b",
+            "bytes": 3858,
+            "sha256": "4ec09a146bfc94037f9f130c9ed9c93d3581176fa8d9620e3c15dac3bfde2c40",
+            "metaBytes": 162,
+            "metaSha256": "26861235684a57d61ba1eeef2371989d275a57db548dc64f2c94114af9a45cac"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/ReviewPipeline.asset",
+            "guid": "b00246959c192614f817a39f9f665733",
+            "bytes": 4835,
+            "sha256": "0e4f403d8b22358437beead6f4664b1e48e5873cf4827b4fb59bc9f29ea8413e",
+            "metaBytes": 197,
+            "metaSha256": "8411095474bf9c159479d4cff398ac41a980e9fdaf2e486a57320e127357f019"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/ReviewRenderer.asset",
+            "guid": "499a5ea441243aa48bbf4c04c1c1a239",
+            "bytes": 1947,
+            "sha256": "ec6245a7ceba9c81f59aa306495c2fc52c027637c3d265710e6ceb0171db32d7",
+            "metaBytes": 197,
+            "metaSha256": "2894ca313220460dbd0bd6056d76383e7b725d68b182dae5a048a6698697272d"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Review_Rear.png",
+            "guid": "88f43cd94b92be84f8b0417a80de6ed1",
+            "bytes": 483566,
+            "sha256": "5ae85d69f9d5b575cf4c04ecbe3d5daf96ffe828431d206af91875e1aaa2a225",
+            "metaBytes": 3507,
+            "metaSha256": "213b598ca4b8d1242d8a0cd4f141d12f5c2d6a20b93b2e58330e29873adc5bb3"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/Review_ThreeQuarter.png",
+            "guid": "ee554353de3ee01418deadbc02dac2aa",
+            "bytes": 473450,
+            "sha256": "a633b4e5477599937e6dc886c55a277681e5ee1047024993228cec8d69d448f9",
+            "metaBytes": 3507,
+            "metaSha256": "a15e0085678d4aa3b37fc4b30ea0d035218e41372c9ab6a192d65e96184937f9"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/ScalpPreview.mat",
+            "guid": "3a413c535514ec54496c50cb9ff973b3",
+            "bytes": 836,
+            "sha256": "c1d961f9204bd9dee281c8c3481d75707e2bb30e84b3f5d8657928789c07c0f8",
+            "metaBytes": 196,
+            "metaSha256": "13d0c08fedee5559129ec93a788c60831053dd2d4b72dca5a4daf748e9b8e034"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/PointySwept/ShadedSourcePreview.asset",
+            "guid": "d8b5c3335fc017c46895d299dd1e0e6d",
+            "bytes": 1205972,
+            "sha256": "6946007f55aca7977d03ad06f7f90c80f5c11d6ab848fe2d9d48d070b3c23887",
+            "metaBytes": 196,
+            "metaSha256": "ae1927de0ce382dee531f990a8a6fbcfe434eec3505b49670a4f88543e434ac0"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart",
+            "guid": "be1818e234353f445b8f7412317869ec",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "908b756c7e785f54f8f3e3fe8cbc705556fedb43f160e4b457b1ca08e60cce96"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/Preview.png",
+            "guid": "33af111798131b34c9cd2aaf28329af2",
+            "bytes": 299645,
+            "sha256": "9db0765897da94932928b7bc9f3bea82ed2e4647154ff8114f031033855bcda2",
+            "metaBytes": 3507,
+            "metaSha256": "fcbd0f96fb9dbe582c5a577163a8be71387b2e24d5c2f644a4081271fdb18fec"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/Preview_CloseCut.png",
+            "guid": "d64681dc7305ef649904dd91879b37b2",
+            "bytes": 317882,
+            "sha256": "40689db53fa91074a9dde9b9a362296dadd8cfe0ecb2f91d1280caad5f3d7ca4",
+            "metaBytes": 3507,
+            "metaSha256": "679272b984069c3602e780cc0a183cacb129cd1e9045d214e301c670dd2338aa"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/Preview_Relaxed.png",
+            "guid": "66280e24672178247b65d4891c13688e",
+            "bytes": 301559,
+            "sha256": "f4febde56434c9dd1cc27a55815d095c3bc271c36760fea75cb086c51a91a7d4",
+            "metaBytes": 3507,
+            "metaSha256": "e5ec03936675a526d52bd71a2e3b37f89beaf7143e3ecba58675700882cf2541"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/README.md",
+            "guid": "5a2b956687754bedad0d9e9e6e9b002e",
+            "bytes": 4471,
+            "sha256": "194460f7687ae3bdd91c904652863495bf2c0fbe606313967aadfcc96350b9ef",
+            "metaBytes": 162,
+            "metaSha256": "763daca81bb6b92ec6e3e85c9bda9da1a3ddf1644ac7c944c30b3447ea592a3c"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ReviewPipeline.asset",
+            "guid": "fec303d4b5452c84fae600bac8b28bec",
+            "bytes": 4837,
+            "sha256": "2274926418a7d568ab93df1b53a520bb498940a1831839fd4f12a3ca50406435",
+            "metaBytes": 197,
+            "metaSha256": "f9f173e6c78db0437540ce6427d3de67bc3d074e50132d3bdca0069b682049e9"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ReviewRenderer.asset",
+            "guid": "31e732e47df25b447a7369375b4f41f9",
+            "bytes": 1947,
+            "sha256": "ec6245a7ceba9c81f59aa306495c2fc52c027637c3d265710e6ceb0171db32d7",
+            "metaBytes": 197,
+            "metaSha256": "b817bbb6944b1390c395903200340d279af41db716e10eec7371a33f64a2fe83"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ScalpPreview.mat",
+            "guid": "09f4c22e5bb339b428eb4c827a9f9cd2",
+            "bytes": 837,
+            "sha256": "f6dea871ca3e5e2cf4497dc39701f72519985a53d370d06093eb73b9fcbde38d",
+            "metaBytes": 196,
+            "metaSha256": "19988a4760629f12facb6d03d669593e2c4b87d0e35bac718e865885c6379f67"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShadedSourcePreview.asset",
+            "guid": "2a0647280f8c461428e01a5c6835fe20",
+            "bytes": 1205972,
+            "sha256": "19b38b280ed0d9d88f816bfeb57d21f297512e0f967afadedd78872c9767f5bc",
+            "metaBytes": 196,
+            "metaSha256": "ca82b3aae9d6fab2b1fabdb6348c84e1ba38ea07c6a4bac29477713b2426eaec"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Cutout Hair.mat",
+            "guid": "1264fd0f0a01fc54f8b07ceb5832695c",
+            "bytes": 2549,
+            "sha256": "60e07bb379b7140c4d1cb4446c05bef66d8dfe5b99e188ec70e575b34cb8e13e",
+            "metaBytes": 196,
+            "metaSha256": "6e9009ef503ac0e1d15d0cabc781d8745188dc1a21e8ce84aab254f553beb8f6"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Resources",
+            "guid": "edd0bd9eb55f25942b0eeb0c4eea0714",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "53583429f402e982733596e7548d666dfaf314e33726db85726866fceca2c759"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Resources/ShortHairPart_CloseCut_HairGroom Short Atlas.asset",
+            "guid": "f027652b7d603af4599d0fc25f2ff407",
+            "bytes": 1758,
+            "sha256": "9d257b58e6c5f17bb4d00f222da760825eb6fb056ce230af68f48ee316dcb749",
+            "metaBytes": 197,
+            "metaSha256": "c69d5342484e55805833cd70a114363eb5d839df3fb802fefb49e227a131d511"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Resources/ShortHairPart_CloseCut_HairGroom Short Ribbon.asset",
+            "guid": "ccbb3c426f844eb41afacde139e1789d",
+            "bytes": 1410,
+            "sha256": "99632c7dbbc0c89f2ed60266e7a57c776a39a57b19c2dd597a173285b58bc8b3",
+            "metaBytes": 197,
+            "metaSha256": "6d3373bce3454424b22b8d2d629d2b9dd7e72c4eb94c31a8b9009b26a74e0280"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Resources/ShortHairPart_CloseCut_HairGroom Swept Hair.mat",
+            "guid": "0c9b54b5e43f65d49a7c3c56c724f895",
+            "bytes": 2546,
+            "sha256": "90748311ded70be23959d04938cece294353e9905ab7050b3284004fd27de6d5",
+            "metaBytes": 196,
+            "metaSha256": "002d310c9d31b8f365ea7ab14b3aefeaf7f0148b1d9fa399ab2c1db05264d23e"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Resources/Source.asset",
+            "guid": "67fc041a254696a48807fa2f6227edf0",
+            "bytes": 1105742,
+            "sha256": "d5e020c23daa12c92a8928227a6145be5b914303b9cd2262a05fe820521bb3b5",
+            "metaBytes": 196,
+            "metaSha256": "9a7141013df45e6cf9701629a53af45a3710c6649f90248542e792ee4385a90d"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom Soft Fringe.mat",
+            "guid": "e21ccc3298a85c749b22fc580f433c14",
+            "bytes": 2564,
+            "sha256": "c8d43dc8e344c9b8be3aafb128e74125d74cfa4822ec8380bf7370cd1eb1a2d4",
+            "metaBytes": 196,
+            "metaSha256": "65da3628cfa4263be7d91a93efef609d0a9e144d36953aa736ad567bd5185413"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom.asset",
+            "guid": "2fa3396b979fa0948a0ddd225f1e7666",
+            "bytes": 4760904,
+            "sha256": "25ad5cd3298a8b982b52492bbf45f14d7ffb51045aced846e07e14527dc37421",
+            "metaBytes": 197,
+            "metaSha256": "156452459210e2672d466229195460f31d84d7824ca93175e27ad8a567868d1d"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom_LOD0.asset",
+            "guid": "5b405b5d8371fbd499c2b971ad3a93d2",
+            "bytes": 4437566,
+            "sha256": "2fc7cb365344a5f33ceb183945fb94fbc5e821fce7e4352c58a8592c2bdd3d47",
+            "metaBytes": 196,
+            "metaSha256": "fe68ec6e41e2f56b99c3fcfdedcc86d87774f413d3fe1d9302a335b540f0cafc"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom_LOD1.asset",
+            "guid": "793b26e0ae46d2849ba4b74ad25473fb",
+            "bytes": 2298224,
+            "sha256": "60d816837d816efb6107edcd5068dffe8c2d5689ee49aff13d5b5c6179a9b274",
+            "metaBytes": 196,
+            "metaSha256": "05590b10de831c2aa4f8b3dc988c33c6122876f04a7f1af29e1284a37971ed7f"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom_LOD2.asset",
+            "guid": "08f510909cbf22746918da02995abcb1",
+            "bytes": 905974,
+            "sha256": "1b1d53c97354abeac2be2a2103020a8dabc8ea5eabdd04127ceda6ace4e2e250",
+            "metaBytes": 196,
+            "metaSha256": "3b14ddc2f9cf5f96ead5f6f9f8fe44f8d7b12ff2c9b335f4b55e925e24fe57d9"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom_Preview.prefab",
+            "guid": "653c4f8582c807a418a64c56078b3f0c",
+            "bytes": 10239,
+            "sha256": "a206483eaf80d4f433601a7fcc1866d1b530afd225feb12204a466e7efdf77db",
+            "metaBytes": 161,
+            "metaSha256": "96d6e29a52e0aaa49c05e5e8473ec7619572bf98ff594d5fc6c7cb6f6590c681"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_CloseCut_HairGroom_SideRibbon.asset",
+            "guid": "5de6b860b88b99f41ac6beb4a430e0df",
+            "bytes": 1407,
+            "sha256": "3d9a276dce30a910d0cf1fc6d5729992039096de3bb4349f68a2774ceb1ec431",
+            "metaBytes": 197,
+            "metaSha256": "8a112a0dfbcc81e2c39e7d642c6f01efbaed22fcf5dab1be2b2c398310f9fe24"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources",
+            "guid": "d0de4134f5e691841bbb50ad2ee9811a",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "ec1110b3aa0ff344efb2001ea3fd3c4e89646b5e957b5dcc9c8b52a54b38d2ff"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources/CrownProfile.asset",
+            "guid": "4d50ab88537ca2343b05bab0baabd3c0",
+            "bytes": 1389,
+            "sha256": "4835023295a0338b4b1054f4cc49d9f9f187915f829d7459a9e9e879301d0539",
+            "metaBytes": 197,
+            "metaSha256": "a31c03605692cbbc6f9399bd3bbde03d3891163241c436a3e83adddab14d28cd"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources/NaturalAtlas.asset",
+            "guid": "23f1bade22f1f4c4889f087556a55eeb",
+            "bytes": 1726,
+            "sha256": "eda18e413e07b350ee25b0f20640d5e355ae61896509b91768710efde3aa2f58",
+            "metaBytes": 197,
+            "metaSha256": "a389a880935897ab5f1afe894f22885cf4e97dbe912d12b91e397d08572f10b5"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources/NaturalCore.mat",
+            "guid": "c8df72afb4403aa4b9f032a3ce1d2617",
+            "bytes": 2517,
+            "sha256": "37b6a2187f352ab7ebc95bab2c9d229917f0d93260e6dc0a028e8ff2efedd9da",
+            "metaBytes": 196,
+            "metaSha256": "cd58bdd9e2f5a6fb82b61cac53f4b992b1e363f9efd4363946ecc732e91dab4c"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources/NaturalFringe.mat",
+            "guid": "485657203f008ea4d832f96c8f5a7e91",
+            "bytes": 2534,
+            "sha256": "9aef0b21e83150a445b20b8484bcf5321018f26ee4f79011af3265dc58896773",
+            "metaBytes": 196,
+            "metaSha256": "acfd19b3a7cbf1c36a331406e9be2d76ce9953e77f9b2c34185f15d3ac38de46"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom Resources/SideProfile.asset",
+            "guid": "8e3ab414ffd1fd54da42b27ebc539ef9",
+            "bytes": 1382,
+            "sha256": "1e43ef3c76f0dc97bcdece323c0cfdfe37f2609135fffa4b1124f5bc3d7d4606",
+            "metaBytes": 197,
+            "metaSha256": "5174cae4507fab92d0eb9144b1e8f0c12f0dcfb14f2f5002a8f56d3df29a8604"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom.asset",
+            "guid": "f2092e3034b43c44981c0f2c03887cdd",
+            "bytes": 12481512,
+            "sha256": "536bb0effe74f32b7e6e920c3c29aff353cb4d4b79417ce98017c52f81dd90fd",
+            "metaBytes": 197,
+            "metaSha256": "014635852d57a9d78e9dd9fdf8258a2576f01bc21df115bd6b8b6567d03b6146"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom_LOD0.asset",
+            "guid": "fd156621f6d36eb4582ced72030bca82",
+            "bytes": 4061065,
+            "sha256": "b2de53ee83e4e9fbf1a635bb86caf00f94795ac6d9c7ea532cd3c26a9de206f6",
+            "metaBytes": 196,
+            "metaSha256": "1fc535ada7f6711c0b93cd63c35c9463650929a355e6d8b24380a85d37b9fd8d"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom_LOD1.asset",
+            "guid": "853160a9bf607c24387626d41464eef4",
+            "bytes": 2153364,
+            "sha256": "8589c8bb525aa67f46fa9cdf52edd4d3c94deb2b97c28630c6273be0c8b149cd",
+            "metaBytes": 196,
+            "metaSha256": "7b911acb58c0143668d0c4bbafdced74b1d08dbd2d24dd0e4f7e6389f7fee4cd"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom_LOD2.asset",
+            "guid": "9c379c1e0d38c624d97e1549e402062e",
+            "bytes": 750329,
+            "sha256": "69fc9bbe94cf47250a49d6a2e0f1818bbe02690c1de1a1c9ac4f4060b9da1474",
+            "metaBytes": 196,
+            "metaSha256": "2f484454b53248485f14ae3804b20cf61c4b2603a3e9ebaaf467b909bba31610"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom_Preview.png",
+            "guid": "7a11fc7a0b3d67c479885880130d751a",
+            "bytes": 374055,
+            "sha256": "4813dbdb0fda722fb1186fa8b9aaf7c4007a6c04c0ccf81ac0c22225b2c17851",
+            "metaBytes": 3507,
+            "metaSha256": "596c9b94770f26980e61e401d5f1c4a0cb0db1e41c90639a62cb9b35884c0090"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom_Preview.prefab",
+            "guid": "6f0a86a9450f0444f9a6cb570ffcbb06",
+            "bytes": 10245,
+            "sha256": "1053e05cc5224e685681f19d52d760b1d554490712bd2c1a9ec9732da3478f0e",
+            "metaBytes": 161,
+            "metaSha256": "c9b4b1edabf8868f38e0106f4720fddb0f8e4722ab7185e0c6263e0a3169e99f"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Cutout Hair.mat",
+            "guid": "f20a7b6b034d6e24aaf1ca1cf62e0f5d",
+            "bytes": 2540,
+            "sha256": "7a22ef687e47179d329aad2ba2b5cbef5b7e036d7721ca20af92b3a1dd8bb89f",
+            "metaBytes": 196,
+            "metaSha256": "505eb6b1416874863da3d8d33b0757027525a8d85e428c0fce9937359c83f158"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Resources",
+            "guid": "4dd09efa8c49073408e9e4f0b0ce44b1",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "50fc2d4dbb93f0f85b9bc5bc6d93220358c929ea38027482d604fa473c514d6b"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Resources/ShortHairPart_HairGroom Short Atlas.asset",
+            "guid": "4a68d449e7648814f99d6193124d291b",
+            "bytes": 1749,
+            "sha256": "171c72a18e61bfb323edda56244874847e78f4734f37aa15d13bc76c71df04ae",
+            "metaBytes": 197,
+            "metaSha256": "a313f77f5d8b33b19f884038bce930486bfa794737b0be923da36807911e1852"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Resources/ShortHairPart_HairGroom Short Ribbon.asset",
+            "guid": "982e8aa611184264cab48ee56311ed54",
+            "bytes": 1401,
+            "sha256": "9e424f31226cceca3f42ce0520b1931bda46dc1780f5314b1001256cc4f57f4c",
+            "metaBytes": 197,
+            "metaSha256": "b7d6294d28efad5182be1e229bf87cc75f19650ab65d5387fb92d05527c3d39f"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Resources/ShortHairPart_HairGroom Swept Hair.mat",
+            "guid": "f57170cd04b11c746b6a51ed89d1bb26",
+            "bytes": 2537,
+            "sha256": "ea05932ff67013f9a844b987d1ba7a735ffd5f6a7c5fbf78b6aa8c410d55a0f8",
+            "metaBytes": 196,
+            "metaSha256": "74acd860ea54b1cdd70ea3714e8f22b66c3dfb94ab53b05b1320e819d45393d6"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Resources/Source.asset",
+            "guid": "bd67e4718e8515b42a0f49b8041bedec",
+            "bytes": 1105742,
+            "sha256": "d5e020c23daa12c92a8928227a6145be5b914303b9cd2262a05fe820521bb3b5",
+            "metaBytes": 196,
+            "metaSha256": "3bbbb35fddc9cca9ab7ec6da0177119a86122a1c22148efc0f161e4f9245893b"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom Soft Fringe.mat",
+            "guid": "4b0bd007ab0be474980237ef784758f4",
+            "bytes": 2555,
+            "sha256": "2575238cf9ee8ed325c942b6f4a9ee4ace9216ff1cc60c4cc69044d128f76b93",
+            "metaBytes": 196,
+            "metaSha256": "0ff5b34f65aa079f741e62581dc023f2e823a9fbf6380d9eedb14d1f2543da2b"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom.asset",
+            "guid": "afe091c5e7135fe4f90e7eb2329b47fe",
+            "bytes": 4746362,
+            "sha256": "969380f98c2839cb85aaf001a9c35e7f70c101615c2bedebcb1a632dad452b47",
+            "metaBytes": 197,
+            "metaSha256": "9e70f90f222c2f36b3022cf236fb68032298ea6c5981687b5ae42faa6a2b9b81"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom_LOD0.asset",
+            "guid": "bb1422b980294aa459fe13e310129a7b",
+            "bytes": 4435753,
+            "sha256": "2b7ecc7e67790fce453b23ff9d80827ec260537f8d1dd066ed502da08b121ee7",
+            "metaBytes": 196,
+            "metaSha256": "f1ecd416d1e795a123aba4e99879bf4f51a153afa709cfcc0fc825e44f3b3921"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom_LOD1.asset",
+            "guid": "2a7c358967f61a04baa8f2a2b37b4497",
+            "bytes": 2283975,
+            "sha256": "4479096bdf3754dff9f765d67467612853b3c3417069df68b02f90af2a469e1c",
+            "metaBytes": 196,
+            "metaSha256": "343f66e84dd732098e36c258688f87a5e739d4f043c970be16a046a5a71f355b"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom_LOD2.asset",
+            "guid": "96347e9d9d4f2474a9f223723a2eee8d",
+            "bytes": 908068,
+            "sha256": "a5fd19ad6695722f5723a5649fb58e9e2728e2842230c996749133957ceb74c0",
+            "metaBytes": 196,
+            "metaSha256": "ca602ba24918f2b607edc7ae487cdcb88560310c478726c52404b29c2efa016f"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom_Preview.prefab",
+            "guid": "f5641ac0feb085e4395a4c1e9861ab37",
+            "bytes": 10230,
+            "sha256": "f481d9263373ecf7f4abb25a79d8450619a350706a546e297191e8fbeb259029",
+            "metaBytes": 161,
+            "metaSha256": "061483a7f8fc182a2d8fb4b314d3a12d5015d21da22350a213b38fced6483dda"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom_SideRibbon.asset",
+            "guid": "f6b977c89907c264397d8a90f3a48c99",
+            "bytes": 1398,
+            "sha256": "d429a5bcd2e002923de3d8b65561462b68668dcd8e6aff2b7d91ef8d5db9e034",
+            "metaBytes": 197,
+            "metaSha256": "7ba970540e44f7047f9c1a1efdbca174926fa53a2b1130c8c3b8d167baddf110"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources",
+            "guid": "2c7f679829181424aa4e92328cb831fb",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "d315b6b86b8b7a8cc790dceebf798adc6a88f56484417abbf00a0cf9d63da8b4"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources/CrownProfile.asset",
+            "guid": "c90a3d3e1b17a4042b8d01013a9e6ea6",
+            "bytes": 1389,
+            "sha256": "8099699feda5e7240b2b77fdb87cfe568cb3a2a7b45906a2815abcbc0e96ed37",
+            "metaBytes": 197,
+            "metaSha256": "0855c871c6c7e834a003e6a971c75bac2bca77146407317d06cfc0881aea6f43"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources/NaturalAtlas.asset",
+            "guid": "e7912e28e573fa34ca2dbf08211fd8b8",
+            "bytes": 1726,
+            "sha256": "08c1f2ffbee58dcecde68e93c33d14cdd1f7035138cb453030458b516a641be8",
+            "metaBytes": 197,
+            "metaSha256": "cefd63df4b18e2b8ce84a6a09a3d3f35fa1c1e44f4b2878407394cd13d39e8f2"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources/NaturalCore.mat",
+            "guid": "a837dbbd69c7d4d4191e1d57c0cc2279",
+            "bytes": 2517,
+            "sha256": "37b6a2187f352ab7ebc95bab2c9d229917f0d93260e6dc0a028e8ff2efedd9da",
+            "metaBytes": 196,
+            "metaSha256": "e2126357abb2c61b30978db2623b997713e5e30b2197dcd5a07c867292bacf85"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources/NaturalFringe.mat",
+            "guid": "e6369dc307afa6745b06bbccfa874565",
+            "bytes": 2534,
+            "sha256": "9aef0b21e83150a445b20b8484bcf5321018f26ee4f79011af3265dc58896773",
+            "metaBytes": 196,
+            "metaSha256": "71fef0e6d82e2d4e7c9193abdd843962b61d7fe5dc8ba67b73ad1cea7d73e473"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom Resources/SideProfile.asset",
+            "guid": "58c6ea738593ffb4db00f65a678cd7fd",
+            "bytes": 1382,
+            "sha256": "d47fcef7d3b80fda4e7b72e1a73da9479b2b6e6f559286c8d903446a68cbbb53",
+            "metaBytes": 197,
+            "metaSha256": "a94b052b44365b95dfd047c10c57c285df1e4e443ed344e0c4d65018d70bcbe7"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom.asset",
+            "guid": "ac37463fb64f95141a5d0fbaa210374b",
+            "bytes": 4782958,
+            "sha256": "363eee60016b802ae67a9dd450c9ca47d8e253b886ab4160abe91ad93f4864a1",
+            "metaBytes": 197,
+            "metaSha256": "44391d5b127248e7f3117a600e945cddda7c7ac3fde25602c952597397ce6951"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom_LOD0.asset",
+            "guid": "3e6d6b0141cdfcd41b733a05697a480d",
+            "bytes": 4061044,
+            "sha256": "f6b6dbcd29088c2e2b84c221fcd1946fab9840a1cc212e50e716ed572e7cff13",
+            "metaBytes": 196,
+            "metaSha256": "d740c7678bad3997396a54f89dc2c62606dac22ee762ba7c3319b5b6be450b91"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom_LOD1.asset",
+            "guid": "c02638e554d702c45bca1b274fa0eeac",
+            "bytes": 2153355,
+            "sha256": "672e3d89e88ecc00d7f962ae1b73a0dd3fe269dc499ffff6f34a64119f688da4",
+            "metaBytes": 196,
+            "metaSha256": "510669dfb537aa25077affde95adeb16284b848f3cf486287b68d6d1f9de31bd"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom_LOD2.asset",
+            "guid": "eed97796f4c4dd94b8a7cdd898bcb80c",
+            "bytes": 750326,
+            "sha256": "410c5279da658c5b3295e13f956df7816599ca89a4c1f928b47912fec16dcd90",
+            "metaBytes": 196,
+            "metaSha256": "f87c06df8576c20d46f8ea4af6c30e820213c9dfa37d0d95f6e3a38be3462eb2"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom_Preview.png",
+            "guid": "0f29b0760867323498e7f6195993c8d2",
+            "bytes": 351961,
+            "sha256": "b4b3c567767f61c28a79f801e7d2b56ee7fcb1c7d5e85776a9d5022cf8aef4ac",
+            "metaBytes": 3507,
+            "metaSha256": "3b243bc6889120b9d6a8fd31df87dc7da8c30e33a2cb61e9cad85c73c2d28c6e"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_HairGroom_Preview.prefab",
+            "guid": "f6f1700ecd7812640b1502a7fcc89b8c",
+            "bytes": 10232,
+            "sha256": "e0be8a6bdab7a054fc683c91028af5ac65b285e46fe156572f15efdce7d9fd4b",
+            "metaBytes": 161,
+            "metaSha256": "bf6dd1cd4dccdb50784d4593cb979eba6db0f58e0932c55c1e5361d9e7d8ed73"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Natural_URP_Review.unity",
+            "guid": "10e5781970453064fb07f4cc852f4abb",
+            "bytes": 16028,
+            "sha256": "1308a39b944341b48737177355885010b7067671d840d56c62d8e01844d02366",
+            "metaBytes": 162,
+            "metaSha256": "2f56df53ab33285227569bf4a08449c9c081161ed2a87c236a336d2f04f6c3a7"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Cutout Hair.mat",
+            "guid": "dfa2f11b728e50c45af34939a0fd89f0",
+            "bytes": 2548,
+            "sha256": "1653609d1803c2198c96e911f32b9a6e9e127bf075f66175c4e14445ed698f21",
+            "metaBytes": 196,
+            "metaSha256": "1ca82e0168c049dc48d3530a3ffcb0bad610c49ca11e98c4f0757d548b3361f9"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Resources",
+            "guid": "1910ace766b81a841abd562baa2ec0fa",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "50d2aec0fb4ebc58215cd91b2396330fed46b6aab1f8a4fb70800b506da854f9"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Resources/ShortHairPart_Relaxed_HairGroom Short Atlas.asset",
+            "guid": "ae71be621e32fe740a09c2f3faff49bb",
+            "bytes": 1757,
+            "sha256": "b7335996dca452dc065e65be7861064f484821ef5ace92e14ce8e4f69a153ac3",
+            "metaBytes": 197,
+            "metaSha256": "b56d424f9570f44b420a80993b021a463da0a58eb07d7287c12ea2dcc236c9db"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Resources/ShortHairPart_Relaxed_HairGroom Short Ribbon.asset",
+            "guid": "085598981cc31b4499b8fac0be602f51",
+            "bytes": 1409,
+            "sha256": "1d9c6d5d45ddb6e1dcb68e3242322fb8fcca963515bc9ba0d0fd2ca13cbbf9ca",
+            "metaBytes": 197,
+            "metaSha256": "d83e11b5ae7d538d9c3c324e728a12a9e4e3af9ac1f7fadb3f4f7d01e4aa2c87"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Resources/ShortHairPart_Relaxed_HairGroom Swept Hair.mat",
+            "guid": "5eccec673c1ccd040b27fc03b8c418e4",
+            "bytes": 2545,
+            "sha256": "9cf409cd6a4dc826a420fc5c3aef439e96fed536db9143f4c26b1d679ae9e7cf",
+            "metaBytes": 196,
+            "metaSha256": "791960a2759cbe2070b463811f1462dfa9dcb4bc709c30e16363b15f15d00a05"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Resources/Source.asset",
+            "guid": "267b3a86248c01d49bf58423d7af14f3",
+            "bytes": 1105742,
+            "sha256": "d5e020c23daa12c92a8928227a6145be5b914303b9cd2262a05fe820521bb3b5",
+            "metaBytes": 196,
+            "metaSha256": "3a8c7cc3520f11f57306af8355dd0b90d7612c7b2733ce627a958e4f7c6ab782"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom Soft Fringe.mat",
+            "guid": "5a770b7379e38834987185b3aec8a741",
+            "bytes": 2563,
+            "sha256": "93430d171bc2e47e7825f51d98eaf666a21e0df87f106218340dba1573f711e7",
+            "metaBytes": 196,
+            "metaSha256": "a3721c012b252764dbc1197dddb82f72105ec3d5494aa14ea0473d0d37a06a94"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom.asset",
+            "guid": "5d34b37e0ba64f747be4bc87b6fde5e1",
+            "bytes": 4746380,
+            "sha256": "b65b9fc1d914e97400469feb8a32870b62d0f56cfb15911bbc0f42b2a4813493",
+            "metaBytes": 197,
+            "metaSha256": "f618f9998cdeda35ab54444f05be6d17d3a252442e64addbed9c71be9d73636e"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom_LOD0.asset",
+            "guid": "af6a36c320837c8489415cccce398d3f",
+            "bytes": 4432189,
+            "sha256": "1cfa433efa118c50491828a1c66c34296014ac4e3ae2208cb782636f0e3cf1d8",
+            "metaBytes": 196,
+            "metaSha256": "da544deab2897d9bfeb0921bfbf38b0d993adc06d2c6d6fc2da22fb12fce42df"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom_LOD1.asset",
+            "guid": "d76789875427b6241b305aff772c3051",
+            "bytes": 2311033,
+            "sha256": "c38498a76ccc8cebc1f40921dc02338e5fc19875401452c2176be1cc6bcb4c3e",
+            "metaBytes": 196,
+            "metaSha256": "fa7f103b2b58f43a7484721d739a410e5c70069815289c289fbe935eefb29fd4"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom_LOD2.asset",
+            "guid": "85b568b1063e540439679786ecebec6f",
+            "bytes": 939759,
+            "sha256": "19b68d82535a33c094433ca18b88cee6256f2731942d029a97ee4bf711d63bc8",
+            "metaBytes": 196,
+            "metaSha256": "dd547914f343e0bd31ef891a970d8d2ac660b6864c0a26e0ed2956e2b1b520e6"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom_Preview.prefab",
+            "guid": "cf818ca5050e47c42958c5dd2b7ee0f8",
+            "bytes": 10230,
+            "sha256": "4af02ce30d733c389e49e0c08e096857be873fd6023cfaea2c63d9e1ddc7f31d",
+            "metaBytes": 161,
+            "metaSha256": "417d38f3cdb0e5149a83517f7c851a0f2b73f5b8ca512b58e6fb10b47fc43730"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_Relaxed_HairGroom_SideRibbon.asset",
+            "guid": "861cffe3894489d45a5f025df3475278",
+            "bytes": 1406,
+            "sha256": "8f43c22a94d5edca0e25c4aee0b2d4f5db556d55d19e62477ae3cc3548307d08",
+            "metaBytes": 197,
+            "metaSha256": "6eabc42c6df0654e8762f29b593cf5c256964af97bd409a5118d846e6fbb4737"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_URP_Review.unity",
+            "guid": "08093aaa760b36f449a46dbfae053986",
+            "bytes": 46420,
+            "sha256": "5c580fac484c8641122df2312b7b4d2473bfc3c4322aee3e1bc7980915e973cc",
+            "metaBytes": 162,
+            "metaSha256": "70d129e73cfce44e072e1acf2e939ac0adce07182c6661cfcdbac2fc20cadf6f"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/Textures",
+            "guid": "b655f40d33df0354491100effbce4208",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "fe3fd544403adfb56592b48c55d011e50c57c845904653114e7ad278c440e401"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/Textures/ShortStrands.png",
+            "guid": "aa69c94769ffd014bb80d9280de95d36",
+            "bytes": 1158613,
+            "sha256": "6f4406b42e050c5388c4581e5859768db64535f2a4d6daec14a9a6abe15d45c8",
+            "metaBytes": 3507,
+            "metaSha256": "eea66419c022ef164f0452557b7a04012eed03401bdd8f1b200acc9dbf1b7b58"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/Textures/StrandAO.png",
+            "guid": "7f7a8207bc128d148a84b1d9b3b9ddb5",
+            "bytes": 1608028,
+            "sha256": "8a57ec54bc8536d76ecd39713b48d7a7fa2f1798c002fb4d3b9ef3c15f25053e",
+            "metaBytes": 3507,
+            "metaSha256": "d600f3861556e3b73bc6f5a1780de0718ccf09ed53193e42172c8a975b7df317"
+        },
+        {
+            "path": "Assets/UMA/HairCardsExamples/ShortHairPart/Textures/StrandNormals.png",
+            "guid": "4197960baab9d124a87fe7e8ad41f257",
+            "bytes": 2271086,
+            "sha256": "d0fe00732188d27917da05f093092a2f76af1edc044dfc1aa11c93abdbe8febb",
+            "metaBytes": 3509,
+            "metaSha256": "d3e1d29b67bc97260c9311d0c490a0fec611b3b3c7131a4eb35b7d4cf00ebb62"
+        }
+    ]
+}

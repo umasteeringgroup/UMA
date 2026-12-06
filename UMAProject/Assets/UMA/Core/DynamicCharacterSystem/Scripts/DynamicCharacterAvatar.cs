@@ -230,11 +230,14 @@ namespace UMA.CharacterSystem
 
         public UMAPredefinedDNA predefinedDNA;
         /// <summary>
-        /// When override DNA is used, the previous DNA is saved into savedDNA, so it can be restored later.
+        /// Legacy DNA only: while wardrobe override DNA is written into the character's DNA for a build, the
+        /// character's own values are kept here so they can be put back.
         /// </summary>
         private UMAPredefinedDNA savedDNA = new UMAPredefinedDNA();
         /// <summary>
-        /// Any override DNA is accumulated in overrideDNA in BuildCharacter. This is then applied during the build process (after saving).
+        /// The wardrobe override DNA of the equipped recipes, collected in BuildCharacter. New DNA hands it to the
+        /// build as values to read (UMAData.SetDNAValueOverrides in LoadCharacter) and never changes the character's
+        /// DNA. Legacy DNA writes it into the DNA when generation begins and restores it afterwards.
         /// </summary>
         private UMAPredefinedDNA overrideDNA = new UMAPredefinedDNA();
         private bool resetNewDNAOnNextBuild;
@@ -253,6 +256,8 @@ namespace UMA.CharacterSystem
 #if UMA_ADDRESSABLES
         private Queue<AsyncOp> LoadedHandles = new Queue<AsyncOp>();
         private HashSet<AsyncOp> DelayedHandles = new HashSet<AsyncOp>();
+        [NonSerialized]
+        private AsyncOp lastForceUpdateHandle;
 #endif
         [Tooltip("Change to lower this specific DCA's atlas resolution. Leave 1.0f for resolution to be automatic.")]
         [Range(0.0f, 1.0f)]
@@ -282,6 +287,8 @@ namespace UMA.CharacterSystem
 
         [Tooltip("Use editor time generation")]
         public bool editorTimeGeneration = true;
+        [Tooltip("Editor only. When on, the skeleton and renderers built by edit time generation are not written to the scene or to a prefab. They are rebuilt when the scene or prefab is opened, and a prefab instance does not have to be unpacked to build.")]
+        public bool dontSaveGeneratedObjects = false;
         [Tooltip("Show placeholder model or not.")]
         public bool showPlaceholder = true;
         public enum PreviewModel { Male, Female, Custom }
@@ -742,8 +749,15 @@ namespace UMA.CharacterSystem
                 _wardrobeCollections = new Dictionary<string, UMAWardrobeCollection>();
             }
 #if UMA_ADDRESSABLES
-            LoadedHandles = new Queue<AsyncOp>();
-            DelayedHandles = new HashSet<AsyncOp>();
+            // Only the editor's play-mode preparation drops handles, and it releases
+            // them first. Start keeps them: a build requested before Start owns a
+            // queued handle and a pending LoadQueue entry, and replacing the queue
+            // here left that handle with no owner, so it was never released.
+            if (resetWardrobe)
+            {
+                UnloadAllQueuedHandles();
+                lastForceUpdateHandle = null;
+            }
 #endif
             SuppressedRecipes.Clear();
             HiddenSlots.Clear();
@@ -1027,6 +1041,128 @@ namespace UMA.CharacterSystem
             pendingEditorGenerationIgnoresPause = false;
         }
 
+        protected override HideFlags GeneratedObjectHideFlags =>
+            dontSaveGeneratedObjects && !Application.isPlaying
+                ? HideFlags.DontSaveInEditor
+                : HideFlags.None;
+
+        /// <summary>
+        /// Re-applies the save flags of <see cref="dontSaveGeneratedObjects"/> to the
+        /// Root and renderer objects that exist now. Call it after changing the option.
+        /// </summary>
+        public void RefreshGeneratedObjectSaveFlags()
+        {
+            Transform root = transform.Find("Root");
+            if (root != null)
+            {
+                ApplyGeneratedObjectHideFlags(root.gameObject);
+            }
+            string ignoreTag = UMASettings.GetValidatedIgnoreTag(gameObject);
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                GameObject child = transform.GetChild(i).gameObject;
+                if (child.GetComponent<UMAGeneratedRenderer>() != null &&
+                    !IsRendererObjectProtected(child, ignoreTag))
+                {
+                    ApplyGeneratedObjectHideFlags(child);
+                }
+            }
+            // The Animator is saved with the avatar object, so a generated (non-asset)
+            // Avatar it points to would be embedded in the scene file without the flag.
+            Avatar generatedAvatar = GetGeneratedAnimatorAvatar();
+            if (generatedAvatar != null)
+            {
+                HideFlags next = (generatedAvatar.hideFlags & ~HideFlags.DontSaveInEditor) |
+                    (GeneratedObjectHideFlags & HideFlags.DontSaveInEditor);
+                if (generatedAvatar.hideFlags != next)
+                {
+                    generatedAvatar.hideFlags = next;
+                }
+            }
+        }
+
+        private Avatar GetGeneratedAnimatorAvatar()
+        {
+            Animator avatarAnimator = GetComponent<Animator>();
+            Avatar current = avatarAnimator != null ? avatarAnimator.avatar : null;
+            return current != null && !EditorUtility.IsPersistent(current) ? current : null;
+        }
+
+        /// <summary>
+        /// True when <see cref="dontSaveGeneratedObjects"/> is on and every generated
+        /// object that exists now carries the flag, so a save writes none of them.
+        /// </summary>
+        public bool GeneratedObjectsAreExcludedFromSave()
+        {
+            if (!dontSaveGeneratedObjects || Application.isPlaying)
+            {
+                return false;
+            }
+            Transform root = transform.Find("Root");
+            if (root != null && (root.gameObject.hideFlags & HideFlags.DontSaveInEditor) == 0)
+            {
+                return false;
+            }
+            string ignoreTag = UMASettings.GetValidatedIgnoreTag(gameObject);
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                GameObject child = transform.GetChild(i).gameObject;
+                if (child.GetComponent<UMAGeneratedRenderer>() != null &&
+                    !IsRendererObjectProtected(child, ignoreTag) &&
+                    (child.hideFlags & HideFlags.DontSaveInEditor) == 0)
+                {
+                    return false;
+                }
+            }
+            Avatar generatedAvatar = GetGeneratedAnimatorAvatar();
+            return generatedAvatar == null ||
+                (generatedAvatar.hideFlags & HideFlags.DontSaveInEditor) != 0;
+        }
+
+        /// <summary>
+        /// True when a build would have to destroy objects that belong to a prefab
+        /// asset, which Unity refuses on a prefab instance. Objects added to the
+        /// instance afterwards (the output of an earlier build) can be destroyed.
+        /// </summary>
+        private bool PrefabBlocksGeneration()
+        {
+            if (!PrefabUtility.IsPartOfPrefabInstance(gameObject))
+            {
+                return false;
+            }
+            Transform root = transform.Find("Root");
+            if (root != null && PrefabUtility.IsPartOfPrefabInstance(root.gameObject))
+            {
+                return true;
+            }
+            string ignoreTag = UMASettings.GetValidatedIgnoreTag(gameObject);
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                GameObject child = transform.GetChild(i).gameObject;
+                if (!PrefabUtility.IsPartOfPrefabInstance(child) ||
+                    IsRendererObjectProtected(child, ignoreTag))
+                {
+                    continue;
+                }
+                if (child.GetComponent<SkinnedMeshRenderer>() != null ||
+                    child.GetComponent<UMAGeneratedRenderer>() != null)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void UnpackPrefabIfItBlocksGeneration()
+        {
+            if (UnpackPrefabOnBuild && PrefabBlocksGeneration())
+            {
+                // The prefab asset holds generated objects, so it must be unpacked or the build fails.
+                GameObject go = PrefabUtility.GetOutermostPrefabInstanceRoot(this.gameObject);
+                PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+            }
+        }
+
         public void RegenerateNow(bool updateRig=true, bool updateTextures=false, bool updateMesh=false)
         {
             RegenerateNow(updateRig, updateTextures, updateMesh, false);
@@ -1042,12 +1178,7 @@ namespace UMA.CharacterSystem
             UMAGenerator ugb = umaGenerator;
             if (ugb != null)
             {
-                if (UnpackPrefabOnBuild && UnityEditor.PrefabUtility.IsPartOfPrefabInstance(gameObject.transform))
-                {
-                    // Unfortunately we must unpack the prefab or it will blow up.
-                    GameObject go = PrefabUtility.GetOutermostPrefabInstanceRoot(this.gameObject);
-                    UnityEditor.PrefabUtility.UnpackPrefabInstance(go, UnityEditor.PrefabUnpackMode.OutermostRoot, UnityEditor.InteractionMode.AutomatedAction);
-                }
+                UnpackPrefabIfItBlocksGeneration();
                 SaveMountedItems();
                 if (activeRace.racedata != null)
                 {
@@ -1068,11 +1199,22 @@ namespace UMA.CharacterSystem
                     ugb.atlasResolution = oldAtlasResolution;
                     ugb.Clear();
                     RestoreSavedItems();
+                    RefreshGeneratedObjectSaveFlags();
                 }
             }
         }
 
         public void BuildNow()
+        {
+            BuildNow(null);
+        }
+
+        /// <summary>
+        /// Builds the avatar now from its default wardrobe, then wears <paramref name="previewRecipes"/> on top
+        /// of it. For editor tools that show a recipe on the avatar before it is saved (a recipe that is not an
+        /// asset is fine). The default wardrobe is not changed: <see cref="BuildNow()"/> puts the avatar back.
+        /// </summary>
+        public void BuildNow(IList<UMATextRecipe> previewRecipes)
         {
             UMAGenerator ugb = umaGenerator;
             if (ugb != null)
@@ -1082,18 +1224,20 @@ namespace UMA.CharacterSystem
                      ugb.UpdateSlots(umaData);
                      return;
                  } */ // TODO: Fix this
-                if (UnpackPrefabOnBuild && UnityEditor.PrefabUtility.IsPartOfPrefabInstance(gameObject.transform))
-                {
-                    // Unfortunately we must unpack the prefab or it will blow up.
-                    GameObject go = PrefabUtility.GetOutermostPrefabInstanceRoot(this.gameObject);
-                    UnityEditor.PrefabUtility.UnpackPrefabInstance(go, UnityEditor.PrefabUnpackMode.OutermostRoot, UnityEditor.InteractionMode.AutomatedAction);
-                }
+                UnpackPrefabIfItBlocksGeneration();
                 SaveMountedItems();
                 CleanupGeneratedData();
                 activeRace.SetRaceData();
                 if (activeRace.racedata != null)
                 {
                     LoadDefaultWardrobe();
+                    if (previewRecipes != null)
+                    {
+                        for (int i = 0; i < previewRecipes.Count; i++)
+                        {
+                            SetSlot(previewRecipes[i]);
+                        }
+                    }
                     umaRecipe.raceData = activeRace.racedata;
                     umaRecipe.AddMissingDNAForRace();
 
@@ -1115,6 +1259,7 @@ namespace UMA.CharacterSystem
                     ugb.atlasResolution = oldAtlasResolution;
                     ugb.Clear();
                     RestoreSavedItems();
+                    RefreshGeneratedObjectSaveFlags();
                 }
             }
         }
@@ -5496,6 +5641,12 @@ namespace UMA.CharacterSystem
         {
             // Never capture an unfinished generation's override as the original DNA.
             RestoreOverrideDna(udata);
+            // New DNA never writes overrides into the character's DNA: the build reads them instead
+            // (UMAData.GetEffectiveDNAValue). Only legacy DNA is swapped here and restored afterwards.
+            if (activeRace?.racedata != null && activeRace.racedata.useNewDNA)
+            {
+                return;
+            }
             if (overrideDNA.Count > 0)
             {
                 // save the override DNA.
@@ -5712,7 +5863,67 @@ namespace UMA.CharacterSystem
             yield return new WaitForSeconds(DelayUnload);
             DelayedHandles.Remove(Op);
             UnloadOldestQueuedHandle(Op);
-        } 
+        }
+
+        private void OnDisable()
+        {
+            // Deactivating the GameObject stops CleanupAfterDelay, so the delayed
+            // releases would wait until the avatar is destroyed (a pooled avatar
+            // may never be). These handles are already superseded: release now.
+            if (gameObject.activeInHierarchy || DelayedHandles.Count == 0)
+            {
+                return;
+            }
+            foreach (AsyncOp Op in DelayedHandles)
+            {
+                UnloadOldestQueuedHandle(Op);
+            }
+            DelayedHandles.Clear();
+        }
+
+        private bool IsQueuedHandle(AsyncOp Op)
+        {
+            foreach (AsyncOp queuedOp in LoadedHandles)
+            {
+                if (queuedOp.Equals(Op))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Called when a ForceUpdate preload completes. Releases the handle of the
+        /// previous ForceUpdate, so repeated calls (LOD changes, expressions,
+        /// decals) keep at most one extra handle. Build handles are left alone:
+        /// the character is still built from them, and the next build releases
+        /// every older handle, ForceUpdate handles included.
+        /// </summary>
+        private void ReleaseSupersededForceUpdateHandle(AsyncOp Op)
+        {
+            if (!IsQueuedHandle(Op))
+            {
+                // Already released by a newer build or by Cleanup.
+                return;
+            }
+            AsyncOp previous = lastForceUpdateHandle;
+            lastForceUpdateHandle = Op;
+            if (previous == null || previous.Equals(Op) || !IsQueuedHandle(previous))
+            {
+                return;
+            }
+            RemoveQueuedHandle(previous);
+            if (gameObject.activeInHierarchy && DelayUnload > 0.0f)
+            {
+                DelayedHandles.Add(previous);
+                StartCoroutine(CleanupAfterDelay(previous));
+            }
+            else
+            {
+                UnloadOldestQueuedHandle(previous);
+            }
+        }
 #endif
         private void ApplyPredefinedDNA()
         {
@@ -6044,6 +6255,10 @@ namespace UMA.CharacterSystem
                 }
                 resetNewDNAOnNextBuild = false;
             }
+            // New DNA: every build step from here on (the recipe effects below, mesh modifiers, the generator's
+            // DNA passes and later DNA edits) reads the wardrobe overrides in place of the character's own values.
+            // Legacy DNA keeps writing them into the DNA when generation begins (SetAndSaveOverrideDNA).
+            SetDNAValueOverrides(currentRaceData != null && currentRaceData.useNewDNA ? overrideDNA : null);
             using (UMACharacterBuildProfiler.DNARecipeCallbacks.Auto())
             {
                 dnaInstanceCollection?.AfterRecipeGenerated(this);
@@ -6176,6 +6391,11 @@ namespace UMA.CharacterSystem
                             : TryGetLegacyDNAValue(legacyDNA, modifier.DNAName, out value);
                         if (found)
                         {
+                            // New DNA: a worn wardrobe item's Override DNA takes the place of the character's value.
+                            if (useNewDNA && TryGetDNAValueOverride(modifier.DNAName, out float overrideValue))
+                            {
+                                value = overrideValue;
+                            }
                             modifier.Scale = value;
                         }
                     }
@@ -6833,9 +7053,15 @@ namespace UMA.CharacterSystem
 
 
 
+        // Each wardrobe recipe's place in the last merge, by name. Overlays that reach their slot later, through a
+        // wildcard or placeholder slot, are put at their recipe's layer with it (see PostProcessSlots).
+        [NonSerialized]
+        private readonly Dictionary<string, int> wardrobeMergeOrder = new Dictionary<string, int>();
+
         public void AddWardrobeRecipes(List<UMATextRecipe> wardrobeRecipes)
         {
             using var profile = UMACharacterBuildProfiler.WardrobeRecipes.Auto();
+            wardrobeMergeOrder.Clear();
             if (wardrobeRecipes != null)
             {
                 for (int i = 0; i < wardrobeRecipes.Count; i++)
@@ -6844,6 +7070,10 @@ namespace UMA.CharacterSystem
                     if (umaAdditionalRecipe != null)
                     {
                         UMARecipe cachedRecipe = umaAdditionalRecipe.GetCachedRecipe();
+                        if (!string.IsNullOrEmpty(cachedRecipe.recipeName))
+                        {
+                            wardrobeMergeOrder[cachedRecipe.recipeName] = i;
+                        }
                         umaRecipe.Merge(cachedRecipe, false, true, false, activeRace.racedata.raceName);
                     }
 #if UNITY_EDITOR
@@ -7119,6 +7349,8 @@ namespace UMA.CharacterSystem
                 hideTags = new List<string>();
             }
             string raceName = activeRace != null && activeRace.racedata != null ? activeRace.racedata.raceName : "null";
+            // A slot limited to some races also applies to a race that is cross-compatible with one of them.
+            RaceData filterRace = activeRace != null ? activeRace.racedata : null;
 
             List<SlotData> WildCards = null;// = new List<SlotData>();
 
@@ -7226,20 +7458,7 @@ namespace UMA.CharacterSystem
                 // Placeholder slots are always wildcards.
                 if (sd.isPlaceholderSlot)
                 {
-                    if (sd.Races != null && sd.Races.Length > 0)
-                    {
-                        for (int i1 = 0; i1 < sd.Races.Length; i1++)
-                        {
-                            if (sd.Races[i1] == raceName)
-                            {
-                                if (WildCards == null) WildCards = new List<SlotData>();
-                                WildCards.Add(sd);
-                               // Debug.Log("[DynamicCharacterAvatar:PostProcessSlots] Placeholder slot '" + sd.slotName + "' queued for wildcard processing. Tags=[" + GetDebugList(sd.tags) + "], Races=[" + GetDebugList(sd.Races) + "], Overlays=[" + GetOverlayDebugList(sd) + "]");
-                                break;
-                            }
-                        }
-                    }
-                    else
+                    if (sd.HasRace(raceName, filterRace))
                     {
                         if (WildCards == null) WildCards = new List<SlotData>();
                         WildCards.Add(sd);
@@ -7252,26 +7471,9 @@ namespace UMA.CharacterSystem
                 {
                     if (sd.asset.isWildCardSlot)
                     {
-                        if (sd.Races.Length > 0)
-                        {
-                            for (int i1 = 0; i1 < sd.Races.Length; i1++)
-                            {
-                                string s = sd.Races[i1];
-                                if (s == raceName)
-                                {
-                                    // if we have races defined,
-                                    // then only process them if the race matches.
-                                    if (WildCards == null)
-                                    {
-                                        WildCards = new List<SlotData>();
-                                    }
-
-                                    WildCards.Add(sd);
-                                    break;
-                                }
-                            }
-                        }
-                        else
+                        // if we have races defined,
+                        // then only process them if the race matches (or is cross-compatible with one of them).
+                        if (sd.HasRace(raceName, filterRace))
                         {
                             if (WildCards == null)
                             {
@@ -7307,7 +7509,8 @@ namespace UMA.CharacterSystem
                         {
                             if (sd.HasTag(wc.tags))
                             {
-                                sd.AddOverlayList(wc.GetOverlayList());
+                                // At the recipe's own layer: on top, a Face recipe's skin covered the hair and beard.
+                                sd.InsertOverlaysInRecipeOrder(wc.GetOverlayList(), wardrobeMergeOrder);
                                 if (wc.isPlaceholderSlot)
                                 {
                                     placeholderMatched = true;
@@ -7421,6 +7624,10 @@ namespace UMA.CharacterSystem
             {
                 // Preload all recipes for this avatar
                 var op = UMAAssetIndexer.Instance.Preload(this, false);
+                // The avatar owns this handle like a build handle, so the next build,
+                // Cleanup and OnDestroy release it. Without this only the indexer
+                // listed it, and nothing ever released it.
+                LoadedHandles.Enqueue(op);
                 // Capture dirty flags for use in callback
                 bool dnaDirtyCapture = DnaDirty;
                 bool textureDirtyCapture = TextureDirty;
@@ -7428,6 +7635,12 @@ namespace UMA.CharacterSystem
 
                 op.Completed += (AsyncOp) =>
                 {
+                    if (this == null)
+                    {
+                        // Destroyed while loading: Cleanup already released the handle.
+                        return;
+                    }
+                    ReleaseSupersededForceUpdateHandle(AsyncOp);
                     if (AsyncOp.Status == UMAAddressableOperationStatus.Succeeded)
                     {
                         Dirty(dnaDirtyCapture, textureDirtyCapture, meshDirtyCapture);

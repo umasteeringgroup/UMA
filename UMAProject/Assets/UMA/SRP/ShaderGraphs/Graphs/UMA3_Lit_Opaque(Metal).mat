@@ -25,9 +25,9 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
-  - _EMISSION
   - _METALLICSPECGLOSSMAP
   - _NORMALMAP
+  - _OCCLUSIONMAP
   m_InvalidKeywords:
   - _DISABLE_SSR_TRANSPARENT
   - _MATERIAL_FEATURE_SPECULAR_COLOR
@@ -111,7 +111,7 @@ Material:
     - _DoubleSidedNormalMode: 2
     - _DstBlend: 0
     - _DstBlend2: 0
-    - _EMISSION: 1
+    - _EMISSION: 0
     - _EnableBlendModePreserveSpecularLighting: 1
     - _EnableFogOnTransparent: 1
     - _EnvironmentReflections: 1
@@ -121,7 +121,7 @@ Material:
     - _MaterialTypeMask: 16
     - _Metallic: 1
     - _NORMALMAP: 1
-    - _OCCLUSIONMAP: 0
+    - _OCCLUSIONMAP: 1
     - _OcclusionStrength: 1
     - _OpaqueCullMode: 2
     - _PerPixelSorting: 0

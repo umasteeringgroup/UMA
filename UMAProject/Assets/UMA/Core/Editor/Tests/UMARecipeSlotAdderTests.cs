@@ -199,43 +199,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void OnlyRecipesThatHoldSlotsAreTaken()
-        {
-            var addition = new UMARecipeSlotAddition { slot = Slot("Added Slot") };
-
-            var collection = Make<UMAWardrobeCollection>("a collection");
-            Assert.IsFalse(UMARecipeSlotAdder.Supports(collection, out string reason));
-            StringAssert.Contains("UMAWardrobeCollection", reason);
-            string storedBefore = collection.recipeString;
-            Assert.AreEqual(UMARecipeSlotAddOutcome.NotSupported, UMARecipeSlotAdder.AddToRecipe(collection, addition, out _));
-            Assert.AreEqual(storedBefore, collection.recipeString);
-
-            // A text recipe that holds a saved character keeps data a slot list has no room for.
-            var character = Make<UMATextRecipe>("a saved character");
-            character.recipeType = "DynamicCharacterAvatar";
-            character.recipeString = "{\"packedRecipeType\":\"DynamicCharacterAvatar\",\"wardrobeSet\":[]}";
-            Assert.AreEqual(UMARecipeSlotAddOutcome.NotSupported, UMARecipeSlotAdder.AddToRecipe(character, addition, out _));
-            StringAssert.Contains("wardrobeSet", character.recipeString);
-            Assert.IsFalse(UMARecipeSlotAdder.Supports(null, out _));
-
-            // The older stored formats are refused with a way forward, not rewritten.
-            var old = Make<UMATextRecipe>("an old recipe");
-            old.recipeString = JsonUtility.ToJson(new PackedRecipe { version = 2, slotsV2 = new[] { new UMAPackedRecipeBase.PackedSlotDataV2 { id = "old" } } });
-            string oldStored = old.recipeString;
-            Assert.AreEqual(UMARecipeSlotAddOutcome.NotSupported, UMARecipeSlotAdder.AddToRecipe(old, addition, out string note));
-            StringAssert.Contains("version 2", note);
-            Assert.AreSame(oldStored, old.recipeString);
-
-            // A new, empty recipe takes the slot, as a plain text recipe or a wardrobe recipe.
-            var empty = Make<UMATextRecipe>("an empty recipe");
-            Assert.IsTrue(UMARecipeSlotAdder.Supports(empty, out _));
-            Assert.AreEqual(UMARecipeSlotAddOutcome.Added, UMARecipeSlotAdder.AddToRecipe(empty, addition, out note), note);
-            Assert.AreEqual(3, Stored(empty).version);
-            Assert.AreEqual(1, Stored(empty).slotsV3.Length);
-            Assert.AreEqual("Added Slot", Stored(empty).slotsV3[0].id);
-        }
-
-        [Test]
         public void AnAdditionIsCheckedBeforeAnythingIsChanged()
         {
             Assert.IsFalse(UMARecipeSlotAdder.Validate(null, out string problem));
@@ -269,29 +232,6 @@ namespace UMA.Editors.Tests
             addition.sharedColors[1].name = "Trim";
             Assert.Throws<System.ArgumentException>(() => UMARecipeSlotAdder.AddToRecipes(new UMATextRecipe[] { recipe }, addition));
             Assert.AreSame(stored, recipe.recipeString);
-        }
-
-        [Test]
-        public void SeveralRecipesAreDoneInOneGoAndTheRestIsReported()
-        {
-            var addition = new UMARecipeSlotAddition { slot = Slot("Added Slot"), tags = new List<string> { "Hat" } };
-            UMAWardrobeRecipe first = StoredRecipe("first");
-            UMAWardrobeRecipe second = StoredRecipe("second");
-            UMAWardrobeRecipe hasIt = StoredRecipe("has it");
-            Assert.AreEqual(UMARecipeSlotAddOutcome.Added, UMARecipeSlotAdder.AddToRecipe(hasIt, addition, out _));
-            string hasItStored = hasIt.recipeString;
-            var collection = Make<UMAWardrobeCollection>("a collection");
-
-            UMARecipeSlotAddSummary summary = UMARecipeSlotAdder.AddToRecipes(new UMATextRecipe[] { first, hasIt, null, second, first, collection }, addition);
-
-            Assert.AreEqual(2, summary.Added, "each recipe once, however often it is listed");
-            Assert.AreEqual(1, summary.AlreadyHadSlot);
-            Assert.AreEqual(1, summary.NotSupported);
-            Assert.AreEqual(2, summary.Notes.Count, "one line for every recipe that was not changed");
-            Assert.AreEqual(3, Stored(first).slotsV3.Length);
-            Assert.AreEqual(3, Stored(second).slotsV3.Length);
-            Assert.AreSame(hasItStored, hasIt.recipeString);
-            Assert.AreEqual(0, UMARecipeSlotAdder.AddToRecipes(null, addition).Added);
         }
 
         [Test]

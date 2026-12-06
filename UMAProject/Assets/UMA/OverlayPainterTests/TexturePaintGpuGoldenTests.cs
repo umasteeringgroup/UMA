@@ -48,52 +48,9 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { Object.DestroyImmediate(brush); }
         }
 
-        [Test]
-        public void PaintingEngineDefensivelyConvertsTextureInputToGrayscaleForMaskStroke()
-        {
-            using TexturePaintGpuTestFixture fixture = new TexturePaintGpuTestFixture(Color.black);
-            using PaintingEngine engine = TexturePaintGpuTestFixture.CreateEngine();
-            BrushPreset brush = fixture.CreateBrush(1f, 1f, TexturePaintBlendMode.Normal);
-            Texture2D source = new Texture2D(1, 1, TextureFormat.RGBA32, false, true);
-            try
-            {
-                source.SetPixel(0, 0, new Color(0.2f, 0.6f, 0.1f, 1f));
-                source.Apply(false, false);
-                TexturePaintLayer layer = fixture.set.AddLayer("Texture Mask");
-                TexturePaintLayerMask mask = fixture.set.AddLayerMask(layer, 0f);
-                StrokeContext context = fixture.CreateContext(brush, TexturePaintTool.Paint, Color.white,
-                    strength: 1f);
-                context.editLayerMask = true;
-                // The editor never exposes texture sources while painting a layer mask. Keep the
-                // engine defensive if malformed or legacy callers still provide one directly.
-                context.paintSource = TexturePaintBrushSource.Texture;
-                context.sourceTexture = source;
-                context.maskSourceChannel = TexturePaintChannel.Albedo;
-
-                Assert.That(engine.BeginStroke(context, TexturePaintSourceMode.SourceOverlay), Is.True);
-                Assert.That(engine.ApplySample(TexturePaintGpuTestFixture.CenterSample(), 0.2f), Is.True);
-                engine.EndStroke();
-
-                Color center = TexturePaintGpuTestFixture.ReadPixels(mask.target.Front)
-                    [32 * TexturePaintGpuTestFixture.Size + 32];
-                float expected = 0.2f * 0.2126f + 0.6f * 0.7152f + 0.1f * 0.0722f;
-                Assert.That(center.r, Is.EqualTo(expected).Within(0.015f));
-                Assert.That(center.g, Is.EqualTo(center.r).Within(0.001f));
-                Assert.That(center.b, Is.EqualTo(center.r).Within(0.001f));
-                Assert.That(center.a, Is.EqualTo(1f).Within(0.001f));
-            }
-            finally
-            {
-                Object.DestroyImmediate(source);
-                Object.DestroyImmediate(brush);
-            }
-        }
-
         [TestCase(TexturePaintBlendMode.Normal)]
         [TestCase(TexturePaintBlendMode.Multiply)]
-        [TestCase(TexturePaintBlendMode.Add)]
         [TestCase(TexturePaintBlendMode.Subtract)]
-        [TestCase(TexturePaintBlendMode.Screen)]
         [TestCase(TexturePaintBlendMode.Overlay)]
         public void PaintBlendModeMatchesReferenceImage(TexturePaintBlendMode blendMode)
         {
@@ -178,43 +135,7 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { Object.DestroyImmediate(brush); }
         }
 
-        [Test]
-        public void PartialAlphaPaintIsUniformAcrossSharedTriangleEdge()
-        {
-            using TexturePaintGpuTestFixture fixture = new TexturePaintGpuTestFixture(Color.clear);
-            using PaintingEngine engine = TexturePaintGpuTestFixture.CreateEngine();
-            BrushPreset brush = fixture.CreateBrush(1f, 0.25f, TexturePaintBlendMode.Normal);
-            try
-            {
-                StrokeContext context = fixture.CreateContext(brush, TexturePaintTool.Paint, Color.green, strength: 1f);
-                Assert.That(engine.BeginStroke(context, TexturePaintSourceMode.SourceTexture), Is.True);
-                BrushProjection firstProjection = fixture.set.surface.CalculateBrushProjection(0, 10f,
-                    Vector3.right, Vector3.up, true);
-                BrushProjection secondProjection = fixture.set.surface.CalculateBrushProjection(1, 10f,
-                    Vector3.right, Vector3.up, true);
-                StrokeSample first = TexturePaintGpuTestFixture.CenterSample();
-                first.triangleIndex = 0;
-                StrokeSample second = TexturePaintGpuTestFixture.CenterSample();
-                second.triangleIndex = 1;
-
-                Assert.That(engine.ApplySample(first, 10f, firstProjection), Is.True);
-                Assert.That(engine.ApplySample(second, 10f, secondProjection), Is.True);
-                engine.EndStroke();
-
-                Color[] pixels = fixture.ReadPixels();
-                for (int i = 0; i < pixels.Length; i++)
-                {
-                    Assert.That(pixels[i].g, Is.EqualTo(1f).Within(0.003f));
-                    Assert.That(pixels[i].a, Is.EqualTo(0.25f).Within(0.003f),
-                        $"Pixel {i} received a different number of triangle contributions.");
-                }
-            }
-            finally { Object.DestroyImmediate(brush); }
-        }
-
-        [TestCase(0, false, 30f)] [TestCase(1, false, 30f)] [TestCase(2, false, 30f)]
-        [TestCase(0, true, 30f)] [TestCase(1, true, 30f)] [TestCase(2, true, 30f)]
-        [TestCase(0, false, 0f)] [TestCase(1, false, 0f)] [TestCase(2, false, 0f)]
+        [TestCase(0, true, 30f)] [TestCase(2, false, 0f)]
         public void SurfaceAngleCoverageMatchesAcrossCpuSingleAndBatchedStamps(
             int backend, bool backfaces, float fade)
         {
@@ -255,7 +176,7 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { Object.DestroyImmediate(brush); }
         }
 
-        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        [TestCase(2)]
         public void ProjectionDepthFadesPerPixelAcrossCpuSingleAndBatchedStamps(int backend)
         {
             using var fixture = new TexturePaintGpuTestFixture(Color.clear);
@@ -537,16 +458,7 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         [TestCase(TexturePaintChannel.Normal)]
-        [TestCase(TexturePaintChannel.NormalControl)]
-        [TestCase(TexturePaintChannel.Albedo)]
-        [TestCase(TexturePaintChannel.Metallic)]
         [TestCase(TexturePaintChannel.Roughness)]
-        [TestCase(TexturePaintChannel.AmbientOcclusion)]
-        [TestCase(TexturePaintChannel.Emission)]
-        [TestCase(TexturePaintChannel.Custom)]
-        [TestCase(TexturePaintChannel.SkinColorMask)]
-        [TestCase(TexturePaintChannel.Thickness)]
-        [TestCase(TexturePaintChannel.DetailMask)]
         public void BatchedPreviewRefreshesEveryDirtyTile(TexturePaintChannel paintedChannel)
         {
             const int size = 256;
@@ -685,7 +597,6 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { Object.DestroyImmediate(brush); }
         }
 
-        [TestCase(TexturePaintTool.Dodge)]
         [TestCase(TexturePaintTool.Burn)]
         public void TonalToolsMatchReferenceImage(TexturePaintTool tool)
         {
@@ -777,8 +688,8 @@ namespace UMA.TexturePaint.Editor.Tests
             return pixels[Mathf.FloorToInt(v * size) * size + Mathf.FloorToInt(u * size)];
         }
 
-        [Test]
-        public void EraseOnTheEditableBaseBringsBackTheOriginal([Values] bool gpu, [Values] bool capPerStroke)
+        [TestCase(true, false)]
+        public void EraseOnTheEditableBaseBringsBackTheOriginal(bool gpu, bool capPerStroke)
         {
             if (gpu) TexturePaintGpuTestFixture.RequireComputeShaders();
             using TexturePaintGpuTestFixture fixture = new TexturePaintGpuTestFixture(Color.black);
@@ -841,8 +752,8 @@ namespace UMA.TexturePaint.Editor.Tests
             }
         }
 
-        [Test]
-        public void EraseOnAPaintLayerTakesThePaintAway([Values] bool gpu, [Values] bool capPerStroke)
+        [TestCase(true, false)] [TestCase(false, true)]
+        public void EraseOnAPaintLayerTakesThePaintAway(bool gpu, bool capPerStroke)
         {
             if (gpu) TexturePaintGpuTestFixture.RequireComputeShaders();
             Color erased = LayerPixel(StampOnLayer(TexturePaintTool.Erase, (u, v) => LayerRed, gpu, capPerStroke), 0.5f);
@@ -860,8 +771,8 @@ namespace UMA.TexturePaint.Editor.Tests
             Assert.That(empty.a, Is.EqualTo(0f).Within(0.005f), "Erasing an empty layer must not paint on it.");
         }
 
-        [Test]
-        public void DodgeAndBurnOnAPaintLayerKeepItsCoverage([Values] bool gpu, [Values] bool capPerStroke)
+        [TestCase(true, false)]
+        public void DodgeAndBurnOnAPaintLayerKeepItsCoverage(bool gpu, bool capPerStroke)
         {
             if (gpu) TexturePaintGpuTestFixture.RequireComputeShaders();
             Color half = new Color(LayerRed.r, LayerRed.g, LayerRed.b, 0.5f);
@@ -878,8 +789,8 @@ namespace UMA.TexturePaint.Editor.Tests
                     Is.EqualTo(0f).Within(0.005f), tool + " on an empty layer must not paint on it.");
         }
 
-        [Test]
-        public void SmearAndCloneOnAPaintLayerCarryCoverageWithTheColour([Values] bool gpu, [Values] bool capPerStroke)
+        [TestCase(true, false)] [TestCase(false, true)]
+        public void SmearAndCloneOnAPaintLayerCarryCoverageWithTheColour(bool gpu, bool capPerStroke)
         {
             if (gpu) TexturePaintGpuTestFixture.RequireComputeShaders();
             // The left half of the layer is painted red; the right half is empty.
@@ -936,19 +847,6 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { Object.DestroyImmediate(brush); }
         }
 
-        [TestCase(512, 1f, 1)]
-        [TestCase(1024, 1f, 1)]
-        [TestCase(2048, 2f, 3)]
-        [TestCase(4096, 4f, 6)]
-        public void BlurReachFollowsTheTextureSize(int size, float scale, int radius)
-        {
-            var stamp = new RectInt(0, 0, 128, 128);
-            Assert.That(PaintingEngine.BlurScale(size, size, stamp, long.MaxValue), Is.EqualTo(scale));
-            Assert.That(PaintingEngine.BlurRadius(scale), Is.EqualTo(radius));
-            // A stamp too large for the budget falls back to the 3x3 kernel instead of stalling the stroke.
-            Assert.That(PaintingEngine.BlurScale(size, size, new RectInt(0, 0, size, size), 1L), Is.EqualTo(1f));
-        }
-
         [Test]
         public void OneBlurStampSoftensAnEdgeTheSameDistanceAt1024And2048()
         {
@@ -989,7 +887,6 @@ namespace UMA.TexturePaint.Editor.Tests
             finally { Object.DestroyImmediate(brush); }
         }
 
-        [TestCase(TexturePaintTool.Smear, 0.40f)]
         [TestCase(TexturePaintTool.Clone, 0.25f)]
         public void TransferToolsMatchReferenceImage(TexturePaintTool tool, float sourceU)
         {

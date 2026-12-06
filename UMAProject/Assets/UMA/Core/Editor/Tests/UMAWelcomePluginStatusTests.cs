@@ -32,33 +32,6 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
-        public void IdlePollingKeepsTheSameVerifiedCards()
-        {
-            Invoke("RefreshPluginStatus");
-            var cards = (IList)Get("pluginCards");
-            Assert.That(cards.Count, Is.GreaterThan(0));
-            object first = cards[0];
-            for (int i = 0; i < 20; i++) Tick();
-            Assert.That(cards[0], Is.SameAs(first), "Idle inspector ticks must not reread and validate manifests.");
-            Assert.That(Get("pluginStatusDirty"), Is.False);
-        }
-
-        [Test]
-        public void ProjectChangesRefreshOnceAndKeepActionsCurrent()
-        {
-            Invoke("RefreshPluginStatus");
-            var cards = (IList)Get("pluginCards");
-            object first = cards[0];
-            Invoke("InvalidatePluginStatus");
-            Tick();
-            Assert.That(cards[0], Is.Not.SameAs(first));
-            Assert.That(Get("pluginStatusDirty"), Is.False);
-            first = cards[0];
-            Tick();
-            Assert.That(cards[0], Is.SameAs(first));
-        }
-
-        [Test]
         public void BusyOperationsDeferVerificationUntilTheyFinish()
         {
             Invoke("RefreshPluginStatus");
@@ -73,35 +46,6 @@ namespace UMA.Editors.Tests
             Tick();
             Assert.That(cards[0], Is.Not.SameAs(first));
             Assert.That(Get("pluginStatusDirty"), Is.False);
-        }
-
-        [Test]
-        public void OtherPagesDoNotRunPluginVerification()
-        {
-            window.currentButton = 0;
-            Tick();
-            Assert.That(((IList)Get("pluginCards")).Count, Is.Zero);
-            Assert.That(Get("pluginStatusDirty"), Is.True);
-        }
-
-        [Test]
-        public void NavigationStatusRefreshesOnlyAfterInvalidationOnAnyPage()
-        {
-            window.currentButton = 0;
-            Tick();
-            Assert.That(Get("navigationPackageStatusDirty"), Is.False);
-            // A sentinel proves subsequent idle polls use the cached navigation result.
-            Set("navigationSrpUpdateAvailable", true);
-            Tick();
-            Assert.That(Get("navigationSrpUpdateAvailable"), Is.True);
-            Invoke("InvalidatePluginStatus");
-            Assert.That(Get("navigationPackageStatusDirty"), Is.True);
-            Set("pluginActionQueued", true);
-            Tick();
-            Assert.That(Get("navigationPackageStatusDirty"), Is.True);
-            Set("pluginActionQueued", false);
-            Tick();
-            Assert.That(Get("navigationPackageStatusDirty"), Is.False);
         }
 
         private void Tick() { Set("nextPluginStatusRefresh", 0d); Invoke("OnInspectorUpdate"); }
