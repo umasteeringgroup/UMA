@@ -897,7 +897,7 @@ namespace UMA.CharacterSystem
                 if (activeRace.racedata != null)
                 {
                     BuildCharacter(false, true);
-                    ugb.GenerateSingleUMA(this, true); // don't fire completed events in the editor
+                    ugb.GenerateSingleUMA(this, true, Application.isPlaying); // don't fire completed events in the editor
                     ugb.Clear();
                 }
             }
@@ -952,7 +952,7 @@ namespace UMA.CharacterSystem
             UMAGenerator ugb = UMAAssetIndexer.Instance.generator;
             if (ugb != null)
             {
-                ugb.GenerateSingleUMA(this, true); // don't fire completed events in the editor
+                ugb.GenerateSingleUMA(this, true, Application.isPlaying); // don't fire completed events in the editor
                 ugb.Clear();
             }
             else
@@ -1253,7 +1253,7 @@ namespace UMA.CharacterSystem
                     ugb.InitialScaleFactor = ugb.editorInitialScaleFactor;
                     ugb.atlasResolution = ugb.editorAtlasResolution;
 
-                    ugb.GenerateSingleUMA(this, false); // don't fire completed events in the editor
+                    ugb.GenerateSingleUMA(this, false, Application.isPlaying); // don't fire completed events in the editor
                     ugb.FreezeTime = false;
                     ugb.InitialScaleFactor = oldScaleFactor;
                     ugb.atlasResolution = oldAtlasResolution;
