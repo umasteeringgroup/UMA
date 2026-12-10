@@ -2140,7 +2140,7 @@ namespace UMA.CharacterSystem.Editors
 
 
                 dca.activeRace.racedata.ResetDNA();
-                ugb.GenerateSingleUMA(dca.umaData, false);
+                ugb.GenerateSingleUMA(dca.umaData, false, Application.isPlaying);
 
                 ugb.FreezeTime = false;
                 ugb.InitialScaleFactor = oldScaleFactor;
