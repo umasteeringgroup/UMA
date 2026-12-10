@@ -49,11 +49,11 @@ Game clothes are not cut like sewing patterns. Expect slivers, islands that do n
 ### Step 2: tidy the pattern
 
 1. Press **Pattern Canvas**.
-2. Read **Checks** at the bottom of the side panel. It lists what needs attention: edges that are neither sewn nor openings, seams whose sides differ in length, outlines that cross themselves.
+2. Click the checks warning at the right of the strip along the window's bottom. It lists what needs attention: edges that are neither sewn nor openings, seams whose sides differ in length, outlines that cross themselves.
 3. Fix them:
    - **An open edge that should be sewn:** choose **Sew**, click it, then click the edge it joins.
    - **An open edge that really is an opening** (a cuff, a hem): select it and turn on **Opening**.
-   - **A sliver or a scrap:** select it and press **Delete Piece**, or select it and press **Merge with ... along ...** in the piece panel to join it to its neighbour along the seam between them.
+   - **A sliver or a scrap:** right-click it and choose **Delete Piece**, or select it and press **Merge with ... along ...** in the piece panel to join it to its neighbour along the seam between them.
    - **A twisted seam** (its dotted lines cross): select either edge and press **Reverse**.
 4. Stop when **Checks** says *Ready to simulate.*
 
@@ -98,6 +98,7 @@ The clothing follows straight away, drawn in blue over the body. A short relaxat
 | --- | --- | --- |
 | **Save as New Slot** | A copy of the slot beside the original, in the refitted shape. | Clothing for one body type, such as a heavy character. |
 | **Save as Blendshape** | A copy of the slot with the refit as a blendshape named *Refit*. | Dialling the fit in together with the matching DNA. |
+| **Save and Sculpt** | Saves as **Save as New Slot**, then opens **Sculpt** on the new slot. | Touching up the refit by hand where it folds or pokes through. |
 
 The original slot is never changed.
 

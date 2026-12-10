@@ -33,9 +33,8 @@ namespace UMA.Editors.Tests
 
         // A sheet with a fold in every row. Rows do not share vertices, so every row border is a seam that the
         // recalculation has to close, and the folds are sharp enough for the angle to matter.
-        private SkinnedMeshRenderer Sheet(IndexFormat indexFormat, bool separateStreams, bool withUVs = true, bool withTangents = true, int subMeshes = 2)
+        private SkinnedMeshRenderer Sheet(IndexFormat indexFormat, bool separateStreams, bool withUVs = true, bool withTangents = true, int subMeshes = 2, int width = 9, int height = 7)
         {
-            const int width = 9, height = 7;
             var random = new System.Random(12345);
             var heights = new float[width + 1, height + 1];
             for (int y = 0; y <= height; y++)
@@ -106,8 +105,7 @@ namespace UMA.Editors.Tests
             return renderer;
         }
 
-        // What the recalculation did before it read the mesh through MeshData: managed arrays, blendshapes baked
-        // in blendshape order, then the same jobs.
+        // Dense reference for the single 100-weight frames in Sheet. Apply signed weights in blendshape order.
         private static void ManagedArrayResult(SkinnedMeshRenderer renderer, float angle, string prefix, out Vector3[] normals, out Vector4[] tangents)
         {
             Mesh mesh = renderer.sharedMesh;
@@ -123,7 +121,7 @@ namespace UMA.Editors.Tests
                 for (int shape = 0; shape < mesh.blendShapeCount; shape++)
                 {
                     float weight = renderer.GetBlendShapeWeight(shape);
-                    if (weight > 0f && mesh.GetBlendShapeName(shape).StartsWith(prefix))
+                    if (weight != 0f && mesh.GetBlendShapeName(shape).StartsWith(prefix))
                     {
                         mesh.GetBlendShapeFrameVertices(shape, 0, delta, null, null);
                         handle = MeshUtilities.BakeOneFramePositionBlendShape(nativeVertices, new NativeArray<Vector3>(delta, Allocator.TempJob), weight / 100f, handle);
@@ -168,7 +166,14 @@ namespace UMA.Editors.Tests
         // must again be exactly what the managed-array code gives for the new state.
         [TestCase("angle")]
         [TestCase("prefix")]
+        [TestCase("weight")]
+        [TestCase("weight to zero")]
+        [TestCase("second blendshape")]
         [TestCase("vertex position")]
+        [TestCase("triangle order")]
+        [TestCase("uv")]
+        [TestCase("normals overwritten")]
+        [TestCase("tangents overwritten")]
         [TestCase("blendshape deltas")]
         [TestCase("another renderer state on the same mesh")]
         public void AnyChangedInputIsRecalculated(string change)
@@ -262,6 +267,85 @@ namespace UMA.Editors.Tests
                 Assert.That(mesh.normals, Is.Not.EqualTo(previousNormals), "Sanity: this change alters the normals.");
             }
             Assert.IsFalse(Recalculate(renderer, angle, prefix), "And the new state is remembered.");
+        }
+
+        [Test]
+        public void SignedChangesThroughZeroMatchDenseNormalsAndTangents()
+        {
+            var renderer = Sheet(IndexFormat.UInt16, true);
+            renderer.SetBlendShapeWeight(2, 35f);
+            renderer.SetBlendShapeWeight(1, -80f); // Outside the selected prefix.
+            foreach (float weight in new[] { 50f, -16f, -28f, 0f, 50f })
+            {
+                renderer.SetBlendShapeWeight(0, weight);
+                ManagedArrayResult(renderer, 60f, "DNA_", out var normals, out var tangents);
+                Assert.IsTrue(Recalculate(renderer, 60f, "DNA_"));
+                Assert.That(renderer.sharedMesh.normals, Is.EqualTo(normals));
+                Assert.That(renderer.sharedMesh.tangents, Is.EqualTo(tangents));
+                Assert.IsFalse(Recalculate(renderer, 60f, "DNA_"));
+            }
+        }
+
+        // Over 65,536 vertices and triangles: the cache keeps 32-bit vertex and triangle numbers instead of
+        // 16-bit ones. The result must still be exactly the dense one, with signed weights.
+        [Test]
+        public void LargeMeshMatchesDenseNormalsAndTangents()
+        {
+            var renderer = Sheet(IndexFormat.UInt32, true, width: 200, height: 170);
+            Assert.That(renderer.sharedMesh.vertexCount, Is.GreaterThan(65536));
+            Assert.That(renderer.sharedMesh.triangles.Length / 3, Is.GreaterThan(65536));
+            renderer.SetBlendShapeWeight(2, -35f);
+            foreach (float weight in new[] { 60f, -45f })
+            {
+                renderer.SetBlendShapeWeight(0, weight);
+                ManagedArrayResult(renderer, 60f, "DNA_", out var normals, out var tangents);
+                Assert.IsTrue(Recalculate(renderer, 60f, "DNA_"));
+                Assert.That(renderer.sharedMesh.normals, Is.EqualTo(normals));
+                Assert.That(renderer.sharedMesh.tangents, Is.EqualTo(tangents));
+                Assert.IsFalse(Recalculate(renderer, 60f, "DNA_"));
+            }
+        }
+
+        [TestCase(-100f)]
+        [TestCase(-20f)]
+        [TestCase(0f)]
+        [TestCase(50f)]
+        [TestCase(120f)]
+        public void SignedFrameRangeMatchesUnityBakedPositions(float weight)
+        {
+            var renderer = Sheet(IndexFormat.UInt16, false);
+            Mesh mesh = renderer.sharedMesh;
+            var first = new Vector3[mesh.vertexCount];
+            var second = new Vector3[mesh.vertexCount];
+            mesh.GetBlendShapeFrameVertices(0, 0, first, null, null);
+            mesh.GetBlendShapeFrameVertices(2, 0, second, null, null);
+            mesh.ClearBlendShapes();
+            mesh.AddBlendShapeFrame("DNA_fold", -50f, first, null, null);
+            mesh.AddBlendShapeFrame("DNA_fold", 50f, second, null, null);
+            var boneWeights = new BoneWeight[mesh.vertexCount];
+            for (int i = 0; i < boneWeights.Length; i++) boneWeights[i].weight0 = 1f;
+            mesh.bindposes = new[] { Matrix4x4.identity };
+            mesh.boneWeights = boneWeights;
+            renderer.bones = new[] { renderer.transform };
+            renderer.rootBone = renderer.transform;
+            renderer.SetBlendShapeWeight(0, weight);
+
+            var baked = new Mesh();
+            created.Add(baked);
+            renderer.BakeMesh(baked);
+            var referenceObject = new GameObject("Unity baked shading reference");
+            created.Add(referenceObject);
+            var reference = referenceObject.AddComponent<SkinnedMeshRenderer>();
+            reference.sharedMesh = baked;
+            ManagedArrayResult(reference, 60f, "", out var expectedNormals, out var expectedTangents);
+            Assert.IsTrue(Recalculate(renderer, 60f, "DNA_"));
+            var normals = mesh.normals;
+            var tangents = mesh.tangents;
+            for (int i = 0; i < normals.Length; i++)
+            {
+                Assert.That((normals[i] - expectedNormals[i]).magnitude, Is.LessThan(1e-5f));
+                Assert.That((tangents[i] - expectedTangents[i]).magnitude, Is.LessThan(1e-5f));
+            }
         }
 
         [Test]

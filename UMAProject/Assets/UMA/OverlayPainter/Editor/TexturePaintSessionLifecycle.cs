@@ -108,6 +108,7 @@ namespace UMA.TexturePaint.Editor
             }
 
             document = recovered ?? requested ?? TexturePaintDocumentStorage.CreateTransient(avatar, launchContext);
+            documentStartedNew = recovered == null && requested == null;
             if ((recovered != null || requested != null) && !ValidateDocumentLaunchContext(document)) return false;
             controller.AttachDocument(document);
             bool restored = document.surfaces != null && document.surfaces.Count > 0;

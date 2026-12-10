@@ -63,7 +63,8 @@ namespace UMA.TexturePaint.Editor
                 tileNumber = slot.IsUdimMember ? slot.udimTileNumber : 0,
                 sourceFingerprint = Fingerprint(slot, overlay)
             });
-            TexturePaintStageWindow stage = TexturePaintStageWindow.ShowStage(context);
+            // Trims handed over are the ones it gets; with none, the slot's kept trims load as on any opening.
+            TexturePaintStageWindow stage = TexturePaintStageWindow.OpenWithTrims(trims != null && trims.Count > 0, () => TexturePaintStageWindow.ShowStage(context));
             if (stage == null) { message = "The Overlay Painter could not open the slot."; return false; }
             int added = stage.ImportTrimPaths(trims, out message);
             if (trims != null && trims.Count > 0 && added == 0 && string.IsNullOrEmpty(message)) message = "No trim could be laid out.";
@@ -139,6 +140,43 @@ namespace UMA.TexturePaint.Editor
             if (added > 0) { MarkDocumentDirty(); RepaintAll(); }
             if (skipped.Count > 0) message = "No path generator for: " + string.Join(", ", skipped) + ".";
             return added;
+        }
+
+        [System.NonSerialized] private bool documentStartedNew;
+        private static bool openingWithTrims;
+
+        /// <summary>Runs <paramref name="open"/>, which opens the painter; with <paramref name="handedTrims"/> the trims kept with the slot are not loaded (the caller adds its own).</summary>
+        internal static T OpenWithTrims<T>(bool handedTrims, System.Func<T> open)
+        {
+            openingWithTrims = handedTrims;
+            try { return open(); }
+            finally { openingWithTrims = false; }
+        }
+
+        /// <summary>
+        /// On opening one slot (not a UDIM group or a wardrobe recipe) with a new document: the trims kept with the slot
+        /// (<see cref="UMATrimPainting.StoredTrims"/>, kept by the Clothes Designer's bake) become editable path layers, as
+        /// when the designer hands them over. A recovered or saved document already has its layers, so it gets none.
+        /// </summary>
+        private void ImportStoredTrims()
+        {
+            if (openingWithTrims || !documentStartedNew) return;
+            TexturePaintLaunchContext context = launchContext;
+            if (context == null || context.kind != TexturePaintLaunchKind.StandaloneSlot || context.members == null || context.members.Count != 1) return;
+            SlotDataAsset slot = context.members[0]?.slot != null ? context.members[0].slot : context.selectedSlot;
+            List<UMATrimPath> trims = UMATrimPainting.StoredTrims(slot);
+            if (trims == null) return;
+            try
+            {
+                int added = ImportTrimPaths(trims, out string message);
+                if (added > 0) ShowWorkspaceStatus("Added " + added + (added == 1 ? " trim" : " trims") + " kept with the slot, as path layers in the '" + TrimGroupName + "' group");
+                if (!string.IsNullOrEmpty(message)) Debug.LogWarning("[UMA] Overlay Painter: " + message);
+            }
+            catch (System.Exception exception)
+            {
+                // The slot opens without them rather than not at all.
+                Debug.LogException(exception);
+            }
         }
 
         /// <summary>The name of the group trims are put in.</summary>

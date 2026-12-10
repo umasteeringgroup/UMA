@@ -516,6 +516,39 @@ namespace UMA
             new Color(1.0f, 0.9f, 1.0f, 1.0f)
         };
 
+        const string RestPosePref = "UMA.MeshHideEditor.RestPose";
+
+        /// <summary>
+        /// True (the default) to show the character in its rest pose (the A-pose or T-pose of its race) in the
+        /// Mesh Hide Editor; false for the first frame of its Animator, as it stands in the scene. Kept in the
+        /// Editor preferences.
+        /// </summary>
+        public static bool RestPose
+        {
+            get { return EditorPrefs.GetBool(RestPosePref, true); }
+            set { EditorPrefs.SetBool(RestPosePref, value); }
+        }
+
+        // Builds the character's mesh again without letting its Animator pose the skeleton, which leaves the rest pose.
+        private void BuildInRestPose()
+        {
+            if (thisDCA == null || thisDCA.umaData == null) return;
+            UMAGeneratorBuiltin gb = thisDCA.umaData.umaGenerator as UMAGeneratorBuiltin;
+            if (gb == null) return;
+            gb.Clear();
+            thisDCA.umaData.Dirty(false, true, true);
+            gb.GenerateSingleUMA(thisDCA.umaData, true, false);
+        }
+
+        /// <summary>Switches the stage between the rest pose and the Animator's pose. What is painted is kept.</summary>
+        public void SetRestPose(bool rest)
+        {
+            if (RestPose == rest) return;
+            RestPose = rest;
+            RebuildMesh(false);
+            SceneView.RepaintAll();
+        }
+
         public static FaceEditorStage ShowStage(DynamicCharacterAvatar DCA, MeshHideAsset hideAsset)
         {
             if (!CanOpenForDynamicCharacterAvatar(DCA))
@@ -577,15 +610,15 @@ namespace UMA
 
             EnsureEditorEvents();
 
-            centeredLabel = new GUIStyle(GUI.skin.label)
-            {
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter
-            };
+            // centeredLabel is made where it is drawn: GUI.skin can only be read inside OnGUI, and the stage is
+            // also opened from UI Toolkit buttons and from code, outside of it.
 
             lightingObject = new GameObject("Directional Light");
             lightingObject.transform.rotation = Quaternion.Euler(50, 330, 0);
             lightingObject.AddComponent<Light>().type = LightType.Directional;
+
+            // An avatar with an Animator stands in the first frame of its clip after a build (an idle, arms down).
+            if (RestPose) BuildInRestPose();
 
             SkinnedMeshRenderer smr = thisDCA != null ? thisDCA.gameObject.GetComponentInChildren<SkinnedMeshRenderer>() : null;
             if (smr == null)
@@ -1962,6 +1995,13 @@ namespace UMA
             {
                 paintAddMode = false;
                 SceneView.RepaintAll();
+            }
+
+            toolbar.Separator(ref y);
+            bool restPose = RestPose;
+            if (toolbar.Toggle(ref y, "Pose", "Pose: rest pose", "Show the character in its rest pose (A-pose or T-pose). Press again for the pose its Animator gives it in the scene. What is painted is kept.", restPose))
+            {
+                SetRestPose(!restPose);
             }
 
             toolbar.Separator(ref y);
@@ -3451,6 +3491,14 @@ namespace UMA
 
                 DrawLODSelector();
 
+                if (centeredLabel == null)
+                {
+                    centeredLabel = new GUIStyle(GUI.skin.label)
+                    {
+                        fontStyle = FontStyle.Bold,
+                        alignment = TextAnchor.MiddleCenter
+                    };
+                }
                 GUILayout.Label("Hide Faces", centeredLabel);
 
                 // Tools, hide/unhide, Mirror X, Cull Backfaces, Frame, Hide All and Clear
@@ -5826,7 +5874,7 @@ namespace UMA
 
                 // Slots can be regenerated during generator runs; always dirty mesh/materials.
                 thisDCA.umaData.Dirty(false, true, true);
-                gb.GenerateSingleUMA(thisDCA.umaData, true);
+                gb.GenerateSingleUMA(thisDCA.umaData, true, closing || !RestPose);
             }
             else
             {

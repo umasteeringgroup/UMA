@@ -8,7 +8,7 @@ using UnityEngine;
 namespace UMA.Editors.Tests
 {
     /// <summary>
-    /// The Recipe Builder's mesh hides for a UMA 2 race on the race that replaces it
+    /// The Content Doctor's mesh hides for a UMA 2 race on the race that replaces it
     /// (<see cref="UMARecipeBuilderLegacyHides"/>), on the real human races: the set that ships in
     /// <c>Assets/UMA/UMA2/Races/MeshHides</c> is found as one set, and a new set is made in a temporary folder with
     /// the same hides. The shipped hides are never written.

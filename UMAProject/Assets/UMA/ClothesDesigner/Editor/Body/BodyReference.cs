@@ -106,9 +106,134 @@ namespace UMA.ClothesDesigner.Editor
         public bool IsArmTriangle(int triangle) => triangle >= 0 && triangle < Surface.Triangles.Length && TriangleIsArm(Surface.Triangles[triangle]);
 
         private UMA.Editors.Weighting.UMAWeightDonor weightDonor;
+        private int[] donorSurfaceTriangle;
 
-        /// <summary>The body as a weight donor (worked out once): its triangles in <see cref="Surface"/>'s order, bones in <see cref="Skin"/>'s.</summary>
-        public UMA.Editors.Weighting.UMAWeightDonor WeightDonor => weightDonor ?? (weightDonor = UMA.Editors.Weighting.UMAWeightDonor.FromSurface(Surface, Skin, FallbackBone));
+        /// <summary>
+        /// The body as a weight donor (worked out once): its triangles in <see cref="Surface"/>'s order, bones in
+        /// <see cref="Skin"/>'s. Clothes worn underneath are left out: the cloth collides with them, but its weights come
+        /// from the body alone, so the clothes baked over them move the same without them and never reach a bone only
+        /// they bring (see <see cref="DonorTriangleIsArm"/> for the triangle numbers).
+        /// </summary>
+        public UMA.Editors.Weighting.UMAWeightDonor WeightDonor
+        {
+            get
+            {
+                if (weightDonor != null) return weightDonor;
+                if (WornSlots.Count == 0)
+                {
+                    weightDonor = UMA.Editors.Weighting.UMAWeightDonor.FromSurface(Surface, Skin, FallbackBone);
+                    donorSurfaceTriangle = null;
+                    return weightDonor;
+                }
+                var kept = new List<int>(Surface.Triangles.Length);
+                for (int t = 0; t < Surface.Triangles.Length; t++) if (!IsWorn(Surface.Triangles[t])) kept.Add(t);
+                weightDonor = UMA.Editors.Weighting.UMAWeightDonor.FromSurface(Surface, Skin, FallbackBone, t => !IsWorn(t));
+                donorSurfaceTriangle = kept.ToArray();
+                return weightDonor;
+            }
+        }
+
+        /// <summary>Whether a triangle of <see cref="WeightDonor"/> (by its index there, not in <see cref="Surface"/>) is arm.</summary>
+        public bool DonorTriangleIsArm(int donorTriangle)
+        {
+            if (WeightDonor == null) return false;
+            int surfaceTriangle = donorSurfaceTriangle != null
+                ? (donorTriangle >= 0 && donorTriangle < donorSurfaceTriangle.Length ? donorSurfaceTriangle[donorTriangle] : -1)
+                : donorTriangle;
+            return IsArmTriangle(surfaceTriangle);
+        }
+
+        private UMASlotSkinTransfer.TargetData bakeSkin;
+        private int[] bakeBoneIndex;
+
+        /// <summary>
+        /// The skin baked slots are built on: <see cref="Skin"/> without the bones only the clothes worn underneath bring
+        /// (a bone no other slot of the character lists), so a slot made over a shirt lists the body's skeleton and not
+        /// the shirt's. The bones keep their order; weights on <see cref="Skin"/>'s bones go through <see cref="ToBakeSkin"/>.
+        /// </summary>
+        public UMASlotSkinTransfer.TargetData BakeSkin
+        {
+            get
+            {
+                if (bakeSkin != null) return bakeSkin;
+                int count = Skin.Bones != null ? Skin.Bones.Length : 0;
+                HashSet<int> wornOnly = WornOnlyBoneHashes();
+                var keep = new List<int>(count);
+                for (int b = 0; b < count; b++)
+                {
+                    int hash = Skin.BoneNameHashes != null && b < Skin.BoneNameHashes.Length ? Skin.BoneNameHashes[b] : 0;
+                    if (!wornOnly.Contains(hash) || b == FallbackBone) keep.Add(b);
+                }
+                if (keep.Count == count)
+                {
+                    bakeBoneIndex = null;
+                    return bakeSkin = Skin;
+                }
+                bakeBoneIndex = new int[count];
+                for (int b = 0; b < count; b++) bakeBoneIndex[b] = -1;
+                for (int k = 0; k < keep.Count; k++) bakeBoneIndex[keep[k]] = k;
+                T[] Kept<T>(T[] all) { if (all == null) return null; var r = new T[keep.Count]; for (int k = 0; k < keep.Count; k++) r[k] = keep[k] < all.Length ? all[keep[k]] : default; return r; }
+                bakeSkin = new UMASlotSkinTransfer.TargetData
+                {
+                    Avatar = Skin.Avatar,
+                    UmaData = Skin.UmaData,
+                    RaceData = Skin.RaceData,
+                    Renderer = Skin.Renderer,
+                    SurfaceRenderers = Skin.SurfaceRenderers,
+                    SourceMesh = Skin.SourceMesh,
+                    Bones = Kept(Skin.Bones),
+                    BindPoses = Kept(Skin.BindPoses),
+                    BoneNameHashes = Kept(Skin.BoneNameHashes),
+                    CurrentSkinMatrices = Kept(Skin.CurrentSkinMatrices),
+                    RootBone = Skin.RootBone,
+                    RootBoneName = Skin.RootBoneName,
+                    RootBoneHash = Skin.RootBoneHash
+                };
+                if (Skin.BonesPerVertex != null && Skin.BoneWeights != null)
+                {
+                    var remapped = ToBakeSkin(new UMASlotSkinTransfer.WeightTransferResult { BonesPerVertex = Skin.BonesPerVertex, BoneWeights = Skin.BoneWeights });
+                    bakeSkin.BonesPerVertex = remapped.BonesPerVertex;
+                    bakeSkin.BoneWeights = remapped.BoneWeights;
+                }
+                return bakeSkin;
+            }
+        }
+
+        /// <summary>
+        /// Weights on <see cref="Skin"/>'s bones as weights on <see cref="BakeSkin"/>'s. The body's weights never reach a
+        /// bone left out (they are only the worn clothes'); one that did would go to the chest's bone.
+        /// </summary>
+        public UMASlotSkinTransfer.WeightTransferResult ToBakeSkin(UMASlotSkinTransfer.WeightTransferResult weights)
+        {
+            if (weights == null || BakeSkin == Skin || bakeBoneIndex == null) return weights;
+            var mapped = new BoneWeight1[weights.BoneWeights.Length];
+            int fallback = FallbackBone >= 0 && FallbackBone < bakeBoneIndex.Length ? Mathf.Max(0, bakeBoneIndex[FallbackBone]) : 0;
+            for (int i = 0; i < mapped.Length; i++)
+            {
+                BoneWeight1 w = weights.BoneWeights[i];
+                int index = w.boneIndex >= 0 && w.boneIndex < bakeBoneIndex.Length ? bakeBoneIndex[w.boneIndex] : -1;
+                mapped[i] = new BoneWeight1 { boneIndex = index >= 0 ? index : fallback, weight = w.weight };
+            }
+            return new UMASlotSkinTransfer.WeightTransferResult { BonesPerVertex = weights.BonesPerVertex, BoneWeights = mapped, FallbackVertices = weights.FallbackVertices };
+        }
+
+        /// <summary>Hashes of the bones that only slots of clothes worn underneath list.</summary>
+        private HashSet<int> WornOnlyBoneHashes()
+        {
+            var wornOnly = new HashSet<int>();
+            SlotData[] slots = WornSlots.Count > 0 && Skin.UmaData != null && Skin.UmaData.umaRecipe != null ? Skin.UmaData.umaRecipe.slotDataList : null;
+            if (slots == null) return wornOnly;
+            var others = new HashSet<int>();
+            foreach (SlotData slot in slots)
+            {
+                UMATransform[] bones = slot != null && slot.asset != null && slot.asset.meshData != null ? slot.asset.meshData.umaBones : null;
+                if (bones == null) continue;
+                HashSet<int> into = WornSlots.Contains(slot.slotName) ? wornOnly : others;
+                foreach (UMATransform t in bones) if (t != null) into.Add(t.hash);
+            }
+            wornOnly.ExceptWith(others);
+            return wornOnly;
+        }
 
         /// <summary>A triangle of clothes worn underneath: collided with, not measured.</summary>
         public bool IsWorn(UMASlotSkinTransfer.TriangleInfo t) => WornSlots.Count > 0 && t.SlotName != null && WornSlots.Contains(t.SlotName);
@@ -128,6 +253,21 @@ namespace UMA.ClothesDesigner.Editor
             var marks = new BodyLandmarks();
             Bounds b = body.Bounds;
             marks.heightCm = b.size.y * 100f;
+            // Without the clothes worn underneath (a hat, heels): the height patterns are scaled by.
+            marks.bareHeightCm = marks.heightCm;
+            if (body.WornSlots.Count > 0)
+            {
+                float low = float.MaxValue, high = float.MinValue, bareLow = float.MaxValue, bareHigh = float.MinValue;
+                foreach (UMASlotSkinTransfer.TriangleInfo t in body.Surface.Triangles)
+                {
+                    float lo = Mathf.Min(t.A.y, Mathf.Min(t.B.y, t.C.y)), hi = Mathf.Max(t.A.y, Mathf.Max(t.B.y, t.C.y));
+                    low = Mathf.Min(low, lo); high = Mathf.Max(high, hi);
+                    if (body.IsWorn(t)) continue;
+                    bareLow = Mathf.Min(bareLow, lo); bareHigh = Mathf.Max(bareHigh, hi);
+                }
+                // What the clothes add below the soles and above the head, taken off.
+                if (bareHigh > bareLow) marks.bareHeightCm = Mathf.Max(1f, marks.heightCm - ((bareLow - low) + (high - bareHigh)) * 100f);
+            }
             Vector3 leftArm = body.LocalBonePosition(animator, HumanBodyBones.LeftUpperArm, out bool hasLeft);
             Vector3 rightArm = body.LocalBonePosition(animator, HumanBodyBones.RightUpperArm, out bool hasRight);
             Vector3 hips = body.LocalBonePosition(animator, HumanBodyBones.Hips, out bool hasHips);

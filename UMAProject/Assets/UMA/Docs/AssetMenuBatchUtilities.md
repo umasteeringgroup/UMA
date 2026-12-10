@@ -151,7 +151,7 @@ Converts selected legacy expression-set assets into the newer expression-group f
 ## Folder Commands
 
 - `View Treemap`: opens **UMA > View Treemap** on the selected folder, showing what takes up disk space inside it. It works on `Assets` and any folder under it, not on package folders. Use **Up** in the window to go to the parent folders. A folder created after the window last scanned shows its nearest scanned parent until you press **Rescan**. Reads only; nothing is changed.
-- `Build Recipes For Slots In Folder`: see [Recipe Builder](RecipeBuilder.md).
+- `Build Recipes For Slots In Folder`: see [Content Doctor](ContentDoctor.md).
 
 ## General Safety Rules
 

@@ -114,8 +114,10 @@ namespace UMA.ClothesDesigner.Editor
             }
             BodyReference body = session.Body;
             Vector3[] corners = PlaneCorners(centre, inward, u, v);
-            int head = Array.FindIndex(body.Skin.Bones, b => b != null && b.name == "Head");
-            if (head < 0) head = body.FallbackBone;
+            // The body's skeleton without bones only clothes worn underneath bring (see BodyReference.BakeSkin).
+            UMASlotSkinTransfer.TargetData skin = body.BakeSkin;
+            int head = Array.FindIndex(skin.Bones, b => b != null && b.name == "Head");
+            if (head < 0) head = Mathf.Max(0, Array.IndexOf(skin.Bones, body.Skin.Bones[body.FallbackBone]));
             var weights = new UMASlotSkinTransfer.WeightTransferResult
             {
                 BonesPerVertex = new byte[] { 1, 1, 1, 1 },
@@ -127,14 +129,14 @@ namespace UMA.ClothesDesigner.Editor
             try
             {
                 var source = new UMASlotSkinTransfer.SourceGeometry { TargetLocalVertices = corners, Triangles = new[] { 0, 1, 2, 0, 2, 3 } };
-                mesh = UMASlotSkinTransfer.BuildSlotMesh(source, body.Skin, weights, new UMASlotSkinTransfer.SlotMeshOptions { SlotName = name, RecalculateMissingNormals = true });
+                mesh = UMASlotSkinTransfer.BuildSlotMesh(source, skin, weights, new UMASlotSkinTransfer.SlotMeshOptions { SlotName = name, RecalculateMissingNormals = true });
                 mesh.SetUVs(0, new List<Vector2> { Vector2.zero, Vector2.right, Vector2.one, Vector2.up });
                 mesh.RecalculateTangents();
-                temporary = UMASlotSkinTransfer.CreateTemporaryRenderer(body.Skin.Renderer);
+                temporary = UMASlotSkinTransfer.CreateTemporaryRenderer(skin.Renderer);
                 var renderer = temporary.GetComponent<SkinnedMeshRenderer>();
                 renderer.sharedMesh = mesh;
-                renderer.bones = body.Skin.Bones;
-                renderer.rootBone = body.Skin.RootBone;
+                renderer.bones = skin.Bones;
+                renderer.rootBone = skin.RootBone;
                 var request = new UMASlotPublisher.Request
                 {
                     SlotName = name,
@@ -147,7 +149,7 @@ namespace UMA.ClothesDesigner.Editor
                     WardrobeSlot = settings.wardrobeSlot,
                     OverlayMaterial = settings.material
                 };
-                UMASlotPublisher.Result published = UMASlotPublisher.Publish(request, renderer, body.Skin);
+                UMASlotPublisher.Result published = UMASlotPublisher.Publish(request, renderer, skin);
                 SlotDataAsset plane = published.Slot;
                 if (plane == null) { messages.Add("Holds Hair Down: the plane slot could not be published."); return null; }
                 plane.isClippingPlane = true;

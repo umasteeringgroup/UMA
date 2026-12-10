@@ -208,7 +208,15 @@ namespace UMA
                 rendererAsset.Recalculate(renderer);
             }
 #endif
-            renderer.sharedMesh.UploadMeshData(data.markNotReadable);
+            UploadFinalMesh(renderer.sharedMesh, data.markNotReadable);
+        }
+
+        private static void UploadFinalMesh(Mesh mesh, bool markNotReadable)
+        {
+            mesh.UploadMeshData(markNotReadable);
+#if UMA_BURSTCOMPILE
+            if (markNotReadable) UMARendererNormals.Invalidate(mesh);
+#endif
         }
 
         /// <summary>
@@ -226,7 +234,7 @@ namespace UMA
             if (rendererAsset != null && rendererAsset._RecalculateNormals)
             {
                 rendererAsset.Recalculate(renderer);
-                renderer.sharedMesh.UploadMeshData(data.markNotReadable);
+                UploadFinalMesh(renderer.sharedMesh, data.markNotReadable);
             }
 #endif
         }
@@ -273,7 +281,7 @@ namespace UMA
                     renderer.sharedMesh == null || !renderer.sharedMesh.isReadable ||
                     UMAResourceLeaseOwner.IsSharedMesh(renderer)) continue;
                 asset.Recalculate(renderer);
-                renderer.sharedMesh.UploadMeshData(data.markNotReadable);
+                UploadFinalMesh(renderer.sharedMesh, data.markNotReadable);
             }
 #endif
         }

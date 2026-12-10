@@ -104,6 +104,8 @@ namespace UMA.ClothesDesigner.Editor
             pattern.name = name;
             pattern.notes = "Converted from the modelled clothes '" + name + "'. Sized for the body it was worn on.";
             pattern.uvLayout.aspect = 1f;
+            // Drawn at the size of the body the clothes were on: cut as drawn there, in proportion on other bodies.
+            pattern.drawnForHeightCm = BodyScale.HeightOf(body);
             var pieceOfIsland = new int[islandTriangles.Count];
             var islands = new List<IslandOutline>();
             double foldSum = 0;

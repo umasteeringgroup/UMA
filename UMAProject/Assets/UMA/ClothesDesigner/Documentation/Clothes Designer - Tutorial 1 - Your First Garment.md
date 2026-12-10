@@ -15,11 +15,9 @@ A crew-neck jersey T-shirt for *Human Female 3.0*: a front, a back and two short
 1. Choose **UMA > Clothes Designer > Create Clothes on Race...**.
 2. Pick **Human Female 3.0** in the list and press **Create Clothes**.
 
-The Vertex Editor opens on a default body of the race. The panel in the Scene view shows three lines at its top:
+The Vertex Editor opens on a default body of the race, standing in the pose the race's meshes were modelled in. Clothes are fitted and weighted in this pose. Under its title, the panel in the Scene view names the race and gives its chest, waist and hip measurements, taken round the body with the arms left out: *Human Female 3.0: chest 86, waist 58, hip 100 cm*.
 
-- **Race**: the race the clothes are for.
-- **Pose**: *Race Default*, the pose the race's meshes were modelled in. Clothes are fitted and weighted in this pose.
-- **Body**: the chest, waist and hip measurements, taken round the body with the arms left out.
+Below that line, **Frame** points the Scene view at **All** of the body, the **Head**, the **Torso**, the **Arms** or the **Legs**, and **Show** opens a tick for the cloth and for each part of the body, to hide what is in your way. A hidden part is only not drawn.
 
 > **Tip:** nothing needs to be in your scene, and nothing in your scene is changed. The body is a temporary character that exists only while the designer is open.
 
@@ -52,7 +50,7 @@ While it sews, each seam is drawn in its own colour, with a thread from each poi
 
 ## Step 4: check the fit
 
-1. Open the **Fit Report** section (it is closed at first). A good drape shows:
+1. In the **Fit** section, open **Fit Report**, under the Simulate buttons (it is closed at first; its title already gives the open seams and the cloth in the body). A good drape shows:
    - **Open seams**: 0 to a few millimetres at most. Publishing welds every seam shut whatever this says.
    - **In the body**: *none*.
    - **Stretch**: a small average. A few percent at the shoulders is normal.
@@ -113,11 +111,12 @@ To change every piece at once, set the first piece and press **Use the First Pie
 
 ## Step 8: save your work
 
-1. In the **Fit** section, press **Keep Drape** if you want these exact folds back when you open the fit later.
-2. In the **Save and Open** section, press **Save Pattern**. The first time, you choose where. Name it *My T-Shirt*.
-3. Press **Save Fit**. The fit holds the race, the body shape, the allowances you changed, the pins, the kept drape and the publish settings.
+1. In the **Pattern** section, press **Save** beside **Pattern**. The first time, you choose where. Name it *My T-Shirt*. The section's title now reads *Pattern: My T-Shirt*.
+2. Press **Save** beside **Fit**. The fit holds the race, the body shape, the allowances you changed, the pins, the drape and the publish settings. The line under the field reads *Saved with the drape as it is now.*: with the seams closed, the folds on screen are saved with the fit, and come back when you open it.
 
-A `*` beside **Pattern**, **Save Pattern** or **Save Fit** means there are unsaved changes.
+**Keep Drape** in the Fit section remembers the folds without saving, for instance before you try something with the cloth tools.
+
+A `*` beside **Pattern** or **Fit** means there are unsaved changes. The small arrow beside each **Save** has **Save Pattern As...** and **Save Fit As...**, for a copy under a new name.
 
 ## Step 9: publish
 
@@ -156,7 +155,7 @@ The shirt shows a checked texture with each piece's name on it. That is the **UV
 ## Changing it later
 
 1. Open the designer on the race again.
-2. In **Save and Open**, drag your saved fit into **Open Fit**. The pattern, the sizes, the pins and the kept drape come back.
+2. In the **Pattern** section, drag your saved fit into **Fit**. The pattern, the sizes, the pins and the drape come back.
 3. Change what you like and press **Publish** again under the same name.
 
 Publishing again updates the same slot, overlay and recipe. Their GUIDs stay, so every recipe, library and scene that uses them keeps working. Textures on the overlay and anything you added to the recipe are kept. The slot's mesh is replaced.

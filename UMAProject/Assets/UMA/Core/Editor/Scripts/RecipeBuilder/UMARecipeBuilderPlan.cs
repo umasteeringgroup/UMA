@@ -96,7 +96,7 @@ namespace UMA.Editors.RecipeBuilder
         }
     }
 
-    /// <summary>One wardrobe recipe the Recipe Builder will create, or one it read from the folder and will update.</summary>
+    /// <summary>One wardrobe recipe the Content Doctor will create, or one it read from the folder and will update.</summary>
     [Serializable]
     public sealed class RecipeBuilderRecipe
     {
@@ -134,7 +134,7 @@ namespace UMA.Editors.RecipeBuilder
         public int wildcardSlots;
     }
 
-    /// <summary>Where the Recipe Builder gets race names and their wardrobe slots. The window uses the Global Library.</summary>
+    /// <summary>Where the Content Doctor gets race names and their wardrobe slots. The window uses the Global Library.</summary>
     public interface IRecipeBuilderRaces
     {
         /// <summary>The compatible races for content made for that body. Empty when unknown.</summary>
@@ -157,7 +157,7 @@ namespace UMA.Editors.RecipeBuilder
     }
 
     /// <summary>
-    /// A UMA 2 race and a race that replaces it, set by hand in the Recipe Builder. It adds to the pairs read
+    /// A UMA 2 race and a race that replaces it, set by hand in the Content Doctor. It adds to the pairs read
     /// from the races' Legacy Rigs (<see cref="IRecipeBuilderRaces.ReplacementFor"/>), for a race that has none.
     /// </summary>
     [Serializable]
@@ -280,7 +280,7 @@ namespace UMA.Editors.RecipeBuilder
     }
 
     /// <summary>
-    /// Where the Recipe Builder gets the Mesh Hide Assets that stand in for the UMA 2 body slots a recipe hides.
+    /// Where the Content Doctor gets the Mesh Hide Assets that stand in for the UMA 2 body slots a recipe hides.
     /// The window uses the project's legacy hides.
     /// </summary>
     public interface IRecipeBuilderHides
@@ -349,6 +349,84 @@ namespace UMA.Editors.RecipeBuilder
         }
     }
 
+    /// <summary>
+    /// The UMA 2 bodies a recipe's slots are measured against, for a recipe whose races are missing from the Global
+    /// Library or have a body of their own (see <see cref="UMARecipeBuilderPlan.LegacyRaceToAdd"/>). The window uses the Legacy Rigs
+    /// of the library's races and the base recipes of the UMA 2 races.
+    /// </summary>
+    public interface IRecipeBuilderLegacyBodies
+    {
+        /// <summary>
+        /// True when the slot was built on the rig of that UMA 2 race: at least
+        /// <see cref="UMALegacySlotConverter.LegacyRigMatch"/> of its bones match it. False when they do not, when
+        /// the slot has no bones, and when the rig is not known.
+        /// </summary>
+        bool BuiltFor(SlotDataAsset slot, string legacyRace);
+
+        /// <summary>The slot names of a race's base recipe. Empty when the race or its base recipe is not known.</summary>
+        List<string> BodySlots(string raceName);
+    }
+
+    /// <summary>
+    /// UMA 2 rigs from the Legacy Rigs of the races that replace them (<see cref="RaceData.legacyRig"/>, baked from
+    /// the UMA 2 race), and body slots from the races' base recipes, read without loading the slots.
+    /// </summary>
+    public sealed class UMARecipeBuilderLibraryBodies : IRecipeBuilderLegacyBodies
+    {
+        private readonly Func<IRecipeBuilderRaces> races;
+        private readonly Dictionary<string, UMARigRestPose> rigs = new Dictionary<string, UMARigRestPose>(StringComparer.Ordinal);
+        private readonly Dictionary<SlotDataAsset, Dictionary<string, bool>> fits = new Dictionary<SlotDataAsset, Dictionary<string, bool>>();
+
+        public UMARecipeBuilderLibraryBodies(Func<IRecipeBuilderRaces> races)
+        {
+            this.races = races;
+        }
+
+        public bool BuiltFor(SlotDataAsset slot, string legacyRace)
+        {
+            if (slot == null || string.IsNullOrEmpty(legacyRace)) return false;
+            if (!fits.TryGetValue(slot, out Dictionary<string, bool> byRace))
+            {
+                byRace = new Dictionary<string, bool>(StringComparer.Ordinal);
+                fits[slot] = byRace;
+            }
+            if (byRace.TryGetValue(legacyRace, out bool fit)) return fit;
+
+            UMARigRestPose rig = RigOf(legacyRace);
+            fit = false;
+            if (rig != null && !UMAMeshData.IsNullOrEmptyMeshData(slot.meshData))
+            {
+                float match = UMALegacySlotConverter.GetBoneMatch(slot.meshData, rig, out int compared);
+                fit = compared > 0 && match >= UMALegacySlotConverter.LegacyRigMatch;
+            }
+            byRace[legacyRace] = fit;
+            return fit;
+        }
+
+        public List<string> BodySlots(string raceName)
+        {
+            IRecipeBuilderRaces source = races != null ? races() : null;
+            RaceData race = source != null ? source.Find(raceName) : null;
+            return race != null ? UMALegacyRecipeLibraryHook.GetSlotNames(race.baseRaceRecipe as UMATextRecipe) : new List<string>();
+        }
+
+        // The rig of a UMA 2 race: the Legacy Rig of the race that replaces it, when that rig was baked from it.
+        private UMARigRestPose RigOf(string legacyRace)
+        {
+            if (rigs.TryGetValue(legacyRace, out UMARigRestPose rig)) return rig;
+            IRecipeBuilderRaces source = races != null ? races() : null;
+            string replacement = source != null ? source.ReplacementFor(legacyRace) : null;
+            RaceData race = string.IsNullOrEmpty(replacement) ? null : source.Find(replacement);
+            if (race != null && race.legacyRig != null && race.legacyRig.sourceRaceName == legacyRace)
+            {
+                rig = race.legacyRig.GetRestPose();
+                if (rig != null && rig.BoneCount == 0) rig = null;
+            }
+            rigs[legacyRace] = rig;
+            return rig;
+        }
+    }
+
     /// <summary>What <see cref="UMARecipeBuilderPlan.Process"/> wrote.</summary>
     public sealed class RecipeBuilderResult
     {
@@ -369,6 +447,12 @@ namespace UMA.Editors.RecipeBuilder
         public readonly List<string> RacesAdded = new List<string>();
         /// <summary>The recipes that lost a retired race (HumanMaleDCS), each with the races removed.</summary>
         public readonly List<string> RacesRemoved = new List<string>();
+        /// <summary>The recipes that suppress Underwear and now also suppress the UMA 3 underlayers, each with the slots added.</summary>
+        public readonly List<string> SuppressionsAdded = new List<string>();
+        /// <summary>The recipes whose races were all missing and that got the UMA 2 race their slots were built for, each with that race.</summary>
+        public readonly List<string> MissingRacesFixed = new List<string>();
+        /// <summary>The recipes that got body slots of that race in their Hides, each with the slots added (and what they stand for).</summary>
+        public readonly List<string> HidesAdded = new List<string>();
 
         /// <summary>The counts, in one line.</summary>
         public string Counts()
@@ -378,6 +462,7 @@ namespace UMA.Editors.RecipeBuilder
             if (Unchanged.Count > 0) sb.Append(", ").Append(Unchanged.Count).Append(" unchanged");
             if (Skipped.Count > 0) sb.Append(", ").Append(Skipped.Count).Append(" skipped");
             if (MaterialsSet.Count > 0) sb.Append("; UMA Material set on ").Append(MaterialsSet.Count).Append(MaterialsSet.Count == 1 ? " overlay" : " overlays");
+            if (MissingRacesFixed.Count > 0) sb.Append("; race their slots were built for added to ").Append(MissingRacesFixed.Count).Append(MissingRacesFixed.Count == 1 ? " recipe" : " recipes");
             if (RacesAdded.Count > 0) sb.Append("; UMA 3 race added to ").Append(RacesAdded.Count).Append(RacesAdded.Count == 1 ? " recipe" : " recipes");
             if (RacesRemoved.Count > 0) sb.Append("; retired race removed from ").Append(RacesRemoved.Count).Append(RacesRemoved.Count == 1 ? " recipe" : " recipes");
             if (MeshHidesAdded > 0)
@@ -385,6 +470,8 @@ namespace UMA.Editors.RecipeBuilder
                 sb.Append("; ").Append(MeshHidesAdded).Append(MeshHidesAdded == 1 ? " mesh hide" : " mesh hides").Append(" added to ")
                   .Append(MeshHideRecipes.Count).Append(MeshHideRecipes.Count == 1 ? " recipe" : " recipes");
             }
+            if (SuppressionsAdded.Count > 0) sb.Append("; underlayers suppressed on ").Append(SuppressionsAdded.Count).Append(SuppressionsAdded.Count == 1 ? " recipe" : " recipes");
+            if (HidesAdded.Count > 0) sb.Append("; body slots hidden by part on ").Append(HidesAdded.Count).Append(HidesAdded.Count == 1 ? " recipe" : " recipes");
             if (AddedToLibrary.Count > 0) sb.Append("; ").Append(AddedToLibrary.Count).Append(" added to the Global Library");
             return sb.ToString();
         }
@@ -396,15 +483,18 @@ namespace UMA.Editors.RecipeBuilder
             foreach (string path in Updated) sb.Append("\n  ~ ").Append(path);
             foreach (string line in Skipped) sb.Append("\n  - ").Append(line);
             foreach (string path in MaterialsSet) sb.Append("\n  m ").Append(path);
+            foreach (string line in MissingRacesFixed) sb.Append("\n  r ").Append(line);
             foreach (string line in RacesAdded) sb.Append("\n  r ").Append(line);
             foreach (string line in RacesRemoved) sb.Append("\n  r ").Append(line);
             foreach (string line in MeshHideRecipes) sb.Append("\n  h ").Append(line);
+            foreach (string line in SuppressionsAdded) sb.Append("\n  s ").Append(line);
+            foreach (string line in HidesAdded) sb.Append("\n  h ").Append(line);
             return sb.ToString();
         }
     }
 
     /// <summary>
-    /// The Recipe Builder's working list: the slots and overlays found in a folder and the wardrobe
+    /// The Content Doctor's working list: the slots and overlays found in a folder and the wardrobe
     /// recipes to make from them. Nothing here writes to the project except <see cref="Process"/>.
     /// </summary>
     [Serializable]
@@ -440,6 +530,12 @@ namespace UMA.Editors.RecipeBuilder
         public bool removeRetiredRaces = true;
 
         /// <summary>
+        /// After Process, list the files of the folder that UMA does not need (see <see cref="UMARecipeBuilderCleanup"/>)
+        /// in the Cleanup dialog. Nothing is deleted without the dialog.
+        /// </summary>
+        public bool cleanupFiles = true;
+
+        /// <summary>
         /// UMA 2 races and the races that replace them, set by hand. They add to the pairs read from the races'
         /// Legacy Rigs, so a race without a Legacy Rig can be given the recipes of a UMA 2 race too. See
         /// <see cref="ReplacementsFor"/>.
@@ -447,7 +543,7 @@ namespace UMA.Editors.RecipeBuilder
         public List<RecipeBuilderRacePair> racePairs = new List<RecipeBuilderRacePair>();
 
         /// <summary>The ending of a UMA 2 race's retired name: HumanMaleDCS is the old name of HumanMale.</summary>
-        public const string RetiredRaceSuffix = "DCS";
+        public const string RetiredRaceSuffix = UMALegacyRecipeLibraryHook.RetiredRaceSuffix;
 
         /// <summary>How many of the recipes were read from the folder by the last scan. 0 when the scan planned them from the slots.</summary>
         public int recipesRead;
@@ -479,6 +575,18 @@ namespace UMA.Editors.RecipeBuilder
                 return hideSource;
             }
             set { hideSource = value; }
+        }
+
+        [NonSerialized] private IRecipeBuilderLegacyBodies bodySource;
+
+        /// <summary>
+        /// The UMA 2 rigs and body slots for recipes no UMA 2 or UMA 3 race can wear yet (<see cref="LegacyRaceToAdd"/>).
+        /// The Legacy Rigs and base recipes of <see cref="Races"/> unless a test sets another.
+        /// </summary>
+        public IRecipeBuilderLegacyBodies LegacyBodies
+        {
+            get { return bodySource ?? (bodySource = new UMARecipeBuilderLibraryBodies(() => Races)); }
+            set { bodySource = value; }
         }
 
         /// <summary>Looks for the project's mesh hides again at the next use: call after hides were made or deleted.</summary>
@@ -531,8 +639,99 @@ namespace UMA.Editors.RecipeBuilder
                     if (recipe != null && !saved.Contains(recipe)) saved.Add(recipe);
                 }
             }
-            if (saved.Count > 0) BuildFromRecipes(slots, overlays, saved);
+            plannedForNewFolders = 0;
+            if (saved.Count > 0)
+            {
+                BuildFromRecipes(slots, overlays, saved);
+                plannedForNewFolders = PlanFoldersWithoutRecipes(saved);
+            }
             else Build(slots, overlays);
+        }
+
+        /// <summary>How many recipes the last scan planned for content folders that had no wardrobe recipe yet (<see cref="PlanFoldersWithoutRecipes"/>).</summary>
+        public int plannedForNewFolders;
+
+        /// <summary>
+        /// A scanned folder can hold several packs of which only some have wardrobe recipes. The slots of a pack
+        /// without any would all be left unused; this plans a recipe for each of them instead, as a scan of that
+        /// pack alone would. A pack is a folder under the scanned one with slots and overlays in it, none of
+        /// whose slots is in a saved recipe and which holds no saved recipe. A single slot that is in no recipe,
+        /// among others that are, stays unused: it may have been taken out on purpose.
+        /// </summary>
+        /// <returns>How many recipes were planned.</returns>
+        public int PlanFoldersWithoutRecipes(IList<UMAWardrobeRecipe> saved)
+        {
+            if (string.IsNullOrEmpty(folder)) return 0;
+            // Folders a saved recipe draws from, or is in.
+            var busy = new List<string>();
+            foreach (RecipeBuilderRecipe recipe in recipes)
+            {
+                foreach (RecipeBuilderSlot slot in recipe.slots) AddFolderOf(slot.slot, busy);
+            }
+            if (saved != null)
+            {
+                foreach (UMAWardrobeRecipe recipe in saved) AddFolderOf(recipe, busy);
+            }
+            var overlayFolders = new List<string>();
+            foreach (OverlayDataAsset overlay in allOverlays) AddFolderOf(overlay, overlayFolders);
+
+            var toPlan = new List<SlotDataAsset>();
+            var packOf = new Dictionary<SlotDataAsset, string>();
+            var packs = new List<string>();
+            foreach (SlotDataAsset slot in UnusedSlots())
+            {
+                string path = slot != null ? AssetDatabase.GetAssetPath(slot) : null;
+                if (string.IsNullOrEmpty(path)) continue;
+                string pack = Path.GetDirectoryName(path).Replace('\\', '/');
+                if (!pack.StartsWith(folder + "/", StringComparison.Ordinal) || IsOrHolds(pack, busy)) continue;
+                // Up to the highest folder that no saved recipe has anything to do with.
+                while (true)
+                {
+                    string parent = Path.GetDirectoryName(pack).Replace('\\', '/');
+                    if (parent == folder || !parent.StartsWith(folder + "/", StringComparison.Ordinal) || IsOrHolds(parent, busy)) break;
+                    pack = parent;
+                }
+                if (!IsOrHolds(pack, overlayFolders)) continue;
+                toPlan.Add(slot);
+                packOf[slot] = pack;
+                if (!packs.Contains(pack)) packs.Add(pack);
+            }
+            // Each pack by itself, with its own overlays only: the same recipes a scan of that pack alone plans.
+            int planned = 0;
+            HashSet<string> usedNames = UsedNames();
+            foreach (string pack in packs)
+            {
+                List<SlotDataAsset> packSlots = toPlan.FindAll(slot => packOf[slot] == pack);
+                List<OverlayDataAsset> packOverlays = allOverlays.FindAll(overlay =>
+                    overlay != null && AssetDatabase.GetAssetPath(overlay).StartsWith(pack + "/", StringComparison.Ordinal));
+                List<List<OverlayDataAsset>> matches = MatchOverlays(packSlots, packOverlays);
+                for (int i = 0; i < packSlots.Count; i++)
+                {
+                    RecipeBuilderRecipe recipe = NewRecipeFor(packSlots[i], usedNames);
+                    recipe.slots[0].overlays.AddRange(matches[i]);
+                    recipes.Add(recipe);
+                    planned++;
+                }
+            }
+            return planned;
+        }
+
+        private static void AddFolderOf(UnityEngine.Object asset, List<string> folders)
+        {
+            string path = asset != null ? AssetDatabase.GetAssetPath(asset) : null;
+            if (string.IsNullOrEmpty(path)) return;
+            string dir = Path.GetDirectoryName(path).Replace('\\', '/');
+            if (!folders.Contains(dir)) folders.Add(dir);
+        }
+
+        // True when one of the folders is the given one or is somewhere under it.
+        private static bool IsOrHolds(string folderPath, List<string> folders)
+        {
+            foreach (string other in folders)
+            {
+                if (other == folderPath || other.StartsWith(folderPath + "/", StringComparison.Ordinal)) return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -966,6 +1165,7 @@ namespace UMA.Editors.RecipeBuilder
             {
                 if (source.slots.Count == 1) return source; // already alone
                 source.slots.Remove(slot);
+                ForgetMissingOn(source, slot);
                 target = NewRecipeFor(slot.slot, UsedNames());
                 target.slots[0] = slot;
                 recipes.Insert(recipes.IndexOf(source) + 1, target);
@@ -983,6 +1183,7 @@ namespace UMA.Editors.RecipeBuilder
             }
 
             source.slots.Remove(slot);
+            ForgetMissingOn(source, slot);
             if (index < 0 || index > target.slots.Count) index = target.slots.Count;
             target.slots.Insert(index, slot);
             if (source.slots.Count == 0) recipes.Remove(source);
@@ -1029,7 +1230,18 @@ namespace UMA.Editors.RecipeBuilder
             RecipeBuilderRecipe recipe = RecipeOf(slot);
             if (recipe == null) return;
             recipe.slots.Remove(slot);
+            ForgetMissingOn(recipe, slot);
             if (recipe.slots.Count == 0) recipes.Remove(recipe);
+        }
+
+        // A slot that left a recipe takes the "overlay not found (on slot ...)" notes about it along: the recipe
+        // no longer has the slot the missing overlay was on, so there is nothing left to warn about.
+        private static void ForgetMissingOn(RecipeBuilderRecipe recipe, RecipeBuilderSlot slot)
+        {
+            if (recipe == null || slot == null || slot.slot == null || recipe.notFound.Count == 0) return;
+            if (recipe.slots.Exists(other => other.slot == slot.slot)) return;
+            string ending = "(on slot '" + slot.slot.slotName + "')";
+            recipe.notFound.RemoveAll(note => note.EndsWith(ending, StringComparison.Ordinal));
         }
 
         /// <summary>Takes a recipe out of the plan. Its slots stay available under the unused slots.</summary>
@@ -1186,19 +1398,175 @@ namespace UMA.Editors.RecipeBuilder
             return recipe != null && recipe.asset != null && recipe.slots.Count == 0 && recipe.wildcardSlots > 0 && recipe.notFound.Count == 0;
         }
 
+        // --- races only their own body can wear --------------------------------------------------------
+
+        /// <summary>
+        /// The UMA 2 race a recipe's slots were built for, when the recipe lists no race the UMA 2 and UMA 3 bodies can
+        /// wear it on: each of its races is missing from the Global Library (content for a race this project does not
+        /// have) or has a body of its own on that UMA 2 race's rig (<see cref="OwnBodyRaces"/>, such as HumanFemale2,
+        /// the athletic UMA Human 2 race). It is the one UMA 2 race (<see cref="IRecipeBuilderRaces.LegacyRaces"/>)
+        /// whose rig every slot of the recipe matches (<see cref="IRecipeBuilderLegacyBodies.BuiltFor"/>). Null when the
+        /// recipe lists a UMA 2 race already, lists another race the library has, lists none (it is for any race), has
+        /// no slot, and when no rig or more than one fits.
+        /// </summary>
+        public string LegacyRaceToAdd(RecipeBuilderRecipe entry)
+        {
+            if (entry == null) return null;
+            List<string> legacyRaces = Races.LegacyRaces();
+            bool named = false;
+            var known = new List<string>();
+            foreach (string race in entry.races)
+            {
+                if (string.IsNullOrEmpty(race)) continue;
+                if (legacyRaces.Contains(race)) return null; // it has a UMA 2 race already
+                named = true;
+                RaceData data = Races.Find(race);
+                if (data == null) continue;
+                if (!data.GetCrossCompatibleRaces().Exists(legacyRaces.Contains)) return null; // its own race can wear UMA 2 or UMA 3 content
+                known.Add(race);
+            }
+            if (!named) return null;
+
+            var slots = new List<SlotDataAsset>();
+            foreach (RecipeBuilderSlot slot in entry.slots)
+            {
+                if (slot.slot != null) slots.Add(slot.slot);
+            }
+            if (slots.Count == 0) return null;
+
+            string builtFor = null;
+            foreach (string legacy in legacyRaces)
+            {
+                if (string.IsNullOrEmpty(legacy) || !slots.TrueForAll(s => LegacyBodies.BuiltFor(s, legacy))) continue;
+                if (builtFor != null) return null; // more than one rig fits: no guess
+                builtFor = legacy;
+            }
+            if (builtFor == null || !known.TrueForAll(race => HasOwnBody(race, builtFor))) return null;
+            return builtFor;
+        }
+
+        /// <summary>
+        /// The races a recipe lists that have a body of their own on the rig of a UMA 2 race: races in the Global
+        /// Library that are cross-compatible with it and whose base recipe has none of its body slots, such as
+        /// HumanFemale2 and HumanMale2 (the athletic UMA Human 2 races). A race that wears the UMA 2 race's body, such as
+        /// an elf made from it with DNA, is not one: content for it is left as it is.
+        /// </summary>
+        public List<string> OwnBodyRaces(RecipeBuilderRecipe entry, string legacyRace)
+        {
+            var races = new List<string>();
+            if (entry == null || string.IsNullOrEmpty(legacyRace)) return races;
+            foreach (string race in entry.races)
+            {
+                if (!string.IsNullOrEmpty(race) && !races.Contains(race) && HasOwnBody(race, legacyRace)) races.Add(race);
+            }
+            return races;
+        }
+
+        private bool HasOwnBody(string raceName, string legacyRace)
+        {
+            RaceData race = Races.Find(raceName);
+            if (race == null || !race.GetCrossCompatibleRaces().Contains(legacyRace)) return false;
+            List<string> body = LegacyBodies.BodySlots(raceName);
+            List<string> legacyBody = LegacyBodies.BodySlots(legacyRace);
+            return body.Count > 0 && !body.Exists(slot => ContainsName(legacyBody, slot));
+        }
+
+        /// <summary>
+        /// The body slots Process adds to the Hides of a recipe that gets a race by <see cref="LegacyRaceToAdd"/>, for
+        /// that UMA 2 race and then for each race of <see cref="OwnBodyRaces"/>. A slot it hides that is not a body slot
+        /// of the race (<see cref="IRecipeBuilderLegacyBodies.BodySlots"/>) is matched by its last word
+        /// (<c>F_Base2_Feet</c>: Feet) to the one body slot whose name ends with that word (<c>FemaleFeet</c>,
+        /// <c>F_Base 2.0_Athletic_Feet</c>). A word that ends no body slot, or more than one, adds nothing. The recipe's
+        /// own Hides stay. Each pair is the hidden slot and the body slot added for it.
+        /// </summary>
+        /// <param name="asset">The recipe to look at instead of the entry's own asset (a test copy).</param>
+        public List<KeyValuePair<string, string>> HidesToAdd(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset = null)
+        {
+            var add = new List<KeyValuePair<string, string>>();
+            if (entry != null && asset == null) asset = entry.asset;
+            if (entry == null || asset == null || asset.Hides == null || asset.Hides.Count == 0) return add;
+            string legacy = LegacyRaceToAdd(entry);
+            if (legacy == null) return add;
+            var races = new List<string> { legacy };
+            races.AddRange(OwnBodyRaces(entry, legacy));
+
+            foreach (string race in races)
+            {
+                List<string> body = LegacyBodies.BodySlots(race);
+                if (body == null || body.Count == 0) continue;
+                foreach (string hidden in asset.Hides)
+                {
+                    if (string.IsNullOrEmpty(hidden) || ContainsName(body, hidden)) continue;
+                    string part = LastWord(hidden);
+                    if (part.Length < 3) continue;
+                    string match = null;
+                    int count = 0;
+                    foreach (string slot in body)
+                    {
+                        if (string.IsNullOrEmpty(slot) || !slot.EndsWith(part, StringComparison.OrdinalIgnoreCase)) continue;
+                        match = slot;
+                        count++;
+                    }
+                    if (count != 1 || ContainsName(asset.Hides, match) || add.Exists(pair => pair.Value == match)) continue;
+                    add.Add(new KeyValuePair<string, string>(hidden, match));
+                }
+            }
+            return add;
+        }
+
+        /// <summary>Adds the body slots of <see cref="HidesToAdd"/> to a recipe's Hides. Returns the pairs added. Does not save.</summary>
+        public List<KeyValuePair<string, string>> ApplyHides(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset)
+        {
+            List<KeyValuePair<string, string>> add = HidesToAdd(entry, asset);
+            if (add.Count == 0) return add;
+            if (asset.Hides == null) asset.Hides = new List<string>();
+            foreach (KeyValuePair<string, string> pair in add) asset.Hides.Add(pair.Value);
+            return add;
+        }
+
+        /// <summary>"FemaleFeet (for F_Base2_Feet)", one per pair.</summary>
+        public static string DescribeHides(IEnumerable<KeyValuePair<string, string>> pairs)
+        {
+            var parts = new List<string>();
+            foreach (KeyValuePair<string, string> pair in pairs) parts.Add(pair.Value + " (for " + pair.Key + ")");
+            return string.Join(", ", parts);
+        }
+
+        private static bool ContainsName(IList<string> names, string name)
+        {
+            foreach (string n in names)
+            {
+                if (string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
+        // The last word of a slot name: "F_Base2_Feet" -> "Feet", "F_High poly head" -> "head".
+        private static string LastWord(string name)
+        {
+            string[] words = name.Split(new[] { '_', ' ', '-', '.' }, StringSplitOptions.RemoveEmptyEntries);
+            return words.Length > 0 ? words[words.Length - 1] : string.Empty;
+        }
+
         // --- UMA 3 race --------------------------------------------------------------------------------
 
         /// <summary>
-        /// The races Process adds to a recipe: for each UMA 2 race it is compatible with, the UMA 3 race that
-        /// replaces it, when the recipe does not list that one yet. A recipe that puts a slot on the UMA 2 head
-        /// gets none: on a UMA 3 character it would add a second, UMA 2 head. Empty when
-        /// <see cref="addUma3Race"/> is off.
+        /// The races Process adds to a recipe. First, for a recipe whose races are missing from the Global Library
+        /// or have a body of their own, the UMA 2 race its slots were built for (<see cref="LegacyRaceToAdd"/>); this is always
+        /// done. Then, with <see cref="addUma3Race"/> on, for each UMA 2 race it is (or becomes) compatible with,
+        /// the UMA 3 race that replaces it, when the recipe does not list that one yet. A recipe that puts a slot
+        /// on the UMA 2 head gets no UMA 3 race: on a UMA 3 character it would add a second, UMA 2 head.
         /// </summary>
         public List<string> RacesToAdd(RecipeBuilderRecipe entry)
         {
             var add = new List<string>();
-            if (!addUma3Race || entry == null || entry.races.Count == 0 || UsesLegacyHead(entry)) return add;
-            foreach (string race in entry.races)
+            if (entry == null || entry.races.Count == 0) return add;
+            string builtFor = LegacyRaceToAdd(entry);
+            if (builtFor != null) add.Add(builtFor);
+            if (!addUma3Race || UsesLegacyHead(entry)) return add;
+            var from = new List<string>(entry.races);
+            if (builtFor != null) from.Add(builtFor);
+            foreach (string race in from)
             {
                 foreach (string replacement in ReplacementsFor(race))
                 {
@@ -1235,18 +1603,8 @@ namespace UMA.Editors.RecipeBuilder
         /// </summary>
         public List<string> RacesToRemove(RecipeBuilderRecipe entry)
         {
-            var remove = new List<string>();
-            if (!removeRetiredRaces || entry == null) return remove;
-            foreach (string race in entry.races)
-            {
-                if (string.IsNullOrEmpty(race) || race.Length <= RetiredRaceSuffix.Length || !race.EndsWith(RetiredRaceSuffix, StringComparison.Ordinal)) continue;
-                string legacy = race.Substring(0, race.Length - RetiredRaceSuffix.Length);
-                if (!entry.races.Contains(legacy) || remove.Contains(race)) continue;
-                if (ReplacementsFor(legacy).Count == 0) continue;
-                if (Races.Find(race) != null) continue; // a race of that name is still in use
-                remove.Add(race);
-            }
-            return remove;
+            if (!removeRetiredRaces || entry == null) return new List<string>();
+            return UMALegacyRecipeLibraryHook.RetiredRacesToRemove(entry.races, legacy => ReplacementsFor(legacy).Count > 0, race => Races.Find(race) != null);
         }
 
         /// <summary>The races a recipe has after Process: those in the list without <see cref="RacesToRemove"/>, and <see cref="RacesToAdd"/>.</summary>
@@ -1281,7 +1639,7 @@ namespace UMA.Editors.RecipeBuilder
             if (entry == null || entry.races.Count == 0) return warnings;
             List<string> after = RacesAfterProcess(entry);
             var seen = new List<string>();
-            foreach (string legacy in entry.races)
+            foreach (string legacy in after)
             {
                 foreach (string replacement in ReplacementsFor(legacy))
                 {
@@ -1356,7 +1714,17 @@ namespace UMA.Editors.RecipeBuilder
         {
             if (entry != null && asset == null) asset = entry.asset;
             if (!applyMeshHides || entry == null || asset == null || asset.Hides == null || asset.Hides.Count == 0) return new List<MeshHideAsset>();
-            return MeshHides.HidesFor(RacesAfterProcess(entry), asset.Hides, UsesLegacyHead(entry), asset.MeshHideAssets, withoutMeshHide) ?? new List<MeshHideAsset>();
+            // With the body slots Process adds to its Hides for a race that was missing.
+            var hidden = new List<string>(asset.Hides);
+            foreach (KeyValuePair<string, string> pair in HidesToAdd(entry, asset))
+            {
+                if (!hidden.Contains(pair.Value)) hidden.Add(pair.Value);
+            }
+            List<MeshHideAsset> found = MeshHides.HidesFor(RacesAfterProcess(entry), hidden, UsesLegacyHead(entry), asset.MeshHideAssets, withoutMeshHide) ?? new List<MeshHideAsset>();
+            // Not the ones that were removed from the recipe on purpose (a test copy goes by the saved recipe's list).
+            UMALegacyRecipeLibraryHook.RemoveDeclined(found, asset.declinedMeshHideSlots);
+            if (entry.asset != null && entry.asset != asset) UMALegacyRecipeLibraryHook.RemoveDeclined(found, entry.asset.declinedMeshHideSlots);
+            return found;
         }
 
         /// <summary>Adds <see cref="MeshHidesToAdd"/> to a recipe. Returns how many were added. Does not save.</summary>
@@ -1367,6 +1735,35 @@ namespace UMA.Editors.RecipeBuilder
             if (asset.MeshHideAssets == null) asset.MeshHideAssets = new List<MeshHideAsset>();
             asset.MeshHideAssets.AddRange(hides);
             return hides.Count;
+        }
+
+        // --- suppressed wardrobe slots ------------------------------------------------------------------
+
+        /// <summary>The UMA 2 wardrobe slot for underwear.</summary>
+        public const string UnderwearSlot = UMALegacyRecipeLibraryHook.UnderwearSlot;
+
+        /// <summary>The wardrobe slots UMA 3 races wear underwear in, in place of <see cref="UnderwearSlot"/>.</summary>
+        public static readonly string[] UnderlayerSlots = UMALegacyRecipeLibraryHook.UnderlayerSlots;
+
+        /// <summary>
+        /// The wardrobe slots Process adds to a recipe's suppressed slots: a recipe that suppresses the UMA 2
+        /// <see cref="UnderwearSlot"/> also suppresses <see cref="UnderlayerSlots"/>, so it takes the underwear off a
+        /// UMA 3 race too. Empty for a recipe that does not suppress Underwear, and when it suppresses both already.
+        /// The same rule as the Global Library hook (<see cref="UMALegacyRecipeLibraryHook.UnderlayersToSuppress"/>).
+        /// </summary>
+        /// <param name="asset">The recipe to look at instead of the entry's own asset (a test copy, or a file found under its name).</param>
+        public List<string> SuppressionsToAdd(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset = null)
+        {
+            if (entry != null && asset == null) asset = entry.asset;
+            return asset == null ? new List<string>() : UMALegacyRecipeLibraryHook.UnderlayersToSuppress(asset.suppressWardrobeSlots);
+        }
+
+        /// <summary>Adds <see cref="SuppressionsToAdd"/> to a recipe's suppressed slots. Returns what was added. Does not save.</summary>
+        public List<string> ApplySuppressions(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset)
+        {
+            List<string> add = SuppressionsToAdd(entry, asset);
+            if (add.Count > 0) asset.suppressWardrobeSlots.AddRange(add);
+            return add;
         }
 
         // A recipe on the UMA 2 head is not worn on a UMA 3 body unless it lists that race.
@@ -1526,7 +1923,7 @@ namespace UMA.Editors.RecipeBuilder
                 }
                 catch (Exception ex)
                 {
-                    Debug.LogWarning("[UMA] Recipe Builder: '" + asset.name + "' could not be read (" + ex.Message + "). Its slots are written new.", asset);
+                    Debug.LogWarning("[UMA] Content Doctor: '" + asset.name + "' could not be read (" + ex.Message + "). Its slots are written new.", asset);
                     recipe = new UMAData.UMARecipe();
                     saved.Clear();
                     keep = false;
@@ -1644,13 +2041,19 @@ namespace UMA.Editors.RecipeBuilder
                     }
                 }
 
+                // Read before the race is added: once the recipe lists the UMA 2 race, nothing more is added.
+                string builtFor = LegacyRaceToAdd(entry);
+                List<KeyValuePair<string, string>> newHides = HidesToAdd(entry);
+
                 // The UMA 3 race goes into the list and the retired race out of it, so the list is what is written.
                 List<string> newRaces = RacesToAdd(entry);
                 List<string> retiredRaces = RacesToRemove(entry);
                 if (newRaces.Count > 0)
                 {
                     entry.races.AddRange(newRaces);
-                    result.RacesAdded.Add(entry.name + ": +" + string.Join(", +", newRaces));
+                    if (builtFor != null) result.MissingRacesFixed.Add(entry.name + ": +" + builtFor);
+                    List<string> uma3 = newRaces.FindAll(r => r != builtFor);
+                    if (uma3.Count > 0) result.RacesAdded.Add(entry.name + ": +" + string.Join(", +", uma3));
                 }
                 if (retiredRaces.Count > 0)
                 {
@@ -1698,12 +2101,28 @@ namespace UMA.Editors.RecipeBuilder
                 {
                     // Its own asset is written only when something changed; a file found under the name is replaced.
                     bool changed = Fill(entry, asset, asset == entry.asset, false);
+                    if (newHides.Count > 0 && asset == entry.asset)
+                    {
+                        if (asset.Hides == null) asset.Hides = new List<string>();
+                        foreach (KeyValuePair<string, string> pair in newHides)
+                        {
+                            if (!ContainsName(asset.Hides, pair.Value)) asset.Hides.Add(pair.Value);
+                        }
+                        changed = true;
+                        result.HidesAdded.Add(path + ": +" + DescribeHides(newHides));
+                    }
                     int hides = ApplyMeshHides(entry, asset);
                     if (hides > 0)
                     {
                         changed = true;
                         result.MeshHidesAdded += hides;
                         result.MeshHideRecipes.Add(path + ": +" + hides);
+                    }
+                    List<string> suppressed = ApplySuppressions(entry, asset);
+                    if (suppressed.Count > 0)
+                    {
+                        changed = true;
+                        result.SuppressionsAdded.Add(path + ": +" + string.Join(", +", suppressed));
                     }
                     if (changed)
                     {

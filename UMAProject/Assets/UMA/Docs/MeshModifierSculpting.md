@@ -392,6 +392,12 @@ For each target vertex, UMA casts outward in the positive or negative direction 
 
 One AutoSculpt run is one Unity Undo operation. Normals, bounds, and the picking collider are refreshed after it finishes.
 
+## Sculpting in a Pose
+
+Open the **Pose** section of the tools panel and click **Pose Bones** to turn the character's bones, for example to bend an elbow before smoothing the crease it makes. Press **Esc** to get the brushes back; the pose stays. Strokes follow the pose, Undo works across poses, and everything you save is for the pose the character was opened in. See [Pose the Character](MeshModifiers.md#pose-the-character) for the controls and the limits.
+
+X Symmetry mirrors across the character's middle as it is posed. Pose both sides with **Mirror Left/Right** in the Pose section, or reset the pose, before a symmetric stroke.
+
 ## Strokes, Sampling, and Undo
 
 UMA samples points between drag events based on a fraction of the brush radius. This fills gaps when the pointer moves quickly, although slow, deliberate strokes still produce the most predictable result.
@@ -439,6 +445,8 @@ The saved asset contains one modifier stack for each changed slot. Each stack us
 - Unchanged vertices.
 
 Saving does not overwrite any source slot mesh. Keep the asset in the project and assign it through the normal UMA recipe, DNA, or Mesh Modifier workflow appropriate to your character.
+
+When the changed slots belong to wardrobe recipes the character wears, there is one Mesh Modifier per recipe and you are asked whether to add each to its recipe. A tool can name one recipe to carry every change instead: the Clothes Designer's **Publish and Sculpt Under Layer** opens Sculpt on new clothes over the clothes worn under them, with only the clothes underneath editable. Its Save panel says which recipe that is. **Save as Mesh Modifier** then writes one Mesh Modifier, suggests the new clothes' folder and the name `<slot>_UnderLayer`, and **Save and Add to Recipes** adds it to the new clothes' recipe. A recipe applies its Mesh Modifiers only to slots the character has, so the clothes underneath are changed only on characters that wear both. See the Clothes Designer's *Fitting and Publishing* page.
 
 ### Save as Blendshape
 
@@ -507,6 +515,18 @@ The new asset receives:
 - A new independent source-slot identity matching the new name.
 
 If an asset already exists at the chosen path, UMA generates a unique path rather than overwriting it. The new slot is also registered with the UMA Asset Indexer when one is available.
+
+### Publish and Paint
+
+With the **Overlay Painter** installed, the Save panel starts with **Publish and Paint**, for one editable (soloed) slot. It:
+
+1. writes the sculpt into the slot's asset, as **Save to Base Slot** does (after the same question). When nothing was sculpted, nothing is written.
+2. closes the Vertex Editor. Any other unsaved work (vertex colors, other slots, Advanced adjustments) is asked about as usual.
+3. opens the slot in the **Overlay Painter**, drawn with the overlay the character wore it with, to texture it.
+
+Clothes from the Clothes Designer bring their trims (zippers, stitching, piping, hems): the Overlay Painter opens with one editable path layer for each, as **Publish and Open in Overlay Painter** does. Each bake keeps the trims with the slot, so they come along whenever the slot is opened in Sculpt, not only straight after the Clothes Designer. The Overlay Painter also loads them when it opens the slot with a new document. When Sculpt was opened by the Clothes Designer (**Publish and Sculpt**, or **Save and Sculpt** in Fit Existing Slot), or the slot has trims kept, the button is also on the left panel's last line.
+
+The trims are kept in the slot's `.meta` file (its importer's user data), so they are editor-only: they never go into a build, and they move, rename and export with the slot. **Save as New Slot** and Fit Existing Slot's new slots keep the trims of the slot they copy, since the UVs are the same. Baking again replaces them; a bake without trims removes them. The trims are UV paths, so a UV Sculpt that moves the UVs under a trim moves it off its path.
 
 ## Recommended Workflow
 

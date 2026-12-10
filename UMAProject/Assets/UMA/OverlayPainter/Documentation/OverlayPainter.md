@@ -925,7 +925,9 @@ Put Path layers in a group to work on them as a set: a garment's trims, the stit
 
 This is the group's **Edit Paths Together** option, in its properties, on by default; turn it off for a group whose paths should stay out of the way. Paths in groups inside the group count too, unless their group is hidden. Paths laid on the model in 3D (rather than in UV) are drawn and picked in the Scene view only.
 
-Trims handed over by the Clothes Designer (**Publish and Open in Overlay Painter**) arrive in a group of their own named **Trim**, which is selected when the painter opens, so all of them show at once.
+Trims handed over by the Clothes Designer (**Publish and Open in Overlay Painter**, or **Publish and Paint** in the Vertex Editor's Sculpt) arrive in a group of their own named **Trim**, which is selected when the painter opens, so all of them show at once.
+
+A slot baked by the Clothes Designer keeps its trims (in its `.meta` file, editor-only). Opening that slot in the painter later, with a new document, brings them back the same way, as path layers in the **Trim** group, and the status bar says how many were added. Undo takes them away. A recovered session or a saved document already has its layers, so nothing is added to it. Only a single slot loads them; a UDIM group or a wardrobe recipe does not. If the trims were already painted into the overlay's textures, delete or hide the **Trim** group so they are not painted twice.
 
 ### Projection layer basics
 

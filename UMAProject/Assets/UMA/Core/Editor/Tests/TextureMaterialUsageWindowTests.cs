@@ -25,6 +25,11 @@ namespace UMA.Editors.Tests
 
                 Assert.IsTrue(TextureMaterialUsageWindow.MaterialUsesTexture(material, target));
                 Assert.IsFalse(TextureMaterialUsageWindow.MaterialUsesTexture(material, other));
+
+                var properties = TextureMaterialUsageWindow.GetTexturePropertiesUsingTexture(material, target);
+                Assert.AreEqual(1, properties.Count, string.Join(", ", properties));
+                StringAssert.StartsWith(textureProperties[0], properties[0]);
+                Assert.IsEmpty(TextureMaterialUsageWindow.GetTexturePropertiesUsingTexture(material, other));
             }
             finally
             {

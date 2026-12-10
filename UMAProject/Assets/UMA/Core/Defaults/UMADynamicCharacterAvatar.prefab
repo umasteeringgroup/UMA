@@ -56,7 +56,6 @@ MonoBehaviour:
   disableAnimation: 0
   raceChanged: 0
   hideRenderers: 0
-  currentLODLevel: 0
   OverrideTpose: {fileID: 0}
   atlasResolutionScale: 1
   ForceRebindAnimator: 0
@@ -1153,6 +1152,7 @@ MonoBehaviour:
   BoundsOffset: {x: 0, y: 0, z: 0}
   visualizeRendererBounds: 0
   editorTimeGeneration: 1
+  dontSaveGeneratedObjects: 1
   showPlaceholder: 0
   previewModel: 0
   customModel: {fileID: 0}

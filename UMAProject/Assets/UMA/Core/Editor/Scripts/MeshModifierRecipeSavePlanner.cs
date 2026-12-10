@@ -132,6 +132,27 @@ namespace UMA
             return plans;
         }
 
+        /// <summary>
+        /// Every modifier of the session in one asset at <paramref name="chosenPath"/>, for <paramref name="recipe"/>
+        /// to carry whichever slots it changes: the Vertex Editor's <see cref="VertexEditorStage.ModifierRecipe"/>
+        /// (clothes that push in what is worn under them, which apply only while both are worn).
+        /// </summary>
+        public static List<Plan> PlanForRecipe(IList<MeshModifier.Modifier> modifiers, UMAWardrobeRecipe recipe, string chosenPath)
+        {
+            var plan = new Plan { path = chosenPath, recipe = recipe };
+            if (modifiers != null)
+            {
+                foreach (MeshModifier.Modifier modifier in modifiers)
+                {
+                    if (modifier != null)
+                    {
+                        plan.modifiers.Add(modifier);
+                    }
+                }
+            }
+            return new List<Plan> { plan };
+        }
+
         private static string SafeFileName(string name)
         {
             if (string.IsNullOrEmpty(name))

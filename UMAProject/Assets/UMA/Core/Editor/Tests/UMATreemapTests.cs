@@ -64,6 +64,46 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void DiskFolderScanCountsEveryFileAndUsesTheFullPath()
+        {
+            WriteBytes(Path.Combine(tempRoot, "a.png"), 100);
+            WriteBytes(Path.Combine(tempRoot, "Hidden~", "kept.png"), 1000);
+            WriteBytes(Path.Combine(tempRoot, ".git", "kept.bin"), 300);
+            WriteBytes(Path.Combine(tempRoot, "temp.tmp"), 20);
+
+            string treePath = tempRoot.Replace('\\', '/');
+            var progress = new UMATreemapScanProgress();
+            UMATreemapNode root = UMATreemapScanner.Scan(tempRoot, treePath, false, progress, CancellationToken.None, true);
+
+            Assert.AreEqual(1420, root.Size, "Unity's ignore rules do not apply outside the project");
+            Assert.AreEqual(4, root.FileCount);
+            Assert.AreEqual(Path.GetFileName(tempRoot), root.Name);
+            Assert.AreEqual(treePath + "/Hidden~/kept.png", root.Children[0].Children[0].AssetPath);
+            Assert.AreSame(root.Children[0], root.Find(treePath + "/Hidden~"));
+            Assert.AreSame(root, root.FindNearestFolder(treePath + "/Gone"));
+            Assert.AreEqual(0, progress.Skipped);
+        }
+
+        [Test]
+        public void ScanOfAnUnreadableRootThrowsWithThePath()
+        {
+            string missing = Path.Combine(tempRoot, "DoesNotExist");
+            IOException error = Assert.Throws<IOException>(() =>
+                UMATreemapScanner.Scan(missing, missing.Replace('\\', '/'), false, null, CancellationToken.None, true));
+            StringAssert.Contains("DoesNotExist", error.Message);
+        }
+
+        [Test]
+        public void RootPathEndingInSeparatorFindsChildren()
+        {
+            var root = new UMATreemapNode("/", "/", true, null);
+            var usr = new UMATreemapNode("usr", "/usr", true, root);
+            root.Children.Add(usr);
+            Assert.AreSame(root, root.Find("/"));
+            Assert.AreSame(usr, root.Find("/usr/"));
+        }
+
+        [Test]
         public void SquarifyFillsRectWithProportionalNonOverlappingBlocks()
         {
             var parent = new UMATreemapNode("Assets", "Assets", true, null);

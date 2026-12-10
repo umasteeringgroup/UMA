@@ -6,14 +6,16 @@ using UnityEngine;
 namespace UMA
 {
     /// <summary>
-    /// Touchup Weights: the skeleton drawn over the character, and a Pose mode to turn its bones.
+    /// The skeleton drawn over the character, and turning its bones: Pose mode of Touchup Weights, and
+    /// the Pose tool of the Vertex Editor's own workflows (see VertexEditorStage.StagePose.cs).
     /// </summary>
     /// <remarks>
-    /// Weights can only be judged in a pose that bends the joint in question. Pose mode turns the
-    /// bones of the character being edited, by rings in the Scene view or by sliders, and the mesh is
-    /// skinned again each time, with the weights being edited. The pose is a working aid: it is not
-    /// saved anywhere, it is not part of Undo, and every bone gets its own rotation back when Touchup
-    /// Weights closes or scripts reload.
+    /// Weights can only be judged in a pose that bends the joint in question, and a sculpt often has
+    /// to be made on a bent limb. The bones of the character being edited are turned by rings in the
+    /// Scene view or by sliders, and the mesh is skinned again each time: in Touchup Weights with the
+    /// weights being edited, elsewhere with what was sculpted carried over. The pose is a working aid:
+    /// it is not saved anywhere, it is not part of Undo, and every bone gets its own rotation back
+    /// when the stage closes or scripts reload.
     /// </remarks>
     public partial class VertexEditorStage
     {
@@ -177,7 +179,7 @@ namespace UMA
             return null;
         }
 
-        /// <summary>The same bone on the other side of the character, by its Left/Right name; null when it has none.</summary>
+        /// <summary>The same bone on the other side of the character, by its name (Left/Right, or an L/R mark); null when it has none.</summary>
         private Transform FindTouchupMirrorBone(Transform bone)
         {
             if (bone == null)
@@ -185,9 +187,7 @@ namespace UMA
                 return null;
             }
             string name = bone.name;
-            string other = null;
-            if (name.Contains("Left")) other = name.Replace("Left", "Right");
-            else if (name.Contains("Right")) other = name.Replace("Right", "Left");
+            string other = TouchupMirrorBoneName(name);
             if (other == null || other == name)
             {
                 return null;
@@ -210,6 +210,10 @@ namespace UMA
                 original = bone.localRotation;
                 touchupPoseOriginal.Add(bone, original);
             }
+            if (!stagePoseOpenRotations.ContainsKey(bone))
+            {
+                stagePoseOpenRotations.Add(bone, original);
+            }
             return original;
         }
 
@@ -224,6 +228,8 @@ namespace UMA
                 return;
             }
             LoadTouchupPosePrefs();
+            // Outside Touchup Weights the mesh is carried over from the pose it is in now.
+            EnsureStagePoseBaseline();
             Quaternion original = TouchupPoseOriginalRotation(bone);
             bone.localRotation = localRotation;
             Quaternion turn = Quaternion.Inverse(original) * localRotation;
@@ -267,8 +273,10 @@ namespace UMA
         /// <summary>Gives every turned bone its own rotation back and skins the mesh again.</summary>
         internal void ResetTouchupPose()
         {
+            EnsureStagePoseBaseline();
             RestoreTouchupPoseBones();
             RefreshTouchupPosedMesh();
+            RepaintLinkedEditors();
         }
 
         /// <summary>Gives every turned bone its own rotation back. Safe to call when the stage is closing.</summary>
@@ -291,7 +299,7 @@ namespace UMA
         /// </summary>
         private void ReapplyTouchupPose()
         {
-            if (!touchupWeightsMode || touchupPoseOriginal.Count == 0)
+            if (touchupPoseOriginal.Count == 0)
             {
                 return;
             }
@@ -316,14 +324,21 @@ namespace UMA
             touchupHoverBone = null;
             touchupDrawnBones.Clear();
             touchupDrawnBoneSet.Clear();
+            DestroyStagePoseResources();
         }
 
         /// <summary>
         /// The skeleton moved: bakes the character's mesh in the new pose, then puts the weights being
-        /// edited back on top, as Live update does.
+        /// edited back on top, as Live update does. Outside Touchup Weights what was sculpted is carried
+        /// over to the new pose instead.
         /// </summary>
         private void RefreshTouchupPosedMesh()
         {
+            if (!touchupWeightsMode)
+            {
+                RefreshStagePosedMesh();
+                return;
+            }
             SkinnedMeshRenderer renderer = TouchupPoseRenderer;
             if (closing || renderer == null || BakedMesh == null || VertexObject == null)
             {
@@ -405,6 +420,10 @@ namespace UMA
             {
                 TouchupShowWeightColors = colors;
             }
+            if (touchupShowWeightColors)
+            {
+                DrawTouchupWeightLegend();
+            }
             bool show = EditorGUILayout.Toggle(
                 new GUIContent("Show Bones", "Draw the skeleton over the character. Cyan: the bone being weighted. Orange: the bone Pose mode turns."),
                 touchupShowBones);
@@ -430,8 +449,8 @@ namespace UMA
             if (posed > 0 && touchupWeightTool != TouchupWeightTool.Pose)
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(posed + " bone(s) posed", EditorStyles.miniLabel);
-                if (GUILayout.Button("Reset Pose", EditorStyles.miniButton, GUILayout.Width(80f)))
+                GUILayout.Label(posed == 1 ? "1 bone posed" : posed + " bones posed", EditorStyles.miniLabel);
+                if (GUILayout.Button(new GUIContent("Reset Pose", "Give every turned bone its own rotation back."), EditorStyles.miniButton, GUILayout.Width(80f)))
                 {
                     ResetTouchupPose();
                 }
@@ -442,21 +461,15 @@ namespace UMA
         private void DrawTouchupPoseOptions()
         {
             LoadTouchupPosePrefs();
-            EditorGUILayout.HelpBox(
-                "Click a bone in the Scene view, then turn it with the rings or the sliders. The pose is only for judging weights: " +
-                "it is not saved and not part of Undo, and the character gets its own pose back when Touchup Weights closes.",
-                MessageType.Info);
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Bone", GUILayout.Width(72f));
-            EditorGUILayout.LabelField(touchupPoseBone != null ? touchupPoseBone.name : "none: click one", EditorStyles.miniBoldLabel);
-            GUILayout.EndHorizontal();
+            EditorGUILayout.LabelField(
+                "The pose is only for judging weights: it is not saved and not part of Undo, and the character gets its own pose back when Touchup Weights closes.",
+                EditorStyles.wordWrappedMiniLabel);
 
             GUILayout.BeginHorizontal();
             Transform weightBone = FindTouchupBone(touchupWeightBoneHash);
             using (new EditorGUI.DisabledScope(weightBone == null || weightBone == touchupPoseBone))
             {
-                if (GUILayout.Button(new GUIContent("Pose Weight Bone", "Choose the bone selected in the Touchup Weights window as the bone to turn.")))
+                if (GUILayout.Button(new GUIContent("Pose Weight Bone", "Choose the bone being weighted as the bone to turn.")))
                 {
                     touchupPoseBone = weightBone;
                     SceneView.RepaintAll();
@@ -471,6 +484,17 @@ namespace UMA
                 }
             }
             GUILayout.EndHorizontal();
+            DrawPoseBoneControls();
+        }
+
+        /// <summary>The bone being turned, its three sliders, Mirror, and the resets. Shared by Touchup Weights and the stage's Pose tool.</summary>
+        private void DrawPoseBoneControls()
+        {
+            LoadTouchupPosePrefs();
+            EditorGUILayout.LabelField(
+                new GUIContent("Bone", "The bone being turned. Click a bone in the Scene view to choose it."),
+                new GUIContent(touchupPoseBone != null ? touchupPoseBone.name : "none (click a bone)"),
+                EditorStyles.miniBoldLabel);
 
             using (new EditorGUI.DisabledScope(touchupPoseBone == null))
             {

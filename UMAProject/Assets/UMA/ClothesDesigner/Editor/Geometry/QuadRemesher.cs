@@ -157,6 +157,7 @@ namespace UMA.ClothesDesigner.Editor
             dst.pieceStart = new int[pieces];
             dst.pieceCount = new int[pieces];
             dst.scales = src.scales;
+            dst.bodyScale = src.bodyScale;
             dst.edgeLengthCm = src.edgeLengthCm * 0.5f;
             if (src.pieceEdgeCm != null) { dst.pieceEdgeCm = new float[src.pieceEdgeCm.Length]; for (int i = 0; i < dst.pieceEdgeCm.Length; i++) dst.pieceEdgeCm[i] = src.pieceEdgeCm[i] * 0.5f; }
             dst.warnings.AddRange(src.warnings);

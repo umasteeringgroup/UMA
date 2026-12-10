@@ -7,11 +7,11 @@
   <Project Path="UMA.HairCards.Editor.csproj" />
   <Project Path="UMA.Dismemberment.Runtime.csproj" />
   <Project Path="UMA.HairCards.Core.csproj" />
+  <Project Path="UMA.ClothesDesigner.Editor.csproj" />
   <Project Path="UMA.TexturePaint.Editor.Tests.csproj" />
   <Project Path="UMA.TexturePaint.Editor.csproj" />
   <Project Path="UMA.HairCards.Editor.Tests.csproj" />
   <Project Path="UMA3.Samples.Editor.Tests.csproj" />
-  <Project Path="UMA.ClothesDesigner.Editor.csproj" />
   <Project Path="UMA3.Samples.csproj" />
   <Project Path="UMA_Core_Runtime_Tests.csproj" />
   <Project Path="UMA_Editor.csproj" />

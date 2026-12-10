@@ -8,7 +8,7 @@ namespace UMA.Editors.RecipeBuilder
     public enum RecipeBuilderGender { Unknown, Female, Male }
 
     /// <summary>
-    /// Name handling for the Recipe Builder: splits slot and overlay names into words, scores how well an
+    /// Name handling for the Content Doctor: splits slot and overlay names into words, scores how well an
     /// overlay name fits a slot name, and reads a wardrobe slot and a gender from a name. No assets involved,
     /// so all of it can be tested on plain strings.
     /// </summary>

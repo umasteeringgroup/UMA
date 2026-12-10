@@ -7,6 +7,12 @@ namespace UMA.ClothesDesigner.Editor
     public struct PieceScale
     {
         public float sx, sy, cx, y0;
+        /// <summary>
+        /// The part of the scale that is the body's height (<see cref="BodyScale"/>): what every length of the
+        /// pattern is cut at, the same for every piece. 0 stands for 1 (a scale made without a body).
+        /// </summary>
+        public float body;
+        public float Body => body > 0f ? body : 1f;
         public static PieceScale Identity => new PieceScale { sx = 1f, sy = 1f };
         public Vector2 Apply(Vector2 p) => new Vector2(cx + (p.x - cx) * sx, y0 + (p.y - y0) * sy);
         public Vector2 ApplyVector(Vector2 v) => new Vector2(v.x * sx, v.y * sy);
@@ -21,6 +27,11 @@ namespace UMA.ClothesDesigner.Editor
         public float targetCm;
         public float measuredCm;
         public bool fromBody;
+        /// <summary>
+        /// How much larger than drawn the pattern is cut for the body (<see cref="BodyScale"/>): the allowance or the
+        /// fixed length in <see cref="targetCm"/> is the pattern's times this.
+        /// </summary>
+        public float bodyScale;
     }
 
     /// <summary>Curves, lengths, outlines and the evaluation of dimensions. Pure geometry in centimetres.</summary>
@@ -283,15 +294,18 @@ namespace UMA.ClothesDesigner.Editor
 
         /// <summary>
         /// Works out each piece's scale from the pattern's dimensions on a body (or on their fixed lengths
-        /// without one). Widths are applied first, then lengths.
+        /// without one). Widths are applied first, then lengths. On a body, every piece starts at the body's
+        /// scale (<see cref="BodyScale"/>: its height over the height the pattern is drawn for), and the
+        /// allowances and fixed lengths are cut at it too.
         /// </summary>
         public static PieceScale[] Evaluate(ClothesPattern pattern, BodyLandmarks body, ClothesFit fit, List<EvaluatedDimension> report)
         {
             var scales = new PieceScale[pattern.pieces.Count];
+            float bodyScale = BodyScale.Factor(pattern, body, fit);
             for (int i = 0; i < scales.Length; i++)
             {
                 Rect bounds = pattern.pieces[i].Bounds();
-                scales[i] = new PieceScale { sx = 1f, sy = 1f, cx = bounds.center.x, y0 = bounds.yMin };
+                scales[i] = new PieceScale { sx = bodyScale, sy = bodyScale, cx = bounds.center.x, y0 = bounds.yMin, body = bodyScale };
             }
             foreach (DimensionKind pass in new[] { DimensionKind.Width, DimensionKind.Length })
             {
@@ -301,7 +315,7 @@ namespace UMA.ClothesDesigner.Editor
                     float measured = MeasurementCm(body, dim.measurement);
                     bool fromBody = dim.measurement != BodyMeasurement.None && measured > 0f;
                     float allowance = fit != null && fit.AllowanceFor(dim.id).HasValue ? fit.AllowanceFor(dim.id).Value : dim.allowanceCm;
-                    float total = fromBody ? measured + allowance : dim.fixedCm;
+                    float total = fromBody ? measured + allowance * bodyScale : dim.fixedCm * bodyScale;
                     if (total <= 0f) continue;
                     float target = dim.kind == DimensionKind.Width ? total / Mathf.Max(1, dim.shareCount) : total;
                     float drawn = 0f;
@@ -351,7 +365,7 @@ namespace UMA.ClothesDesigner.Editor
                         }
                         if (best >= 0) { scales[index].sx = scales[best].sx; scales[index].cx = scales[best].cx; }
                     }
-                    report?.Add(new EvaluatedDimension { dimension = dim, drawnCm = drawn, targetCm = target, measuredCm = measured, fromBody = fromBody });
+                    report?.Add(new EvaluatedDimension { dimension = dim, drawnCm = drawn, targetCm = target, measuredCm = measured, fromBody = fromBody, bodyScale = bodyScale });
                 }
             }
             return scales;

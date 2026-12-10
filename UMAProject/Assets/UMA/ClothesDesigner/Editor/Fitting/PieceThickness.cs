@@ -55,7 +55,7 @@ namespace UMA.ClothesDesigner.Editor
             for (int p = 0; p < thickness.Length; p++)
             {
                 PatternPiece piece = pattern.pieces[p];
-                thickness[p] = piece != null ? Mathf.Max(0f, piece.thicknessMm) * 0.001f : 0f;
+                thickness[p] = piece != null ? Mathf.Max(0f, piece.thicknessMm) * 0.001f * mesh.bodyScale : 0f;
                 if (thickness[p] > 0f) output.pieces.Add(piece.name);
             }
             if (output.pieces.Count == 0) return output;

@@ -53,7 +53,7 @@ The **Construction** list is the Overlay Painter's path generators: stitches, se
 
 A trim follows an edge or a line drawn inside a piece. A zipper down the chest needs a line.
 
-1. Choose **Draw** on the toolbar and **Seam Line** in the popup beside it.
+1. Choose **Draw** on the toolbar and **Seam Line** in the **Tool** menu under it.
 2. Click the front's neckline at its centre, then click about 18 cm straight below it. Hold **Ctrl** (Cmd on a Mac) for the second click to keep the line upright.
 3. Press **Enter** to finish the line.
 4. Choose **Edit**, click the line to select it, and press **Add Trim** in the side panel.
@@ -118,7 +118,7 @@ Leave the painter with **Shutdown Overlay Painter** in the Scene view.
 
 ## Step 8: check it on a character
 
-Put the wardrobe recipe on a character, or open the designer again, open your fit with **Open Fit**, and press **Show Try-On** in the Publish section.
+Put the wardrobe recipe on a character, or open the designer again, pick your fit in **Fit** in the Pattern section, and press **Show Try-On** in the Publish section.
 
 ## Changing the clothes after painting
 

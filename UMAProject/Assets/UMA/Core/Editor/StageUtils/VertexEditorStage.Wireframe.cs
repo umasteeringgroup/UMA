@@ -136,7 +136,7 @@ namespace UMA
             int vertexCount = BakedMesh.vertexCount;
             foreach (SlotData slot in RecipeSlots)
             {
-                if (slot == null || slot.asset == null || slot.asset.meshData == null || !IsSlotEditable(slot))
+                if (slot == null || slot.asset == null || slot.asset.meshData == null || !IsSlotEditable(slot) || !IsSlotDisplayed(slot.slotName))
                 {
                     continue;
                 }

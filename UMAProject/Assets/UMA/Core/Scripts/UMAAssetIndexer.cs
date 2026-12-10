@@ -1974,8 +1974,9 @@ namespace UMA
             }
 #endif
             EditorUtility.SetDirty(this);
-            // The library alone: never the project's other unsaved assets.
-            AssetDatabase.SaveAssetIfDirty(this);
+            // The library alone: never the project's other unsaved assets, and never the race-baked
+            // slot copies that exist only in memory (they would load back as empty entries).
+            WriteWithoutInMemoryBakedCopies(() => AssetDatabase.SaveAssetIfDirty(this));
             StopTimer(st, "ForceSave");
         }
 #endif
@@ -4836,6 +4837,160 @@ namespace UMA
             ai.FreeReference();
         }
 
+#if UNITY_EDITOR
+        // Race-baked copies taken out of SerializedItems while the library is written; see
+        // WriteWithoutInMemoryBakedCopies and UMAAssetIndexerSaveProcessor.
+        [NonSerialized]
+        private List<AssetItem> bakedCopiesOutForSave;
+
+        /// <summary>
+        /// Editor only. True when a library item is a race-baked slot copy that exists only in memory:
+        /// "&lt;slot&gt;_baked_&lt;race&gt;", made by <see cref="SlotDataAsset.BakeNewSlotData"/> while a
+        /// character is built. Such an item has no GUID and no asset, so in the saved library it would load
+        /// back as an entry with no object. A baked slot saved as an asset in the project is not one.
+        /// </summary>
+        public static bool IsInMemoryBakedCopy(AssetItem ai)
+        {
+            if (ai == null || !string.IsNullOrEmpty(ai._Guid))
+            {
+                return false;
+            }
+            SlotDataAsset slot = ai._SerializedItem as SlotDataAsset;
+            if (slot != null)
+            {
+                if (EditorUtility.IsPersistent(slot))
+                {
+                    return false;
+                }
+                return slot.isBaked || IsBakedCopyName(ai._Name);
+            }
+            // Released (or destroyed): all that is left to go by is the name baking gives a copy.
+            return string.IsNullOrEmpty(ai._Path) && ai._Type == typeof(SlotDataAsset) && IsBakedCopyName(ai._Name);
+        }
+
+        private static bool IsBakedCopyName(string name)
+        {
+            return !string.IsNullOrEmpty(name) && name.IndexOf("_baked_", StringComparison.Ordinal) > 0;
+        }
+
+        /// <summary>
+        /// Editor only. Runs <paramref name="write"/>, which writes the library to disk, with the
+        /// in-memory race-baked slot copies (<see cref="IsInMemoryBakedCopy"/>) taken out of
+        /// <see cref="SerializedItems"/>, and puts them back afterwards. The file then holds only real
+        /// items, numbered without gaps, while the copies stay in memory: characters already built keep
+        /// wearing them and the next build finds them by name. <see cref="ForceSave"/> saves this way;
+        /// use it around any other direct save of the library (AssetDatabase.SaveAssetIfDirty).
+        /// </summary>
+        public void WriteWithoutInMemoryBakedCopies(System.Action write)
+        {
+            TakeOutInMemoryBakedCopies();
+            try
+            {
+                write?.Invoke();
+            }
+            finally
+            {
+                PutBackInMemoryBakedCopies();
+            }
+        }
+
+        /// <summary>
+        /// Called by <see cref="UMAAssetIndexerSaveProcessor"/> when Unity is about to write the library in
+        /// a project save (File > Save Project, AssetDatabase.SaveAssets). Unity has no callback after the
+        /// write, so the copies go back on the next Editor update; lookups by name keep finding them
+        /// meanwhile, because only the item list loses them.
+        /// </summary>
+        internal void TakeOutForProjectSave()
+        {
+            if (TakeOutInMemoryBakedCopies() > 0)
+            {
+                EditorApplication.update -= PutBackAfterProjectSave;
+                EditorApplication.update += PutBackAfterProjectSave;
+            }
+        }
+
+        private void PutBackAfterProjectSave()
+        {
+            EditorApplication.update -= PutBackAfterProjectSave;
+            PutBackInMemoryBakedCopies();
+        }
+
+        /// <returns>How many copies were taken out.</returns>
+        private int TakeOutInMemoryBakedCopies()
+        {
+            if (SerializedItems == null)
+            {
+                return 0;
+            }
+            bool any = false;
+            for (int i = 0; i < SerializedItems.Count && !any; i++)
+            {
+                any = IsInMemoryBakedCopy(SerializedItems[i]);
+            }
+            if (!any)
+            {
+                return 0;
+            }
+            var taken = new List<AssetItem>();
+            int kept = 0;
+            for (int i = 0; i < SerializedItems.Count; i++)
+            {
+                AssetItem ai = SerializedItems[i];
+                if (IsInMemoryBakedCopy(ai))
+                {
+                    taken.Add(ai);
+                    continue;
+                }
+                if (ai != null)
+                {
+                    ai.Index = kept;
+                }
+                SerializedItems[kept++] = ai;
+            }
+            SerializedItems.RemoveRange(kept, SerializedItems.Count - kept);
+            (bakedCopiesOutForSave ?? (bakedCopiesOutForSave = new List<AssetItem>())).AddRange(taken);
+            return taken.Count;
+        }
+
+        /// <summary>
+        /// Appends the copies taken out for a save to the end of the item list again, unless one was
+        /// dropped meanwhile (<see cref="DropBakedCopies"/> sets its index to -1) or a newer item took
+        /// its name. Neither this nor the take-out marks the library as changed.
+        /// </summary>
+        private void PutBackInMemoryBakedCopies()
+        {
+            List<AssetItem> copies = bakedCopiesOutForSave;
+            bakedCopiesOutForSave = null;
+            if (copies == null || copies.Count == 0)
+            {
+                return;
+            }
+            Dictionary<string, AssetItem> slots = TypeToLookup.ContainsKey(typeof(SlotDataAsset))
+                ? GetAssetDictionary(typeof(SlotDataAsset))
+                : null;
+            for (int i = 0; i < copies.Count; i++)
+            {
+                AssetItem ai = copies[i];
+                if (ai == null || ai.Index == -1 || string.IsNullOrEmpty(ai._Name))
+                {
+                    continue;
+                }
+                if (slots != null && slots.TryGetValue(ai._Name, out AssetItem current) && !ReferenceEquals(current, ai))
+                {
+                    ai.Index = -1;
+                    continue;
+                }
+                ai.Index = SerializedItems.Count;
+                SerializedItems.Add(ai);
+                if (slots != null)
+                {
+                    // Back into the lookup too, in case the index was rebuilt while the copy was out.
+                    slots[ai._Name] = ai;
+                }
+            }
+        }
+#endif
+
 
 #if UNITY_EDITOR
 
@@ -5924,5 +6079,41 @@ namespace UMA
             Labels = UMAAssetIndexer.KeysToString(msg,Keys);
         }
     };
+#endif
+
+#if UNITY_EDITOR
+    /// <summary>
+    /// Keeps the in-memory race-baked slot copies out of the Global Library file when the library is
+    /// written by a project save (File > Save Project, AssetDatabase.SaveAssets), which does not go
+    /// through <see cref="UMAAssetIndexer.ForceSave"/>. AssetDatabase.SaveAssetIfDirty does not call this
+    /// hook; code that saves the library that way should use
+    /// <see cref="UMAAssetIndexer.WriteWithoutInMemoryBakedCopies"/> or ForceSave.
+    /// </summary>
+    internal sealed class UMAAssetIndexerSaveProcessor : AssetModificationProcessor
+    {
+        private static string[] OnWillSaveAssets(string[] paths)
+        {
+            // Only a library that is already loaded can hold copies; never load one here.
+            UMAAssetIndexer indexer = UMAAssetIndexer.bareInstance;
+            if (indexer == null || paths == null)
+            {
+                return paths;
+            }
+            string indexerPath = AssetDatabase.GetAssetPath(indexer);
+            if (string.IsNullOrEmpty(indexerPath))
+            {
+                return paths;
+            }
+            for (int i = 0; i < paths.Length; i++)
+            {
+                if (string.Equals(paths[i], indexerPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    indexer.TakeOutForProjectSave();
+                    break;
+                }
+            }
+            return paths;
+        }
+    }
 #endif
 }

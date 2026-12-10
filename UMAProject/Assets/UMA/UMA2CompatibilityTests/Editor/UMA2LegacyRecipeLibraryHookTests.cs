@@ -321,6 +321,60 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void RecipeThatSuppressesUnderwearAlsoSuppressesTheUma3UnderlayersOnce()
+        {
+            UMAWardrobeRecipe recipe = CopyRecipe(MaleHandsMid);
+            recipe.suppressWardrobeSlots = new List<string> { "Legs", "underwear", "BottomUnderlayer" };
+            EditorUtility.SetDirty(recipe);
+            AssetDatabase.SaveAssetIfDirty(recipe);
+
+            UMALegacyRecipeFixResult r = UMALegacyRecipeLibraryHook.Apply(recipe, true);
+
+            Assert.That(r.SuppressionsAdded, Is.EqualTo(new[] { "TopUnderlayer" }), "Only the missing underlayer, the name matched without case.");
+            Assert.That(r.Changed, Is.True);
+            Assert.That(r.Saved, Is.True);
+            Assert.That(r.Describe(), Does.Contain("+suppress TopUnderlayer"));
+            Assert.That(recipe.suppressWardrobeSlots, Is.EqualTo(new[] { "Legs", "underwear", "BottomUnderlayer", "TopUnderlayer" }), "What it suppressed stays.");
+            Assert.That(DiskText(recipe), Does.Contain("TopUnderlayer"));
+
+            UMALegacyRecipeFixResult again = UMALegacyRecipeLibraryHook.Apply(recipe, true);
+            Assert.That(again.SuppressionsAdded, Is.Empty, "Nothing is added twice.");
+            Assert.That(recipe.suppressWardrobeSlots.Count(s => s == "TopUnderlayer"), Is.EqualTo(1));
+
+            Assert.That(UMALegacyRecipeLibraryHook.UnderlayersToSuppress(new List<string> { "Legs" }), Is.Empty, "No Underwear, nothing to add.");
+            Assert.That(UMALegacyRecipeLibraryHook.UnderlayersToSuppress(new List<string> { "Underwear" }), Is.EqualTo(UMALegacyRecipeLibraryHook.UnderlayerSlots));
+        }
+
+        [Test]
+        public void RetiredDcsRaceIsRemovedWhenTheLibraryHasNoRaceOfThatName()
+        {
+            Assert.That(indexer.HasAsset<RaceData>("HumanMaleDCS"), Is.False, "This project still has a HumanMaleDCS race.");
+
+            UMAWardrobeRecipe recipe = CopyRecipe(MaleHandsMid);
+            recipe.compatibleRaces = new List<string> { "HumanMale", "HumanMaleDCS", "HumanFemaleDCS" };
+            EditorUtility.SetDirty(recipe);
+            AssetDatabase.SaveAssetIfDirty(recipe);
+
+            UMALegacyRecipeFixResult r = UMALegacyRecipeLibraryHook.Apply(recipe, true);
+
+            Assert.That(r.RacesRemoved, Is.EqualTo(new[] { "HumanMaleDCS" }), "HumanFemaleDCS stays: the recipe does not list HumanFemale.");
+            Assert.That(r.Saved, Is.True);
+            Assert.That(r.Describe(), Does.Contain("-race HumanMaleDCS"));
+            Assert.That(recipe.compatibleRaces, Is.EqualTo(new[] { "HumanMale", "HumanFemaleDCS", "Human Male 3.0" }));
+            Assert.That(DiskText(recipe), Does.Not.Contain("HumanMaleDCS"));
+
+            UMALegacyRecipeFixResult again = UMALegacyRecipeLibraryHook.Apply(recipe, true);
+            Assert.That(again.Changed, Is.False, "Nothing left to do.");
+
+            // The rule on its own: the UMA 2 race must be listed and replaced, and no race may have the retired name.
+            var races = new List<string> { "HumanMale", "HumanMaleDCS", "HumanFemaleDCS", "OrcDCS", "Orc" };
+            Assert.That(UMALegacyRecipeLibraryHook.RetiredRacesToRemove(races, l => l != "Orc", n => false), Is.EqualTo(new[] { "HumanMaleDCS" }));
+            Assert.That(UMALegacyRecipeLibraryHook.RetiredRacesToRemove(races, l => true, n => n == "HumanMaleDCS"), Is.EqualTo(new[] { "OrcDCS" }), "A race that still has the name keeps it.");
+            Assert.That(UMALegacyRecipeLibraryHook.RetiredRacesToRemove(new List<string> { "HumanMaleDCS" }, l => true, n => false), Is.Empty, "Only the retired name: it stays.");
+            Assert.That(UMALegacyRecipeLibraryHook.RetiredRacesToRemove(new List<string> { "DCS" }, l => true, n => false), Is.Empty);
+        }
+
+        [Test]
         public void EvilAddAssetBringsTheRecipeToUma3OnceAndSavesOnlyIt()
         {
             UMAWardrobeRecipe recipe = CopyRecipe(MaleHandsMid);

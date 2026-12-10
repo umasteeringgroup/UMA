@@ -53,6 +53,20 @@ namespace UMA.Editors
         /// </summary>
         public virtual bool HidesWorkflowBars => false;
 
+        /// <summary>
+        /// True leaves out the stage's Slots panel while this workflow is active, and gives the workflow the
+        /// whole tools panel. For a workflow that edits no slot (the panel's Edit column means nothing to it)
+        /// and shows and hides slots itself, with <see cref="VertexEditorStage.SetSlotDisplayed"/>.
+        /// </summary>
+        public virtual bool HidesSlotsPanel => false;
+
+        /// <summary>
+        /// True leaves out the stage's view options (Original Materials, Vertex Colors, Wireframe, Lighting)
+        /// above the workflow's controls: the workflow draws them where it wants them, for example in a
+        /// closed foldout, with <see cref="VertexEditorStage.DrawViewOptions"/>.
+        /// </summary>
+        public virtual bool DrawsViewOptions => false;
+
         /// <summary>The workflow became the active one.</summary>
         public virtual void OnActivate(VertexEditorStage stage) { }
 
@@ -169,6 +183,48 @@ namespace UMA.Editors
             try
             {
                 return workflow.HidesWorkflowBars;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// True when <paramref name="workflow"/> is given and leaves out the Slots panel
+        /// (<see cref="VertexEditorWorkflow.HidesSlotsPanel"/>). A workflow that throws keeps it.
+        /// </summary>
+        internal static bool HidesSlots(VertexEditorWorkflow workflow)
+        {
+            if (workflow == null)
+            {
+                return false;
+            }
+            try
+            {
+                return workflow.HidesSlotsPanel;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// True when <paramref name="workflow"/> is given and draws the view options itself
+        /// (<see cref="VertexEditorWorkflow.DrawsViewOptions"/>). A workflow that throws leaves them to the stage.
+        /// </summary>
+        internal static bool DrawsViewOptions(VertexEditorWorkflow workflow)
+        {
+            if (workflow == null)
+            {
+                return false;
+            }
+            try
+            {
+                return workflow.DrawsViewOptions;
             }
             catch (Exception ex)
             {

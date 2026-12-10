@@ -10,7 +10,7 @@ using UnityEngine.UIElements;
 namespace UMA.Editors.Tests
 {
     /// <summary>
-    /// The Recipe Builder: name matching on plain strings, the plan's edits on in-memory slots and overlays,
+    /// The Content Doctor: name matching on plain strings, the plan's edits on in-memory slots and overlays,
     /// what a drop in the tree does, and the recipe assets Process writes (to a temporary folder, with made-up
     /// race names so nothing is added to the Global Library).
     /// </summary>
@@ -837,6 +837,224 @@ namespace UMA.Editors.Tests
             Assert.AreEqual("Legs", saved.wardrobeSlot);
             Assert.AreEqual(slotsBefore, saved.recipeString);
             Assert.IsTrue(PackedSlots(saved)[0].isPlaceholderSlot);
+        }
+
+        // --- races missing from the library ------------------------------------------------------------
+
+        // Which slots fit which UMA 2 rig, and the body slots of each race, as a test sets them.
+        private sealed class FakeBodies : IRecipeBuilderLegacyBodies
+        {
+            public readonly Dictionary<string, HashSet<string>> fits = new Dictionary<string, HashSet<string>>();
+            public readonly Dictionary<string, List<string>> bodies = new Dictionary<string, List<string>>();
+
+            public bool BuiltFor(SlotDataAsset slot, string legacyRace)
+            {
+                return slot != null && fits.TryGetValue(legacyRace, out HashSet<string> names) && names.Contains(slot.slotName);
+            }
+
+            public List<string> BodySlots(string raceName)
+            {
+                return bodies.TryGetValue(raceName, out List<string> names) ? new List<string>(names) : new List<string>();
+            }
+        }
+
+        [Test]
+        public void ARecipeForAMissingRaceGetsTheRaceItsSlotsWereBuiltForAndItsHidesByBodyPart()
+        {
+            List<UMAWardrobeRecipe> saved = SavedRecipes(out List<SlotDataAsset> slots, out List<OverlayDataAsset> overlays);
+            UMAWardrobeRecipe topAsset = saved.Find(r => r.name == "F_RBTest Top_Recipe");
+            UMAWardrobeRecipe neckAsset = saved.Find(r => r.name == "F_RBTest Neck_Recipe");
+            foreach (UMAWardrobeRecipe asset in saved)
+            {
+                // Made for a race this project does not have, as UMA Human 2 content is (HumanFemale2).
+                asset.compatibleRaces = new List<string> { "RBTestFemale2" };
+                EditorUtility.SetDirty(asset);
+            }
+            topAsset.Hides = new List<string> { "F_Base2_Torso", "F_Base2_Legs", "F_Base2_Ears", "RBFemaleFeet", "F_Base2_Hands" };
+            AssetDatabase.SaveAssetIfDirty(topAsset);
+            AssetDatabase.SaveAssetIfDirty(neckAsset);
+
+            var races = new FakeRaces();
+            races.replacements["RBTestFemale"] = "RBTestFemale3";
+            races.replacements["RBTestMale"] = "RBTestMale3";
+            var bodies = new FakeBodies();
+            bodies.fits["RBTestFemale"] = new HashSet<string> { "F_RBTest Top", "F_RBTest Neck" };
+            bodies.fits["RBTestMale"] = new HashSet<string>();
+            // Feet is there already; Hands ends two body slots, so it is not guessed; Ears ends none.
+            bodies.bodies["RBTestFemale"] = new List<string> { "RBFemaleTorso", "RBFemaleLegs", "RBFemaleFeet", "RBFemaleHands", "RBFemaleTwoHands", "F_High poly head" };
+            var plan = new UMARecipeBuilderPlan { Races = races, LegacyBodies = bodies, addToGlobalLibrary = false, MeshHides = HidesFor("RBFemaleTorso", "LegacyRBTestFemale_RBFemaleTorso_Body1") };
+            plan.BuildFromRecipes(slots, overlays, saved);
+            RecipeBuilderRecipe top = Recipe(plan, "F_RBTest Top_Recipe");
+            RecipeBuilderRecipe neck = Recipe(plan, "F_RBTest Neck_Recipe");
+
+            Assert.AreEqual("RBTestFemale", plan.LegacyRaceToAdd(top));
+            CollectionAssert.AreEqual(new[] { "RBTestFemale", "RBTestFemale3" }, plan.RacesToAdd(top), "the race the slots fit, then the UMA 3 race that replaces it");
+            List<KeyValuePair<string, string>> hides = plan.HidesToAdd(top);
+            CollectionAssert.AreEqual(new[] { "F_Base2_Torso", "F_Base2_Legs" }, hides.ConvertAll(h => h.Key));
+            CollectionAssert.AreEqual(new[] { "RBFemaleTorso", "RBFemaleLegs" }, hides.ConvertAll(h => h.Value));
+            Assert.AreEqual(1, plan.MeshHidesToAdd(top).Count, "the mesh hides go by the body slots it will hide");
+            Assert.AreEqual(0, plan.HidesToAdd(neck).Count, "a recipe that hides nothing gets no hides");
+
+            // Not guessed: a slot that fits no rig, two rigs that fit, a race the library has, or no race at all.
+            bodies.fits["RBTestFemale"].Remove("F_RBTest Neck");
+            Assert.IsNull(plan.LegacyRaceToAdd(neck), "its slot fits no rig");
+            bodies.fits["RBTestFemale"].Add("F_RBTest Neck");
+            bodies.fits["RBTestMale"].Add("F_RBTest Neck");
+            Assert.IsNull(plan.LegacyRaceToAdd(neck), "two rigs fit");
+            bodies.fits["RBTestMale"].Clear();
+            var known = ScriptableObject.CreateInstance<RaceData>();
+            created.Add(known);
+            races.known["RBTestFemale2"] = known;
+            Assert.IsNull(plan.LegacyRaceToAdd(top), "a race the library has");
+            CollectionAssert.IsEmpty(plan.RacesToAdd(top), "nothing is added for it");
+            races.known.Clear();
+            neck.races.Clear();
+            Assert.IsNull(plan.LegacyRaceToAdd(neck), "a recipe for any race");
+            neck.races.Add("RBTestFemale2");
+
+            // A test copy has them; the saved recipe does not.
+            UMAWardrobeRecipe preview = UMARecipeBuilderPlan.BuildRecipe(top, null, true);
+            created.Add(preview);
+            Assert.AreEqual(2, plan.ApplyHides(top, preview).Count);
+            CollectionAssert.AreEqual(new[] { "F_Base2_Torso", "F_Base2_Legs", "F_Base2_Ears", "RBFemaleFeet", "F_Base2_Hands", "RBFemaleTorso", "RBFemaleLegs" }, preview.Hides);
+            Assert.AreEqual(5, topAsset.Hides.Count);
+
+            RecipeBuilderResult result = plan.Process();
+            Assert.AreEqual(2, result.Updated.Count);
+            Assert.AreEqual(2, result.MissingRacesFixed.Count);
+            Assert.AreEqual(2, result.RacesAdded.Count, "the UMA 3 race is counted on its own");
+            Assert.AreEqual(1, result.HidesAdded.Count);
+            StringAssert.Contains("RBFemaleTorso (for F_Base2_Torso)", result.Summary());
+            StringAssert.Contains("race their slots were built for added to 2 recipes", result.Counts());
+            CollectionAssert.AreEqual(new[] { "RBTestFemale2", "RBTestFemale", "RBTestFemale3" }, topAsset.compatibleRaces, "its own race stays");
+            CollectionAssert.AreEqual(new[] { "RBTestFemale2", "RBTestFemale", "RBTestFemale3" }, neckAsset.compatibleRaces);
+            CollectionAssert.AreEqual(new[] { "F_Base2_Torso", "F_Base2_Legs", "F_Base2_Ears", "RBFemaleFeet", "F_Base2_Hands", "RBFemaleTorso", "RBFemaleLegs" }, topAsset.Hides);
+            Assert.AreEqual(1, topAsset.MeshHideAssets.Count);
+            Assert.IsFalse(EditorUtility.IsDirty(topAsset), "the recipe is saved");
+
+            // Once: it has the race now.
+            Assert.IsNull(plan.LegacyRaceToAdd(top));
+            result = plan.Process();
+            Assert.AreEqual(0, result.Updated.Count);
+            Assert.AreEqual(0, result.MissingRacesFixed.Count);
+            Assert.AreEqual(0, result.HidesAdded.Count);
+        }
+
+        [Test]
+        public void ARecipeForARaceWithABodyOfItsOwnGetsTheUma2RaceAndHidesOnBothBodies()
+        {
+            List<UMAWardrobeRecipe> saved = SavedRecipes(out List<SlotDataAsset> slots, out List<OverlayDataAsset> overlays);
+            UMAWardrobeRecipe topAsset = saved.Find(r => r.name == "F_RBTest Top_Recipe");
+            UMAWardrobeRecipe neckAsset = saved.Find(r => r.name == "F_RBTest Neck_Recipe");
+            foreach (UMAWardrobeRecipe asset in saved)
+            {
+                // Made for a race with a body of its own on the UMA 2 rig, as the athletic HumanFemale2 is.
+                asset.compatibleRaces = new List<string> { "RBTestFemale2" };
+                EditorUtility.SetDirty(asset);
+            }
+            topAsset.Hides = new List<string> { "F_Base2_Torso", "F_Base2_Feet" };
+            AssetDatabase.SaveAssetIfDirty(topAsset);
+            AssetDatabase.SaveAssetIfDirty(neckAsset);
+
+            var races = new FakeRaces();
+            races.replacements["RBTestFemale"] = "RBTestFemale3";
+            RaceData own = Race("RBTestFemale2", new[] { "None", "Chest" });
+            own.SetCrossCompatibleRaces(new List<string> { "RBTestFemale" });
+            races.known["RBTestFemale2"] = own;
+            var bodies = new FakeBodies();
+            bodies.fits["RBTestFemale"] = new HashSet<string> { "F_RBTest Top", "F_RBTest Neck" };
+            bodies.bodies["RBTestFemale"] = new List<string> { "RBFemaleTorso", "RBFemaleLegs", "RBFemaleFeet" };
+            bodies.bodies["RBTestFemale2"] = new List<string> { "RBAthletic_Torso", "RBAthletic_Legs", "RBAthletic_Feet" };
+            var plan = new UMARecipeBuilderPlan { Races = races, LegacyBodies = bodies, addToGlobalLibrary = false, MeshHides = new FakeHides() };
+            plan.BuildFromRecipes(slots, overlays, saved);
+            RecipeBuilderRecipe top = Recipe(plan, "F_RBTest Top_Recipe");
+
+            Assert.AreEqual("RBTestFemale", plan.LegacyRaceToAdd(top));
+            CollectionAssert.AreEqual(new[] { "RBTestFemale2" }, plan.OwnBodyRaces(top, "RBTestFemale"));
+            CollectionAssert.AreEqual(new[] { "RBTestFemale", "RBTestFemale3" }, plan.RacesToAdd(top));
+            List<KeyValuePair<string, string>> hides = plan.HidesToAdd(top);
+            CollectionAssert.AreEqual(new[] { "RBFemaleTorso", "RBFemaleFeet", "RBAthletic_Torso", "RBAthletic_Feet" }, hides.ConvertAll(h => h.Value),
+                "the UMA 2 body first, then the race's own body");
+
+            // Not guessed: a race that wears the UMA 2 body (an elf made with DNA), or one that is not cross-compatible with it.
+            bodies.bodies["RBTestFemale2"].Add("RBFemaleTorso");
+            Assert.IsNull(plan.LegacyRaceToAdd(top), "it wears the UMA 2 body");
+            bodies.bodies["RBTestFemale2"].Remove("RBFemaleTorso");
+            own.SetCrossCompatibleRaces(new List<string>());
+            Assert.IsNull(plan.LegacyRaceToAdd(top), "it is not cross-compatible with the UMA 2 race");
+            CollectionAssert.IsEmpty(plan.OwnBodyRaces(top, "RBTestFemale"));
+            own.SetCrossCompatibleRaces(new List<string> { "RBTestFemale" });
+
+            RecipeBuilderResult result = plan.Process();
+            Assert.AreEqual(2, result.MissingRacesFixed.Count);
+            Assert.AreEqual(1, result.HidesAdded.Count);
+            StringAssert.Contains("RBAthletic_Feet (for F_Base2_Feet)", result.Summary());
+            CollectionAssert.AreEqual(new[] { "RBTestFemale2", "RBTestFemale", "RBTestFemale3" }, topAsset.compatibleRaces, "its own race stays");
+            CollectionAssert.AreEqual(new[] { "F_Base2_Torso", "F_Base2_Feet", "RBFemaleTorso", "RBFemaleFeet", "RBAthletic_Torso", "RBAthletic_Feet" }, topAsset.Hides);
+
+            // Once: it lists the UMA 2 race now.
+            Assert.IsNull(plan.LegacyRaceToAdd(top));
+            Assert.AreEqual(0, plan.Process().Updated.Count);
+        }
+
+        // --- suppressed underwear ----------------------------------------------------------------------
+
+        // A complete saved recipe (a wildcard slot) that suppresses the given wardrobe slots.
+        private UMAWardrobeRecipe SavedSuppressing(string name, params string[] suppressed)
+        {
+            if (tempFolder == null)
+            {
+                tempFolder = "Assets/__UMARecipeBuilderTests_" + System.Guid.NewGuid().ToString("N");
+                AssetDatabase.CreateFolder("Assets", Path.GetFileName(tempFolder));
+            }
+            var saved = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            saved.recipeType = "Wardrobe";
+            saved.wardrobeSlot = "Chest";
+            saved.compatibleRaces = new List<string> { "RBTestMale" };
+            saved.suppressWardrobeSlots = new List<string>(suppressed);
+            SlotData wildcard = SlotData.CreatePlaceholder(name + " Wildcard", new[] { "Torso" });
+            wildcard.SetOverlayList(new List<OverlayData> { new OverlayData(Overlay(name + " Overlay")) });
+            var recipe = new UMAData.UMARecipe();
+            recipe.SetSlots(new[] { wildcard });
+            saved.Save(recipe);
+            AssetDatabase.CreateAsset(saved, tempFolder + "/" + name + ".asset");
+            AssetDatabase.SaveAssetIfDirty(saved);
+            return saved;
+        }
+
+        [Test]
+        public void ARecipeThatSuppressesUnderwearAlsoSuppressesTheUma3UnderlayersWhenProcessed()
+        {
+            UMAWardrobeRecipe robe = SavedSuppressing("RBTest Robe", "Legs", "underwear");
+            UMAWardrobeRecipe halfDone = SavedSuppressing("RBTest Half Done", "Underwear", "TopUnderlayer");
+            UMAWardrobeRecipe plain = SavedSuppressing("RBTest Plain", "Legs");
+
+            var plan = new UMARecipeBuilderPlan { Races = new FakeRaces(), addToGlobalLibrary = false };
+            plan.BuildFromRecipes(new List<SlotDataAsset>(), new List<OverlayDataAsset>(), new List<UMAWardrobeRecipe> { robe, halfDone, plain });
+            CollectionAssert.AreEqual(UMARecipeBuilderPlan.UnderlayerSlots, plan.SuppressionsToAdd(Recipe(plan, "RBTest Robe")), "the name is matched without case");
+            CollectionAssert.AreEqual(new[] { "BottomUnderlayer" }, plan.SuppressionsToAdd(Recipe(plan, "RBTest Half Done")), "only what is missing");
+            Assert.AreEqual(0, plan.SuppressionsToAdd(Recipe(plan, "RBTest Plain")).Count, "a recipe that does not suppress Underwear is left alone");
+
+            // A test copy gets them; the saved recipe does not.
+            UMAWardrobeRecipe preview = UMARecipeBuilderPlan.BuildRecipe(Recipe(plan, "RBTest Robe"), null, true);
+            created.Add(preview);
+            CollectionAssert.AreEqual(UMARecipeBuilderPlan.UnderlayerSlots, plan.ApplySuppressions(Recipe(plan, "RBTest Robe"), preview));
+            CollectionAssert.AreEqual(new[] { "Legs", "underwear", "TopUnderlayer", "BottomUnderlayer" }, preview.suppressWardrobeSlots);
+            CollectionAssert.AreEqual(new[] { "Legs", "underwear" }, robe.suppressWardrobeSlots);
+
+            RecipeBuilderResult result = plan.Process(true);
+            Assert.AreEqual(2, result.Updated.Count, "the two that suppress Underwear are written");
+            Assert.AreEqual(1, result.Unchanged.Count);
+            Assert.AreEqual(2, result.SuppressionsAdded.Count);
+            StringAssert.Contains("underlayers suppressed on 2 recipes", result.Counts());
+            CollectionAssert.AreEqual(new[] { "Legs", "underwear", "TopUnderlayer", "BottomUnderlayer" }, robe.suppressWardrobeSlots, "what it had stays");
+            CollectionAssert.AreEqual(new[] { "Underwear", "TopUnderlayer", "BottomUnderlayer" }, halfDone.suppressWardrobeSlots);
+            CollectionAssert.AreEqual(new[] { "Legs" }, plain.suppressWardrobeSlots);
+            Assert.AreEqual(0, plan.SuppressionsToAdd(Recipe(plan, "RBTest Robe")).Count);
+
+            result = plan.Process(true);
+            Assert.AreEqual(3, result.Unchanged.Count, "nothing is added twice");
+            Assert.AreEqual(0, result.SuppressionsAdded.Count);
         }
 
         // --- mesh hides for hidden slots ---------------------------------------------------------------

@@ -1,9 +1,9 @@
 #if UMA_BURSTCOMPILE
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
-using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -11,191 +11,351 @@ using UnityEngine.Rendering;
 namespace UMA
 {
     /// <summary>
-    /// Recalculates the normals and tangents of a generated renderer mesh for the renderer's current blendshape
-    /// weights. Used by <see cref="UMARendererAsset"/> (Recalculate Normals) and <see cref="RecalculationSlot"/>.
+    /// Rebuilds shading from the current signed blendshape weights. The jobs still smooth the deformed
+    /// positions, including vertices split at seams.
     ///
-    /// The result depends only on the mesh's vertex and index data, the smoothing angle, and the weight and
-    /// position deltas of the blendshapes that take part. A fingerprint of all of those is kept for each mesh after
-    /// it has been recalculated; while the fingerprint still matches, another recalculation would write the same
-    /// values again and is skipped. Anything that changes the mesh (a rebuild by a mesh combiner, an editing tool
-    /// writing vertices) changes the fingerprint, so the next call recalculates.
+    /// Each readable mesh keeps only what it cannot give back cheaply: the triangles around each vertex (for
+    /// the tangent sums) and the nonzero position offsets of the blendshape frames used so far. Both are 16-bit
+    /// when the mesh is small enough. Positions, normals, UVs and indices are read from the mesh on every call;
+    /// the content fingerprint checked first proves they are the ones the cache was built from.
     /// </summary>
     [BurstCompile]
     internal static unsafe class UMARendererNormals
     {
-        private sealed class State
+        // The nonzero offsets of one blendshape frame. Vertex numbers are 16-bit when the mesh has 65,536
+        // vertices or fewer, otherwise 32-bit; exactly one of the two arrays is set.
+        private sealed class Frame
         {
-            // Smoothing angle, blendshape prefix, and the weight and deltas of every blendshape that takes part.
-            public ulong inputs;
-            // The mesh's vertex streams and index data as they were right after the recalculated values were written.
             public ulong content;
+            public ushort[] vertices16;
+            public int[] vertices32;
+            public Vector3[] offsets;
         }
 
-        // Weak keys: an entry goes away with its mesh.
-        private static readonly ConditionalWeakTable<Mesh, State> states = new ConditionalWeakTable<Mesh, State>();
-
-        // GetBlendShapeFrameVertices needs a managed array of exactly the vertex count. One is kept between calls.
-        private static Vector3[] deltaBuffer;
-
-        /// <summary>
-        /// Forgets what is known about a mesh. Call when the mesh has just been given new geometry; it only saves
-        /// the comparison, the next recalculation would notice the change anyway.
-        /// </summary>
-        internal static void Invalidate(Mesh mesh)
+        private struct WeightedFrame
         {
-            if (!ReferenceEquals(mesh, null))
+            public Frame frame;
+            public float weight;
+        }
+
+        // Everything retained between calls is managed. Replacing or collecting a mesh releases it without a
+        // finalizer, outstanding jobs or persistent native allocations.
+        private sealed class State
+        {
+            public readonly int vertexCount;
+            public readonly bool hasUVs;
+            public readonly int triangleIndexCount;
+            // The triangles around each vertex, in source order: vertex v's are ids[starts[v] .. starts[v + 1]).
+            // Triangle numbers are 16-bit when the mesh has 65,536 triangles or fewer. Null without UVs.
+            public readonly int[] starts;
+            public readonly ushort[] ids16;
+            public readonly int[] ids32;
+            public readonly Frame[][] frames;
+            public readonly List<WeightedFrame> active = new List<WeightedFrame>();
+            public ulong inputs;
+            public ulong content;
+            public bool hasResult;
+
+            public State(Mesh mesh)
             {
-                states.Remove(mesh);
+                vertexCount = mesh.vertexCount;
+                hasUVs = mesh.HasVertexAttribute(VertexAttribute.TexCoord0);
+                frames = new Frame[mesh.blendShapeCount][];
+
+                using var read = Mesh.AcquireReadOnlyMeshData(mesh);
+                using var indices = ReadTriangles(read[0]);
+                triangleIndexCount = indices.Length;
+                if (!hasUVs) return;
+
+                int[] lookup = MeshUtilities.BuildVertexTriangles(indices, vertexCount);
+                // BuildVertexTriangles gives vertexCount + 1 starts followed by the triangle numbers, with
+                // starts counted from the beginning of the whole array. Keep the starts as they are.
+                starts = new int[vertexCount + 1];
+                System.Array.Copy(lookup, starts, vertexCount + 1);
+                int idCount = lookup.Length - (vertexCount + 1);
+                if (indices.Length / 3 <= 65536)
+                {
+                    ids16 = new ushort[idCount];
+                    fixed (int* source = lookup)
+                    fixed (ushort* target = ids16)
+                    {
+                        if (idCount > 0) NarrowIds(source + vertexCount + 1, target, idCount);
+                    }
+                }
+                else
+                {
+                    ids32 = new int[idCount];
+                    System.Array.Copy(lookup, vertexCount + 1, ids32, 0, idCount);
+                }
+            }
+
+            // The lookup in the layout the tangent job reads (see MeshUtilities.BuildVertexTriangles).
+            public NativeArray<int> ExpandLookup()
+            {
+                var lookup = new NativeArray<int>(starts.Length + (ids16 != null ? ids16.Length : ids32.Length), Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
+                NativeArray<int>.Copy(starts, 0, lookup, 0, starts.Length);
+                int* target = (int*)NativeArrayUnsafeUtility.GetUnsafePtr(lookup) + starts.Length;
+                if (ids16 != null)
+                {
+                    fixed (ushort* source = ids16)
+                    {
+                        if (ids16.Length > 0) WidenIds(source, target, ids16.Length);
+                    }
+                }
+                else if (ids32.Length > 0)
+                {
+                    NativeArray<int>.Copy(ids32, 0, lookup, starts.Length, ids32.Length);
+                }
+                return lookup;
+            }
+
+            public ulong ReadWeights(Mesh mesh, SkinnedMeshRenderer renderer, string prefix, float angle)
+            {
+                active.Clear();
+                ulong hash = Mix(math.asuint(angle), HashString(prefix));
+                for (int shape = 0; shape < frames.Length; shape++)
+                {
+                    float weight = renderer.GetBlendShapeWeight(shape);
+                    int count = mesh.GetBlendShapeFrameCount(shape);
+                    if (count == 0 || !math.isfinite(weight) || (weight == 0f && count == 1)) continue;
+                    float first = mesh.GetBlendShapeFrameWeight(shape, 0);
+                    if (weight == 0f && first >= 0f) continue;
+                    if (!mesh.GetBlendShapeName(shape).StartsWith(prefix, System.StringComparison.Ordinal)) continue;
+
+                    if (count == 1 || weight <= first)
+                    {
+                        // Unity scales the first frame from the base pose, including negative weights.
+                        if (first != 0f) AddFrame(mesh, shape, count, 0, weight / first, ref hash);
+                        continue;
+                    }
+                    int upper = 1;
+                    while (upper < count - 1 && weight > mesh.GetBlendShapeFrameWeight(shape, upper)) upper++;
+                    float low = mesh.GetBlendShapeFrameWeight(shape, upper - 1);
+                    float high = mesh.GetBlendShapeFrameWeight(shape, upper);
+                    float t = (weight - low) / (high - low);
+                    // Beyond the last key Unity extrapolates its contribution alone.
+                    if (t < 1f) AddFrame(mesh, shape, count, upper - 1, 1f - t, ref hash);
+                    AddFrame(mesh, shape, count, upper, t, ref hash);
+                }
+                return hash;
+            }
+
+            private void AddFrame(Mesh mesh, int shape, int count, int index, float weight, ref ulong hash)
+            {
+                if (weight == 0f) return;
+                // Unity has no public CPU revision for blendshape frames. A tool can replace only the
+                // offsets, preserving the mesh, names, counts and weights. Validate active frames in one
+                // shared buffer. Allocate and pack the sparse copy only on first use or a content change.
+                // GetBlendShapeFrameVertices needs an array of exactly the vertex count.
+                if (frameBuffer == null || frameBuffer.Length != vertexCount) frameBuffer = new Vector3[vertexCount];
+                mesh.GetBlendShapeFrameVertices(shape, index, frameBuffer, null, null);
+                var cached = frames[shape];
+                if (cached == null || cached.Length != count) frames[shape] = cached = new Frame[count];
+                var frame = cached[index];
+                fixed (Vector3* dense = frameBuffer)
+                {
+                    ulong fingerprint = HashBytes(dense, (long)vertexCount * sizeof(Vector3));
+                    if (frame == null || frame.content != fingerprint)
+                    {
+                        int length = CountDeltas(dense, vertexCount);
+                        frame = new Frame { content = fingerprint, offsets = new Vector3[length] };
+                        if (vertexCount <= 65536) frame.vertices16 = new ushort[length];
+                        else frame.vertices32 = new int[length];
+                        if (length > 0)
+                        {
+                            fixed (Vector3* offsets = frame.offsets)
+                            {
+                                if (frame.vertices16 != null)
+                                {
+                                    fixed (ushort* vertices = frame.vertices16) PackDeltas16(dense, vertexCount, vertices, offsets);
+                                }
+                                else
+                                {
+                                    fixed (int* vertices = frame.vertices32) PackDeltas32(dense, vertexCount, vertices, offsets);
+                                }
+                            }
+                        }
+                        cached[index] = frame;
+                    }
+                }
+                active.Add(new WeightedFrame { frame = frame, weight = weight });
+                hash = Mix(hash, ((ulong)(uint)shape << 32) | (uint)index);
+                hash = Mix(Mix(hash, math.asuint(weight)), frame.content);
             }
         }
 
-        /// <summary>
-        /// Recalculates normals and tangents of the renderer's mesh, with the position deltas of every blendshape
-        /// whose weight is above zero and whose name starts with <paramref name="blendShapeNameStartsWith"/>
-        /// applied first. Vertex positions are not changed.
-        /// </summary>
-        /// <param name="recalculated">Called with the new normals before they are disposed; for tests.</param>
-        /// <returns>True when the mesh was written; false when it was missing, not readable, or already holds
-        /// the result for exactly these inputs.</returns>
+        private static readonly ConditionalWeakTable<Mesh, State> states = new ConditionalWeakTable<Mesh, State>();
+
+        // Shared by every mesh: only needed while a frame is read, so it is not kept per mesh.
+        private static Vector3[] frameBuffer;
+
+        internal static void Invalidate(Mesh mesh)
+        {
+            if (!ReferenceEquals(mesh, null)) states.Remove(mesh);
+        }
+
+        /// <returns>True if normals were written. The observer receives them before the job buffers are released.</returns>
         internal static bool Recalculate(SkinnedMeshRenderer smr, float angle, string blendShapeNameStartsWith, System.Action<NativeArray<Vector3>> recalculated = null)
         {
             Mesh mesh = smr != null ? smr.sharedMesh : null;
-            if (mesh == null || mesh.vertexCount == 0 || !mesh.isReadable)
+            if (mesh == null || mesh.vertexCount == 0 || !mesh.isReadable) return false;
+
+            // This also detects external changes to positions, UVs, LOD indices, or the output normals and
+            // tangents on the same Mesh instance. Ordinary DNA updates only change renderer weights.
+            if (!states.TryGetValue(mesh, out State state) || !state.hasResult ||
+                state.frames.Length != mesh.blendShapeCount || state.content != HashContent(mesh))
             {
-                return false;
+                Invalidate(mesh);
+                state = new State(mesh);
+                states.Add(mesh, state);
             }
+            ulong inputs = state.ReadWeights(mesh, smr, blendShapeNameStartsWith ?? string.Empty, angle);
+            if (state.hasResult && state.inputs == inputs) return false;
 
-            if (blendShapeNameStartsWith == null)
+            state.hasResult = false;
+            int vertexCount = state.vertexCount;
+            NativeArray<Vector3> vertices, normals;
+            NativeArray<Vector2> uvs;
+            NativeArray<int> triangles;
+            using (var read = Mesh.AcquireReadOnlyMeshData(mesh))
             {
-                blendShapeNameStartsWith = string.Empty;
+                Mesh.MeshData data = read[0];
+                vertices = new NativeArray<Vector3>(vertexCount, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
+                data.GetVertices(vertices);
+                // A vertex no triangle uses keeps the normal it has; a mesh without normals starts from zeros.
+                bool hasNormals = data.HasVertexAttribute(VertexAttribute.Normal);
+                normals = new NativeArray<Vector3>(vertexCount, Allocator.TempJob, hasNormals ? NativeArrayOptions.UninitializedMemory : NativeArrayOptions.ClearMemory);
+                if (hasNormals) data.GetNormals(normals);
+                uvs = new NativeArray<Vector2>(state.hasUVs ? vertexCount : 0, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
+                if (state.hasUVs) data.GetUVs(0, uvs);
+                triangles = ReadTriangles(data);
             }
-
-            int vertexCount = mesh.vertexCount;
-            var deltas = new NativeList<NativeArray<Vector3>>(4, Allocator.Temp);
-            var weights = new NativeList<float>(4, Allocator.Temp);
-            int deltasScheduled = 0;
-            NativeArray<Vector3> vertices = default;
-            NativeArray<Vector3> normals = default;
-            NativeArray<Vector2> uvs = default;
-            NativeArray<Vector4> tangents = default;
-            NativeArray<int> triangles = default;
-            JobHandle handle = default;
-            try
+            using (vertices)
+            using (normals)
+            using (uvs)
+            using (triangles)
+            using (var tangents = state.hasUVs
+                ? new NativeArray<Vector4>(vertexCount, Allocator.TempJob, NativeArrayOptions.UninitializedMemory)
+                : default)
             {
-                ulong inputs = Mix(Mix(0x554D414E6F726D73UL, math.asuint(angle)), (ulong)mesh.blendShapeCount);
-                inputs = Mix(inputs, HashString(blendShapeNameStartsWith));
-
-                int blendShapeCount = mesh.blendShapeCount;
-                for (int shapeIndex = 0; shapeIndex < blendShapeCount; shapeIndex++)
+                var xyz = (Vector3*)NativeArrayUnsafeUtility.GetUnsafePtr(vertices);
+                foreach (var weighted in state.active)
                 {
-                    float weight = smr.GetBlendShapeWeight(shapeIndex);
-                    if (!(weight > 0f))
+                    Frame frame = weighted.frame;
+                    if (frame.offsets.Length == 0) continue;
+                    fixed (Vector3* offsets = frame.offsets)
                     {
-                        continue;
-                    }
-
-                    string blendShapeName = mesh.GetBlendShapeName(shapeIndex);
-                    if (!blendShapeName.StartsWith(blendShapeNameStartsWith))
-                    {
-                        continue;
-                    }
-
-                    if (deltaBuffer == null || deltaBuffer.Length != vertexCount)
-                    {
-                        deltaBuffer = new Vector3[vertexCount];
-                    }
-                    mesh.GetBlendShapeFrameVertices(shapeIndex, 0, deltaBuffer, null, null);
-                    var delta = new NativeArray<Vector3>(deltaBuffer, Allocator.TempJob);
-                    deltas.Add(delta);
-                    weights.Add(weight / 100f); //bring the weight into 0-1 range.
-
-                    inputs = Mix(inputs, ((ulong)(uint)shapeIndex << 32) | math.asuint(weight));
-                    inputs = Mix(inputs, HashBytes(NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(delta), (long)vertexCount * sizeof(Vector3)));
-                }
-
-                if (states.TryGetValue(mesh, out State state) && state.inputs == inputs && state.content == HashContent(mesh))
-                {
-                    return false;
-                }
-
-                bool hasNormals, hasUVs, hasTangents;
-                using (var meshDataArray = Mesh.AcquireReadOnlyMeshData(mesh))
-                {
-                    Mesh.MeshData data = meshDataArray[0];
-                    hasNormals = data.HasVertexAttribute(VertexAttribute.Normal);
-                    hasUVs = data.HasVertexAttribute(VertexAttribute.TexCoord0);
-                    hasTangents = data.HasVertexAttribute(VertexAttribute.Tangent);
-
-                    vertices = new NativeArray<Vector3>(vertexCount, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
-                    data.GetVertices(vertices);
-                    // A stream the mesh does not have starts as zeros.
-                    normals = new NativeArray<Vector3>(vertexCount, Allocator.TempJob, hasNormals ? NativeArrayOptions.UninitializedMemory : NativeArrayOptions.ClearMemory);
-                    if (hasNormals) data.GetNormals(normals);
-                    uvs = new NativeArray<Vector2>(vertexCount, Allocator.TempJob, hasUVs ? NativeArrayOptions.UninitializedMemory : NativeArrayOptions.ClearMemory);
-                    if (hasUVs) data.GetUVs(0, uvs);
-                    tangents = new NativeArray<Vector4>(vertexCount, Allocator.TempJob, hasTangents ? NativeArrayOptions.UninitializedMemory : NativeArrayOptions.ClearMemory);
-                    if (hasTangents) data.GetTangents(tangents);
-
-                    // Every triangle of every submesh, in submesh order, as Mesh.triangles returns them.
-                    int indexCount = 0;
-                    for (int subMesh = 0; subMesh < data.subMeshCount; subMesh++)
-                    {
-                        SubMeshDescriptor descriptor = data.GetSubMesh(subMesh);
-                        if (descriptor.topology == MeshTopology.Triangles) indexCount += descriptor.indexCount;
-                    }
-                    triangles = new NativeArray<int>(indexCount, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
-                    int indexOffset = 0;
-                    for (int subMesh = 0; subMesh < data.subMeshCount; subMesh++)
-                    {
-                        SubMeshDescriptor descriptor = data.GetSubMesh(subMesh);
-                        if (descriptor.topology != MeshTopology.Triangles || descriptor.indexCount == 0) continue;
-                        data.GetIndices(triangles.GetSubArray(indexOffset, descriptor.indexCount), subMesh);
-                        indexOffset += descriptor.indexCount;
+                        if (frame.vertices16 != null)
+                        {
+                            fixed (ushort* indices = frame.vertices16) ApplyDeltas16(xyz, indices, offsets, frame.offsets.Length, weighted.weight);
+                        }
+                        else
+                        {
+                            fixed (int* indices = frame.vertices32) ApplyDeltas32(xyz, indices, offsets, frame.offsets.Length, weighted.weight);
+                        }
                     }
                 }
 
-                // In blendshape order. Each delta array is deallocated by its job once that job is scheduled.
-                for (; deltasScheduled < deltas.Length; deltasScheduled++)
-                {
-                    handle = MeshUtilities.BakeOneFramePositionBlendShape(vertices, deltas[deltasScheduled], weights[deltasScheduled], handle);
-                }
-
-                handle = MeshUtilities.RecalculateNormalsTangentsJobified(vertices, normals, uvs, tangents, triangles, angle, handle);
-                handle.Complete();
-
-                // Positions are left alone: the blendshapes keep being applied by the renderer.
+                // The tangent job takes over the lookup and frees it when it completes.
+                var lookup = state.hasUVs ? state.ExpandLookup() : default;
+                MeshUtilities.ScheduleNormalsAndTangents(vertices, normals, uvs, tangents, triangles, angle, default, lookup).Complete();
                 mesh.SetNormals(normals);
-                // Tangents follow the UVs. Without UVs there is nothing to derive them from.
-                if (hasUVs)
-                {
-                    mesh.SetTangents(tangents);
-                }
-                recalculated?.Invoke(normals);
-
-                if (state == null)
-                {
-                    state = new State();
-                    states.Add(mesh, state);
-                }
-                state.inputs = inputs;
+                if (state.hasUVs) mesh.SetTangents(tangents);
                 state.content = HashContent(mesh);
-                return true;
+                state.inputs = inputs;
+                state.hasResult = true;
+                recalculated?.Invoke(normals);
             }
-            finally
+            return true;
+        }
+
+        // Every triangle of every triangle submesh, in submesh order, as Mesh.triangles returns them
+        // (GetIndices applies each submesh's base vertex). The caller disposes the array.
+        private static NativeArray<int> ReadTriangles(Mesh.MeshData data)
+        {
+            int count = 0;
+            for (int i = 0; i < data.subMeshCount; i++)
             {
-                handle.Complete();
-                for (int i = deltasScheduled; i < deltas.Length; i++)
-                {
-                    deltas[i].Dispose();
-                }
-                deltas.Dispose();
-                weights.Dispose();
-                if (vertices.IsCreated) vertices.Dispose();
-                if (normals.IsCreated) normals.Dispose();
-                if (uvs.IsCreated) uvs.Dispose();
-                if (tangents.IsCreated) tangents.Dispose();
-                if (triangles.IsCreated) triangles.Dispose();
+                var sub = data.GetSubMesh(i);
+                if (sub.topology == MeshTopology.Triangles) count += sub.indexCount;
             }
+            var indices = new NativeArray<int>(count, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
+            int start = 0;
+            for (int i = 0; i < data.subMeshCount; i++)
+            {
+                var sub = data.GetSubMesh(i);
+                if (sub.topology != MeshTopology.Triangles || sub.indexCount == 0) continue;
+                data.GetIndices(indices.GetSubArray(start, sub.indexCount), i);
+                start += sub.indexCount;
+            }
+            return indices;
+        }
+
+        [BurstCompile]
+        private static void NarrowIds(int* source, ushort* target, int count)
+        {
+            for (int i = 0; i < count; i++) target[i] = (ushort)source[i];
+        }
+
+        [BurstCompile]
+        private static void WidenIds(ushort* source, int* target, int count)
+        {
+            for (int i = 0; i < count; i++) target[i] = source[i];
+        }
+
+        [BurstCompile]
+        private static int CountDeltas(Vector3* source, int count)
+        {
+            int written = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 delta = source[i];
+                if (delta.x != 0f || delta.y != 0f || delta.z != 0f) written++;
+            }
+            return written;
+        }
+
+        [BurstCompile]
+        private static void PackDeltas16(Vector3* source, int count, ushort* vertices, Vector3* offsets)
+        {
+            int written = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 delta = source[i];
+                if (delta.x == 0f && delta.y == 0f && delta.z == 0f) continue;
+                vertices[written] = (ushort)i;
+                offsets[written] = delta;
+                written++;
+            }
+        }
+
+        [BurstCompile]
+        private static void PackDeltas32(Vector3* source, int count, int* vertices, Vector3* offsets)
+        {
+            int written = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 delta = source[i];
+                if (delta.x == 0f && delta.y == 0f && delta.z == 0f) continue;
+                vertices[written] = i;
+                offsets[written] = delta;
+                written++;
+            }
+        }
+
+        // Apply in authored order, once per affected vertex, before the parallel shading jobs.
+        [BurstCompile(FloatMode = FloatMode.Strict)]
+        private static void ApplyDeltas16(Vector3* positions, ushort* vertices, Vector3* offsets, int count, float weight)
+        {
+            for (int i = 0; i < count; i++)
+                positions[vertices[i]] += offsets[i] * weight;
+        }
+
+        [BurstCompile(FloatMode = FloatMode.Strict)]
+        private static void ApplyDeltas32(Vector3* positions, int* vertices, Vector3* offsets, int count, float weight)
+        {
+            for (int i = 0; i < count; i++)
+                positions[vertices[i]] += offsets[i] * weight;
         }
 
         // Fingerprint of everything in the mesh that the recalculation reads or writes: all vertex streams, the

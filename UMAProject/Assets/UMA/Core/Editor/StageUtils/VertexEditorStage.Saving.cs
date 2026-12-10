@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UMA.CharacterSystem;
 using UnityEditor;
 using UnityEngine;
 
@@ -28,6 +29,33 @@ namespace UMA
             ColorsToSlot,
             Selection,
         }
+
+        /// <summary>
+        /// When set, Save as Mesh Modifier writes everything changed into one Mesh Modifier and offers to add it to
+        /// this wardrobe recipe, whichever recipes the changed slots belong to. A recipe applies its modifiers only to
+        /// slots the character has, so the changes apply only while the recipe is worn together with them. The Clothes
+        /// Designer's Publish and Sculpt Under Layer sets it to the new clothes' recipe, so the clothes worn under them
+        /// are pushed in only when both are worn. Null (the default) saves one Mesh Modifier per recipe, as before.
+        /// </summary>
+        public UMAWardrobeRecipe ModifierRecipe;
+
+        /// <summary>The folder Save as Mesh Modifier opens in; null or missing for the last folder used.</summary>
+        public string ModifierFolder;
+
+        /// <summary>The suggested name of the Mesh Modifier (and of the sculpt modifiers in it), as the Save panel's Name.</summary>
+        public string SculptModifierName
+        {
+            get => sculptModifierName;
+            set => sculptModifierName = value ?? string.Empty;
+        }
+
+        /// <summary>
+        /// The trims (zippers, stitching, piping) that Publish and Paint hands to the Overlay Painter with the slot, as
+        /// editable path layers. Set by tools that open Sculpt on something they made and know the trims of, such as the
+        /// Clothes Designer's Publish and Sculpt. When null, the trims kept with the slot asset are used
+        /// (<see cref="UMA.Editors.UMATrimPainting.StoredTrims"/>; the Clothes Designer's bake keeps them). Publish and Paint works without any.
+        /// </summary>
+        public IReadOnlyList<UMA.Editors.UMATrimPath> PaintTrims;
 
         /// <summary>The work that no save has kept yet.</summary>
         internal sealed class UnsavedWork
@@ -339,11 +367,30 @@ namespace UMA
             EndSculptStroke(true);
             EndVertexPaintStroke(true);
             bool saved;
+            // What is saved is for the character's own pose: a pose set with the Pose tool is put aside meanwhile.
+            using (SuspendStagePose())
+            {
+                saved = RunSaveInOwnPose(method);
+            }
+            unsavedWorkCache = null;
+            RepaintLinkedEditors();
+            SceneView.RepaintAll();
+            return saved;
+        }
+
+        private bool RunSaveInOwnPose(SaveMethod method)
+        {
+            bool saved;
             switch (method)
             {
                 case SaveMethod.MeshModifier: saved = SaveSculptModifier(); break;
                 case SaveMethod.BaseSlot: saved = SaveSculptToBaseSlot(); break;
-                case SaveMethod.NewSlot: saved = SaveSculptToNewSlot(); break;
+                case SaveMethod.NewSlot:
+                    IReadOnlyList<UMA.Editors.UMATrimPath> trims = TrimsForPainter();
+                    saved = SaveSculptToNewSlot();
+                    // A copy with the same UVs: it keeps the trims, for Publish and Paint on it later.
+                    if (saved && saveStatusAsset is SlotDataAsset newSlot) UMA.Editors.UMATrimPainting.StoreTrims(newSlot, trims);
+                    break;
                 case SaveMethod.Blendshape:
                     saved = SaveSculptAsBlendshape();
                     SetSaveStatus(sculptBlendshapeStatusMessage, sculptBlendshapeStatusType);
@@ -359,9 +406,6 @@ namespace UMA
                     break;
                 default: saved = false; break;
             }
-            unsavedWorkCache = null;
-            RepaintLinkedEditors();
-            SceneView.RepaintAll();
             return saved;
         }
 
@@ -379,12 +423,148 @@ namespace UMA
             return modifierEditor.SaveToAsset(defaultName, "Save as Mesh Modifier");
         }
 
+        // ---- Publish and Paint ----------------------------------------------------------
+
+        /// <summary>Whether Publish and Paint can run now, and if not, why.</summary>
+        internal bool CanPublishAndPaint(out string reason)
+        {
+            reason = null;
+            if (UMA.Editors.UMATrimPainting.Painter == null) { reason = "The Overlay Painter is not installed: install it from Welcome to UMA > Plugins."; return false; }
+            if (IsEditingBlendshape) { reason = "A blendshape is loaded: save its strokes to the blendshape first."; return false; }
+            EnsureSculptSession();
+            if (IsSculptMultiSlotMode || sculptSlot == null || sculptSlot.asset == null) { reason = "Solo one slot in the Slots panel (S): this paints one slot."; return false; }
+            return true;
+        }
+
+        /// <summary>
+        /// Publish and Paint: writes the sculpt of the one editable slot into its slot asset (as Save to Base Slot, which asks
+        /// first; nothing is written when nothing was sculpted), then, on the next editor update, closes the Vertex Editor and
+        /// opens the Overlay Painter on that slot, drawn with the overlay the character wears it with, and with
+        /// <see cref="PaintTrims"/> as editable path layers. Other unsaved work is asked about as the editor closes, as usual.
+        /// Returns false, with the reason in the save status, when it stays.
+        /// </summary>
+        internal bool PublishAndPaint()
+        {
+            if (!CanPublishAndPaint(out string reason))
+            {
+                SetSaveStatus(reason, MessageType.Warning);
+                return false;
+            }
+            EndSculptStroke(true);
+            EndVertexPaintStroke(true);
+            SlotDataAsset slot;
+            if (activeSculptState != null && HasSculptChanges(activeSculptState))
+            {
+                bool wrote;
+                using (SuspendStagePose())
+                {
+                    wrote = SaveSculptToBaseSlot();
+                }
+                if (!wrote)
+                {
+                    return false;
+                }
+                // Save to Base Slot names what it wrote: the slot asset in the project, behind a race-baked copy.
+                slot = saveStatusAsset as SlotDataAsset;
+            }
+            else
+            {
+                slot = ProjectSlotAsset(sculptSlot.asset);
+            }
+            if (slot == null)
+            {
+                SetSaveStatus("'" + sculptSlot.asset.slotName + "' is not a slot asset in the project, so the Overlay Painter cannot open it.", MessageType.Warning);
+                return false;
+            }
+            OverlayData overlayData = sculptSlot.OverlayCount > 0 ? sculptSlot.GetOverlay(0) : null;
+            OverlayDataAsset overlay = overlayData != null ? overlayData.asset : null;
+            IReadOnlyList<UMA.Editors.UMATrimPath> trims = PaintTrims ?? UMA.Editors.UMATrimPainting.StoredTrims(slot) ?? new List<UMA.Editors.UMATrimPath>();
+            EditorApplication.CallbackFunction once = null;
+            once = () =>
+            {
+                EditorApplication.update -= once;
+                OpenOverlayPainterAfterSculpt(slot, overlay, trims);
+            };
+            EditorApplication.update += once;
+            return true;
+        }
+
+        /// <summary>
+        /// Closes the open Vertex Editor and opens the Overlay Painter on the slot. False, with the reason in
+        /// <paramref name="message"/>, when the editor stayed open or the painter could not open the slot.
+        /// </summary>
+        public static bool OpenOverlayPainterAfterSculpt(SlotDataAsset slot, OverlayDataAsset overlay, IReadOnlyList<UMA.Editors.UMATrimPath> trims, out string message)
+        {
+            message = null;
+            UMA.Editors.IUMATrimPainter painter = UMA.Editors.UMATrimPainting.Painter;
+            if (painter == null) { message = "The Overlay Painter is not installed."; return false; }
+            if (slot == null) { message = "There is no slot to paint."; return false; }
+            if (!CloseOpenVertexEditor()) { message = "The Vertex Editor was kept open."; return false; }
+            return painter.PaintTrims(slot, overlay, trims ?? new List<UMA.Editors.UMATrimPath>(), out message);
+        }
+
+        private static void OpenOverlayPainterAfterSculpt(SlotDataAsset slot, OverlayDataAsset overlay, IReadOnlyList<UMA.Editors.UMATrimPath> trims)
+        {
+            bool opened = OpenOverlayPainterAfterSculpt(slot, overlay, trims, out string message);
+            if (!opened)
+            {
+                // Kept open by the artist's own choice: nothing to report.
+                if (UnityEditor.SceneManagement.StageUtility.GetCurrentStage() is VertexEditorStage) return;
+                EditorUtility.DisplayDialog("Publish and Paint", "The slot was saved, but the Overlay Painter could not open it: " + message, "OK");
+            }
+            else if (!string.IsNullOrEmpty(message))
+            {
+                Debug.LogWarning("[UMA] Publish and Paint: " + message);
+            }
+        }
+
+        /// <summary>
+        /// The slot asset in the project for a slot the character wears: the slot itself when it is an asset, otherwise the
+        /// Global Library's slot of that name (a race-baked copy is named after its base slot plus "_baked_" and the race).
+        /// </summary>
+        private static SlotDataAsset ProjectSlotAsset(SlotDataAsset worn)
+        {
+            if (worn == null) return null;
+            if (EditorUtility.IsPersistent(worn)) return worn;
+            string name = worn.slotName ?? string.Empty;
+            int baked = name.IndexOf("_baked_", StringComparison.Ordinal);
+            if (baked > 0) name = name.Substring(0, baked);
+            UMAAssetIndexer indexer = UMAAssetIndexer.Instance;
+            SlotDataAsset found = indexer != null ? indexer.GetAsset<SlotDataAsset>(name) : null;
+            return found != null && EditorUtility.IsPersistent(found) ? found : null;
+        }
+
+        // The slot whose kept trims were last looked up, and what was found: the left panel asks every repaint.
+        private SlotDataAsset storedTrimsWorn;
+        private List<UMA.Editors.UMATrimPath> storedTrims;
+
+        /// <summary>
+        /// The trims Publish and Paint hands over for the one editable slot: <see cref="PaintTrims"/> when a tool handed
+        /// some over, otherwise those kept with the slot asset (<see cref="UMA.Editors.UMATrimPainting.StoredTrims"/>), or null.
+        /// </summary>
+        private IReadOnlyList<UMA.Editors.UMATrimPath> TrimsForPainter()
+        {
+            if (PaintTrims != null) return PaintTrims;
+            SlotDataAsset worn = sculptSlot != null ? sculptSlot.asset : null;
+            if (worn == null) return null;
+            if (!ReferenceEquals(worn, storedTrimsWorn))
+            {
+                storedTrimsWorn = worn;
+                storedTrims = UMA.Editors.UMATrimPainting.StoredTrims(ProjectSlotAsset(worn));
+            }
+            return storedTrims;
+        }
+
         // ---- The Save panel (drawn in the Vertex Editor window) -----------------------
 
         private static GUIStyle saveTitleStyle;
 
         /// <summary>Starts the help of the saves that need exactly one editable (soloed) slot.</summary>
         private const string SoloSlotsOnly = "Available for solo slots only. ";
+
+        private const string PublishAndPaintHelp =
+            "Writes the sculpt into the slot's asset (as Save to Base Slot; nothing is written when nothing was sculpted), then closes the Vertex Editor " +
+            "and opens the slot in the Overlay Painter to texture it. Clothes from the Clothes Designer bring their trims (zippers, stitching, piping, hems) as editable path layers.";
 
         /// <summary>Every way of saving, each with what it writes. Drawn by the Vertex Editor window.</summary>
         internal void DrawSavePanel()
@@ -395,6 +575,11 @@ namespace UMA
             }
             UnsavedWork work = GetUnsavedWork();
             EditorGUILayout.HelpBox(work.Describe(), work.Any ? MessageType.Warning : MessageType.None);
+            if (ModifierRecipe != null)
+            {
+                EditorGUILayout.HelpBox("Save as Mesh Modifier writes one Mesh Modifier and offers to add it to '" + ModifierRecipe.name +
+                    "', so the changes apply only on characters that wear it together with the slots you changed.", MessageType.Info);
+            }
             if (!string.IsNullOrEmpty(saveStatusMessage))
             {
                 GUILayout.BeginHorizontal();
@@ -404,6 +589,26 @@ namespace UMA
                     EditorGUIUtility.PingObject(saveStatusAsset);
                 }
                 GUILayout.EndHorizontal();
+            }
+
+            if (UMA.Editors.UMATrimPainting.Painter != null)
+            {
+                GUILayout.Space(6f);
+                GUILayout.Label("Publish and Paint", saveTitleStyle);
+                EditorGUILayout.HelpBox(SoloSlotsOnly + PublishAndPaintHelp, MessageType.None);
+                bool canPaint = CanPublishAndPaint(out string paintReason);
+                using (new EditorGUI.DisabledScope(!canPaint))
+                {
+                    if (GUILayout.Button("Publish and Paint"))
+                    {
+                        PublishAndPaint();
+                        GUIUtility.ExitGUI();
+                    }
+                }
+                if (!canPaint && !string.IsNullOrEmpty(paintReason))
+                {
+                    EditorGUILayout.LabelField(paintReason, EditorStyles.wordWrappedMiniLabel);
+                }
             }
 
             DrawSaveEntry(
@@ -505,6 +710,19 @@ namespace UMA
                 }
             }
             GUILayout.EndHorizontal();
+            // Handed over by the Clothes Designer, or a slot with trims kept: the next step is painting, so it is here too.
+            if (UMA.Editors.UMATrimPainting.Painter != null && (PaintTrims != null || (!IsSculptMultiSlotMode && TrimsForPainter() != null)))
+            {
+                bool canPaint = CanPublishAndPaint(out string paintReason);
+                using (new EditorGUI.DisabledScope(!canPaint))
+                {
+                    if (GUILayout.Button(new GUIContent("Publish and Paint", canPaint ? PublishAndPaintHelp : paintReason)))
+                    {
+                        PublishAndPaint();
+                        GUIUtility.ExitGUI();
+                    }
+                }
+            }
         }
 
         // ---- Leaving --------------------------------------------------------------------

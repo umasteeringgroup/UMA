@@ -22,11 +22,17 @@ namespace UMA.Editors
         public readonly List<MeshHideAsset> HidesAdded = new List<MeshHideAsset>();
         public readonly List<string> RacesAdded = new List<string>();
 
+        /// <summary>Retired names of UMA 2 races (HumanMaleDCS) taken off the compatible races.</summary>
+        public readonly List<string> RacesRemoved = new List<string>();
+
         /// <summary>UMA 3 races not added because the recipe uses the UMA 2 head slot.</summary>
         public readonly List<string> RacesSkipped = new List<string>();
 
         /// <summary>Hidden slots for which no matching Mesh Hide Asset exists.</summary>
         public readonly List<string> HiddenSlotsWithoutMeshHide = new List<string>();
+
+        /// <summary>The UMA 3 underlayer wardrobe slots added to the suppressed slots, because the recipe suppresses Underwear.</summary>
+        public readonly List<string> SuppressionsAdded = new List<string>();
 
         public readonly List<string> Warnings = new List<string>();
 
@@ -36,7 +42,7 @@ namespace UMA.Editors
         /// <summary>True when the recipe changed but was not saved, because it already had unsaved edits.</summary>
         public bool LeftUnsaved;
 
-        public bool Changed => HidesAdded.Count > 0 || RacesAdded.Count > 0;
+        public bool Changed => HidesAdded.Count > 0 || RacesAdded.Count > 0 || RacesRemoved.Count > 0 || SuppressionsAdded.Count > 0;
 
         public string Describe()
         {
@@ -44,7 +50,9 @@ namespace UMA.Editors
             sb.Append('\'').Append(Recipe != null ? Recipe.name : "(none)").Append("': ");
             var parts = new List<string>();
             foreach (string race in RacesAdded) parts.Add("+race " + race);
+            foreach (string race in RacesRemoved) parts.Add("-race " + race);
             foreach (MeshHideAsset hide in HidesAdded) parts.Add("+mesh hide " + (hide != null ? hide.name : "(null)"));
+            foreach (string slot in SuppressionsAdded) parts.Add("+suppress " + slot);
             if (parts.Count == 0) parts.Add("no change");
             sb.Append(string.Join(", ", parts));
             if (RacesSkipped.Count > 0)
@@ -74,6 +82,10 @@ namespace UMA.Editors
     /// Recipes that put a slot on the UMA 2 head (<see cref="LegacyHeadSlots"/>: face packs, eyebrows, hair
     /// painted on the head) are left without it, because on a UMA 3 character they would add a second, UMA 2 head.
     /// Their mesh hides are then left out too, as they only act on the UMA 3 race.</item>
+    /// <item>When the recipe suppresses the UMA 2 <see cref="UnderwearSlot"/> wardrobe slot, also suppresses
+    /// <see cref="UnderlayerSlots"/>, the slots UMA 3 races wear underwear in (they have no Underwear slot).</item>
+    /// <item>Takes off the retired name of a replaced UMA 2 race (HumanMaleDCS) when the recipe lists the UMA 2
+    /// race too and the Global Library has no race of the retired name (see <see cref="RetiredRacesToRemove"/>).</item>
     /// </list>
     /// Runs from <see cref="UMAAssetIndexer.EvilAddAsset"/> (every explicit add: the Global Library window's drop
     /// and folder drop, "Add Selected Assets to Global Library", the builders), from
@@ -89,6 +101,63 @@ namespace UMA.Editors
     {
         /// <summary>The UMA 2 head slots. A recipe that uses one does not get the UMA 3 race.</summary>
         public static readonly string[] LegacyHeadSlots = { "F_High poly head", "M_High poly Head" };
+
+        /// <summary>The UMA 2 wardrobe slot for underwear.</summary>
+        public const string UnderwearSlot = "Underwear";
+
+        /// <summary>The wardrobe slots UMA 3 races wear underwear in, in place of <see cref="UnderwearSlot"/>.</summary>
+        public static readonly string[] UnderlayerSlots = { "TopUnderlayer", "BottomUnderlayer" };
+
+        /// <summary>
+        /// The <see cref="UnderlayerSlots"/> a recipe with these suppressed wardrobe slots is missing: both, or the
+        /// one it lacks, when it suppresses <see cref="UnderwearSlot"/> (names compared without case); otherwise none.
+        /// </summary>
+        public static List<string> UnderlayersToSuppress(IList<string> suppressedSlots)
+        {
+            var add = new List<string>();
+            if (suppressedSlots == null || !Contains(suppressedSlots, UnderwearSlot)) return add;
+            foreach (string slot in UnderlayerSlots)
+            {
+                if (!Contains(suppressedSlots, slot)) add.Add(slot);
+            }
+            return add;
+        }
+
+        /// <summary>The ending of a UMA 2 race's retired name: HumanMaleDCS is the old name of HumanMale.</summary>
+        public const string RetiredRaceSuffix = "DCS";
+
+        /// <summary>
+        /// The retired race names to take off a recipe with these compatible races: a name that is a UMA 2 race's
+        /// name with <see cref="RetiredRaceSuffix"/> (HumanMaleDCS), when the list has that UMA 2 race too,
+        /// <paramref name="isReplaced"/> says a race replaces it, and <paramref name="raceExists"/> says no race has
+        /// the retired name. A recipe that lists only the retired name keeps it: without it the recipe would be
+        /// for any race. Names are compared with case.
+        /// </summary>
+        public static List<string> RetiredRacesToRemove(IList<string> races, Func<string, bool> isReplaced, Func<string, bool> raceExists)
+        {
+            var remove = new List<string>();
+            if (races == null) return remove;
+            foreach (string race in races)
+            {
+                if (string.IsNullOrEmpty(race) || race.Length <= RetiredRaceSuffix.Length || !race.EndsWith(RetiredRaceSuffix, StringComparison.Ordinal)) continue;
+                if (remove.Contains(race)) continue;
+                string legacy = race.Substring(0, race.Length - RetiredRaceSuffix.Length);
+                if (!races.Contains(legacy)) continue;
+                if (isReplaced != null && !isReplaced(legacy)) continue;
+                if (raceExists != null && raceExists(race)) continue; // a race of that name is still in use
+                remove.Add(race);
+            }
+            return remove;
+        }
+
+        static bool Contains(IList<string> names, string name)
+        {
+            foreach (string n in names)
+            {
+                if (string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
 
         /// <summary>
         /// The hook does nothing while a Unity Test Framework run is active, so other tests that add recipes
@@ -205,9 +274,15 @@ namespace UMA.Editors
         /// </summary>
         public static Dictionary<string, RaceData> GetRaceMap(List<string> problems = null)
         {
+            return GetRaceMap(LibraryRaces(), problems);
+        }
+
+        /// <summary>The races in the Global Library, in library order.</summary>
+        static List<RaceData> LibraryRaces()
+        {
             var races = new List<RaceData>();
             UMAAssetIndexer indexer = UMAAssetIndexer.Instance;
-            if (indexer == null) return new Dictionary<string, RaceData>(StringComparer.Ordinal);
+            if (indexer == null) return races;
 
             foreach (AssetItem ai in indexer.GetAssetDictionary(typeof(RaceData)).Values)
             {
@@ -217,7 +292,7 @@ namespace UMA.Editors
                 RaceData race = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<RaceData>(path);
                 if (race != null) races.Add(race);
             }
-            return GetRaceMap(races, problems);
+            return races;
         }
 
         /// <summary>
@@ -390,13 +465,45 @@ namespace UMA.Editors
                     if (activeLegacyRaces == null || !activeLegacyRaces.Contains(legacy)) continue;
                     foreach (MeshHideAsset hide in hides)
                     {
-                        bool has = present != null && present.Contains(hide);
+                        bool has = present != null && (present.Contains(hide) || HasCloneOf(present, hide));
                         if (!has && !toAdd.Contains(hide)) toAdd.Add(hide);
                     }
                 }
                 if (!found && withoutMeshHide != null && !withoutMeshHide.Contains(hidden)) withoutMeshHide.Add(hidden);
             }
             return toAdd;
+        }
+
+        /// <summary>
+        /// True when <paramref name="candidate"/> is a recipe's own hide that takes the place of the shared hide
+        /// <paramref name="hide"/>: it acts on the same slot (or that slot's baked copy) and is not one of the
+        /// shared "Legacy..." hides itself. A recipe that has such a hide does not get the shared one as well.
+        /// </summary>
+        public static bool IsCloneOf(MeshHideAsset candidate, MeshHideAsset hide)
+        {
+            if (candidate == null || hide == null || candidate == hide) return false;
+            if (candidate.name.StartsWith("Legacy", StringComparison.Ordinal)) return false;
+            string own = UMAMeshHideAutoGenerator.BaseSlotName(candidate.AssetSlotName);
+            return !string.IsNullOrEmpty(own) && string.Equals(own, UMAMeshHideAutoGenerator.BaseSlotName(hide.AssetSlotName), StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Takes out the hides for body slots a recipe wants no shared hide for
+        /// (<see cref="UMATextRecipe.declinedMeshHideSlots"/>): hides that were removed from it on purpose.
+        /// </summary>
+        public static void RemoveDeclined(List<MeshHideAsset> hides, IList<string> declinedSlots)
+        {
+            if (hides == null || declinedSlots == null || declinedSlots.Count == 0) return;
+            hides.RemoveAll(h => h != null && declinedSlots.Contains(UMAMeshHideAutoGenerator.BaseSlotName(h.AssetSlotName)));
+        }
+
+        static bool HasCloneOf(IList<MeshHideAsset> present, MeshHideAsset hide)
+        {
+            for (int i = 0; i < present.Count; i++)
+            {
+                if (IsCloneOf(present[i], hide)) return true;
+            }
+            return false;
         }
 
         /// <summary>The project's Mesh Hide Assets whose file name starts with "Legacy", sorted by path.</summary>
@@ -430,7 +537,8 @@ namespace UMA.Editors
             var result = new UMALegacyRecipeFixResult { Recipe = recipe };
             if (recipe == null || recipe.compatibleRaces == null) return result;
 
-            Dictionary<string, RaceData> map = GetRaceMap(result.Warnings);
+            List<RaceData> libraryRaces = LibraryRaces();
+            Dictionary<string, RaceData> map = GetRaceMap(libraryRaces, result.Warnings);
             var legacyRaces = new List<string>();
             foreach (string race in recipe.compatibleRaces)
             {
@@ -467,8 +575,21 @@ namespace UMA.Editors
             // Mesh hides for each hidden slot, on the UMA 3 races the recipe is worn on.
             if (recipe.Hides != null && recipe.Hides.Count > 0)
             {
-                result.HidesAdded.AddRange(FindHides(legacyRaces, activeLegacyRaces, recipe.Hides, recipe.MeshHideAssets, result.HiddenSlotsWithoutMeshHide));
+                List<MeshHideAsset> found = FindHides(legacyRaces, activeLegacyRaces, recipe.Hides, recipe.MeshHideAssets, result.HiddenSlotsWithoutMeshHide);
+                RemoveDeclined(found, recipe.declinedMeshHideSlots);
+                result.HidesAdded.AddRange(found);
             }
+
+            // The retired name of a replaced UMA 2 race goes, unless the library still has a race of that name.
+            var libraryRaceNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (RaceData race in libraryRaces)
+            {
+                if (!string.IsNullOrEmpty(race.raceName)) libraryRaceNames.Add(race.raceName);
+            }
+            result.RacesRemoved.AddRange(RetiredRacesToRemove(recipe.compatibleRaces, legacyRaces.Contains, libraryRaceNames.Contains));
+
+            // A recipe that takes the UMA 2 underwear off takes it off a UMA 3 race too.
+            result.SuppressionsAdded.AddRange(UnderlayersToSuppress(recipe.suppressWardrobeSlots));
 
             if (!result.Changed) return result;
 
@@ -478,6 +599,8 @@ namespace UMA.Editors
             if (recipe.MeshHideAssets == null) recipe.MeshHideAssets = new List<MeshHideAsset>();
             recipe.MeshHideAssets.AddRange(result.HidesAdded);
             recipe.compatibleRaces.AddRange(result.RacesAdded);
+            if (result.RacesRemoved.Count > 0) recipe.compatibleRaces.RemoveAll(result.RacesRemoved.Contains);
+            if (result.SuppressionsAdded.Count > 0) recipe.suppressWardrobeSlots.AddRange(result.SuppressionsAdded);
             EditorUtility.SetDirty(recipe);
 
             if (save && persistent)

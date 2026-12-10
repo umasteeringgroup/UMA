@@ -35,25 +35,32 @@ namespace UMA.ClothesDesigner.Editor
         /// <summary>Human Female 3.0's measurements.</summary>
         public static GarmentBody Default => new GarmentBody();
 
-        /// <summary>Reads a body; the built-in measurements for anything it does not give.</summary>
-        public static GarmentBody From(BodyReference body)
+        /// <summary>
+        /// Reads a body; the built-in measurements for anything it does not give. With a <paramref name="bodyScale"/>
+        /// (<see cref="BodyScale"/>) the measurements are the body's at the size patterns are drawn at (each divided by
+        /// it), so what is drafted from them is drawn for the standard body and cut back to this one's size.
+        /// </summary>
+        public static GarmentBody From(BodyReference body, float bodyScale = 1f)
         {
             var g = new GarmentBody();
             if (body == null || body.Landmarks == null || !body.Landmarks.valid) return g;
             BodyLandmarks m = body.Landmarks;
+            if (!(bodyScale > 0f)) bodyScale = 1f;
+            // Centimetres as drawn for a metre, and for a centimetre, of the body.
+            float perMetre = 100f / bodyScale, perCm = 1f / bodyScale;
             float top = m.shoulderTopY;
-            float Below(float y) => (top - y) * 100f;
+            float Below(float y) => (top - y) * perMetre;
             g.measured = true;
-            if (m.chestCm > 1f) g.chest = m.chestCm;
-            if (m.waistCm > 1f) g.waist = m.waistCm;
-            if (m.hipCm > 1f) g.hip = m.hipCm;
+            if (m.chestCm > 1f) g.chest = m.chestCm * perCm;
+            if (m.waistCm > 1f) g.waist = m.waistCm * perCm;
+            if (m.hipCm > 1f) g.hip = m.hipCm * perCm;
             g.chestY = Below(m.chestY);
             g.waistY = Below(m.waistY);
             g.hipY = Below(m.hipY);
-            if (m.neckCm > 1f) g.neck = m.neckCm;
-            if (m.headCm > 1f) g.head = m.headCm;
-            if (m.thighCm > 1f) g.thigh = m.thighCm;
-            if (m.upperArmCm > 1f) g.upperArm = m.upperArmCm;
+            if (m.neckCm > 1f) g.neck = m.neckCm * perCm;
+            if (m.headCm > 1f) g.head = m.headCm * perCm;
+            if (m.thighCm > 1f) g.thigh = m.thighCm * perCm;
+            if (m.upperArmCm > 1f) g.upperArm = m.upperArmCm * perCm;
             if (m.limbs)
             {
                 g.crotchY = Below(m.crotchY);
@@ -66,17 +73,17 @@ namespace UMA.ClothesDesigner.Editor
                     g.kneeY = hipJoint + 0.52f * (ankle - hipJoint);
                 }
                 g.floorY = Mathf.Max(g.ankleY + 4f, Below(m.headTopY - m.heightCm * 0.01f));
-                g.shoulderX = 0.5f * Mathf.Abs(m.leftShoulder.x - m.rightShoulder.x) * 100f;
-                if (m.armLengthCm > 1f) g.armLength = m.armLengthCm;
-                g.inseam = m.inseamCm > 1f ? m.inseamCm : g.ankleY - g.crotchY;
-                g.headHeight = Mathf.Max(15f, (m.headTopY - m.neckY) * 100f);
-                g.headTopAbove = Mathf.Max(10f, (m.headTopY - m.shoulderTopY) * 100f);
+                g.shoulderX = 0.5f * Mathf.Abs(m.leftShoulder.x - m.rightShoulder.x) * perMetre;
+                if (m.armLengthCm > 1f) g.armLength = m.armLengthCm * perCm;
+                g.inseam = m.inseamCm > 1f ? m.inseamCm * perCm : g.ankleY - g.crotchY;
+                g.headHeight = Mathf.Max(15f, (m.headTopY - m.neckY) * perMetre);
+                g.headTopAbove = Mathf.Max(10f, (m.headTopY - m.shoulderTopY) * perMetre);
                 // Round the arm along its length, where the body gave the arm's profile.
                 if (m.leftArmProfile != null && m.leftArmProfile.Length > 2)
                 {
                     int n = Mathf.CeilToInt(g.armLength / Step) + 1;
                     g.arm = new float[n];
-                    for (int i = 0; i < n; i++) g.arm[i] = 2f * Mathf.PI * m.ArmSurfaceRadius(true, i * Step * 0.01f) * 100f;
+                    for (int i = 0; i < n; i++) g.arm[i] = 2f * Mathf.PI * m.ArmSurfaceRadius(true, i * Step * 0.01f * bodyScale) * perMetre;
                 }
             }
             // Round the torso, chest to crotch, measured: waists and hips are not straight lines between three girths.
@@ -85,7 +92,7 @@ namespace UMA.ClothesDesigner.Editor
             g.torso = new float[count];
             for (int i = 0; i < count; i++)
             {
-                float c = body.Circumference(top - (g.chestY + i * Step) * 0.01f, out _) * 100f;
+                float c = body.Circumference(top - (g.chestY + i * Step) * 0.01f * bodyScale, out _) * perMetre;
                 g.torso[i] = c > 10f ? c : g.ShapeGirth(g.chestY + i * Step);
             }
             return g;

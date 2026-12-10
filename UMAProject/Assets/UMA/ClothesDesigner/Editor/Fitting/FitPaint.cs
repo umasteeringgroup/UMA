@@ -129,7 +129,7 @@ namespace UMA.ClothesDesigner.Editor
                     inflate = Mathf.Abs(inflate[v]) < Keep ? 0f : inflate[v],
                     stiff = Stiff(v) < Keep ? 0f : Stiff(v),
                     weight = Weight(v) < Keep ? 0f : Weight(v),
-                    spacingCm = mesh.EdgeCmOf(p)
+                    spacingCm = mesh.EdgeCmOf(p) / mesh.bodyScale
                 });
             }
         }

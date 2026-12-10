@@ -151,7 +151,7 @@ namespace UMA.ClothesDesigner.Editor
             int triangles = body.WeightDonor.TriangleCount;
             var noArms = new bool[triangles];
             bool anyArm = false;
-            for (int t = 0; t < triangles; t++) { noArms[t] = !body.IsArmTriangle(t); anyArm |= !noArms[t]; }
+            for (int t = 0; t < triangles; t++) { noArms[t] = !body.DonorTriangleIsArm(t); anyArm |= !noArms[t]; }
             if (!anyArm) return settings;
             settings.RegionTriangles = new List<bool[]> { null, noArms };
             if (target != null) target.Region = Regions(session, mesh);

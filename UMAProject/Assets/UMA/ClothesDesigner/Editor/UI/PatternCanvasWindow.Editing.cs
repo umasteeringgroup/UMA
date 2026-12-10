@@ -46,6 +46,10 @@ namespace UMA.ClothesDesigner.Editor
         private string dragPieceJson;
         private readonly List<(Vector2 a, Vector2 b)> dragTackStarts = new List<(Vector2, Vector2)>();
         private readonly List<Vector2> dragPartStarts = new List<Vector2>();
+        // What a whole piece moved takes along outside the piece itself: other pieces' ties to its place in the texture
+        // (mirrors sharing its island), and the fit's pins and Fit Brush paint.
+        private readonly List<(Vector2 offset, float sumX, float dy)> dragIslandStarts = new List<(Vector2, float, float)>();
+        private readonly List<Vector2> dragPinStarts = new List<Vector2>(), dragPaintStarts = new List<Vector2>();
         private readonly List<Vector2> dragMoving = new List<Vector2>(), dragTargets = new List<Vector2>();
         private readonly List<CanvasSnapGuide> dragGuides = new List<CanvasSnapGuide>();
         private CanvasMoveAxis dragAxis;
@@ -83,6 +87,17 @@ namespace UMA.ClothesDesigner.Editor
             foreach (PatternTack t in Pattern.tacks) dragTackStarts.Add(t != null ? (t.a, t.b) : default);
             dragPartStarts.Clear();
             foreach (PatternPart p in Pattern.parts) dragPartStarts.Add(p != null ? p.position : default);
+            dragIslandStarts.Clear();
+            foreach (PatternPiece p in Pattern.pieces)
+                dragIslandStarts.Add(p != null && p.uvIsland != null ? (p.uvIsland.offset, p.uvIsland.mirrorSumX, p.uvIsland.mirrorDy) : default);
+            dragPinStarts.Clear();
+            dragPaintStarts.Clear();
+            ClothesFit fit = session != null ? session.FitData : null;
+            if (fit != null)
+            {
+                foreach (ClothPin pin in fit.pins) dragPinStarts.Add(pin != null ? pin.flatPosition : default);
+                foreach (FitPaintPoint paint in fit.paint) dragPaintStarts.Add(paint != null ? paint.flatPosition : default);
+            }
             FindMirrorPartners();
             CollectSnapping();
         }
@@ -100,6 +115,20 @@ namespace UMA.ClothesDesigner.Editor
             }
             for (int i = 0; i < Pattern.parts.Count && i < dragPartStarts.Count; i++)
                 if (Pattern.parts[i] != null) Pattern.parts[i].position = dragPartStarts[i];
+            for (int i = 0; i < Pattern.pieces.Count && i < dragIslandStarts.Count; i++)
+            {
+                // The moved piece's own island came back with the piece.
+                if (i == dragPieceIndex || Pattern.pieces[i] == null || Pattern.pieces[i].uvIsland == null) continue;
+                Pattern.pieces[i].uvIsland.offset = dragIslandStarts[i].offset;
+                Pattern.pieces[i].uvIsland.mirrorSumX = dragIslandStarts[i].sumX;
+                Pattern.pieces[i].uvIsland.mirrorDy = dragIslandStarts[i].dy;
+            }
+            ClothesFit fit = session != null ? session.FitData : null;
+            if (fit != null)
+            {
+                for (int i = 0; i < fit.pins.Count && i < dragPinStarts.Count; i++) if (fit.pins[i] != null) fit.pins[i].flatPosition = dragPinStarts[i];
+                for (int i = 0; i < fit.paint.Count && i < dragPaintStarts.Count; i++) if (fit.paint[i] != null) fit.paint[i].flatPosition = dragPaintStarts[i];
+            }
         }
 
         /// <summary>The move so far: from where it began to the pointer, kept to an axis and snapped.</summary>
@@ -183,12 +212,8 @@ namespace UMA.ClothesDesigner.Editor
             }
             else
             {
-                // The whole piece, with what is drawn on it.
-                foreach (PatternPoint p in piece.points) p.position += delta;
-                foreach (PatternLine l in piece.lines) for (int i = 0; i < l.points.Count; i++) l.points[i] += delta;
-                foreach (PatternDart d in piece.darts) { d.tip += delta; d.tip2 += delta; }
-                foreach (PatternTack t in Pattern.tacks) { if (t.pieceA == piece.id) t.a += delta; if (t.pieceB == piece.id) t.b += delta; }
-                foreach (PatternPart part in Pattern.parts) if (part.pieceId == piece.id) part.position += delta;
+                // The whole piece, with what is drawn on it, its pins and its paint; its place in the texture stays.
+                PatternEditing.MovePiece(Pattern, piece, delta, session != null ? session.FitData : null);
             }
         }
 
@@ -616,27 +641,9 @@ namespace UMA.ClothesDesigner.Editor
         // ---- Toolbar, duplicate, keys and nudging -------------------------------------------------------
 
         /// <summary>The move aids on the toolbar (Edit mode): Snap, the axis moves keep to, and Mirror X.</summary>
-        private void DrawMoveToolbar()
-        {
-            if (mode != CanvasMode.Edit && mode != CanvasMode.Draw) return;
-            GUILayout.Space(8f);
-            bool snap = GUILayout.Toggle(SnapOn, new GUIContent("Snap", "While moving, a moving point lines up with points nearby (corners, edge middles, line and dart points), across and in height, with a guide. While drawing, a click lands on a point nearby on the piece, or lines up with points elsewhere. Shift rounds to whole centimetres instead."), EditorStyles.toolbarButton);
-            if (snap != SnapOn) SnapOn = snap;
-            var axis = (CanvasMoveAxis)GUILayout.Toolbar((int)MoveAxis, new[]
-            {
-                new GUIContent("Free", "Moves go any way. Hold Ctrl (Cmd on a Mac) while dragging, or drawing, to keep to the way you moved further from the last point."),
-                new GUIContent("Horizontal", "Moves go across only; drawn points stay level with the last one."),
-                new GUIContent("Vertical", "Moves go up and down only; drawn points stay upright from the last one.")
-            }, EditorStyles.toolbarButton, GUILayout.Width(190f));
-            if (axis != MoveAxis) MoveAxis = axis;
-            if (mode != CanvasMode.Edit) return;
-            bool mirror = GUILayout.Toggle(MirrorX, new GUIContent("Mirror X", "Within a piece, moving a point, an edge, a curve, a line, a dart or a pleat moves its mirror image across the piece's middle (the dotted line) too. A point or an edge on the middle stays on it (up and down only); a dart or a line on the middle is held there but can be dragged off. Add Diamond Dart adds a mirrored pair, side-panel changes to a dart reach its twin, and Duplicate places the copy mirrored."), EditorStyles.toolbarButton);
-            if (mirror != MirrorX) { MirrorX = mirror; Repaint(); }
-        }
-
         /// <summary>
-        /// Duplicate: a copy of what is selected (a dart, a pleat, a line or a part), beside it or, with Mirror X, mirrored
-        /// across its piece's middle; with only a piece selected, the piece.
+        /// Duplicate: a copy of what is selected (a dart, a pleat, a line, a tack or a part), beside it or, with Mirror X,
+        /// mirrored across its piece's middle; with only a piece selected, the piece.
         /// </summary>
         private void DuplicateSelection()
         {
@@ -648,6 +655,21 @@ namespace UMA.ClothesDesigner.Editor
                 PatternEditing.DuplicatePart(Pattern, part, MirrorX && on != null ? on.Bounds().center.x : (float?)null);
                 selectedPart = Pattern.parts.Count - 1;
                 status = "Part duplicated" + (MirrorX ? ", mirrored." : ".");
+                CommitIfChanged();
+                return;
+            }
+            // A tack is selected with its piece still selected: without this, the piece was copied instead.
+            if (selectedTack >= 0 && selectedTack < Pattern.tacks.Count)
+            {
+                PatternTack tack = Pattern.tacks[selectedTack];
+                string what = tack.button ? "Button" : "Tack";
+                Record("Duplicate " + what);
+                // Mirror X works within a piece: a tack from one piece to another has no one middle to mirror across.
+                PatternPiece on = tack.pieceA == tack.pieceB ? Pattern.FindPiece(tack.pieceA) : null;
+                PatternEditing.DuplicateTack(Pattern, tack, MirrorX && on != null ? on.Bounds().center.x : (float?)null, out bool mirrored);
+                selectedTack = Pattern.tacks.Count - 1;
+                lineHandle = -1;
+                status = what + " duplicated" + (mirrored ? ", mirrored across the piece's middle." : ".");
                 CommitIfChanged();
                 return;
             }
@@ -713,13 +735,26 @@ namespace UMA.ClothesDesigner.Editor
         {
             Record("Nudge");
             Vector2 anchor = Vector2.zero;
-            // An edge dart slides along its edge: from its middle, as a drag from there would.
-            if (selectedPiece >= 0 && selectedPiece < Pattern.pieces.Count && selectedDart >= 0 && selectedDart < Pattern.pieces[selectedPiece].darts.Count)
+            // An edge dart and a pleat slide along their edge to the place nearest the pointer, so the nudge starts from
+            // where they are on it, as a drag from there would. (Started from (0,0), a pleat went to the place on its edge
+            // nearest the canvas's origin: measured 2026-12-07, a 1 mm nudge took one from 0.3 to 0.02 of a 60 cm edge.)
+            if (selectedPiece >= 0 && selectedPiece < Pattern.pieces.Count)
             {
                 PatternPiece piece = Pattern.pieces[selectedPiece];
-                PatternDart dart = piece.darts[selectedDart];
-                int edge = dart.kind == DartKind.Edge ? piece.IndexOfEdge(dart.edgeId) : -1;
-                if (edge >= 0) anchor = new PatternGeometry.EdgeCurve(piece, edge, PieceScale.Identity).At(dart.position);
+                int edge = -1;
+                float along = 0f;
+                if (selectedDart >= 0 && selectedDart < piece.darts.Count)
+                {
+                    PatternDart dart = piece.darts[selectedDart];
+                    if (dart.kind == DartKind.Edge) { edge = piece.IndexOfEdge(dart.edgeId); along = dart.position; }
+                }
+                else if (selectedPleat >= 0 && selectedPleat < piece.pleats.Count)
+                {
+                    PatternPleat pleat = piece.pleats[selectedPleat];
+                    edge = piece.IndexOfEdge(pleat.edgeId);
+                    along = pleat.position;
+                }
+                if (edge >= 0) anchor = new PatternGeometry.EdgeCurve(piece, edge, PieceScale.Identity).At(along);
             }
             BeginMoveSession(anchor);
             if (dragOnAxis) step.x = 0f;

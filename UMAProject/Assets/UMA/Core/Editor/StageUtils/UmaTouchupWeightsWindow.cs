@@ -9,23 +9,32 @@ namespace UMA
 {
     internal class UmaTouchupWeightsWindow : EditorWindow
     {
-        private const float BonePanelWidth = 220f;
+        private const float BonePanelWidth = 250f;
 
         private VertexEditorStage stage;
         private List<SlotData> slots = new List<SlotData>();
-        private List<VertexEditorStage.BoneOption> bones = new List<VertexEditorStage.BoneOption>();
+        private List<VertexEditorStage.TouchupBoneInfo> bones = new List<VertexEditorStage.TouchupBoneInfo>();
         private List<VertexEditorStage.VertexWeightEntry> editableWeights = new List<VertexEditorStage.VertexWeightEntry>();
+        private readonly Dictionary<int, float> referenceWeights = new Dictionary<int, float>();
         private Vector2 boneScroll;
         private Vector2 weightScroll;
         private int slotIndex;
         private int selectedBoneHash;
         private string boneFilter = string.Empty;
+        private bool weightedBonesOnly;
+        private bool showHelp;
         private string statusMessage = string.Empty;
         private MessageType statusType = MessageType.Info;
         private int selectionSignature = int.MinValue;
+        /// <summary>The numbers were changed and are previewed on the mesh, but not applied to the vertices yet.</summary>
         private bool weightsDirty;
         /// <summary>The slot and bone last worked on are chosen again once the stage has picked its first slot.</summary>
         [NonSerialized] private bool pendingRestore;
+
+        private static GUIStyle boneButtonStyle;
+        private static GUIStyle boneButtonBoldStyle;
+        private static GUIStyle boneWeightStyle;
+        private static GUIStyle lockStyle;
 
         private const string PrefsPrefix = "UMA.TouchupWeights.";
 
@@ -46,6 +55,8 @@ namespace UMA
             stage = owner;
             titleContent = new GUIContent("Touchup Weights", EditorGUIUtility.IconContent("SkinnedMeshRenderer Icon").image);
             boneFilter = EditorPrefs.GetString(PrefsPrefix + "BoneFilter", string.Empty);
+            weightedBonesOnly = EditorPrefs.GetBool(PrefsPrefix + "WeightedBonesOnly", false);
+            showHelp = EditorPrefs.GetBool(PrefsPrefix + "ShowHelp", false);
             pendingRestore = true;
             RefreshSlots();
             RefreshSelection(true);
@@ -59,6 +70,11 @@ namespace UMA
 
         private void OnDestroy()
         {
+            // Numbers that were only being previewed go with the window that held them.
+            if (stage != null && stage.IsTouchupWeightsMode)
+            {
+                stage.ClearTouchupWeightPreview();
+            }
             // Copy Weights from the Body works on this window's stage: it goes with it.
             UmaTouchupCopyWeightsWindow.CloseIfOpen();
         }
@@ -73,9 +89,9 @@ namespace UMA
             EditorPrefs.SetString(PrefsPrefix + "Slot", stage.TouchupWeightSlot.slotName);
             for (int i = 0; i < bones.Count; i++)
             {
-                if (bones[i].boneHash == selectedBoneHash)
+                if (bones[i].option.boneHash == selectedBoneHash)
                 {
-                    EditorPrefs.SetString(PrefsPrefix + "Bone", bones[i].boneName);
+                    EditorPrefs.SetString(PrefsPrefix + "Bone", bones[i].option.boneName);
                     return;
                 }
             }
@@ -131,6 +147,18 @@ namespace UMA
             Repaint();
         }
 
+        private static void EnsureStyles()
+        {
+            if (boneButtonStyle != null)
+            {
+                return;
+            }
+            boneButtonStyle = new GUIStyle(EditorStyles.miniButton) { alignment = TextAnchor.MiddleLeft };
+            boneButtonBoldStyle = new GUIStyle(boneButtonStyle) { fontStyle = FontStyle.Bold };
+            boneWeightStyle = new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleRight };
+            lockStyle = GUI.skin.FindStyle("IN LockButton") ?? EditorStyles.toggle;
+        }
+
         private void OnGUI()
         {
             if (stage == null || !stage.IsTouchupWeightsMode)
@@ -143,6 +171,7 @@ namespace UMA
                 return;
             }
 
+            EnsureStyles();
             if (pendingRestore)
             {
                 pendingRestore = false;
@@ -151,11 +180,7 @@ namespace UMA
             RefreshSlots();
             RefreshSelection(false);
 
-            EditorGUILayout.HelpBox(
-                "Choose one SlotDataAsset, select vertices on the posed character with the circle brush, then edit their bone weights. " +
-                "When several vertices are selected, the first selected vertex supplies the values and Save writes those values to every selected vertex.",
-                MessageType.Info);
-
+            DrawHelp();
             DrawSlotPicker();
             DrawSelectionSummary();
 
@@ -175,6 +200,30 @@ namespace UMA
             DrawFooter();
         }
 
+        private void DrawHelp()
+        {
+            bool show = EditorGUILayout.Foldout(showHelp, "How this works", true);
+            if (show != showHelp)
+            {
+                showHelp = show;
+                EditorPrefs.SetBool(PrefsPrefix + "ShowHelp", showHelp);
+            }
+            if (!showHelp)
+            {
+                return;
+            }
+            EditorGUILayout.HelpBox(
+                "1. Choose the slot to weight. Only that slot is selected and painted.\n" +
+                "2. In the Scene view panel choose Paint to paint one bone's weight with a brush, Select to pick vertices, " +
+                "or Pose to turn bones and see how the weights deform.\n" +
+                "3. With vertices selected, their weights show here as numbers. Change them and press Apply: every selected " +
+                "vertex gets the same set of weights (the first selected vertex supplies the starting values).\n" +
+                "4. Painted, smoothed, copied and applied weights are kept as unsaved changes. Undo steps back through them, " +
+                "Revert drops them all, and Save Weights writes them to the slot.\n" +
+                "A locked bone keeps its weight while you paint or smooth other bones.",
+                MessageType.Info);
+        }
+
         private void DrawSlotPicker()
         {
             if (slots.Count == 0)
@@ -191,15 +240,22 @@ namespace UMA
                 labels[i] = slot.slotName + "  [" + assetName + "]";
             }
 
-            using (new EditorGUI.DisabledScope(stage.HasPendingTouchupPaintWeights))
+            bool blocked = stage.HasPendingTouchupPaintWeights || weightsDirty;
+            using (new EditorGUI.DisabledScope(blocked))
             {
                 EditorGUI.BeginChangeCheck();
-                slotIndex = EditorGUILayout.Popup(new GUIContent("Slot", "Only this slot can be selected and edited."), slotIndex, labels);
+                slotIndex = EditorGUILayout.Popup(
+                    new GUIContent(
+                        "Slot",
+                        blocked
+                            ? "Save or revert the unsaved weight changes before changing slots."
+                            : "Only this slot can be selected and painted."),
+                    slotIndex, labels);
                 if (EditorGUI.EndChangeCheck())
                 {
                     stage.SetTouchupWeightSlot(slots[slotIndex]);
                     selectedBoneHash = stage.TouchupWeightBoneHash;
-                    bones = stage.GetTouchupBoneOptions();
+                    bones = stage.GetTouchupBoneInfos();
                     editableWeights.Clear();
                     selectionSignature = int.MinValue;
                     weightsDirty = false;
@@ -207,14 +263,11 @@ namespace UMA
                     SaveChoices();
                 }
             }
-            EditorGUILayout.LabelField(
-                "Selected Bone: " + GetSelectedBoneName(),
-                EditorStyles.miniBoldLabel);
-            if (stage.HasPendingTouchupPaintWeights)
+            if (blocked)
             {
-                EditorGUILayout.HelpBox(
-                    "Save or revert the pending weight changes before changing slots.",
-                    MessageType.Info);
+                EditorGUILayout.LabelField(
+                    "Save or revert the unsaved weight changes before changing slots.",
+                    EditorStyles.miniLabel);
             }
         }
 
@@ -222,7 +275,7 @@ namespace UMA
         {
             for (int i = 0; i < bones.Count; i++)
             {
-                VertexEditorStage.BoneOption bone = bones[i];
+                VertexEditorStage.BoneOption bone = bones[i].option;
                 if (bone.boneHash == selectedBoneHash)
                 {
                     return bone.boneName;
@@ -251,34 +304,95 @@ namespace UMA
         private void DrawBonePanel()
         {
             EditorGUILayout.BeginVertical(EditorStyles.helpBox, GUILayout.Width(BonePanelWidth));
-            EditorGUILayout.LabelField("Bones", EditorStyles.boldLabel);
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField("Bones", EditorStyles.boldLabel, GUILayout.Width(60f));
+            GUILayout.FlexibleSpace();
+            int lockedCount = stage.TouchupLockedBoneCount;
+            using (new EditorGUI.DisabledScope(lockedCount == 0))
+            {
+                if (GUILayout.Button(
+                        new GUIContent(lockedCount > 0 ? "Unlock All (" + lockedCount + ")" : "Unlock All", "Unlock every bone."),
+                        EditorStyles.miniButton, GUILayout.Width(100f)))
+                {
+                    stage.ClearTouchupBoneLocks();
+                }
+            }
+            EditorGUILayout.EndHorizontal();
+
+            float previousLabelWidth = EditorGUIUtility.labelWidth;
+            EditorGUIUtility.labelWidth = 50f;
             string filter = EditorGUILayout.TextField(new GUIContent("Search"), boneFilter);
+            EditorGUIUtility.labelWidth = previousLabelWidth;
             if (filter != boneFilter)
             {
                 boneFilter = filter;
                 EditorPrefs.SetString(PrefsPrefix + "BoneFilter", boneFilter ?? string.Empty);
             }
-            DrawWeightLegend();
+            bool weightedOnly = EditorGUILayout.ToggleLeft(
+                new GUIContent("Weighted Only", "List only the bones this slot has weight on, and the bone being painted."),
+                weightedBonesOnly);
+            if (weightedOnly != weightedBonesOnly)
+            {
+                weightedBonesOnly = weightedOnly;
+                EditorPrefs.SetBool(PrefsPrefix + "WeightedBonesOnly", weightedBonesOnly);
+            }
+            VertexEditorStage.DrawTouchupWeightLegend();
 
+            bool hasReference = stage.GetFirstTouchupSelectedVertex() != null;
+            string trimmedFilter = string.IsNullOrWhiteSpace(boneFilter) ? null : boneFilter.Trim();
             boneScroll = EditorGUILayout.BeginScrollView(boneScroll);
             bool foundBone = false;
+            bool drewOthersHeading = false;
             for (int i = 0; i < bones.Count; i++)
             {
-                VertexEditorStage.BoneOption bone = bones[i];
-                if (!string.IsNullOrWhiteSpace(boneFilter) &&
-                    bone.displayName.IndexOf(boneFilter.Trim(), StringComparison.OrdinalIgnoreCase) < 0)
+                VertexEditorStage.TouchupBoneInfo info = bones[i];
+                VertexEditorStage.BoneOption bone = info.option;
+                bool selected = bone.boneHash == selectedBoneHash;
+                bool weighted = info.weightedVertexCount > 0;
+                if (trimmedFilter != null && bone.displayName.IndexOf(trimmedFilter, StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     continue;
                 }
+                if (weightedBonesOnly && !weighted && !selected)
+                {
+                    continue;
+                }
+                if (!weighted && !drewOthersHeading)
+                {
+                    drewOthersHeading = true;
+                    if (foundBone)
+                    {
+                        GUILayout.Space(3f);
+                    }
+                    EditorGUILayout.LabelField("No weight on this slot", EditorStyles.centeredGreyMiniLabel);
+                }
 
                 foundBone = true;
-                bool selected = bone.boneHash == selectedBoneHash;
+                EditorGUILayout.BeginHorizontal();
+                bool locked = stage.IsTouchupBoneLocked(bone.boneHash);
+                bool wantLocked = GUILayout.Toggle(
+                    locked,
+                    new GUIContent(string.Empty, "Locked: painting and smoothing other bones leaves this bone's weight as it is, and it cannot be painted."),
+                    lockStyle, GUILayout.Width(16f));
+                if (wantLocked != locked)
+                {
+                    stage.SetTouchupBoneLocked(bone.boneHash, wantLocked);
+                }
+
                 Color previousBackground = GUI.backgroundColor;
+                Color previousContent = GUI.contentColor;
                 if (selected)
                 {
                     GUI.backgroundColor = new Color(0.45f, 0.72f, 1f);
                 }
-                if (GUILayout.Button(new GUIContent(bone.boneName, bone.displayName), EditorStyles.miniButton))
+                if (!weighted && !selected)
+                {
+                    GUI.contentColor = new Color(previousContent.r, previousContent.g, previousContent.b, 0.6f);
+                }
+                string tooltip = bone.displayName + (weighted
+                    ? "\nWeighted on " + info.weightedVertexCount + (info.weightedVertexCount == 1 ? " vertex" : " vertices") + " of this slot."
+                    : "\nThis slot has no weight on it yet.");
+                if (GUILayout.Button(new GUIContent(bone.boneName, tooltip), weighted ? boneButtonBoldStyle : boneButtonStyle))
                 {
                     selectedBoneHash = bone.boneHash;
                     stage.TouchupWeightBoneHash = selectedBoneHash;
@@ -286,54 +400,51 @@ namespace UMA
                     GUI.FocusControl(null);
                 }
                 GUI.backgroundColor = previousBackground;
+                GUI.contentColor = previousContent;
+
+                if (hasReference)
+                {
+                    referenceWeights.TryGetValue(bone.boneHash, out float referenceWeight);
+                    GUILayout.Label(
+                        new GUIContent(referenceWeight > 0f ? referenceWeight.ToString("0.00") : string.Empty, "This bone's weight on the reference vertex."),
+                        boneWeightStyle, GUILayout.Width(30f));
+                }
+                EditorGUILayout.EndHorizontal();
             }
             if (!foundBone)
             {
-                EditorGUILayout.HelpBox("No bones match the search.", MessageType.Info);
+                EditorGUILayout.HelpBox(
+                    trimmedFilter != null ? "No bones match the search." : "This slot has no weighted bones.",
+                    MessageType.Info);
             }
             EditorGUILayout.EndScrollView();
             EditorGUILayout.EndVertical();
         }
 
-        private void DrawWeightLegend()
-        {
-            Rect legendRect = GUILayoutUtility.GetRect(1f, 10f, GUILayout.ExpandWidth(true));
-            float sectionWidth = legendRect.width / 4f;
-            EditorGUI.DrawRect(new Rect(legendRect.x, legendRect.y, sectionWidth, legendRect.height), Color.blue);
-            EditorGUI.DrawRect(new Rect(legendRect.x + sectionWidth, legendRect.y, sectionWidth, legendRect.height), Color.cyan);
-            EditorGUI.DrawRect(new Rect(legendRect.x + sectionWidth * 2f, legendRect.y, sectionWidth, legendRect.height), Color.green);
-            EditorGUI.DrawRect(new Rect(legendRect.x + sectionWidth * 3f, legendRect.y, sectionWidth, legendRect.height), Color.red);
-            EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.LabelField("0", EditorStyles.miniLabel);
-            GUILayout.FlexibleSpace();
-            EditorGUILayout.LabelField("Weight", EditorStyles.centeredGreyMiniLabel, GUILayout.Width(60f));
-            GUILayout.FlexibleSpace();
-            EditorGUILayout.LabelField("1", EditorStyles.miniLabel, GUILayout.Width(10f));
-            EditorGUILayout.EndHorizontal();
-        }
-
         private void DrawWeightPanel()
         {
             EditorGUILayout.BeginVertical(EditorStyles.helpBox, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
-            EditorGUILayout.LabelField("Weights", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Weights of the Selected Vertices", EditorStyles.boldLabel);
 
             VertexEditorStage.VertexSelection first = stage.GetFirstTouchupSelectedVertex();
             if (first == null)
             {
                 EditorGUILayout.HelpBox(
-                    "Use the Select Brush in the Scene view to choose one or more vertices. Shift adds and Ctrl removes while brushing.",
+                    "No vertex is selected. To edit weights as numbers, choose Select in the Scene view panel and drag over the slot. " +
+                    "Shift adds and Ctrl removes.\n\nTo paint instead, choose Paint and a bone on the left.",
                     MessageType.Info);
                 GUILayout.FlexibleSpace();
                 EditorGUILayout.EndVertical();
                 return;
             }
 
+            int selectionCount = stage.TouchupSelectionCount;
             EditorGUILayout.LabelField("Reference Vertex", first.vertexIndexOnSlot.ToString());
-            if (stage.TouchupSelectionCount > 1)
+            if (selectionCount > 1)
             {
                 EditorGUILayout.HelpBox(
-                    "Editing the first selected vertex's values. Save applies this same set of weights to all " +
-                    stage.TouchupSelectionCount + " selected vertices.",
+                    "These are the first selected vertex's weights. Apply gives this same set of weights to all " +
+                    selectionCount + " selected vertices.",
                     MessageType.None);
             }
 
@@ -343,16 +454,18 @@ namespace UMA
             {
                 VertexEditorStage.VertexWeightEntry entry = editableWeights[i];
                 EditorGUILayout.BeginHorizontal();
-                EditorGUILayout.LabelField(entry.boneName, GUILayout.MinWidth(120f));
+                EditorGUILayout.LabelField(
+                    new GUIContent(entry.boneName, stage.IsTouchupBoneLocked(entry.boneHash) ? "Locked for the brushes. Numbers typed here are not held back by locks." : entry.boneName),
+                    entry.boneHash == selectedBoneHash ? EditorStyles.boldLabel : EditorStyles.label,
+                    GUILayout.MinWidth(120f));
                 EditorGUI.BeginChangeCheck();
                 float newWeight = EditorGUILayout.Slider(entry.weight, 0f, 1f);
                 if (EditorGUI.EndChangeCheck())
                 {
                     entry.weight = newWeight;
-                    weightsDirty = true;
-                    stage.SetTouchupWeightPreview(editableWeights);
+                    PreviewEditedWeights();
                 }
-                if (GUILayout.Button(EditorGUIUtility.IconContent("Toolbar Minus"), GUILayout.Width(28f)))
+                if (GUILayout.Button(new GUIContent(EditorGUIUtility.IconContent("Toolbar Minus").image, "Take this bone off the selected vertices."), GUILayout.Width(28f)))
                 {
                     removeIndex = i;
                 }
@@ -361,80 +474,148 @@ namespace UMA
             if (removeIndex >= 0)
             {
                 editableWeights.RemoveAt(removeIndex);
-                weightsDirty = true;
-                stage.SetTouchupWeightPreview(editableWeights);
+                PreviewEditedWeights();
             }
 
             if (editableWeights.Count == 0)
             {
-                EditorGUILayout.HelpBox("This vertex has no weights. Select a bone and add it below.", MessageType.Warning);
+                EditorGUILayout.HelpBox("This vertex has no weights. Select a bone on the left and add it below.", MessageType.Warning);
             }
             EditorGUILayout.EndScrollView();
 
             float total = GetWeightTotal();
-            EditorGUILayout.LabelField("Total", total.ToString("0.0000"));
+            bool totalIsOne = Mathf.Abs(total - 1f) <= 0.0005f;
+            EditorGUILayout.LabelField(
+                new GUIContent("Total", "A vertex's weights always add up to 1. Apply scales them to 1 when they do not."),
+                new GUIContent(totalIsOne || editableWeights.Count == 0 ? total.ToString("0.0000") : total.ToString("0.0000") + "   (scaled to 1 when applied)"));
             EditorGUILayout.BeginHorizontal();
             using (new EditorGUI.DisabledScope(selectedBoneHash == 0))
             {
-                if (GUILayout.Button("Add Selected Bone"))
+                if (GUILayout.Button(new GUIContent("Add '" + GetSelectedBoneName() + "'", "Add the bone chosen on the left to these weights.")))
                 {
                     AddSelectedBone();
                 }
             }
-            using (new EditorGUI.DisabledScope(total <= Mathf.Epsilon))
+            using (new EditorGUI.DisabledScope(total <= Mathf.Epsilon || totalIsOne))
             {
-                if (GUILayout.Button("Normalize"))
+                if (GUILayout.Button(new GUIContent("Normalize", "Scale the weights so they add up to 1."), GUILayout.Width(90f)))
                 {
                     NormalizeWeights(total);
                 }
             }
             EditorGUILayout.EndHorizontal();
+
+            GUILayout.Space(4f);
+            bool canApply = weightsDirty && stage.HasTouchupWeightPreview;
+            EditorGUILayout.BeginHorizontal();
+            using (new EditorGUI.DisabledScope(!canApply))
+            {
+                Color previousBackground = GUI.backgroundColor;
+                if (canApply)
+                {
+                    GUI.backgroundColor = new Color(0.55f, 0.85f, 0.55f);
+                }
+                if (GUILayout.Button(
+                        new GUIContent(
+                            selectionCount == 1 ? "Apply to 1 Vertex" : "Apply to " + selectionCount + " Vertices",
+                            "Give these weights to every selected vertex. They are then unsaved changes: Undo, Revert and Save Weights work on them."),
+                        GUILayout.Height(24f)))
+                {
+                    ApplyEditedWeights();
+                }
+                GUI.backgroundColor = previousBackground;
+            }
+            using (new EditorGUI.DisabledScope(!weightsDirty))
+            {
+                if (GUILayout.Button(new GUIContent("Discard", "Drop the changed numbers and show the vertices' own weights again."), GUILayout.Height(24f), GUILayout.Width(72f)))
+                {
+                    DiscardEditedWeights();
+                    statusMessage = "Discarded the numeric edits.";
+                    statusType = MessageType.Info;
+                }
+            }
+            EditorGUILayout.EndHorizontal();
+            if (weightsDirty)
+            {
+                EditorGUILayout.LabelField(
+                    canApply
+                        ? "The mesh shows these numbers as a preview. They are not on the vertices until you apply them."
+                        : "The weights add up to nothing, so there is nothing to apply.",
+                    EditorStyles.wordWrappedMiniLabel);
+            }
             EditorGUILayout.EndVertical();
+        }
+
+        private void PreviewEditedWeights()
+        {
+            weightsDirty = true;
+            stage.SetTouchupWeightPreview(editableWeights);
+            RebuildReferenceWeights();
+        }
+
+        private bool ApplyEditedWeights()
+        {
+            bool applied = stage.ApplyTouchupWeightPreview(out statusMessage);
+            statusType = applied ? MessageType.Info : MessageType.Error;
+            if (applied)
+            {
+                weightsDirty = false;
+                RefreshSelection(true);
+            }
+            return applied;
+        }
+
+        private void DiscardEditedWeights()
+        {
+            stage.ClearTouchupWeightPreview();
+            weightsDirty = false;
+            RefreshSelection(true);
         }
 
         private void DrawFooter()
         {
             EditorGUILayout.BeginHorizontal();
             bool hasPendingWeights = stage.HasPendingTouchupPaintWeights;
-            bool canSaveNumeric =
-                stage.TouchupSelectionCount > 0 && editableWeights.Count > 0;
-            using (new EditorGUI.DisabledScope(!hasPendingWeights && !canSaveNumeric))
+            int pendingCount = stage.TouchupPendingVertexCount;
+            using (new EditorGUI.DisabledScope(!hasPendingWeights || weightsDirty))
             {
+                string saveTooltip = weightsDirty
+                    ? "Apply or discard the numeric edits first."
+                    : hasPendingWeights
+                        ? "Write the changed weights of " + pendingCount + " vertex(es) to the slot's asset."
+                        : "There are no unsaved weight changes.";
                 if (GUILayout.Button(
-                        weightsDirty || hasPendingWeights ? "Save Weights *" : "Save Weights",
+                        new GUIContent(hasPendingWeights ? "Save Weights (" + pendingCount + ")" : "Save Weights", saveTooltip),
                         GUILayout.Height(26f)))
                 {
-                    bool saved = hasPendingWeights
-                        ? stage.TrySavePendingTouchupPaintWeights(out statusMessage)
-                        : stage.TrySaveTouchupWeights(editableWeights, out statusMessage);
+                    bool saved = stage.TrySavePendingTouchupPaintWeights(out statusMessage);
+                    statusType = saved ? MessageType.Info : MessageType.Error;
                     if (saved)
                     {
-                        statusType = MessageType.Info;
-                        weightsDirty = false;
                         RefreshSelection(true);
-                    }
-                    else
-                    {
-                        statusType = MessageType.Error;
                     }
                 }
             }
             using (new EditorGUI.DisabledScope(!weightsDirty && !hasPendingWeights))
             {
-                if (GUILayout.Button("Revert", GUILayout.Height(26f), GUILayout.Width(72f)))
+                if (GUILayout.Button(
+                        new GUIContent("Revert", "Put back the weights as they were last saved, and drop numeric edits that were not applied. Undo brings reverted changes back."),
+                        GUILayout.Height(26f), GUILayout.Width(72f)))
                 {
+                    bool hadDirty = weightsDirty;
+                    if (hadDirty)
+                    {
+                        stage.ClearTouchupWeightPreview();
+                        weightsDirty = false;
+                    }
                     if (hasPendingWeights)
                     {
                         stage.RevertPendingTouchupPaintWeights();
                     }
-                    else
-                    {
-                        stage.ClearTouchupWeightPreview();
-                    }
                     RefreshSelection(true);
                     statusMessage = hasPendingWeights
-                        ? "Reverted unsaved weight edits."
-                        : "Reverted unsaved numeric weight edits.";
+                        ? "Reverted the unsaved weight changes."
+                        : "Discarded the numeric edits.";
                     statusType = MessageType.Info;
                 }
             }
@@ -450,18 +631,39 @@ namespace UMA
 
         internal bool TryResolveUnsavedChangesBeforeClose()
         {
-            if (stage == null ||
-                (!weightsDirty && !stage.HasPendingTouchupPaintWeights))
+            if (stage == null)
             {
                 return true;
             }
+            bool unapplied = weightsDirty && stage.HasTouchupWeightPreview;
+            bool pending = stage.HasPendingTouchupPaintWeights;
+            if (!unapplied && !pending)
+            {
+                if (weightsDirty)
+                {
+                    stage.ClearTouchupWeightPreview();
+                    weightsDirty = false;
+                }
+                return true;
+            }
 
+            string message;
+            if (unapplied && pending)
+            {
+                message = "Numeric edits have not been applied, and " + stage.TouchupPendingVertexCount + " vertex(es) have weight changes that are not saved.";
+            }
+            else if (unapplied)
+            {
+                message = "Numeric edits to the selected vertices have not been applied or saved.";
+            }
+            else
+            {
+                message = stage.TouchupPendingVertexCount + " vertex(es) have weight changes that are not saved.";
+            }
             int choice = EditorUtility.DisplayDialogComplex(
                 "Unsaved Touchup Weights",
-                stage.HasPendingTouchupPaintWeights
-                    ? "Weight changes have not been saved."
-                    : "Numeric weight changes have not been saved.",
-                "Save",
+                message,
+                unapplied ? "Apply and Save" : "Save",
                 "Discard",
                 "Cancel");
             if (choice == 2)
@@ -471,26 +673,25 @@ namespace UMA
 
             if (choice == 1)
             {
+                stage.ClearTouchupWeightPreview();
                 if (stage.HasPendingTouchupPaintWeights)
                 {
                     stage.RevertPendingTouchupPaintWeights();
-                }
-                else
-                {
-                    stage.ClearTouchupWeightPreview();
                 }
                 weightsDirty = false;
                 return true;
             }
 
-            bool saved = stage.HasPendingTouchupPaintWeights
-                ? stage.TrySavePendingTouchupPaintWeights(out statusMessage)
-                : stage.TrySaveTouchupWeights(editableWeights, out statusMessage);
-            statusType = saved ? MessageType.Info : MessageType.Error;
-            if (saved)
+            if (unapplied && !ApplyEditedWeights())
             {
-                weightsDirty = false;
+                return false;
             }
+            if (!stage.HasPendingTouchupPaintWeights)
+            {
+                return true;
+            }
+            bool saved = stage.TrySavePendingTouchupPaintWeights(out statusMessage);
+            statusType = saved ? MessageType.Info : MessageType.Error;
             return saved;
         }
 
@@ -506,7 +707,7 @@ namespace UMA
             if (slots.Count == 0)
             {
                 slotIndex = 0;
-                bones.Clear();
+                bones = new List<VertexEditorStage.TouchupBoneInfo>();
                 return;
             }
 
@@ -521,7 +722,7 @@ namespace UMA
                 }
             }
 
-            bones = stage.GetTouchupBoneOptions();
+            bones = stage.GetTouchupBoneInfos();
             selectedBoneHash = stage.TouchupWeightBoneHash;
         }
 
@@ -552,6 +753,12 @@ namespace UMA
                 return;
             }
 
+            if (!force && weightsDirty)
+            {
+                // The selection or the weights changed under numbers that were only being previewed.
+                statusMessage = "The numeric edits were not applied and have been dropped, because the selection or the weights changed.";
+                statusType = MessageType.Warning;
+            }
             selectionSignature = signature;
             stage.ClearTouchupWeightPreview();
             editableWeights.Clear();
@@ -570,6 +777,17 @@ namespace UMA
                 }
             }
             weightsDirty = false;
+            RebuildReferenceWeights();
+        }
+
+        /// <summary>The weights shown beside the bones: the reference vertex's, with the numbers being edited.</summary>
+        private void RebuildReferenceWeights()
+        {
+            referenceWeights.Clear();
+            for (int i = 0; i < editableWeights.Count; i++)
+            {
+                referenceWeights[editableWeights[i].boneHash] = editableWeights[i].weight;
+            }
         }
 
         private void AddSelectedBone()
@@ -579,15 +797,14 @@ namespace UMA
                 if (editableWeights[i].boneHash == selectedBoneHash)
                 {
                     editableWeights[i].weight = Mathf.Max(editableWeights[i].weight, 0.1f);
-                    weightsDirty = true;
-                    stage.SetTouchupWeightPreview(editableWeights);
+                    PreviewEditedWeights();
                     return;
                 }
             }
 
             for (int i = 0; i < bones.Count; i++)
             {
-                VertexEditorStage.BoneOption bone = bones[i];
+                VertexEditorStage.BoneOption bone = bones[i].option;
                 if (bone.boneHash != selectedBoneHash)
                 {
                     continue;
@@ -599,8 +816,7 @@ namespace UMA
                     boneName = bone.boneName,
                     weight = 0.1f
                 });
-                weightsDirty = true;
-                stage.SetTouchupWeightPreview(editableWeights);
+                PreviewEditedWeights();
                 return;
             }
         }
@@ -612,9 +828,9 @@ namespace UMA
         {
             EditorGUILayout.Space(2f);
             EditorGUILayout.BeginHorizontal();
-            using (new EditorGUI.DisabledScope(stage.TouchupWeightSlot == null))
+            using (new EditorGUI.DisabledScope(stage.TouchupWeightSlot == null || weightsDirty))
             {
-                if (GUILayout.Button(new GUIContent("Copy Weights from the Body...", "Give this slot (or the selected vertices) new weights from the character's other slots, by one of the weighting methods, in a window of its own. The result is staged like painted weights: Undo, Revert and Save work as usual."), GUILayout.Height(22f), GUILayout.Width(220f)))
+                if (GUILayout.Button(new GUIContent("Copy Weights from the Body...", "Give this slot (or the selected vertices) new weights from the character's other slots, by one of the weighting methods, in a window of its own. The result is kept as unsaved changes like painted weights: Undo, Revert and Save work as usual. Bone locks do not hold it back."), GUILayout.Height(22f), GUILayout.Width(220f)))
                 {
                     UmaTouchupCopyWeightsWindow.Open(stage);
                 }
@@ -644,8 +860,7 @@ namespace UMA
             {
                 editableWeights[i].weight = Mathf.Clamp01(editableWeights[i].weight) / total;
             }
-            weightsDirty = true;
-            stage.SetTouchupWeightPreview(editableWeights);
+            PreviewEditedWeights();
         }
     }
 }

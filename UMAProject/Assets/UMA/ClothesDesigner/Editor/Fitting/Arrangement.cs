@@ -168,7 +168,8 @@ namespace UMA.ClothesDesigner.Editor
             bool fellBack = false;
             for (int p = 0; p < pieces; p++)
             {
-                piecePlacement[p] = fit.PlacementFor(pattern.pieces[p]);
+                // A placement's distances are in the pattern's lengths: on the body they are cut at its scale.
+                piecePlacement[p] = BodyScale.Placed(fit.PlacementFor(pattern.pieces[p]), mesh.bodyScale);
                 part[p] = piecePlacement[p].part;
                 if (part[p] != BodyPart.Torso && !marks.limbs) { part[p] = BodyPart.Torso; fellBack = true; }
             }

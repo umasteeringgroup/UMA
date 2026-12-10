@@ -44,13 +44,16 @@
         "Assets/UMA/ClothesDesignerTests/PieceSizingTests.cs",
         "Assets/UMA/ClothesDesignerTests/QuadRemeshTests.cs",
         "Assets/UMA/ClothesDesignerTests/SamplePatternsTests.cs",
+        "Assets/UMA/ClothesDesignerTests/SeamCrossingTests.cs",
         "Assets/UMA/ClothesDesignerTests/SelfCollisionTests.cs",
         "Assets/UMA/ClothesDesignerTests/SleeveLayoutTests.cs",
         "Assets/UMA/ClothesDesignerTests/SolverAndBakeTests.cs",
         "Assets/UMA/ClothesDesignerTests/TryOnPoseTests.cs",
         "Assets/UMA/ClothesDesignerTests/UMA.ClothesDesigner.Editor.Tests.asmdef",
         "Assets/UMA/ClothesDesignerTests/UMAContentManifest.json",
-        "Assets/UMA/ClothesDesignerTests/UvPackingTests.cs"
+        "Assets/UMA/ClothesDesignerTests/UnderLayerSculptTests.cs",
+        "Assets/UMA/ClothesDesignerTests/UvPackingTests.cs",
+        "Assets/UMA/ClothesDesignerTests/WornClothesTests.cs"
     ],
     "assets": [
         {
@@ -72,8 +75,8 @@
         {
             "path": "Assets/UMA/ClothesDesignerTests/CapsuleBodyFixture.cs",
             "guid": "f53512925a182e547b2917512e69bf81",
-            "bytes": 5456,
-            "sha256": "81c331009386c29f6e01630d4cad39e0ec41e2f1f28b4dce338a1a931b1f93f4",
+            "bytes": 5522,
+            "sha256": "2b16d7411504955b6bb537257262416eed0952ed831fd9181dbd3eebb08cb841",
             "metaBytes": 60,
             "metaSha256": "11b6d7edfd9162415a0c48f1fa36f9f13e5deba2470e7af5748894e729f89621"
         },
@@ -96,8 +99,8 @@
         {
             "path": "Assets/UMA/ClothesDesignerTests/ClothesDesignerWorkflowTests.cs",
             "guid": "40fefbbe3466e634cb12b05025b5db5e",
-            "bytes": 4838,
-            "sha256": "2b05b2266a8d42a8ddc926bc11072175f9788c561d07976bdc1b81fcbc2c3a35",
+            "bytes": 10483,
+            "sha256": "61547c14691484a3512c236817ed27385f38ecb6fcfe3f1c124d72ca284b1d40",
             "metaBytes": 60,
             "metaSha256": "820af26e99ce8c2a3e2ad61a4255779505ccd91af0603616485e3dfdfec7cfd7"
         },
@@ -270,6 +273,14 @@
             "metaSha256": "a19c0d5cb76363f26aab89f3e21846bfa7bb49ea91b1dfd24023622dfe7ed85d"
         },
         {
+            "path": "Assets/UMA/ClothesDesignerTests/SeamCrossingTests.cs",
+            "guid": "9989e4d942897914aac837aa9fa3e093",
+            "bytes": 9671,
+            "sha256": "a4c67ea71ce4f7aed310b19d3786e366ca4362e81f0104cbaad0759a655c828f",
+            "metaBytes": 59,
+            "metaSha256": "df3d19ed7625d0faf97b411f0463032d3db8dd08df99a399f425fcb9e574d732"
+        },
+        {
             "path": "Assets/UMA/ClothesDesignerTests/SelfCollisionTests.cs",
             "guid": "938d7c4fd03da8347aff7f2c52172eaf",
             "bytes": 9143,
@@ -310,12 +321,28 @@
             "metaSha256": "1bfca63e2636ecc93ca247699206f2f6d919feee01a893c705ae86afa8e93a86"
         },
         {
+            "path": "Assets/UMA/ClothesDesignerTests/UnderLayerSculptTests.cs",
+            "guid": "47970dd6906f7aa4b86b6e21199eda78",
+            "bytes": 8633,
+            "sha256": "563a1bcf7c6c4d47403ae3c5dca9e8ad2267082589c392031d8744c0378564ee",
+            "metaBytes": 59,
+            "metaSha256": "c4494376ee658e52f33cb5ad15019c30c84f7c48bcc98135ad94a62b73db4956"
+        },
+        {
             "path": "Assets/UMA/ClothesDesignerTests/UvPackingTests.cs",
             "guid": "d03d25d2b752ece429384a297765ead1",
-            "bytes": 3572,
-            "sha256": "1ef99382f220fd8e67526b246b70b4d95b3b204649c4021a29c8f7515b637793",
+            "bytes": 15179,
+            "sha256": "82d864f958e3ae20f070933eb095cc06f5d93734443fe939ca7c32eb3ba40b3c",
             "metaBytes": 59,
             "metaSha256": "1874881677215c36ddf38b8a020291ad899fc31d2a65c4afe0337396ff027582"
+        },
+        {
+            "path": "Assets/UMA/ClothesDesignerTests/WornClothesTests.cs",
+            "guid": "cb2f47f743bcd9b438e1b212552e227f",
+            "bytes": 11560,
+            "sha256": "d75c94f805aae2ec8a1fa8e265ddacaf76696f9742c5c3041637efb25b30d5d3",
+            "metaBytes": 59,
+            "metaSha256": "b465998a21f94057877d646d3e55c93546209785596dffd68a20b0e027119b29"
         }
     ]
 }

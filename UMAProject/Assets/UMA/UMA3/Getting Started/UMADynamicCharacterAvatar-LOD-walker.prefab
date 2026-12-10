@@ -24,10 +24,6 @@ PrefabInstance:
       propertyPath: umaAdditionalRecipes.Array.size
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 1769943395695156163, guid: 165a16ac9ccf1a94080956c3b8c82000, type: 3}
-      propertyPath: m_Enabled
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

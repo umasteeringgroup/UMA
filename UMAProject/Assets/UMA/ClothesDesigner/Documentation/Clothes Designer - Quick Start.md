@@ -14,7 +14,7 @@ This page gets you to a first result fast and then maps the panel. For the full 
 
 Publish saved the slot, the overlay and the wardrobe recipe, added them to the Global Library, made the recipe compatible with the character's race, and saved the pattern and the fit. The assets are in the **Folder** shown in Publish (by default `Assets/UMAProjectData/ClothesDesigner/Output`).
 
-After later changes, press **Save Fit** to save them again. **Bake and Try On** in the Publish section bakes with the section's settings without asking and without saving.
+After later changes, press **Save** beside **Fit** in the Pattern section to save them again; once the seams are closed, the drape on screen is saved with it. **Bake and Try On** in the Publish section bakes with the section's settings without asking and without saving.
 
 Now do [Tutorial 1: Your First Garment](Clothes%20Designer%20-%20Tutorial%201%20-%20Your%20First%20Garment.md) to learn the tools.
 
@@ -71,15 +71,16 @@ The panel in the Scene view follows the order of the work.
 
 | Section | What is in it |
 | --- | --- |
-| **Race, Pose, Body** | The body the clothes are fitted to and its chest, waist and hip measurements (taken round the body with the arms left out). |
-| **Pattern** | The pattern being fitted, and **New**, **Samples**, **Generator**, **Pattern Canvas** and **From Clothes**. A `*` means unsaved changes. |
-| **Fit** | **Simulate** / **Pause**, **Step**, **Reset**, **Keep Drape**, the solver, the views and the Mesh Level. |
+| The line under the title | The race the clothes are fitted to and its chest, waist and hip measurements (taken round the body with the arms left out), for example *Human Male 3.0: chest 98, waist 81, hip 96 cm*. A **Pose** line appears only for a character taken from your scene. |
+| **Show** and **Frame** | **Frame** points the Scene view at **All** of the body, the **Head**, the **Torso**, the **Arms** or the **Legs**. Open **Show** for a tick for the **Cloth** and for each part of the body (**Body**, **Eyelashes**, **Eyes**, **Inner Mouth** on the UMA 3 humans). A part without its tick is only not drawn: the cloth still lies on it and the sizes are still measured on it. |
+| **Worn Underneath** | Closed at first. Clothes from the wardrobe put on the body, to design new clothes over them (a jacket over a shirt): **Add Clothes** lists what the race can wear in the Global Library, **Take Off** and **Take All Off** take them off, **Size over Them** measures the sizes round them. Only on the designer's own body (**Create Clothes on Race**). See Fitting and Publishing, [Clothes worn underneath](Clothes%20Designer%20-%20Fitting%20and%20Publishing.md#clothes-worn-underneath). |
+| **Pattern** | The section's title names the open pattern (*Pattern: T-Shirt*). **Pattern** and **Fit** are where you open and save: pick a saved pattern or fit in the field to open it (a fit opens with or without a pattern open), press **Save** beside it to save it, and use the small arrow beside **Save** for **Save Pattern As...** or **Save Fit As...**. A `*` means unsaved changes. Below them: **New**, **Samples**, **Generator**, **Pattern Canvas**, **From Clothes**, and the **Scale** foldout: how large the pattern is cut for this body's height (*Scale: cut at 86.5%*), with **Drawn For**, the fit's own scale and **Overall Scale**. See Pattern Canvas, [Scale](Clothes%20Designer%20-%20Pattern%20Canvas.md#scale-one-pattern-for-bodies-of-every-height). |
+| **Fit** | **Simulate** / **Pause**, **Step**, **Reset**, **Keep Drape**; the **Fit Report** foldout (open seams, cloth inside the body, stretch, and the time per frame; once simulated, its title gives the first two); the solver, the views and the Mesh Level. |
 | **Cloth Tools** | The tools that work on the cloth in the Scene view. |
-| **Fit Report** | Open seams, cloth inside the body, stretch, and the time per frame. |
 | **Publish** | **Publish...**, every bake setting, **Bake and Try On**, **Publish and Sculpt**, and the try-on controls. |
-| **Save and Open** | **Save Pattern**, **Save Pattern As**, **Save Fit**, **Save Fit As**, **Open Fit**. |
+| **View** | Closed at first. The Vertex Editor's own view options: **Original Materials**, **Vertex Colors**, **Wireframe** and **Lighting**. |
 
-The Cloth Tools, Fit Report and Publish sections appear once the cloth is built.
+**Worn Underneath** is there from the start, before any pattern. The Fit section appears once a pattern is open, the Cloth Tools and Publish sections once the cloth is built. The Vertex Editor's Slots panel is not shown in the designer: the designer changes no slot, and **Show** takes its place.
 
 ### Fit
 
@@ -87,7 +88,6 @@ The Cloth Tools, Fit Report and Publish sections appear once the cloth is built.
 - **Solver** says whether the GPU or the CPU runs the drape; **Use CPU Solver** switches. **Final Quality** uses more substeps.
 - **Show Seams** draws each seam and its threads. **Show** colours the cloth by its texture, its stretch or its distance from the body. **Show Back Faces** draws the inside of the cloth too.
 - **Fold onto Itself** keeps a piece from passing through itself.
-- **Worn Underneath** puts clothes on the body to drape these over.
 - **Mesh Level** sets how fine the cloth mesh is; the vertex and triangle counts are shown under it. **Mesh Topology** chooses even triangles or a grid along the grain.
 
 ### Cloth Tools

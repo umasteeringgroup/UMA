@@ -758,6 +758,12 @@ namespace UMA
 			return rendererAssets[idx];
 		}
 
+        /// <summary>Refresh configured normals and tangents after a renderer-only DNA change on a readable private mesh.</summary>
+        public void RefreshGeneratedNormals()
+        {
+            UMARendererAsset.FinalizeGeneratedNormals(this);
+        }
+
 		public SkinnedMeshRenderer[] GetRenderers()
 		{
 			return renderers;

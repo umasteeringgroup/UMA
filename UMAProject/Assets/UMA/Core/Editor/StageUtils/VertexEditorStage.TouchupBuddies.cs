@@ -196,37 +196,5 @@ namespace UMA
                 vertexIndices.UnionWith(added);
             }
         }
-
-        /// <summary>
-        /// A brush gave a vertex new weights: the vertices that are the same point get them too, and
-        /// count as painted in this stroke.
-        /// </summary>
-        private void ApplyTouchupPaintToBuddies(int vertexIndex, List<BoneWeight1> paintedWeights, List<int> changedVertices)
-        {
-            int[] buddies = GetTouchupBuddies(vertexIndex);
-            if (buddies == null)
-            {
-                return;
-            }
-            for (int i = 0; i < buddies.Length; i++)
-            {
-                int buddy = buddies[i];
-                if (buddy < 0 || buddy >= touchupWorkingWeights.Length)
-                {
-                    continue;
-                }
-                selectionBrushedVerticesThisStroke.Add("weight:" + buddy);
-                if (BoneWeightListsApproximatelyEqual(touchupWorkingWeights[buddy], paintedWeights))
-                {
-                    continue;
-                }
-                touchupWorkingWeights[buddy] = CloneBoneWeightList(paintedWeights);
-                touchupPaintStrokeWeights[buddy] = CloneBoneWeightList(paintedWeights);
-                if (!changedVertices.Contains(buddy))
-                {
-                    changedVertices.Add(buddy);
-                }
-            }
-        }
     }
 }

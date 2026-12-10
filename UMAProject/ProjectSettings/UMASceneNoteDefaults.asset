@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &1
+MonoBehaviour:
+  m_ObjectHideFlags: 53
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e3e3aaaf208e7f45bd5af3bb561a754, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UMA_Core_Editor::UMA.SceneNoteDefaults
+  Color: {r: 0.9308176, g: 0.8949953, b: 0.5707843, a: 0.32941177}
+  Size: {x: 200, y: 80}
+  Style:
+    TitleFontSize: 11
+    TitleFontStyle: 0
+    InfoFontSize: 10
+    InfoFontStyle: 0
+    Alignment: 1
+    CustomTextColors: 1
+    TitleColor: {r: 1, g: 1, b: 1, a: 1}
+    InfoColor: {r: 1, g: 1, b: 1, a: 1}
+    SolidBackground: 0
+    BorderWidth: 1
+    BorderColor: {r: 0, g: 0, b: 0, a: 1}
+    Padding: 4
+    FitHeightToText: 0

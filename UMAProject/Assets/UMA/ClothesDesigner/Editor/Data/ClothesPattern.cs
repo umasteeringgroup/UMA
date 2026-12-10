@@ -97,6 +97,12 @@ namespace UMA.ClothesDesigner.Editor
         [Min(0.3f)] public float customEdgeLengthCm = 2f;
         /// <summary>How the inside of each piece is meshed: even triangles, or a grid along the grain.</summary>
         public MeshTopology meshTopology = MeshTopology.Even;
+        /// <summary>
+        /// The height of the body the pattern is drawn for (cm). On a body of another height the whole pattern is cut
+        /// in proportion (<see cref="BodyScale"/>): one pattern fits races of different heights. 0 cuts it as drawn on
+        /// every body. Patterns saved before this was kept are taken to be drawn for the standard 2 m.
+        /// </summary>
+        [Min(0f)] public float drawnForHeightCm = BodyScale.StandardHeightCm;
         public UvLayoutSettings uvLayout = new UvLayoutSettings();
         [TextArea] public string notes;
         /// <summary>
@@ -165,6 +171,8 @@ namespace UMA.ClothesDesigner.Editor
         public string ComputeRevision()
         {
             var text = new System.Text.StringBuilder();
+            // Only when not the standard, so drapes kept before patterns had it still match.
+            if (drawnForHeightCm != BodyScale.StandardHeightCm) text.Append("for").Append(drawnForHeightCm.ToString("R")).Append('|');
             foreach (PatternPiece piece in pieces)
             {
                 if (piece == null) continue;

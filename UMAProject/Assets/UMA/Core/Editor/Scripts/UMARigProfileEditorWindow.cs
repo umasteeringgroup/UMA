@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using UMA.CharacterSystem;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -62,6 +63,10 @@ namespace UMA.Editors
         // Recipes kept in the list but switched off: the preview does not wear them and no hides are made for them.
         [SerializeField] private List<UMATextRecipe> disabledPreviewRecipes = new List<UMATextRecipe>();
         [SerializeField] private List<SlotDataAsset> previewSlots = new List<SlotDataAsset>();
+        // A Dynamic Character Avatar in the scene: the preview takes its race and wears the legacy clothes it
+        // wears, and Rebuild in scene builds it again with the profile as it is. A scene object, so it is
+        // kept while the window is open and not between sessions.
+        [SerializeField] private DynamicCharacterAvatar sceneAvatar;
         [SerializeField] private string search = string.Empty;
         [SerializeField] private BoneFilter filter = BoneFilter.All;
         [SerializeField] private string selectedBone = string.Empty;
@@ -91,6 +96,14 @@ namespace UMA.Editors
 
         [NonSerialized] private UMARigProfilePreview preview;
         [NonSerialized] private bool frameBoneOnSelect = true;
+        // What the Character row says the avatar wears; looked up again about once a second.
+        [NonSerialized] private string characterNote = string.Empty;
+        [NonSerialized] private double characterNoteTime = -10.0;
+        // What the scene avatar wore when the preview was last built from it: when its wardrobe changes
+        // (a recipe is tested or removed in the Content Doctor), the preview is dressed again.
+        [NonSerialized] private readonly List<UMATextRecipe> followedWardrobe = new List<UMATextRecipe>();
+        [NonSerialized] private readonly List<UMATextRecipe> followedRecipes = new List<UMATextRecipe>();
+        [NonSerialized] private double followTime;
         [NonSerialized] private UMARigRestPose targetRig;
         [NonSerialized] private UMARigRestPose legacyRig;
         [NonSerialized] private RaceData rigRace;
@@ -127,6 +140,12 @@ namespace UMA.Editors
             {
                 Open(null, selectedProfile);
             }
+            else if (Selection.activeGameObject != null && Selection.activeGameObject.scene.IsValid() &&
+                     Selection.activeGameObject.GetComponentInParent<DynamicCharacterAvatar>() != null)
+            {
+                // An avatar selected in the scene: its race, with the avatar as the character.
+                Open(Selection.activeGameObject.GetComponentInParent<DynamicCharacterAvatar>());
+            }
             else
             {
                 Open(Selection.activeObject as RaceData);
@@ -154,8 +173,227 @@ namespace UMA.Editors
             return window;
         }
 
+        /// <summary>
+        /// Opens the editor on the Legacy Rig Profile of a scene avatar's race, with the avatar as the
+        /// character: the preview wears the legacy clothes the avatar wears. Null when the avatar has no race.
+        /// </summary>
+        public static UMARigProfileEditorWindow Open(DynamicCharacterAvatar avatar)
+        {
+            RaceData avatarRace = UMARigProfileAvatars.RaceOf(avatar);
+            if (avatarRace == null)
+            {
+                return null;
+            }
+            UMARigProfileEditorWindow window = Open(avatarRace, UMARigProfileAvatars.ProfileOf(avatar, out _));
+            window.SetCharacter(avatar);
+            return window;
+        }
+
         /// <summary>The preview character, when one is built. For tests and tools.</summary>
         public UMARigProfilePreview Preview => preview;
+
+        /// <summary>The scene avatar the preview is dressed from, or null.</summary>
+        public DynamicCharacterAvatar Character => sceneAvatar;
+
+        /// <summary>
+        /// Sets the scene avatar the preview is dressed from. The editor moves to the avatar's race (and that
+        /// race's profile), and the preview is built wearing the legacy clothes the avatar wears now on top of
+        /// the recipes and slots listed. Null goes back to the lists alone.
+        /// </summary>
+        public void SetCharacter(DynamicCharacterAvatar avatar, bool build = true)
+        {
+            bool wasBuilt = preview != null && preview.IsBuilt;
+            sceneAvatar = avatar;
+            characterNoteTime = -10.0;
+            if (avatar != null)
+            {
+                RaceData avatarRace = UMARigProfileAvatars.RaceOf(avatar);
+                if (avatarRace != null && avatarRace != race)
+                {
+                    SetRace(avatarRace);
+                    wasBuilt = false;
+                }
+                showPreviewSetup = true;
+                if (build && race != null)
+                {
+                    BuildPreview();
+                }
+            }
+            else if (build && wasBuilt)
+            {
+                BuildPreview(frame: false);
+            }
+            Repaint();
+        }
+
+        /// <summary>The legacy clothes of the scene avatar that the preview wears: none unless the avatar is of the race being edited.</summary>
+        private List<UMATextRecipe> CharacterRecipes()
+        {
+            if (sceneAvatar == null || race == null || UMARigProfileAvatars.RaceOf(sceneAvatar) != race)
+            {
+                return new List<UMATextRecipe>();
+            }
+            return UMARigProfileAvatars.LegacyRecipes(sceneAvatar);
+        }
+
+        private static void CollectWardrobe(DynamicCharacterAvatar avatar, List<UMATextRecipe> into)
+        {
+            into.Clear();
+            if (avatar == null || avatar.WardrobeRecipes == null)
+            {
+                return;
+            }
+            foreach (UMATextRecipe recipe in avatar.WardrobeRecipes.Values)
+            {
+                into.Add(recipe);
+            }
+        }
+
+        private static bool SameRecipes(List<UMATextRecipe> a, List<UMATextRecipe> b)
+        {
+            if (a.Count != b.Count)
+            {
+                return false;
+            }
+            for (int i = 0; i < a.Count; i++)
+            {
+                // A recipe that was destroyed since (a test that was updated) is a change too.
+                if (a[i] == null || !ReferenceEquals(a[i], b[i]))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static readonly List<UMATextRecipe> wardrobeScratch = new List<UMATextRecipe>();
+
+        /// <summary>
+        /// Keeps the preview dressed as the scene avatar is: when the avatar's legacy clothes are not the ones
+        /// the preview was built with, the preview is built again. The camera stays where it is.
+        /// </summary>
+        private void FollowCharacter()
+        {
+            if (sceneAvatar == null || preview == null || !preview.IsBuilt)
+            {
+                return;
+            }
+            if (!(StageUtility.GetCurrentStage() is MainStage))
+            {
+                return;   // the avatar is being edited in a stage; catch up when it is back
+            }
+            if (EditorApplication.timeSinceStartup - followTime < 0.4)
+            {
+                return;
+            }
+            followTime = EditorApplication.timeSinceStartup;
+            CollectWardrobe(sceneAvatar, wardrobeScratch);
+            if (SameRecipes(followedWardrobe, wardrobeScratch))
+            {
+                return;
+            }
+            // The wardrobe changed; only a change to its legacy clothes redresses the preview.
+            followedWardrobe.Clear();
+            followedWardrobe.AddRange(wardrobeScratch);
+            if (!SameRecipes(followedRecipes, CharacterRecipes()))
+            {
+                BuildPreview(frame: false);
+            }
+        }
+
+        /// <summary>What the preview wears: the recipes switched on in the list, then the scene avatar's legacy clothes.</summary>
+        private List<UMATextRecipe> RecipesToWear()
+        {
+            List<UMATextRecipe> recipes = EnabledPreviewRecipes();
+            foreach (UMATextRecipe recipe in CharacterRecipes())
+            {
+                if (!recipes.Contains(recipe))
+                {
+                    recipes.Add(recipe);
+                }
+            }
+            return recipes;
+        }
+
+        /// <summary>
+        /// Builds the scene avatar again as it is dressed, with its legacy slots converted afresh, so it shows
+        /// the profile as it is now. Converted slots are kept for reuse, so without this a character built
+        /// before an edit keeps the old conversion. Returns false when there is no avatar or it cannot be built.
+        /// </summary>
+        public bool RebuildCharacterInScene()
+        {
+            if (sceneAvatar == null)
+            {
+                return false;
+            }
+            bool rebuilt;
+            try
+            {
+                rebuilt = UMARigProfileAvatars.Rebuild(sceneAvatar);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e, sceneAvatar);
+                rebuilt = false;
+            }
+            ShowNotification(new GUIContent(rebuilt
+                ? sceneAvatar.name + " was built again with the profile as it is now."
+                : sceneAvatar.name + " could not be built: see the Console, and check that the scene has a UMA generator."));
+            characterNoteTime = -10.0;
+            SceneView.RepaintAll();
+            return rebuilt;
+        }
+
+        private void DrawCharacterRow()
+        {
+            EditorGUILayout.BeginHorizontal();
+            EditorGUI.BeginChangeCheck();
+            var picked = (DynamicCharacterAvatar)EditorGUILayout.ObjectField(new GUIContent("Character",
+                "A Dynamic Character Avatar from the scene (drop it here from the Hierarchy). The editor moves to its race and that race's profile, " +
+                "and the preview wears the legacy clothes the avatar wears now, also recipes that are only being tried on it from the Content Doctor. " +
+                "The preview stays a copy of its own: the avatar is not changed until you press Rebuild in scene."),
+                sceneAvatar, typeof(DynamicCharacterAvatar), true);
+            bool characterChanged = EditorGUI.EndChangeCheck();
+            bool rebuild;
+            using (new EditorGUI.DisabledScope(sceneAvatar == null))
+            {
+                rebuild = GUILayout.Button(new GUIContent("Rebuild in scene",
+                    "Builds the avatar in the scene again as it is dressed, with its legacy clothes converted with the profile as it is now. " +
+                    "A character keeps the conversion it was built with until it is built again this way."), GUILayout.Width(112f));
+            }
+            EditorGUILayout.EndHorizontal();
+            if (characterChanged)
+            {
+                SetCharacter(picked);
+                GUIUtility.ExitGUI();
+            }
+            if (rebuild)
+            {
+                RebuildCharacterInScene();
+                GUIUtility.ExitGUI();
+            }
+            if (sceneAvatar == null)
+            {
+                return;
+            }
+            if (EditorApplication.timeSinceStartup - characterNoteTime > 1.0 && Event.current.type == EventType.Layout)
+            {
+                characterNoteTime = EditorApplication.timeSinceStartup;
+                RaceData avatarRace = UMARigProfileAvatars.RaceOf(sceneAvatar);
+                if (avatarRace != race)
+                {
+                    characterNote = $"{sceneAvatar.name} is of the race {(avatarRace != null ? avatarRace.raceName : "(none)")}, not the race above, so the preview does not wear its clothes.";
+                }
+                else
+                {
+                    List<UMATextRecipe> worn = CharacterRecipes();
+                    characterNote = worn.Count == 0
+                        ? $"{sceneAvatar.name} wears nothing built for the legacy rig. Put clothes on it (Test in the Content Doctor does) and the preview wears them too, or add recipes below."
+                        : $"From {sceneAvatar.name}: {string.Join(", ", worn.ConvertAll(r => r.name))}. The preview follows the avatar's clothes.";
+                }
+            }
+            EditorGUILayout.LabelField(characterNote, EditorStyles.wordWrappedMiniLabel);
+        }
 
         private void SetRace(RaceData newRace)
         {
@@ -519,6 +757,8 @@ namespace UMA.Editors
             if (showPreviewSetup)
             {
                 EditorGUI.indentLevel++;
+                DrawCharacterRow();
+                EditorGUILayout.Space(2f);
                 EditorGUILayout.LabelField("Recipes or slots built for the legacy rig, to dress the preview.", EditorStyles.wordWrappedMiniLabel);
                 bool enabledChanged;
                 bool changed = DrawRecipeList(out enabledChanged);
@@ -2180,7 +2420,12 @@ namespace UMA.Editors
             {
                 preview.SetShowClothing(false);
             }
-            bool built = preview.Build(race, profile, EnabledPreviewRecipes(), previewSlots, restPose);
+            CollectWardrobe(sceneAvatar, followedWardrobe);
+            followedRecipes.Clear();
+            followedRecipes.AddRange(CharacterRecipes());
+            followTime = EditorApplication.timeSinceStartup;
+            characterNoteTime = -10.0;
+            bool built = preview.Build(race, profile, RecipesToWear(), previewSlots, restPose);
             painterDirty = true;
             effectorReachDirty = true;
             effectorVerticesDirty = true;
@@ -2242,6 +2487,7 @@ namespace UMA.Editors
                 }
                 ReturnFromFaceEditor();
             }
+            FollowCharacter();
             if (!previewDirty || !livePreview || preview == null || !preview.IsBuilt)
             {
                 return;
@@ -2369,8 +2615,10 @@ namespace UMA.Editors
         private void OnSceneGUI(SceneView sceneView)
         {
             // The Face Editor draws its own copy of the character in its own stage; nothing of this
-            // window's belongs in that view.
-            bool built = preview != null && preview.IsBuilt && !inFaceEditor;
+            // window's belongs in that view. The same goes for any other stage (a Mesh Hide Editor opened
+            // from the Content Doctor, the Vertex Editor, a prefab): the preview character is not in it, and
+            // its hide overlay and bone handles showed there as a red ghost beside the character.
+            bool built = preview != null && preview.IsBuilt && !inFaceEditor && StageUtility.GetCurrentStage() is MainStage;
             Transform avatar = built ? preview.AvatarObject.transform : null;
             bool brushing = false;
             if (built)

@@ -54,10 +54,11 @@ Material:
     m_Ints: []
     m_Floats:
     - _BumpScale: 0.7
+    - _Contrast: 1
     - _CurvatureScale: 1.3
-    - _DetailNormalMapScale: 0.939
-    - _Detail_Gloss_Scale: 0.75
-    - _Detail_Normal_Scale: 1.4
+    - _DetailNormalMapScale: 0.7
+    - _Detail_Gloss_Scale: 0.5
+    - _Detail_Normal_Scale: 0.8
     - _DiffuseNormalStrength: 0.5
     - _DiffusionWrap: 0.1
     - _Metallic: 0
@@ -80,6 +81,6 @@ Material:
     - _Base_Color: {r: 0.9137255, g: 0.9137255, b: 0.9137255, a: 1}
     - _Detail_Tiling: {r: 24, g: 24, b: 0, a: 0}
     - _Smoothness_Remap: {r: 0.18, g: 0.48, b: 0, a: 0}
-    - _SubsurfaceColor: {r: 1, g: 0.38, b: 0.22, a: 1}
+    - _SubsurfaceColor: {r: 0.9450981, g: 0.18431373, b: 0.098039225, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

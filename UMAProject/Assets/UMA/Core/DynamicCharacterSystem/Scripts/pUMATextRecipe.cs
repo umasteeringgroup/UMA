@@ -40,6 +40,13 @@ namespace UMA
 		[SerializeField]
 		public List<string> suppressWardrobeSlots = new List<string>();
 
+		/// <summary>
+		/// Body slots (by slot name) for which this recipe wants no shared "Legacy..." Mesh Hide Asset: one that was
+		/// removed from the recipe on purpose. The Content Doctor and the Global Library do not add it again.
+		/// </summary>
+		[SerializeField]
+		public List<string> declinedMeshHideSlots = new List<string>();
+
 		[SerializeField]
 		public List<WardrobeSettings> activeWardrobeSet = new List<WardrobeSettings>();//used in the editor to draw 'DynamicCharacterSystem' type recipe assets, in a different way to 'Standard' or 'Wardrobe' assets
 

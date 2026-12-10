@@ -269,6 +269,8 @@ namespace UMA.ClothesDesigner.Editor
             copy.meshData.SlotName = name;
             AssetDatabase.CreateAsset(copy, path);
             AssetDatabase.SaveAssetIfDirty(copy);
+            // Same UVs, so the same trims (zippers, stitching) for the Overlay Painter.
+            UMATrimPainting.CopyStoredTrims(Source, copy);
             return path;
         }
 
@@ -289,6 +291,7 @@ namespace UMA.ClothesDesigner.Editor
             copy.meshData.SlotName = Source.slotName + "_WithShapes";
             AssetDatabase.CreateAsset(copy, path);
             AssetDatabase.SaveAssetIfDirty(copy);
+            UMATrimPainting.CopyStoredTrims(Source, copy);
             return path;
         }
 

@@ -47,6 +47,35 @@ namespace UMA.ClothesDesigner.Editor
         /// <summary>How much farther than the collision range candidates are gathered, for movement within a frame (m).</summary>
         public const float CandidateMargin = 0.03f;
 
+        // Crossings: body collision only acts on cloth within the collision range (clearance + 2 cm) of the body, so a
+        // point pulled deeper than that in one substep was never pushed out again. Measured on Human Male 3.0 with the
+        // Hoodie over the white T-shirt (2026-12-08): while the armpit seams close, each substep's stitch pulls the four
+        // sewn copies of the armpit corner towards their middle, 20-40 mm inside the arm, and collision puts them back;
+        // once one pull went past the range the corner stayed 38 mm in the body. Now a point that was within the range
+        // when the substep started and has no body triangle within it at the end is followed along the way it moved, and
+        // if that way went into the body (through a triangle from its outside), it is brought back out: pushed to the
+        // clearance from the body surface nearest where it ended, as collision does within the range. Pushing it back
+        // out where it went in instead held the four copies 19-25 mm apart for good (the seams pull them straight in
+        // under each copy, so nothing moves them together round the arm), a 25-35 mm hole; brought out at the nearest
+        // surface they meet there and the seam closes outside. The point is left with no speed out of the body along that
+        // push (it was going in): a 10 cm push turned into speed threw a seam on the test capsule off the body. And once a
+        // frame, when its body triangles are found, a point already deeper in the body than the range is brought out the
+        // same way (BringOutDeep, the GPU's CSCandidates): a stitch can pull a point in while a body triangle is still in
+        // reach, and that triangle's plane can then keep it there. Cloth that never goes into the body moves exactly as
+        // before.
+        /// <summary>How far beside a body triangle (m) the way a point moved may meet its plane and still count as going through it.</summary>
+        public const float CrossingTolerance = 0.0005f;
+        /// <summary>The most body grid cells along each axis from where a point started that a crossing is looked for in.</summary>
+        public const int CrossingMaxCells = 4;
+        /// <summary>
+        /// How many body grid cells (3 cm) round its cell the surface nearest a point that went into the body is looked for
+        /// in, at most: the point was within the collision range of the surface when the substep started, so the surface is
+        /// within that range plus its move, looked for no farther than this.
+        /// </summary>
+        public const int CrossingReachCells = 5;
+        /// <summary>Crossings are followed (both solvers read it when they start). Off only to compare drapes without it.</summary>
+        public static bool FollowCrossings = true;
+
         // Cloth on cloth: each particle keeps the nearest few triangles of other pieces each frame, found in
         // a hashed grid of the cloth's triangles, and is kept the thickness away on the side it started on.
         // The grid is counted, then filled, so no bucket ever runs out of room (fixed-size buckets lost a
@@ -94,6 +123,19 @@ namespace UMA.ClothesDesigner.Editor
         public const float LayerFacing = 0.5f;
         /// <summary>The one-way layer pass is on (both solvers read it when they start). Off only to compare drapes without it.</summary>
         public static bool OneWayLayers = true;
+
+        /// <summary>
+        /// The velocity after a substep in which a particle that went into the body was brought back out by
+        /// <paramref name="push"/> (see FollowCrossings): no speed out of the body along the push. It was going in, and
+        /// the push is a correction, not a move.
+        /// </summary>
+        public static float3 NoSpeedOut(float3 vel, float3 push)
+        {
+            float len = math.length(push);
+            if (len < 1e-12f) return vel;
+            float3 n = push / len;
+            return vel - n * math.max(math.dot(vel, n), 0f);
+        }
 
         /// <summary>
         /// The velocity after a substep in which a particle was pushed away from cloth: the push may stop
@@ -149,13 +191,13 @@ namespace UMA.ClothesDesigner.Editor
         private NativeArray<int> cellStart, cellTris;
         private NativeArray<int> candidates;
         private NativeArray<int> tris, piece, weld, nearStart, near, selfCandidates, hashStart, hashCursor, hashTris;
-        private NativeArray<float3> selfDelta;
+        private NativeArray<float3> selfDelta, crossPush;
         private NativeArray<float> selfTarget;
         private NativeArray<float2> flat;
         private NativeArray<int> layer;
         private NativeArray<int> layerCand;
         private NativeArray<float> pressure;
-        private bool hasSelf, selfWithin, layered;
+        private bool hasSelf, selfWithin, layered, crossings;
         private int outSign;
         private float3 gridOrigin;
         private float cellSize;
@@ -191,6 +233,7 @@ namespace UMA.ClothesDesigner.Editor
             hashCursor = new NativeArray<int>(hasSelf ? ClothSolverShared.SelfHashSize : 1, Allocator.Persistent);
             hashTris = new NativeArray<int>(hasSelf ? ClothSolverShared.SelfListCapacity(model.Triangles.Length / 3) : 1, Allocator.Persistent);
             selfDelta = new NativeArray<float3>(math.max(1, n), Allocator.Persistent);
+            crossPush = new NativeArray<float3>(math.max(1, n), Allocator.Persistent);
             selfTarget = new NativeArray<float>(math.max(1, n), Allocator.Persistent);
             flat = new NativeArray<float2>(math.max(1, n), Allocator.Persistent);
             layer = new NativeArray<int>(math.max(1, n), Allocator.Persistent);
@@ -206,6 +249,7 @@ namespace UMA.ClothesDesigner.Editor
             for (int i = 0; i < layerCand.Length; i++) { layerCand[i] = 0; if (i > 0 && i < n && layer[i] != layer[0]) layered = ClothSolverShared.OneWayLayers; }
             selfWithin = model.SelfWithinPieces && model.Flat != null;
             outSign = model.OutSign >= 0 ? 1 : -1;
+            crossings = ClothSolverShared.FollowCrossings;
             SetPositions(positions);
             SetBody(body);
             ready = true;
@@ -255,8 +299,8 @@ namespace UMA.ClothesDesigner.Editor
             {
                 x = x, prev = prev, v = v, w = w, friction = friction, seamPair = seamPair, constraints = constraints, colors = colors, pins = pins,
                 ta = ta, tb = tb, tc = tc, tn = tn, cellStart = cellStart, cellTris = cellTris, candidates = candidates,
-                tris = tris, piece = piece, weld = weld, nearStart = nearStart, near = near, selfCandidates = selfCandidates, hashStart = hashStart, hashCursor = hashCursor, hashTris = hashTris, selfDelta = selfDelta, selfTarget = selfTarget,
-                flat = flat, layer = layer, layerCand = layerCand, layered = layered, pressure = pressure, selfWithin = selfWithin, outSign = outSign,
+                tris = tris, piece = piece, weld = weld, nearStart = nearStart, near = near, selfCandidates = selfCandidates, hashStart = hashStart, hashCursor = hashCursor, hashTris = hashTris, selfDelta = selfDelta, selfTarget = selfTarget, crossPush = crossPush,
+                flat = flat, layer = layer, layerCand = layerCand, layered = layered, pressure = pressure, selfWithin = selfWithin, outSign = outSign, crossings = crossings,
                 self = hasSelf && p.selfCollide != 0 && p.thickness > 0f,
                 gridOrigin = gridOrigin, cellSize = cellSize, dims = dims, p = p, frames = frames
             };
@@ -295,6 +339,7 @@ namespace UMA.ClothesDesigner.Editor
             if (hashCursor.IsCreated) hashCursor.Dispose();
             if (hashTris.IsCreated) hashTris.Dispose();
             if (selfDelta.IsCreated) selfDelta.Dispose();
+            if (crossPush.IsCreated) crossPush.Dispose();
             if (selfTarget.IsCreated) selfTarget.Dispose();
             if (flat.IsCreated) flat.Dispose();
             if (layer.IsCreated) layer.Dispose();
@@ -316,13 +361,13 @@ namespace UMA.ClothesDesigner.Editor
             public NativeArray<int> candidates;
             [ReadOnly] public NativeArray<int> tris, piece, weld, nearStart, near;
             public NativeArray<int> selfCandidates, hashStart, hashCursor, hashTris;
-            public NativeArray<float3> selfDelta;
+            public NativeArray<float3> selfDelta, crossPush;
             public NativeArray<float> selfTarget;
             [ReadOnly] public NativeArray<float2> flat;
             [ReadOnly] public NativeArray<int> layer;
             public NativeArray<int> layerCand;
             [ReadOnly] public NativeArray<float> pressure;
-            public bool self, selfWithin, layered;
+            public bool self, selfWithin, layered, crossings;
             public int outSign;
             public float3 gridOrigin;
             public float cellSize;
@@ -342,6 +387,8 @@ namespace UMA.ClothesDesigner.Editor
                 {
                     // Once a frame: the nearest body triangles of each particle. The substeps only test these.
                     for (int i = 0; i < x.Length; i++) FindCandidates(i);
+                    // A point deeper in the body than collision reaches is brought out, and its triangles found again there.
+                    if (crossings) for (int i = 0; i < x.Length; i++) if (w[i] > 0f && BringOutDeep(i)) FindCandidates(i);
                     if (self)
                     {
                         BuildClothGrid();
@@ -400,6 +447,9 @@ namespace UMA.ClothesDesigner.Editor
                         {
                             float3 vel = (x[i] - prev[i]) / h;
                             if (self) vel = ClothSolverShared.LimitPushSpeed(vel, selfDelta[i], h);
+                            // A point brought back out of the body: no speed out of it from that push.
+                            vel = ClothSolverShared.NoSpeedOut(vel, crossPush[i]);
+                            crossPush[i] = float3.zero;
                             float speed = math.length(vel);
                             if (speed > p.maxSpeed) vel *= p.maxSpeed / speed;
                             v[i] = vel;
@@ -695,6 +745,7 @@ namespace UMA.ClothesDesigner.Editor
                 float bestD = p.collisionRange, bestS = 0f;
                 int bestTri = -1;
                 float3 bestPoint = pos;
+                bool crossed = false;
                 for (int k = 0; k < K; k++)
                 {
                     int t = candidates[i * K + k];
@@ -713,12 +764,21 @@ namespace UMA.ClothesDesigner.Editor
                     }
                     if (take) { bestTri = t; bestPoint = q; bestS = s; bestD = d; }
                 }
-                if (bestTri < 0) return;
+                if (bestTri < 0)
+                {
+                    // Out of reach of the body now, but within it when the substep started: if it went into the body on
+                    // the way, it is brought out at the body surface nearest where it ended (ClothSolverShared's crossings).
+                    if (!crossings || !WasInRange(i) || !FirstEntry(prev[i], pos)) return;
+                    if (!NearestBody(pos, math.length(pos - prev[i]) + p.collisionRange, out bestTri, out float3 nearest)) return;
+                    bestS = math.dot(pos - nearest, tn[bestTri]);
+                    crossed = true;
+                }
                 float3 nrm = tn[bestTri];
                 float dist = bestS;
                 if (dist >= p.clearance) return;
                 float push = p.clearance - dist;
                 pos += nrm * push;
+                if (crossed) crossPush[i] = nrm * push;
                 // Coulomb friction: the grip is limited by how hard the cloth was pressed into the body.
                 float3 moved = pos - prev[i];
                 float3 tangential = moved - nrm * math.dot(moved, nrm);
@@ -730,6 +790,131 @@ namespace UMA.ClothesDesigner.Editor
                 if (seam.x >= 0 && math.lengthsq(prev[seam.x] - prev[seam.y]) > ClothModel.OpenSeamM * ClothModel.OpenSeamM) grip = 0f;
                 if (slide > 1e-12f) pos -= tangential * math.min(1f, grip / slide);
                 x[i] = pos;
+            }
+
+            /// <summary>
+            /// Once a frame, after its candidates are found: a particle inside the body deeper than the collision range
+            /// (its nearest body triangle, chosen as Collide chooses, has it behind) is put the clearance out from that
+            /// nearest point, with no speed left into the body. Collision cannot reach it, and the crossing test in Collide
+            /// does not see a point that was already that deep when the substep started. Measured on the T-Shirt sample
+            /// alone on Human Male 3.0 (2026-12-08): one of the four sewn copies of an armpit corner went in while the seam
+            /// closed; each substep its stitches pulled it out toward the other three, but within reach of a candidate
+            /// triangle found from its deep place, whose plane sent it straight back, so it stayed 35 mm in, holding its
+            /// seam 42 mm open.
+            /// </summary>
+            private bool BringOutDeep(int i)
+            {
+                const int K = ClothSolverShared.Candidates;
+                const float tie = ClothSolverShared.CollisionTieM;
+                float3 pos = x[i];
+                float bestD = float.MaxValue, bestS = 0f;
+                int bestTri = -1;
+                float3 bestPoint = pos;
+                for (int k = 0; k < K; k++)
+                {
+                    int t = candidates[i * K + k];
+                    if (t < 0) break;
+                    float3 q = ClosestOnTriangle(pos, ta[t], tb[t], tc[t]);
+                    float d = math.length(q - pos);
+                    float s = math.dot(pos - q, tn[t]);
+                    // The same choice as Collide's, at any distance.
+                    bool take = bestTri < 0 || d < bestD - tie;
+                    if (!take && math.dot(tn[t], tn[bestTri]) >= ClothSolverShared.SharpEdgeCos) take = d < bestD;
+                    else if (!take && d <= bestD + tie)
+                    {
+                        bool convex = math.dot((ta[t] + tb[t] + tc[t]) / 3f - ta[bestTri], tn[bestTri]) < 0f;
+                        take = convex ? s > bestS : s < bestS;
+                    }
+                    if (take) { bestTri = t; bestPoint = q; bestS = s; bestD = d; }
+                }
+                if (bestTri < 0 || bestD < p.collisionRange || bestS >= 0f) return false;
+                float3 n = tn[bestTri];
+                x[i] = bestPoint + n * p.clearance;
+                float3 vel = v[i];
+                v[i] = vel - n * math.min(math.dot(vel, n), 0f);
+                return true;
+            }
+
+            /// <summary>Whether the particle was within the collision range of one of its body triangles at the substep's start.</summary>
+            private bool WasInRange(int i)
+            {
+                const int K = ClothSolverShared.Candidates;
+                float3 start = prev[i];
+                float range2 = p.collisionRange * p.collisionRange;
+                for (int k = 0; k < K; k++)
+                {
+                    int t = candidates[i * K + k];
+                    if (t < 0) break;
+                    if (math.lengthsq(ClosestOnTriangle(start, ta[t], tb[t], tc[t]) - start) < range2) return true;
+                }
+                return false;
+            }
+
+            /// <summary>Whether the way from <paramref name="a"/> to <paramref name="b"/> goes into the body: through a body triangle from the side its normal faces.</summary>
+            private bool FirstEntry(float3 a, float3 b)
+            {
+                const float tol = ClothSolverShared.CrossingTolerance;
+                const int span = ClothSolverShared.CrossingMaxCells;
+                // The cells the way passes, no farther than span - 1 cells from where it starts (where it goes in).
+                int3 from = (int3)math.floor((a - gridOrigin) / cellSize);
+                int3 c0 = math.max(math.clamp((int3)math.floor((math.min(a, b) - tol - gridOrigin) / cellSize), int3.zero, dims - 1), from - (span - 1));
+                int3 c1 = math.min(math.clamp((int3)math.floor((math.max(a, b) + tol - gridOrigin) / cellSize), int3.zero, dims - 1), from + (span - 1));
+                for (int z = c0.z; z <= c1.z; z++)
+                    for (int y = c0.y; y <= c1.y; y++)
+                        for (int xx = c0.x; xx <= c1.x; xx++)
+                        {
+                            int cell = xx + dims.x * (y + dims.y * z);
+                            for (int k = cellStart[cell]; k < cellStart[cell + 1]; k++)
+                            {
+                                int t = cellTris[k];
+                                float sa = math.dot(a - ta[t], tn[t]);
+                                float sb = math.dot(b - ta[t], tn[t]);
+                                if (sa < 0f || sb >= 0f) continue;
+                                float3 c = a + (b - a) * (sa / (sa - sb));
+                                if (math.lengthsq(ClosestOnTriangle(c, ta[t], tb[t], tc[t]) - c) <= tol * tol) return true;
+                            }
+                        }
+                return false;
+            }
+
+            /// <summary>The body triangle nearest <paramref name="pos"/> within <paramref name="radius"/> (by triangle number on a tie) and its closest point.</summary>
+            private bool NearestBody(float3 pos, float radius, out int triangle, out float3 nearest)
+            {
+                int reach = math.min((int)math.ceil(radius / cellSize), ClothSolverShared.CrossingReachCells);
+                int3 at = (int3)math.floor((pos - gridOrigin) / cellSize);
+                triangle = -1;
+                nearest = pos;
+                float best = radius * radius;
+                // Shell by shell outwards from the point's cell. A triangle is listed in every cell its bounds touch, so one
+                // listed in none of the cells searched so far is at least (r - 1) cells away; once the best is nearer than
+                // that, the search stops with the same triangle as a search of every cell within reach (the smallest
+                // distance, then triangle number). Points that went into the body are mostly a few millimetres from it:
+                // the T-Shirt sample's armpit corner, pulled through the arm and brought back every substep, cost the GPU
+                // 4 ms a frame searching all 11 x 11 x 11 cells.
+                for (int r = 0; r <= reach; r++)
+                {
+                    if (triangle >= 0 && r > 1 && best < (r - 1) * cellSize * ((r - 1) * cellSize)) break;
+                    int3 c0 = math.clamp(at - r, int3.zero, dims - 1);
+                    int3 c1 = math.clamp(at + r, int3.zero, dims - 1);
+                    for (int z = c0.z; z <= c1.z; z++)
+                        for (int y = c0.y; y <= c1.y; y++)
+                            for (int xx = c0.x; xx <= c1.x; xx++)
+                            {
+                                if (math.cmax(math.abs(new int3(xx, y, z) - at)) != r) continue;
+                                int cell = xx + dims.x * (y + dims.y * z);
+                                for (int k = cellStart[cell]; k < cellStart[cell + 1]; k++)
+                                {
+                                    int t = cellTris[k];
+                                    float plane = math.dot(pos - ta[t], tn[t]);
+                                    if (plane * plane > best) continue;
+                                    float3 q = ClosestOnTriangle(pos, ta[t], tb[t], tc[t]);
+                                    float d2 = math.lengthsq(q - pos);
+                                    if (d2 > best || (d2 == best && t > triangle)) continue;
+                                    best = d2; triangle = t; nearest = q;
+                                }
+                            }
+                }
+                return triangle >= 0;
             }
 
             private static float3 ClosestOnTriangle(float3 p, float3 a, float3 b, float3 c)

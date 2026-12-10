@@ -97,7 +97,9 @@ namespace UMA.ClothesDesigner.Editor.Tests
                 waistY = Top - 0.4f,
                 hipY = Top - 0.65f,
                 torsoCenter = Vector2.zero,
-                heightCm = (Top - Bottom) * 100f
+                heightCm = (Top - Bottom) * 100f,
+                // The capsule is the torso of a body of the standard height: patterns are cut on it as drawn (see BodyScale).
+                bareHeightCm = BodyScale.StandardHeightCm
             };
             Body.Landmarks.chestCm = Body.Circumference(Body.Landmarks.chestY, out _) * 100f;
             Body.Landmarks.waistCm = Body.Circumference(Body.Landmarks.waistY, out _) * 100f;

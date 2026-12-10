@@ -30,7 +30,25 @@ Layers also keep their order beyond the thickness, one way. Cloth within 3 cm un
 
 ## Clothes worn underneath
 
-**Worn Underneath** (Fit section) puts wardrobe recipes on the fitting body: pick one and press **Wear**. The cloth is laid round them and drapes over them, for a jacket over a shirt or a coat over armour. With **Size over Them** (on by default) the chest, waist and hips are measured round the worn clothes, so the sizes fit over them; off, the sizes follow the body itself. Measured on Human Female 3.0 wearing the medieval torso armour: the chest measured 115 cm round the armour (100 cm without), and the vest draped over it with its seams closed (0.8 mm at most) and nothing inside. **Remove** takes them off again. The fit remembers what was worn.
+Where the clothes worn underneath poke through the new clothes after publishing, push them in with [Publish and Sculpt Under Layer](#publish-and-sculpt-under-layer).
+
+**Worn Underneath** is the section under **Show** in the designer's panel, there from the moment the designer opens on a race (**UMA > Clothes Designer > Create Clothes on Race**), before any pattern is open. Put clothes from the wardrobe on the body there, and design new clothes over them: a jacket over a shirt, a coat over armour.
+
+- **Add Clothes** lists the wardrobe recipes in the Global Library that the race can wear (its own and those of the races it is cross-compatible with), by wardrobe slot. Pick one to put it on; pick a ticked one to take it off again.
+- For a recipe the Global Library does not list, drop it in the field under **Add Clothes** and press **Wear**. A recipe the race cannot wear is refused, with the reason.
+- The clothes are worn as on any character, through its wardrobe: one recipe in each wardrobe slot, so a second shirt replaces the first.
+- **Take Off** beside a recipe takes it off; **Take All Off** takes everything off. Undo and Redo put the clothes on and off again.
+- The worn clothes get rows of their own in **Show**, to hide them from view while you work (hidden, they are still collided with).
+
+The cloth is laid round them and drapes over them. With **Size over Them** (on by default) the chest, waist and hips are measured round the worn clothes, so the sizes fit over them; off, the sizes follow the body itself. The body's height, which patterns are scaled by, is always measured without them.
+
+They are never part of what you publish. The bake copies weights from the body alone, never from the worn clothes, and builds the slot on the body's own skeleton: bones that only the worn clothes bring are left out, so the new clothes need nothing of what was worn under them. They are not saved in the pattern. The list is saved with the fit: opening a fit puts on what it was fitted over and takes off what was worn before. The clothes go with the designer's body when the designer closes.
+
+Only the body the designer builds for itself is dressed. Opened on a character from your scene, the section says so and changes nothing: that character wears its own clothes, and the designer never dresses or undresses it. **Fit Existing Slot** does not show the section.
+
+Measured on Human Male 3.0 with the white T-shirt (*male_tshirt_white_Recipe*): the body the cloth collides with went from 29,430 to 32,665 triangles and the chest from 98 to 107.5 cm. The Hoodie sample draped over it stood 27 mm from the skin on average (20 mm without the shirt), and its bake listed 188 bones, every one of them the body's: 73 bones that only the shirt brings were left out. On Human Female 3.0 wearing the medieval torso armour: the chest measured 115 cm round the armour (100 cm without), and the vest draped over it with its seams closed (0.8 mm at most) and nothing inside.
+
+Where the worn clothes lie tight against the skin, such as a T-shirt's armpit, the cloth meets two surfaces almost on top of each other, and a point can be caught on the wrong side of them. On the Hoodie over the T-shirt, one armpit seam point stayed 37 mm inside the arm. Check **In the body** in the **Fit Report**, or **Show** *Body Distance*, before you bake.
 
 **Freeze** (in a piece's placement) holds the piece where it is while the rest is simulated: drape one layer, freeze it, then drape the next over it. The drape is kept.
 
@@ -40,7 +58,7 @@ The drape runs on the GPU. Where the graphics card cannot run compute shaders, t
 
 ## Placing the pieces
 
-Before sewing, each piece is laid round a part of the body, a little larger than it, facing out. Where it goes is its placement:
+Before sewing, each piece is laid round a part of the body, a little larger than it, facing out. Where it goes is its placement. Its distances are kept with the pattern and follow the pattern's scale, so a piece starts at the same place on a tall body and a short one; the designer's window shows them as they are on this body (see Pattern Canvas, [Scale](Clothes%20Designer%20-%20Pattern%20Canvas.md#scale-one-pattern-for-bodies-of-every-height)).
 
 - **Body Part**: what it is laid round. *Torso* (an upright oval round the torso, and the legs below it for skirts and dresses), *Head* (hoods and hats), *Left Arm* / *Right Arm* (a cone along the arm from the shoulder joint that follows the arm's thickness, wide at the shoulder and narrow at the wrist, for sleeves and cuffs; see below) or *Left Leg* / *Right Leg* (a cylinder round the leg). A leg piece turns from the torso's oval at the hips into its leg's cylinder below the crotch, so the two halves of a pair of trousers start round their own legs and meet at the centre front and back.
 - **Faces**: the direction round the part, in degrees. On the torso, head and legs 0 is the front, 180 the back and 90 the body's left. On an arm 0 is the top of the arm, 90 its front and 180 underneath.
@@ -148,9 +166,12 @@ With *Weights from Torso Only*, pieces not laid round an arm take their bone wei
 - **Pleat**: click on the cloth near the edge a pleat folds from (a skirt's waist): a 2 cm knife pleat is added there, then sewn on the body as for a dart. Set its kind and depth on the Pattern Canvas.
 - **Draw Piece**: click points round a new piece on the body's torso; click the first point again (or press **Enter**, or **Finish Piece** in the panel) to finish. **Backspace** takes the last point back, **Escape** starts again. The outline is unrolled round the torso (across by its length round the body, at the cloth's distance from it, up by height), added beside the other pieces on the canvas, and laid where it was drawn (its Faces and Below Shoulders are set). Its edges are straight and unsewn: shape and sew them on the Pattern Canvas. The tools need cloth on the body, so draw a piece once the pattern has at least one.
 - **Body Region**: paint a region on the body anywhere (Shift-drag takes it off; with **Mirror** on, the other side is painted too), then press **Make Pieces**. The region is split by body part (head, torso, each arm and leg), each part that goes all the way round is cut open (at the back of the torso and head, under the arm, inside the leg), and each is unrolled flat as rigidly as it can be; where that would stretch the cloth more than 6% (a cap, a bodice over the bust) it is split into gores round the part instead. Edges where parts, gores or a cut meet are sewn; the rest are openings. **Ease** cuts the pieces larger (or, below 0, smaller for stretch fabrics), **Fabric** sets what they are made of. The pieces are ordinary pattern pieces, edited on the Pattern Canvas, and on the race they were painted on they are laid exactly where they were painted (on other races, round their part like any piece). Measured on Human Female 3.0: a band round the upper arm (mirrored) made two sleeves at 3% stretch; a skull cap made six gores at 3 to 5%; a short unitard (torso, tops of the arms and legs) made ten pieces, its torso in six gores at 7 to 11%, and draped with every seam within 0.7 mm and no cloth in the body. Small painted scraps on their own are left out, and the panel says how many.
-- **Keep Drape**: remembers the current shape in the fit. Saving the fit and opening it later restores exactly these folds, paused. A kept drape is only restored on the same pattern and Mesh Level; after the pattern changes it is dropped with a message.
+- **Keep Drape**: remembers the current shape in the fit. Saving the fit and opening it later restores exactly these folds, paused. A kept drape is only restored on the same pattern, scale and Mesh Level; after the pattern changes it is dropped with a message.
+- Saving the fit (**Save** beside **Fit** in the Pattern section) keeps the drape for you: when the seams are closed, the shape on screen is saved with the fit, and a line under the field says so (*Saved with the drape as it is now.*). While the cloth is still being sewn, the drape kept before (if any) is saved instead, and the line says that. So a fit opens as it looked when you saved it, without pressing Simulate again.
 
 ## Fit Report
+
+The **Fit Report** foldout is in the Fit section, under the Simulate buttons. Once the cloth has been simulated its title gives the two numbers looked at first, for example *Fit Report: seams 0.0 mm, none in the body*.
 
 - **Open seams**: the widest gap between sewn edges. Baking welds every seam shut whatever this says.
 - **In the body**: cloth points below the skin.
@@ -173,6 +194,8 @@ Clothes are weighted on the body as shown, so clothes baked on a heavier shape f
 - **Material** (the UMA material) and **Folder**.
 
 The recipe is made compatible with the race of the character in the designer, shown in the window. Publish then bakes as **Bake and Try On** does (below), adds the slot, overlay and recipe to the Global Library, saves the pattern and fit (you choose where the first time) and shows the clothes on the try-on character. Publishing again under the same name updates the same assets, keeping their GUIDs. The other Publish settings (Inside Facing, LOD Slots, Hide Body Underneath and the rest) are set in the panel's Publish section.
+
+The window also has **Publish and Sculpt**: it publishes as **Publish** does, then closes the Clothes Designer and opens **Sculpt** on the published slot, as the panel's **Publish and Sculpt** does (see [below](#publish-and-sculpt)).
 
 With the **Overlay Painter** installed, the window also has **Publish and Open in Overlay Painter** (see [below](#publish-and-open-in-overlay-painter), and [Tutorial 4](Clothes%20Designer%20-%20Tutorial%204%20-%20Texturing%20with%20the%20Overlay%20Painter.md)).
 
@@ -211,6 +234,30 @@ A try-on character of the race then wears the recipe through the normal wardrobe
 Sculpt works as it always does and saves into the slot. The clothes do not need to be in the Global Library: the slot and its overlay are put on the character directly.
 
 Sculpting edits the baked slot itself, not the pattern or the fit. Baking again from the Clothes Designer replaces the slot's mesh, so sculpted changes are lost: sculpt last.
+
+The same hand-over is in the Publish window (**Publish and Sculpt**, after a full publish) and in Fit Existing Slot (**Save and Sculpt**, after saving the refit as a new slot; see [Fit Existing Slot](Clothes%20Designer%20-%20Fit%20Existing%20Slot.md)).
+
+With the **Overlay Painter** installed, Sculpt then has **Publish and Paint** (on the left panel's last line and at the top of the Save panel). It writes the sculpt into the slot, closes the Vertex Editor and opens the slot in the Overlay Painter, with the pattern's trims as editable path layers, as **Publish and Open in Overlay Painter** does. Together they make one workflow: make the clothes, touch them up, paint them, with the trims carried all the way. Each bake keeps the trims with the slot, in its `.meta` file (editor-only, never in a build), so Publish and Paint finds them whenever the slot is opened in Sculpt later, and the Overlay Painter loads them as path layers whenever it opens the slot with a new document. See [Sculpting Mesh Modifiers](../../Docs/MeshModifierSculpting.md#publish-and-paint).
+
+### Publish and Sculpt Under Layer
+
+Clothes made over [clothes worn underneath](#clothes-worn-underneath) can poke through them on a character: a T-shirt that shows through a hoodie at the chest or the sleeves. **Publish and Sculpt Under Layer** lets you push the clothes underneath in where the new clothes cover them, and keeps that change with the new clothes, so it applies only on characters that wear both. The button is under **Publish and Sculpt**, shown when something is worn underneath. After one question it:
+
+1. bakes as **Publish and Sculpt** does, always with a wardrobe recipe (**Wardrobe Recipe** is turned on for the fit: the recipe carries the change),
+2. saves the pattern and the fit,
+3. closes the Clothes Designer and opens the Vertex Editor's **Sculpt** on a character of the race wearing the baked slot over the slots of every recipe worn underneath (each drawn with its first overlay), in the pose the clothes were draped in. Only the clothes underneath can be edited; the new clothes and the body are locked, and stay visible to sculpt against.
+
+Sculpt as usual, then press **Save as Mesh Modifier...** in the **Save** panel. Here it differs from a plain Sculpt:
+
+- It writes one Mesh Modifier for everything you changed, named `<slot>_UnderLayer` (the slot is the new clothes'), in the clothes' **Folder**.
+- **Save and Add to Recipes** adds it to the new clothes' wardrobe recipe, not to the recipe of the clothes you sculpted. **Save Only** writes the file and changes no recipe.
+- A recipe applies its Mesh Modifiers only to slots the character has. So a character wearing the hoodie and the T-shirt gets the T-shirt pushed in; one wearing only the T-shirt, or only the hoodie, is unchanged.
+
+The new clothes must be in a different **Wardrobe Slot** from everything worn underneath. A character wears one recipe in each wardrobe slot, so a hoodie published in **Chest** replaces a T-shirt in **Chest** rather than going over it, and the change could never apply. The button is greyed out until then, with the reason under it; choose a free slot such as **Shoulders** in **Publish**.
+
+Baking the clothes again keeps the Mesh Modifier on their recipe: the bake updates the recipe in place and leaves what was added to it. The Mesh Modifier changes the clothes underneath, not the new clothes, so it still fits as long as the clothes underneath are unchanged. If you change the clothes underneath or how the new clothes drape over them, sculpt again.
+
+Measured on Human Male 3.0 with the Hoodie sample (published in **Shoulders**) over the white T-shirt: the Vertex Editor opened with only *male_tshirt_white_slot* editable, and a push saved this way moved all 1,753 of the T-shirt's vertices on a character wearing both, and none on a character wearing only the T-shirt.
 
 ### Body shapes
 

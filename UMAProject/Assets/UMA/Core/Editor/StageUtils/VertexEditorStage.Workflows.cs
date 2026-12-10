@@ -33,6 +33,160 @@ namespace UMA
         /// </summary>
         internal bool WorkflowBarsHidden => VertexEditorWorkflows.HidesBars(activeWorkflow);
 
+        /// <summary>True while the active plugin workflow leaves out the Slots panel (<see cref="VertexEditorWorkflow.HidesSlotsPanel"/>).</summary>
+        internal bool WorkflowHidesSlotsPanel => !slotWeightEditorMode && !touchupWeightsMode && VertexEditorWorkflows.HidesSlots(activeWorkflow);
+
+        /// <summary>True while the active plugin workflow draws the view options itself (<see cref="VertexEditorWorkflow.DrawsViewOptions"/>).</summary>
+        internal bool WorkflowDrawsViewOptions => !slotWeightEditorMode && !touchupWeightsMode && VertexEditorWorkflows.DrawsViewOptions(activeWorkflow);
+
+        // Slots that are on the character but not drawn (SetSlotDisplayed), by slot name.
+        [NonSerialized] private readonly HashSet<string> displayHiddenSlots = new HashSet<string>();
+        [NonSerialized] private int displayHiddenVersion;
+        [NonSerialized] private bool[] displayHiddenSubmeshes;
+        [NonSerialized] private Mesh displayHiddenMesh;
+        [NonSerialized] private int displayHiddenMeshVertices = -1;
+        [NonSerialized] private int displayHiddenCachedVersion = -1;
+        [NonSerialized] private Material displayHiddenMaterial;
+
+        /// <summary>False for a slot that <see cref="SetSlotDisplayed"/> hid.</summary>
+        public bool IsSlotDisplayed(string slotName) => string.IsNullOrEmpty(slotName) || !displayHiddenSlots.Contains(slotName);
+
+        /// <summary>
+        /// Draws a slot in the stage, or not. Unlike the Slots panel's Show, a slot hidden this way stays on the
+        /// character: it is only not drawn (nor is its wireframe), so whatever reads the character's mesh, such
+        /// as a body to collide with, still finds it. A slot is drawn again when the plugin workflow ends.
+        /// A slot that shares its material with a slot that is drawn cannot be hidden and stays in view.
+        /// </summary>
+        public void SetSlotDisplayed(string slotName, bool displayed)
+        {
+            if (string.IsNullOrEmpty(slotName))
+            {
+                return;
+            }
+            bool changed = displayed ? displayHiddenSlots.Remove(slotName) : displayHiddenSlots.Add(slotName);
+            if (!changed)
+            {
+                return;
+            }
+            displayHiddenVersion++;
+            ApplyVertexDisplayOptions();
+            UpdateEditableWireframe();
+            SceneView.RepaintAll();
+        }
+
+        private void ShowAllDisplayHiddenSlots()
+        {
+            if (displayHiddenSlots.Count == 0)
+            {
+                return;
+            }
+            displayHiddenSlots.Clear();
+            displayHiddenVersion++;
+            if (!closing)
+            {
+                ApplyVertexDisplayOptions();
+                UpdateEditableWireframe();
+            }
+        }
+
+        /// <summary>Puts a material that draws nothing on each submesh that holds only slots hidden from display.</summary>
+        private void HideDisplayHiddenSubmeshes(Material[] applied)
+        {
+            if (displayHiddenSlots.Count == 0 || applied == null || BakedMesh == null)
+            {
+                return;
+            }
+            bool[] hidden = GetDisplayHiddenSubmeshes();
+            Material nothing = GetDisplayHiddenMaterial();
+            if (nothing == null)
+            {
+                return;
+            }
+            for (int i = 0; i < applied.Length && i < hidden.Length; i++)
+            {
+                if (hidden[i])
+                {
+                    applied[i] = nothing;
+                }
+            }
+        }
+
+        private bool[] GetDisplayHiddenSubmeshes()
+        {
+            int vertexCount = BakedMesh.vertexCount;
+            if (displayHiddenSubmeshes != null && ReferenceEquals(displayHiddenMesh, BakedMesh) && displayHiddenMeshVertices == vertexCount &&
+                displayHiddenCachedVersion == displayHiddenVersion && displayHiddenSubmeshes.Length == BakedMesh.subMeshCount)
+            {
+                return displayHiddenSubmeshes;
+            }
+            // Per vertex: 0 no slot, 1 a slot that is drawn, 2 a hidden slot.
+            var state = new byte[vertexCount];
+            foreach (SlotData slot in RecipeSlots)
+            {
+                if (slot == null || slot.asset == null || UMAMeshData.IsNullOrEmptyMeshData(slot.asset.meshData))
+                {
+                    continue;
+                }
+                int start = GetVisibleBakedVertexIndex(slot, 0);
+                int count = slot.asset.meshData.vertexCount;
+                if (start < 0 || count <= 0 || start + count > vertexCount)
+                {
+                    continue;
+                }
+                byte value = displayHiddenSlots.Contains(slot.slotName) ? (byte)2 : (byte)1;
+                for (int i = 0; i < count; i++)
+                {
+                    state[start + i] = value;
+                }
+            }
+            var result = new bool[BakedMesh.subMeshCount];
+            for (int submesh = 0; submesh < result.Length; submesh++)
+            {
+                int[] indices = BakedMesh.GetIndices(submesh);
+                bool anyHidden = false, anyDrawn = false;
+                for (int i = 0; i < indices.Length; i++)
+                {
+                    int index = indices[i];
+                    if (index >= 0 && index < vertexCount && state[index] == 2)
+                    {
+                        anyHidden = true;
+                    }
+                    else
+                    {
+                        anyDrawn = true;
+                        break;
+                    }
+                }
+                result[submesh] = anyHidden && !anyDrawn;
+            }
+            displayHiddenSubmeshes = result;
+            displayHiddenMesh = BakedMesh;
+            displayHiddenMeshVertices = vertexCount;
+            displayHiddenCachedVersion = displayHiddenVersion;
+            return result;
+        }
+
+        private Material GetDisplayHiddenMaterial()
+        {
+            if (displayHiddenMaterial != null)
+            {
+                return displayHiddenMaterial;
+            }
+            Shader shader = Shader.Find("Hidden/Internal-Colored");
+            if (shader == null)
+            {
+                return null;
+            }
+            // Blended as nothing, and no depth written: what is behind it shows.
+            displayHiddenMaterial = new Material(shader) { name = "Hidden Slot", hideFlags = HideFlags.HideAndDontSave };
+            displayHiddenMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
+            displayHiddenMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
+            displayHiddenMaterial.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+            displayHiddenMaterial.SetInt("_ZWrite", 0);
+            displayHiddenMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            return displayHiddenMaterial;
+        }
+
         /// <summary>The character the stage is editing.</summary>
         public DynamicCharacterAvatar Character => thisDCA;
 
@@ -121,6 +275,8 @@ namespace UMA
                 SelectAuthoringWorkflow(MeshModifierEditor.AuthoringWorkflow.AdvancedVertexAdjustments);
             }
             CancelInteraction();
+            // A plugin workflow works on the character as it was opened.
+            LeaveStagePoseForWorkflow();
             activeWorkflow = workflow;
             if (!RunWorkflowCallback(workflow, "OnActivate", () => workflow.OnActivate(this)))
             {
@@ -162,6 +318,7 @@ namespace UMA
             {
                 Debug.LogException(ex);
             }
+            ShowAllDisplayHiddenSlots();
             RepaintEditors();
         }
 
@@ -402,6 +559,12 @@ namespace UMA
         {
             VertexEditorWorkflow active = activeWorkflow;
             activeWorkflow = null;
+            displayHiddenSlots.Clear();
+            if (displayHiddenMaterial != null)
+            {
+                UnityEngine.Object.DestroyImmediate(displayHiddenMaterial);
+                displayHiddenMaterial = null;
+            }
             if (active != null)
             {
                 try

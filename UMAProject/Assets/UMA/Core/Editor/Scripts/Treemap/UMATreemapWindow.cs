@@ -10,7 +10,9 @@ namespace UMA.Editors
 {
     /// <summary>
     /// Shows the size of everything under Assets as a treemap (flat colours, nested folders).
-    /// Double-click a folder to drill into it; the view never goes above Assets.
+    /// Double-click a folder to drill into it; the view never goes above the scanned folder.
+    /// Browse picks any folder on disk instead, inside the project or not; such a folder is read from disk only
+    /// (file kinds come from the extension, never from the asset database).
     /// </summary>
     public sealed class UMATreemapWindow : EditorWindow
     {
@@ -58,6 +60,8 @@ namespace UMA.Editors
         [SerializeField] string selectedPath;
         [SerializeField] int maxDepth = 3;
         [SerializeField] bool includeMeta;
+        /// <summary>Full disk path of the folder picked with Browse; empty while the window shows the project's Assets.</summary>
+        [SerializeField] string browsedFolder;
 
         [NonSerialized] UMATreemapNode root;
         [NonSerialized] UMATreemapNode current;
@@ -74,6 +78,7 @@ namespace UMA.Editors
         [NonSerialized] double nextScanRepaint;
         [NonSerialized] string scanError;
         [NonSerialized] DateTime scanTime;
+        [NonSerialized] int scanSkipped;
 
         [NonSerialized] GUIStyle labelStyle;
         [NonSerialized] GUIStyle boldLabelStyle;
@@ -89,11 +94,12 @@ namespace UMA.Editors
         /// <summary>
         /// Opens the treemap on a folder under Assets. Before the scan finishes the folder is remembered and
         /// shown when it does; a folder the last scan did not see shows its nearest parent until Rescan.
+        /// A window showing a browsed folder goes back to Assets.
         /// </summary>
         public static UMATreemapWindow Open(string assetFolder)
         {
             UMATreemapWindow window = OpenWindow();
-            window.ShowFolder(assetFolder);
+            window.ShowProjectFolder(assetFolder);
             return window;
         }
 
@@ -156,6 +162,135 @@ namespace UMA.Editors
             }
         }
 
+        bool IsBrowsing => !string.IsNullOrEmpty(browsedFolder);
+
+        /// <summary>The name of the scanned folder, for messages.</summary>
+        string RootLabel
+        {
+            get
+            {
+                if (root != null)
+                {
+                    return root.Name;
+                }
+                return IsBrowsing ? browsedFolder : RootAssetPath;
+            }
+        }
+
+        /// <summary>A browsed folder's tree path: its full path with forward slashes, no trailing separator except for "/".</summary>
+        static string TreePathOf(string fullPath)
+        {
+            string path = fullPath.Replace('\\', '/');
+            return path.Length > 1 ? path.TrimEnd('/') : path;
+        }
+
+        /// <summary>The project path ("Assets" or "Assets/...") of a full disk path, or null when it is not under Assets.</summary>
+        static string AssetFolderOf(string fullPath)
+        {
+            string dataPath;
+            try
+            {
+                dataPath = TreePathOf(Path.GetFullPath(Application.dataPath));
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+            string path = TreePathOf(fullPath);
+            if (string.Equals(path, dataPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return RootAssetPath;
+            }
+            if (path.StartsWith(dataPath + "/", StringComparison.OrdinalIgnoreCase))
+            {
+                return RootAssetPath + path.Substring(dataPath.Length);
+            }
+            return null;
+        }
+
+        /// <summary>Forgets the current tree, so the next scan's result (or its error) is what the window shows.</summary>
+        void ClearTree()
+        {
+            CancelScan();
+            root = null;
+            current = null;
+            hovered = null;
+            SetSelected(null);
+            cells.Clear();
+            layoutDirty = true;
+            scanError = null;
+            scanSkipped = 0;
+        }
+
+        /// <summary>Shows a folder under Assets, switching back from a browsed folder (and rescanning Assets) when needed.</summary>
+        void ShowProjectFolder(string assetFolder)
+        {
+            if (!IsBrowsing)
+            {
+                ShowFolder(assetFolder);
+                return;
+            }
+            browsedFolder = null;
+            ClearTree();
+            currentPath = string.IsNullOrEmpty(assetFolder) ? RootAssetPath : assetFolder;
+            StartScan();
+        }
+
+        /// <summary>Scans a folder anywhere on disk and shows it as the top of the treemap.</summary>
+        void ShowDiskFolder(string fullPath)
+        {
+            browsedFolder = fullPath;
+            ClearTree();
+            currentPath = TreePathOf(fullPath);
+            StartScan();
+        }
+
+        void BrowseForFolder()
+        {
+            string start = IsBrowsing ? browsedFolder : Path.GetDirectoryName(Application.dataPath);
+            string picked;
+            try
+            {
+                picked = EditorUtility.OpenFolderPanel("Choose a folder to show in the treemap", start, string.Empty);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("UMA Treemap: could not open the folder browser. " + e.Message);
+                return;
+            }
+            if (string.IsNullOrEmpty(picked))
+            {
+                return;
+            }
+
+            string fullPath;
+            try
+            {
+                fullPath = Path.GetFullPath(picked);
+                if (!Directory.Exists(fullPath))
+                {
+                    ShowNotification(new GUIContent("Folder not found:\n" + picked));
+                    return;
+                }
+            }
+            catch (Exception e)
+            {
+                ShowNotification(new GUIContent("Cannot open that folder:\n" + e.Message));
+                return;
+            }
+
+            // Assets or a folder under it is the project view, drilled in; anything else is read from disk only.
+            string assetFolder = AssetFolderOf(fullPath);
+            if (assetFolder != null)
+            {
+                ShowProjectFolder(assetFolder);
+            }
+            else
+            {
+                ShowDiskFolder(fullPath);
+            }
+        }
+
         void OnEnable()
         {
             wantsMouseMove = true;
@@ -180,11 +315,13 @@ namespace UMA.Editors
             scanError = null;
             scanProgress = new UMATreemapScanProgress();
             scanCancel = new CancellationTokenSource();
-            string fullPath = Application.dataPath;
+            bool disk = IsBrowsing;
+            string fullPath = disk ? browsedFolder : Application.dataPath;
+            string treePath = disk ? TreePathOf(browsedFolder) : RootAssetPath;
             bool meta = includeMeta;
             UMATreemapScanProgress progress = scanProgress;
             CancellationToken token = scanCancel.Token;
-            scanTask = Task.Run(() => UMATreemapScanner.Scan(fullPath, RootAssetPath, meta, progress, token), token);
+            scanTask = Task.Run(() => UMATreemapScanner.Scan(fullPath, treePath, meta, progress, token, disk), token);
             Repaint();
         }
 
@@ -226,6 +363,7 @@ namespace UMA.Editors
             {
                 root = finished.Result;
                 scanTime = DateTime.Now;
+                scanSkipped = scanProgress != null ? scanProgress.Skipped : 0;
                 current = root.FindNearestFolder(currentPath);
                 currentPath = current.AssetPath;
                 selected = string.IsNullOrEmpty(selectedPath) ? null : root.Find(selectedPath);
@@ -236,7 +374,7 @@ namespace UMA.Editors
             {
                 Exception error = finished.Exception != null ? finished.Exception.GetBaseException() : null;
                 scanError = error != null ? error.Message : "Scan failed.";
-                Debug.LogWarning("UMA Treemap: scan of Assets failed. " + error);
+                Debug.LogWarning("UMA Treemap: scan of " + RootLabel + " failed. " + error);
             }
             Repaint();
         }
@@ -262,7 +400,7 @@ namespace UMA.Editors
 
         void GoUp()
         {
-            // The root is Assets; there is nothing above it to go to.
+            // The root is the scanned folder; there is nothing above it to go to.
             if (current != null && current.Parent != null)
             {
                 UMATreemapNode previous = current;
@@ -299,51 +437,90 @@ namespace UMA.Editors
             {
                 NavigateTo(node);
             }
+            else if (IsBrowsing)
+            {
+                ShowInExplorer(node);
+            }
             else
             {
                 PingInProject(node);
             }
         }
 
-        static string FullPathOf(UMATreemapNode node)
+        string FullPathOf(UMATreemapNode node)
         {
-            string projectRoot = Path.GetDirectoryName(Application.dataPath);
-            return Path.GetFullPath(Path.Combine(projectRoot, node.AssetPath));
+            if (!IsBrowsing)
+            {
+                string projectRoot = Path.GetDirectoryName(Application.dataPath);
+                return Path.GetFullPath(Path.Combine(projectRoot, node.AssetPath));
+            }
+            UMATreemapNode top = node;
+            while (top.Parent != null)
+            {
+                top = top.Parent;
+            }
+            string relative = node.AssetPath.Length > top.AssetPath.Length ? node.AssetPath.Substring(top.AssetPath.Length).TrimStart('/') : string.Empty;
+            return relative.Length == 0 ? browsedFolder : Path.Combine(browsedFolder, relative.Replace('/', Path.DirectorySeparatorChar));
+        }
+
+        /// <summary>The path shown to the user and copied: project-relative for Assets, the full disk path for a browsed folder.</summary>
+        string DisplayPathOf(UMATreemapNode node)
+        {
+            if (!IsBrowsing)
+            {
+                return node.AssetPath;
+            }
+            try
+            {
+                return FullPathOf(node);
+            }
+            catch (Exception)
+            {
+                return node.AssetPath;
+            }
         }
 
         /// <summary>Opens the OS file browser at a folder, or at a file's folder with the file selected.</summary>
-        static void ShowInExplorer(UMATreemapNode node)
+        void ShowInExplorer(UMATreemapNode node)
         {
             if (node == null)
             {
                 return;
             }
-            string fullPath = FullPathOf(node);
-            if (node.IsFolder)
+            try
             {
-                if (!Directory.Exists(fullPath))
+                string fullPath = FullPathOf(node);
+                if (node.IsFolder)
                 {
-                    Debug.LogWarning("UMA Treemap: folder no longer exists: " + node.AssetPath);
-                    return;
-                }
-                if (Application.platform == RuntimePlatform.WindowsEditor)
-                {
-                    System.Diagnostics.Process.Start("explorer.exe", "\"" + fullPath.Replace('/', '\\') + "\"");
+                    if (!Directory.Exists(fullPath))
+                    {
+                        Debug.LogWarning("UMA Treemap: folder no longer exists: " + fullPath);
+                        return;
+                    }
+                    if (Application.platform == RuntimePlatform.WindowsEditor)
+                    {
+                        System.Diagnostics.Process.Start("explorer.exe", "\"" + fullPath.Replace('/', '\\') + "\"");
+                    }
+                    else
+                    {
+                        EditorUtility.OpenWithDefaultApp(fullPath);
+                    }
                 }
                 else
                 {
-                    EditorUtility.OpenWithDefaultApp(fullPath);
+                    EditorUtility.RevealInFinder(fullPath);
                 }
             }
-            else
+            catch (Exception e)
             {
-                EditorUtility.RevealInFinder(fullPath);
+                Debug.LogWarning("UMA Treemap: could not show " + DisplayPathOf(node) + " in the file browser. " + e.Message);
             }
         }
 
-        static void PingInProject(UMATreemapNode node)
+        void PingInProject(UMATreemapNode node)
         {
-            if (node == null)
+            // A browsed folder is read from disk only; its files are not looked up in the asset database.
+            if (node == null || IsBrowsing)
             {
                 return;
             }
@@ -360,9 +537,9 @@ namespace UMA.Editors
             }
         }
 
-        static void OpenAsset(UMATreemapNode node)
+        void OpenAsset(UMATreemapNode node)
         {
-            UnityEngine.Object asset = node != null ? AssetDatabase.LoadMainAssetAtPath(node.AssetPath) : null;
+            UnityEngine.Object asset = node != null && !IsBrowsing ? AssetDatabase.LoadMainAssetAtPath(node.AssetPath) : null;
             if (asset != null)
             {
                 AssetDatabase.OpenAsset(asset);
@@ -384,12 +561,15 @@ namespace UMA.Editors
                     menu.AddItem(new GUIContent("Drill into its folder (" + node.Parent.Name.Replace("/", "∕") + ")"), false, () => NavigateTo(node.Parent));
                 }
                 menu.AddItem(new GUIContent(node.IsFolder ? "Open folder in Explorer" : "Show file in Explorer"), false, () => ShowInExplorer(node));
-                menu.AddItem(new GUIContent("Show in Project window"), false, () => PingInProject(node));
-                if (!node.IsFolder && node.Category != UMATreemapCategory.Meta)
+                if (!IsBrowsing)
                 {
-                    menu.AddItem(new GUIContent("Open asset"), false, () => OpenAsset(node));
+                    menu.AddItem(new GUIContent("Show in Project window"), false, () => PingInProject(node));
+                    if (!node.IsFolder && node.Category != UMATreemapCategory.Meta)
+                    {
+                        menu.AddItem(new GUIContent("Open asset"), false, () => OpenAsset(node));
+                    }
                 }
-                menu.AddItem(new GUIContent("Copy path"), false, () => EditorGUIUtility.systemCopyBuffer = node.AssetPath);
+                menu.AddItem(new GUIContent("Copy path"), false, () => EditorGUIUtility.systemCopyBuffer = DisplayPathOf(node));
                 menu.AddSeparator(string.Empty);
             }
             if (current != null)
@@ -447,15 +627,17 @@ namespace UMA.Editors
                 string message;
                 if (scanError != null)
                 {
-                    message = "Scan failed: " + scanError + "\nPress Rescan to try again.";
+                    message = "Scan failed: " + scanError + (IsBrowsing
+                        ? "\nPress Rescan to try again, Browse to pick another folder, or Assets to go back to the project."
+                        : "\nPress Rescan to try again.");
                 }
                 else if (scanProgress != null)
                 {
-                    message = string.Format("Scanning Assets…  {0:N0} files in {1:N0} folders", scanProgress.Files, scanProgress.Folders);
+                    message = string.Format("Scanning {0}…  {1:N0} files in {2:N0} folders", RootLabel, scanProgress.Files, scanProgress.Folders);
                 }
                 else
                 {
-                    message = "Press Rescan to scan Assets.";
+                    message = "Press Rescan to scan " + RootLabel + ".";
                 }
                 GUI.Label(mapRect, message, centeredStyle);
                 return;
@@ -483,10 +665,21 @@ namespace UMA.Editors
             {
                 using (new EditorGUI.DisabledScope(scanTask != null))
                 {
-                    if (GUILayout.Button(new GUIContent("Rescan", "Scan the Assets folder again"), EditorStyles.toolbarButton, GUILayout.Width(56f)))
+                    if (GUILayout.Button(new GUIContent("Rescan", "Scan the folder again"), EditorStyles.toolbarButton, GUILayout.Width(56f)))
                     {
                         StartScan();
                     }
+                }
+                if (GUILayout.Button(new GUIContent("Browse…", "Pick any folder to show, inside the project or not. "
+                    + "A folder outside Assets is read from disk only: every file counts, linked folders are not followed, "
+                    + "and files or folders that cannot be read are skipped."), EditorStyles.toolbarButton, GUILayout.Width(60f)))
+                {
+                    BrowseForFolder();
+                    GUIUtility.ExitGUI();
+                }
+                if (IsBrowsing && GUILayout.Button(new GUIContent("Assets", "Go back to the project's Assets folder"), EditorStyles.toolbarButton, GUILayout.Width(48f)))
+                {
+                    ShowProjectFolder(RootAssetPath);
                 }
                 if (scanTask != null && GUILayout.Button("Cancel", EditorStyles.toolbarButton, GUILayout.Width(52f)))
                 {
@@ -532,7 +725,7 @@ namespace UMA.Editors
             {
                 using (new EditorGUI.DisabledScope(current == null || current.Parent == null))
                 {
-                    if (GUILayout.Button(new GUIContent("▲ Up", "Up one folder (Backspace). Assets is the top."), EditorStyles.toolbarButton, GUILayout.Width(40f)))
+                    if (GUILayout.Button(new GUIContent("▲ Up", "Up one folder (Backspace). The scanned folder is the top."), EditorStyles.toolbarButton, GUILayout.Width(40f)))
                     {
                         GoUp();
                     }
@@ -540,7 +733,7 @@ namespace UMA.Editors
 
                 if (current == null)
                 {
-                    GUILayout.Label(RootAssetPath, EditorStyles.miniLabel);
+                    GUILayout.Label(RootLabel, EditorStyles.miniLabel);
                     GUILayout.FlexibleSpace();
                     return;
                 }
@@ -806,7 +999,11 @@ namespace UMA.Editors
         void DrawStatus(Rect rect)
         {
             EditorGUI.DrawRect(rect, BackgroundColor());
-            string text = string.Format("{0}   {1} in {2:N0} files", current.AssetPath, EditorUtility.FormatBytes(current.Size), current.FileCount);
+            string text = string.Format("{0}   {1} in {2:N0} files", DisplayPathOf(current), EditorUtility.FormatBytes(current.Size), current.FileCount);
+            if (scanSkipped > 0)
+            {
+                text += string.Format("   ({0:N0} unreadable skipped)", scanSkipped);
+            }
             if (selected != null)
             {
                 text += "   |   Selected: " + selected.Name + " " + EditorUtility.FormatBytes(selected.Size);
@@ -834,7 +1031,7 @@ namespace UMA.Editors
             var lines = new List<string>
             {
                 node.IsFolder ? node.Name + "/" : node.Name,
-                node.AssetPath,
+                DisplayPathOf(node),
             };
             double percent = current.Size > 0 ? 100.0 * node.Size / current.Size : 0.0;
             lines.Add(string.Format("{0}  ({1:0.0}% of {2})", EditorUtility.FormatBytes(node.Size), percent, current.Name));
@@ -846,7 +1043,7 @@ namespace UMA.Editors
             else
             {
                 lines.Add(categoryNames[(int)node.Category]);
-                lines.Add("Double-click to show in Project, right-click for more");
+                lines.Add(IsBrowsing ? "Double-click to show in Explorer, right-click for more" : "Double-click to show in Project, right-click for more");
             }
 
             float lineHeight = 14f;

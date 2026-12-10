@@ -12,6 +12,7 @@ To turn modelled clothes into a pattern you can simulate and recut instead, use 
 4. Save:
    - **Save as New Slot**: a copy of the slot, beside the original, with the refitted shape. Use it as clothing for that body shape.
    - **Save as Blendshape**: a copy of the slot with the refit as a blendshape named *Refit*, to dial in together with the matching DNA.
+   - **Save and Sculpt**: after one question, saves as **Save as New Slot** does, then closes Fit Existing Slot and opens the Vertex Editor's **Sculpt** on a character of the race wearing the new slot (drawn with the overlay the clothing had), to touch it up by hand. Only the new slot can be edited. A slot baked by the Clothes Designer keeps its trims (zippers, stitching) for the Overlay Painter; the new slot gets them too, so **Publish and Paint** in Sculpt brings them along.
 
 The original slot asset is never changed.
 

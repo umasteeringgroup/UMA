@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading;
 using UnityEngine;
 
@@ -23,13 +24,16 @@ namespace UMA.Editors
         Other,
     }
 
-    /// <summary>One file or folder under Assets, with its size on disk.</summary>
+    /// <summary>One file or folder under the scanned folder (Assets, or a folder picked with Browse), with its size on disk.</summary>
     internal sealed class UMATreemapNode
     {
         public static readonly int CategoryCount = Enum.GetValues(typeof(UMATreemapCategory)).Length;
 
         public readonly string Name;
-        /// <summary>Project-relative path with forward slashes, starting with "Assets".</summary>
+        /// <summary>
+        /// Path with forward slashes: project-relative starting with "Assets", or for a browsed folder the folder's
+        /// full disk path followed by the path inside it.
+        /// </summary>
         public readonly string AssetPath;
         public readonly bool IsFolder;
         public readonly UMATreemapNode Parent;
@@ -87,16 +91,22 @@ namespace UMA.Editors
             {
                 return null;
             }
-            assetPath = assetPath.Replace('\\', '/').TrimEnd('/');
+            assetPath = assetPath.Replace('\\', '/');
+            if (assetPath.Length > 1)
+            {
+                assetPath = assetPath.TrimEnd('/');
+            }
             if (string.Equals(assetPath, AssetPath, StringComparison.OrdinalIgnoreCase))
             {
                 return this;
             }
-            if (!assetPath.StartsWith(AssetPath + "/", StringComparison.OrdinalIgnoreCase))
+            // Only a file-system root ("/") already ends in a separator.
+            string prefix = AssetPath.EndsWith("/", StringComparison.Ordinal) ? AssetPath : AssetPath + "/";
+            if (!assetPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
                 return null;
             }
-            string[] parts = assetPath.Substring(AssetPath.Length + 1).Split('/');
+            string[] parts = assetPath.Substring(prefix.Length).Split('/');
             UMATreemapNode node = this;
             foreach (string part in parts)
             {
@@ -144,6 +154,77 @@ namespace UMA.Editors
     {
         public int Files;
         public int Folders;
+        /// <summary>Folders and files that could not be read (no access, gone, path too long).</summary>
+        public int Skipped;
+    }
+
+    /// <summary>Tells a linked folder (symbolic link, junction) from a real one. Safe to call off the main thread.</summary>
+    internal static class UMATreemapFolderLinks
+    {
+        const uint ReparseTagMountPoint = 0xA0000003; // junctions and mounted volumes
+        const uint ReparseTagSymlink = 0xA000000C;
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct Win32FindData
+        {
+            public uint FileAttributes;
+            public System.Runtime.InteropServices.ComTypes.FILETIME CreationTime;
+            public System.Runtime.InteropServices.ComTypes.FILETIME LastAccessTime;
+            public System.Runtime.InteropServices.ComTypes.FILETIME LastWriteTime;
+            public uint FileSizeHigh;
+            public uint FileSizeLow;
+            public uint Reserved0; // the reparse tag when FILE_ATTRIBUTE_REPARSE_POINT is set
+            public uint Reserved1;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string FileName;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 14)] public string AlternateFileName;
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern IntPtr FindFirstFileW(string fileName, out Win32FindData data);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool FindClose(IntPtr handle);
+
+        /// <summary>
+        /// True for a folder that points somewhere else. On Windows only symbolic links and junctions count:
+        /// cloud-file folders (OneDrive and the like) are reparse points too, but hold their own files.
+        /// When the kind cannot be read, the folder is treated as a link (skipped rather than risk a loop).
+        /// </summary>
+        internal static bool IsLink(DirectoryInfo dir)
+        {
+            FileAttributes attributes;
+            try
+            {
+                attributes = dir.Attributes;
+            }
+            catch (Exception)
+            {
+                // Unreadable; ScanFolder reports it as skipped when it tries to list it.
+                return false;
+            }
+            if ((attributes & FileAttributes.ReparsePoint) == 0)
+            {
+                return false;
+            }
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT)
+            {
+                return true;
+            }
+            try
+            {
+                IntPtr handle = FindFirstFileW(dir.FullName, out Win32FindData data);
+                if (handle == IntPtr.Zero || handle == new IntPtr(-1))
+                {
+                    return true;
+                }
+                FindClose(handle);
+                return data.Reserved0 == ReparseTagMountPoint || data.Reserved0 == ReparseTagSymlink;
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+        }
     }
 
     /// <summary>Walks a folder on disk and builds a <see cref="UMATreemapNode"/> tree. Safe to run off the main thread.</summary>
@@ -187,35 +268,62 @@ namespace UMA.Editors
 
         /// <summary>
         /// Scans <paramref name="fullPath"/> (a folder on disk) as the tree root named by <paramref name="assetPath"/>.
-        /// Children of every folder are sorted largest first.
+        /// Children of every folder are sorted largest first. Folders and files that cannot be read are left out and
+        /// counted in <see cref="UMATreemapScanProgress.Skipped"/>; a root that cannot be read throws.
         /// </summary>
-        internal static UMATreemapNode Scan(string fullPath, string assetPath, bool includeMeta, UMATreemapScanProgress progress, CancellationToken token)
+        /// <param name="diskFolder">
+        /// True for a folder that is not the project's Assets folder: every file counts (the asset database's ignore
+        /// rules do not apply) and linked folders (symbolic links, junctions) are not followed, so nothing is counted
+        /// twice and link loops cannot run away.
+        /// </param>
+        internal static UMATreemapNode Scan(string fullPath, string assetPath, bool includeMeta, UMATreemapScanProgress progress, CancellationToken token, bool diskFolder = false)
         {
-            assetPath = assetPath.Replace('\\', '/').TrimEnd('/');
+            assetPath = assetPath.Replace('\\', '/');
+            if (assetPath.Length > 1)
+            {
+                assetPath = assetPath.TrimEnd('/');
+            }
             int slash = assetPath.LastIndexOf('/');
-            string name = slash < 0 ? assetPath : assetPath.Substring(slash + 1);
+            string name = slash < 0 || slash == assetPath.Length - 1 ? assetPath : assetPath.Substring(slash + 1);
             var root = new UMATreemapNode(name, assetPath, true, null);
-            ScanFolder(new DirectoryInfo(fullPath), root, includeMeta, progress, token, 0);
+            ScanFolder(new DirectoryInfo(fullPath), root, includeMeta, diskFolder, progress, token, 0);
             return root;
         }
 
-        static void ScanFolder(DirectoryInfo dir, UMATreemapNode node, bool includeMeta, UMATreemapScanProgress progress, CancellationToken token, int depth)
+        static void ScanFolder(DirectoryInfo dir, UMATreemapNode node, bool includeMeta, bool diskFolder, UMATreemapScanProgress progress, CancellationToken token, int depth)
         {
             FileSystemInfo[] entries;
             try
             {
                 entries = dir.GetFileSystemInfos();
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                if (depth == 0)
+                {
+                    throw new IOException("Cannot read " + dir.FullName + ": " + e.Message, e);
+                }
+                CountSkipped(progress);
                 return;
             }
+
+            // A node's own path ends in "/" only for a file-system root ("/"); never double the separator.
+            string prefix = node.AssetPath.EndsWith("/", StringComparison.Ordinal) ? node.AssetPath : node.AssetPath + "/";
 
             foreach (FileSystemInfo entry in entries)
             {
                 token.ThrowIfCancellationRequested();
-                string entryName = entry.Name;
-                if (IsIgnored(entryName))
+                string entryName;
+                try
+                {
+                    entryName = entry.Name;
+                }
+                catch (Exception)
+                {
+                    CountSkipped(progress);
+                    continue;
+                }
+                if (string.IsNullOrEmpty(entryName) || (!diskFolder && IsIgnored(entryName)))
                 {
                     continue;
                 }
@@ -226,8 +334,12 @@ namespace UMA.Editors
                     {
                         continue;
                     }
-                    var child = new UMATreemapNode(entryName, node.AssetPath + "/" + entryName, true, node);
-                    ScanFolder(subDir, child, includeMeta, progress, token, depth + 1);
+                    if (diskFolder && UMATreemapFolderLinks.IsLink(subDir))
+                    {
+                        continue;
+                    }
+                    var child = new UMATreemapNode(entryName, prefix + entryName, true, node);
+                    ScanFolder(subDir, child, includeMeta, diskFolder, progress, token, depth + 1);
                     node.Children.Add(child);
                     node.Size += child.Size;
                     node.FileCount += child.FileCount;
@@ -254,9 +366,10 @@ namespace UMA.Editors
                     }
                     catch (Exception)
                     {
+                        CountSkipped(progress);
                         continue;
                     }
-                    var child = new UMATreemapNode(entryName, node.AssetPath + "/" + entryName, false, node)
+                    var child = new UMATreemapNode(entryName, prefix + entryName, false, node)
                     {
                         Category = category,
                         Size = length,
@@ -274,6 +387,14 @@ namespace UMA.Editors
             }
 
             node.Children.Sort(CompareLargestFirst);
+        }
+
+        static void CountSkipped(UMATreemapScanProgress progress)
+        {
+            if (progress != null)
+            {
+                Interlocked.Increment(ref progress.Skipped);
+            }
         }
 
         static int CompareLargestFirst(UMATreemapNode a, UMATreemapNode b)

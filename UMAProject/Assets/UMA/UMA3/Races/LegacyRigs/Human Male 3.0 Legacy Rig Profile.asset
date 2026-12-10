@@ -34,13 +34,13 @@ MonoBehaviour:
     includeChildren: 1
   - boneName: LeftUpLegAdjust
     mode: 0
-    positionOffset: {x: -0.004341908, y: 0, z: -0.017046329}
+    positionOffset: {x: -0.004341908, y: 0, z: -0.0098666735}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
     scaleOffset: {x: 1.0063838, y: 1, z: 1.132886}
     includeChildren: 1
   - boneName: RightUpLegAdjust
     mode: 0
-    positionOffset: {x: 0.004341908, y: 0, z: -0.017046329}
+    positionOffset: {x: 0.004341908, y: 0, z: -0.0098666735}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
     scaleOffset: {x: 1.0063838, y: 1, z: 1.132886}
     includeChildren: 1
@@ -199,6 +199,24 @@ MonoBehaviour:
     positionOffset: {x: -0, y: 0, z: -0.008580364}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
     scaleOffset: {x: 1, y: 1, z: 1}
+    includeChildren: 1
+  - boneName: Spine1Adjust
+    mode: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1, z: 0.8989058}
+    includeChildren: 1
+  - boneName: SpineAdjust
+    mode: 0
+    positionOffset: {x: 0, y: 0, z: -0.0113791}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 0.9324452, y: 1, z: 0.8200837}
+    includeChildren: 1
+  - boneName: LowerBackAdjust
+    mode: 0
+    positionOffset: {x: 0, y: 0, z: -0.004859168}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 0.92276746, y: 1, z: 1}
     includeChildren: 1
   favoriteBones:
   - Head

@@ -155,6 +155,8 @@ namespace UMA.ClothesDesigner.Editor
             Undo.RecordObject(Pattern, "Make Pieces from Body Region");
             string race = Stage != null && Stage.CharacterRace != null ? Stage.CharacterRace.raceName : null;
             List<PatternPiece> added = RegionPieces.AddToPattern(Pattern, flats, Body.Landmarks, RegionEase, RegionFabric, race);
+            // Made at this body's size: taken to the size the pattern is drawn at, so they are cut back to the body's.
+            BodyScale.ToDrawnSize(added, PatternScale);
             Pattern.Migrate();
             // The new pieces need their room on the texture.
             UvLayout.Repack(Pattern);

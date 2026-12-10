@@ -54,7 +54,12 @@ namespace UMA.ClothesDesigner.Editor
         private string lastJson;
         private Vector2 sideScroll;
         private string status;
-        private const float SideWidth = 290f;
+        // The status that reports a refusal (an edge that cannot be sewn): drawn in the warning colour while it is the status.
+        private string problemStatus;
+        // Sew mode: the edge a click would pick, drawn thick.
+        private int sewHoverPiece = -1, sewHoverEdge = -1;
+        // The side panel scrolls to its Edge section the next time it is drawn (it is below the piece's own sections).
+        private bool scrollToEdgePanel;
 
         public static PatternCanvasWindow Open(DesignerSession session)
         {
@@ -63,7 +68,7 @@ namespace UMA.ClothesDesigner.Editor
             window.session = session;
             if (session != null) session.SelectedPieceChanged += window.Repaint;
             window.syncedPiece = int.MinValue;
-            window.minSize = new Vector2(720f, 420f);
+            window.minSize = new Vector2(480f, 320f);
             window.lastJson = session.Pattern != null ? JsonUtility.ToJson(session.Pattern) : null;
             window.FrameAll();
             window.Show();
@@ -151,6 +156,7 @@ namespace UMA.ClothesDesigner.Editor
             if (selectedPiece >= Pattern.pieces.Count) selectedPiece = Pattern.pieces.Count - 1;
             if (selectedTack >= Pattern.tacks.Count) selectedTack = -1;
             if (selectedPart >= Pattern.parts.Count) selectedPart = -1;
+            if (!SewChoiceValid()) ClearSewChoice();
             if (selectedPiece < 0) { selectedPoint = -1; selectedEdge = -1; selectedDart = -1; selectedPleat = -1; selectedLine = -1; return; }
             if (selectedLine >= Pattern.pieces[selectedPiece].lines.Count) selectedLine = -1;
             int n = Pattern.pieces[selectedPiece].points.Count;
@@ -163,11 +169,24 @@ namespace UMA.ClothesDesigner.Editor
         private void Record(string what)
         {
             Undo.RecordObject(Pattern, what);
+            // A whole piece moved takes the fit's pins and Fit Brush paint on it along: they go in the same Undo step.
+            ClothesFit fit = FitMarkedOnSelectedPiece();
+            if (fit != null) Undo.RecordObject(fit, what);
+        }
+
+        /// <summary>The fit, when a whole piece is selected (nothing on it) and the fit has pins or paint on that piece; else null.</summary>
+        private ClothesFit FitMarkedOnSelectedPiece()
+        {
+            ClothesFit fit = session != null ? session.FitData : null;
+            if (fit == null || Pattern == null || selectedPiece < 0 || selectedPiece >= Pattern.pieces.Count) return null;
+            if (selectedPoint >= 0 || selectedEdge >= 0 || selectedHandle >= 0 || selectedLine >= 0 || selectedDart >= 0 || selectedPleat >= 0 || selectedTack >= 0 || selectedPart >= 0) return null;
+            string id = Pattern.pieces[selectedPiece].id;
+            foreach (ClothPin pin in fit.pins) if (pin != null && pin.pieceId == id) return fit;
+            foreach (FitPaintPoint paint in fit.paint) if (paint != null && paint.pieceId == id) return fit;
+            return null;
         }
 
         // ---- Coordinates ----------------------------------------------------------------------
-
-        private Rect CanvasRect => new Rect(0f, 22f, Mathf.Max(100f, position.width - SideWidth), position.height - 22f);
 
         private Vector2 ToScreen(Vector2 cm)
         {
@@ -184,9 +203,12 @@ namespace UMA.ClothesDesigner.Editor
         private Vector2 UvToScreen(Vector2 uv)
         {
             Rect r = CanvasRect;
-            float size = Mathf.Min(r.width, r.height) - 40f;
+            float size = UvSquareSize(r);
             return new Vector2(r.x + 20f + uv.x * size, r.yMax - 20f - uv.y * size);
         }
+
+        /// <summary>The side of the UVs tab's texture square: as large as the canvas allows with its fields beside it.</summary>
+        private static float UvSquareSize(Rect canvas) => Mathf.Max(60f, Mathf.Min(canvas.width - 190f, canvas.height) - 40f);
 
         private void FrameAll()
         {
@@ -229,23 +251,6 @@ namespace UMA.ClothesDesigner.Editor
         /// <summary>The editor's window background, under the toolbar and the side panel.</summary>
         private static Color WindowBackground => EditorGUIUtility.isProSkin ? new Color(0.22f, 0.22f, 0.22f) : new Color(0.76f, 0.76f, 0.76f);
 
-        private void DrawCanvasGUI()
-        {
-            Rect canvas = CanvasRect;
-            EditorGUI.DrawRect(canvas, new Color(0.17f, 0.17f, 0.19f));
-            // The canvas first, then the toolbar and the side panel over it: pieces panned or dragged past the canvas's
-            // edge are not clipped, and drawn after them they showed through the side panel's controls.
-            DrawCanvasContent(canvas);
-            EditorGUI.DrawRect(new Rect(0f, 0f, position.width, canvas.y), WindowBackground);
-            DrawToolbar();
-            Rect side = new Rect(canvas.xMax, 22f, SideWidth, position.height - 22f);
-            EditorGUI.DrawRect(side, WindowBackground);
-            // A click on the canvas may have selected something else: a half-typed field of the last selection is dropped.
-            EndTypingOnSelectionChange();
-            DrawSidePanel(side);
-            if (!string.IsNullOrEmpty(status)) GUI.Label(new Rect(canvas.x + 8f, canvas.yMax - 22f, canvas.width - 16f, 20f), status, EditorStyles.whiteMiniLabel);
-        }
-
         private void DrawCanvasContent(Rect canvas)
         {
             if (mode == CanvasMode.UVs) DrawUvView();
@@ -259,125 +264,9 @@ namespace UMA.ClothesDesigner.Editor
                 DrawTrims();
                 DrawInProgress();
                 DrawMoveAids();
+                HandleContextMenu(canvas);
                 HandleCanvasInput(canvas);
             }
-        }
-
-        private void DrawToolbar()
-        {
-            GUILayout.BeginHorizontal(EditorStyles.toolbar);
-            var newMode = (CanvasMode)GUILayout.Toolbar((int)mode, new[] { "Edit", "Sew", "Draw", "UVs" }, EditorStyles.toolbarButton, GUILayout.Width(230f));
-            if (newMode != mode) { mode = newMode; CancelDrawing(); sewTargets.Clear(); sewFromLine = -1; }
-            if (mode == CanvasMode.Draw)
-            {
-                var tool = (DrawTool)EditorGUILayout.Popup((int)drawTool, drawToolNames, EditorStyles.toolbarPopup, GUILayout.Width(110f));
-                if (tool != drawTool) { drawTool = tool; CancelDrawing(); }
-                if (drawTool == DrawTool.Tack) newTackIsButton = GUILayout.Toggle(newTackIsButton, new GUIContent("Button", "The tack is a button: the bake adds a button on the first piece."), EditorStyles.toolbarButton);
-                if (drawTool == DrawTool.Cut)
-                {
-                    cutAndSew = GUILayout.Toggle(cutAndSew, new GUIContent("Sew Back", "Sew the two halves back together along the cut (Cut & Sew)."), EditorStyles.toolbarButton);
-                    bool path = GUILayout.Toggle(KnifePath, new GUIContent("Path", "The knife follows the points you click (a princess seam, a curved yoke) instead of cutting straight across: double-click or Enter cuts, Backspace takes the last point back. An end inside the piece runs on to the outline."), EditorStyles.toolbarButton);
-                    if (path != KnifePath) { KnifePath = path; CancelDrawing(); }
-                    if (KnifePath)
-                    {
-                        bool smooth = GUILayout.Toggle(KnifeSmooth, new GUIContent("Smooth", "The cut curves through the clicked points; off, it runs straight from one to the next."), EditorStyles.toolbarButton);
-                        if (smooth != KnifeSmooth) KnifeSmooth = smooth;
-                    }
-                }
-            }
-            GUILayout.Space(8f);
-            if (GUILayout.Button(new GUIContent("Add Piece", "A new rectangular piece to shape."), EditorStyles.toolbarButton))
-            {
-                Record("Add Piece");
-                Rect at = new Rect(-20f, 0f, 40f, 40f);
-                if (Pattern.pieces.Count > 0)
-                {
-                    Rect last = Pattern.pieces[Pattern.pieces.Count - 1].Bounds();
-                    at.x = last.xMax + 10f;
-                }
-                Pattern.pieces.Add(PatternEditing.NewRectanglePiece("Piece " + (Pattern.pieces.Count + 1), at));
-                selectedPiece = Pattern.pieces.Count - 1; selectedPoint = -1; selectedEdge = -1;
-                CommitIfChanged();
-            }
-            using (new EditorGUI.DisabledScope(selectedPiece < 0))
-            {
-                if (GUILayout.Button(new GUIContent("Mirror", "A mirrored copy of the selected piece, beside it, linked: it follows every change to the original (unlink it in the piece panel to edit it on its own)."), EditorStyles.toolbarButton))
-                {
-                    Record("Mirror Piece");
-                    PatternPiece src = Pattern.pieces[selectedPiece];
-                    PatternPiece copy = PatternEditing.MirrorCopy(src, src.name + " Mirrored");
-                    copy.mirrorLinked = true;
-                    float shift = src.Bounds().width + 10f;
-                    foreach (PatternPoint p in copy.points) p.position.x += shift;
-                    Pattern.pieces.Add(copy);
-                    selectedPiece = Pattern.pieces.Count - 1;
-                    CommitIfChanged();
-                }
-                if (GUILayout.Button(new GUIContent("Duplicate", "Copies what is selected: a dart, a pleat, a line or a part, beside it (with Mirror X, mirrored across the piece's middle); with only a piece selected, the piece. Ctrl+D (Cmd+D)."), EditorStyles.toolbarButton))
-                {
-                    DuplicateSelection();
-                }
-                if (GUILayout.Button(new GUIContent("Delete Piece"), EditorStyles.toolbarButton))
-                {
-                    Record("Delete Piece");
-                    PatternEditing.DeletePiece(Pattern, Pattern.pieces[selectedPiece]);
-                    selectedPiece = -1; selectedPoint = -1; selectedEdge = -1; selectedDart = -1; selectedPleat = -1;
-                    CommitIfChanged();
-                }
-            }
-            GUILayout.Space(8f);
-            using (new EditorGUI.DisabledScope(selectedPiece < 0 || selectedEdge < 0))
-            {
-                if (GUILayout.Button(new GUIContent("Add Dart", "A dart opening on the selected edge: a V sewn shut to its point (bust, waist, shoulder, French or elbow dart). Select an edge first."), EditorStyles.toolbarButton))
-                {
-                    Record("Add Dart");
-                    PatternPiece piece = Pattern.pieces[selectedPiece];
-                    PatternEditing.AddEdgeDart(piece, selectedEdge, 0.5f);
-                    SelectDart(piece.darts.Count - 1);
-                    status = "Drag the dart's point to shape it, or drag the dart along its edge.";
-                    CommitIfChanged();
-                }
-            }
-            using (new EditorGUI.DisabledScope(selectedPiece < 0))
-            {
-                if (GUILayout.Button(new GUIContent("Add Diamond Dart", "A double-pointed (fish-eye) dart inside the selected piece, for shaping the waist of a longer bodice or dress. With Mirror X on, a mirrored pair, one each side of the middle."), EditorStyles.toolbarButton))
-                {
-                    Record("Add Diamond Dart");
-                    PatternPiece piece = Pattern.pieces[selectedPiece];
-                    // With Mirror X, waist darts come in pairs: one each side, halfway to the side seam.
-                    PatternDart[] pair = MirrorX ? PatternEditing.AddDoubleDartPair(piece, piece.Bounds().center.x) : null;
-                    if (pair != null)
-                    {
-                        SelectDart(piece.darts.Count - 2);
-                        status = "Two diamond darts added, mirrored across the middle (Mirror X is on): drag either and its twin follows. Set the width in the side panel.";
-                    }
-                    else
-                    {
-                        PatternEditing.AddDoubleDart(piece);
-                        SelectDart(piece.darts.Count - 1);
-                        status = "Drag either point, or the dart itself. Set its width in the side panel.";
-                    }
-                    CommitIfChanged();
-                }
-            }
-            using (new EditorGUI.DisabledScope(selectedPiece < 0 || selectedEdge < 0))
-            {
-                if (GUILayout.Button(new GUIContent("Add Pleat", "A pleat folded at the selected edge: knife, box or inverted. Select an edge first."), EditorStyles.toolbarButton))
-                {
-                    Record("Add Pleat");
-                    PatternPiece piece = Pattern.pieces[selectedPiece];
-                    PatternEditing.AddPleat(piece, selectedEdge, 0.5f);
-                    SelectPleat(piece.pleats.Count - 1);
-                    status = "Drag the pleat along its edge; set its type and depth in the side panel.";
-                    CommitIfChanged();
-                }
-            }
-            DrawMoveToolbar();
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button(new GUIContent("Frame All", "Fit every piece in the canvas."), EditorStyles.toolbarButton)) FrameAll();
-            if (GUILayout.Button(new GUIContent("Save Pattern" + (session.PatternDirty ? " *" : "")), EditorStyles.toolbarButton)) session.SavePattern(false);
-            if (GUILayout.Button(new GUIContent("Save As"), EditorStyles.toolbarButton)) session.SavePattern(true);
-            GUILayout.EndHorizontal();
         }
 
         private void DrawGrid(Rect canvas)
@@ -434,13 +323,24 @@ namespace UMA.ClothesDesigner.Editor
                     PatternEdge edge = piece.edges[e];
                     PatternSeam seam = Pattern.FindSeamOn(piece.id, edge.id);
                     bool selected = p == selectedPiece && e == selectedEdge;
-                    bool sewFrom = p == sewFromPiece && e == sewFromEdge;
+                    // Sewing, yellow means chosen to sew: the first edge and the edges shift-clicked for it. The selected
+                    // edge (the one just sewn or refused, shown in the side panel) and the edge a click would pick keep
+                    // their own colour, which says whether they are free, and are drawn thick.
+                    bool sewing = mode == CanvasMode.Sew;
+                    bool sewChosen = (p == sewFromPiece && e == sewFromEdge) || (sewing && sewTargets.Contains((p, e)));
+                    bool sewHover = sewing && p == sewHoverPiece && e == sewHoverEdge;
                     Color c = edge.opening ? new Color(1f, 0.65f, 0.2f) : seam != null ? SeamColor(seam) : Color.white;
-                    if (selected || sewFrom) c = Color.yellow;
+                    if (sewChosen || (selected && !sewing)) c = Color.yellow;
                     Handles.color = c;
-                    if (edge.opening) Handles.DrawDottedLines(Pairs(line), 4f);
-                    else Handles.DrawAAPolyLine(selected ? 5f : 3f, line);
-                    if (edge.curved && selected)
+                    if (edge.opening)
+                    {
+                        Handles.DrawDottedLines(Pairs(line), 4f);
+                        // A dotted line has no thickness to show the pointer is on it.
+                        if (sewHover) { Handles.color = new Color(c.r, c.g, c.b, 0.45f); Handles.DrawAAPolyLine(5f, line); }
+                    }
+                    else Handles.DrawAAPolyLine(selected || sewChosen || sewHover ? 5f : 3f, line);
+                    // Curve handles are for editing. Shown while sewing, a click on one was taken for a click off the edge.
+                    if (edge.curved && selected && mode == CanvasMode.Edit)
                     {
                         PatternGeometry.EdgeControlPoints(piece, e, PieceScale.Identity, out Vector2 p0, out Vector2 p1, out Vector2 p2, out Vector2 p3, out _);
                         Handles.color = new Color(0.6f, 0.9f, 1f);
@@ -752,6 +652,11 @@ namespace UMA.ClothesDesigner.Editor
         {
             if (Event.current.type != EventType.Repaint) return;
             Handles.BeginGUI();
+            // The dotted links from an edge to the edge it is sewn to: all of them while sewing; while editing or drawing
+            // only the selected piece's (a shirt's fourteen seams crossed every piece with lines). An edge's colour
+            // still says it is sewn.
+            PatternPiece linksOf = mode == CanvasMode.Sew || selectedPiece < 0 || selectedPiece >= Pattern.pieces.Count ? null : Pattern.pieces[selectedPiece];
+            seamLabelRects.Clear();
             foreach (PatternSeam seam in Pattern.seams)
             {
                 PatternPiece pa = Pattern.FindPiece(seam.a.pieceId), pb = Pattern.FindPiece(seam.b.pieceId);
@@ -770,6 +675,7 @@ namespace UMA.ClothesDesigner.Editor
                         Handles.DrawAAPolyLine(5f, part);
                     }
                 }
+                if (mode != CanvasMode.Sew && pa != linksOf && pb != linksOf) continue;
                 Vector2 a0 = ca.At(seam.a.start), a1 = ca.At(seam.a.end);
                 Vector2 b0 = cb.At(seam.reversed ? seam.b.end : seam.b.start), b1 = cb.At(seam.reversed ? seam.b.start : seam.b.end);
                 Handles.color = new Color(SeamColor(seam).r, SeamColor(seam).g, SeamColor(seam).b, 0.45f);
@@ -777,9 +683,24 @@ namespace UMA.ClothesDesigner.Editor
                 Handles.DrawDottedLine(ToScreen(a1), ToScreen(b1), 3f);
                 float mismatch = PatternEditing.SeamMismatchCm(Pattern, seam);
                 Vector2 mid = (ToScreen(ca.At((seam.a.start + seam.a.end) * 0.5f)) + ToScreen(cb.At((seam.b.start + seam.b.end) * 0.5f))) * 0.5f;
-                if (Mathf.Abs(mismatch) > 0.5f) GUI.Label(new Rect(mid.x - 40f, mid.y - 8f, 80f, 16f), "Δ " + mismatch.ToString("0.0") + " cm", EditorStyles.whiteMiniLabel);
+                if (Mathf.Abs(mismatch) > 0.5f)
+                {
+                    // Seams whose middles fall together (a sleeve's two halves): each label a line under the last.
+                    var label = new Rect(mid.x - 40f, mid.y - 8f, 80f, 16f);
+                    for (int tries = 0; tries < 8 && OverlapsSeamLabel(label); tries++) label.y += 15f;
+                    seamLabelRects.Add(label);
+                    GUI.Label(label, "Δ " + mismatch.ToString("0.0") + " cm", EditorStyles.whiteMiniLabel);
+                }
             }
             Handles.EndGUI();
+        }
+
+        private readonly List<Rect> seamLabelRects = new List<Rect>();
+
+        private bool OverlapsSeamLabel(Rect label)
+        {
+            foreach (Rect placed in seamLabelRects) if (placed.Overlaps(label)) return true;
+            return false;
         }
 
         // ---- Input ---------------------------------------------------------------------------
@@ -787,7 +708,11 @@ namespace UMA.ClothesDesigner.Editor
         private void HandleCanvasInput(Rect canvas)
         {
             Event e = Event.current;
-            if (!canvas.Contains(e.mousePosition) && !dragging) return;
+            if (!canvas.Contains(e.mousePosition) && !dragging)
+            {
+                if (sewHoverEdge >= 0 && e.type == EventType.MouseMove) { sewHoverPiece = -1; sewHoverEdge = -1; Repaint(); }
+                return;
+            }
             if (e.type == EventType.ScrollWheel)
             {
                 Vector2 before = ToCm(e.mousePosition);
@@ -803,13 +728,21 @@ namespace UMA.ClothesDesigner.Editor
                 return;
             }
             if (mode == CanvasMode.Draw && HandleDrawInput(e)) return;
-            if (mode == CanvasMode.Sew && e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) && sewFromPiece >= 0 && sewTargets.Count > 0)
+            // Sew mode: the edge a click here would pick is drawn thick, so a click that would pick nothing, or another
+            // edge, is seen before it is made.
+            if (mode == CanvasMode.Sew && e.type == EventType.MouseMove)
+            {
+                PickEdgeToSew(e.mousePosition, out int overPiece, out int overEdge);
+                if (overPiece != sewHoverPiece || overEdge != sewHoverEdge) { sewHoverPiece = overPiece; sewHoverEdge = overEdge; Repaint(); }
+            }
+            if (mode == CanvasMode.Sew && e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) && sewFromPiece >= 0 && sewFromEdge >= 0 && sewTargets.Count > 0 && SewChoiceValid())
             {
                 Record("Sew to Several");
                 var others = new List<(PatternPiece, int)>();
                 foreach (var t in sewTargets) others.Add((Pattern.pieces[t.piece], t.edge));
                 List<PatternSeam> made = PatternEditing.SewOneToMany(Pattern, Pattern.pieces[sewFromPiece], sewFromEdge, others, true, out string problem);
-                status = made.Count > 0 ? "Sewn to " + made.Count + " edges, sharing the first edge out by their lengths." : problem;
+                if (made.Count > 0) status = made.Count == 1 ? "Sewn to 1 edge." : "Sewn to " + made.Count + " edges, sharing the first edge out by their lengths.";
+                else ShowProblem(problem);
                 sewFromPiece = -1; sewFromEdge = -1; sewTargets.Clear();
                 CommitIfChanged();
                 e.Use(); Repaint();
@@ -817,14 +750,18 @@ namespace UMA.ClothesDesigner.Editor
             }
             if (e.type == EventType.MouseDown && e.button == 0 && !e.alt)
             {
-                Pick(e.mousePosition, out int piece, out int point, out int edge, out float fraction, out int handle);
                 if (mode == CanvasMode.Sew)
                 {
+                    // Sewing is about edges: the nearest edge in reach is picked, also at a corner, where editing picks
+                    // the point (at Frame All all of a 3 cm edge is within reach of its corners: measured 2026-12-07 on
+                    // the Polo Shirt's collar stand, whose ends could not be clicked at all).
+                    PickEdgeToSew(e.mousePosition, out int sewPiece, out int sewEdge);
                     PickLineOrTack(e.mousePosition, out int linePiece, out int lineIndex, out _, out _, out _);
-                    HandleSewClick(piece, edge, linePiece, lineIndex, e.shift);
+                    HandleSewClick(sewPiece, sewEdge, linePiece, lineIndex, e.shift);
                     e.Use(); Repaint();
                     return;
                 }
+                Pick(e.mousePosition, out int piece, out int point, out int edge, out float fraction, out int handle);
                 // Shift: the whole piece moves, whatever on it is nearer (an edge, a point, a tack, a line). At a far zoom
                 // most of a small piece is within reach of an edge (measured on the Belted Dress's belt at Frame All: only
                 // 8 to 48% of it picked the piece).
@@ -1036,8 +973,9 @@ namespace UMA.ClothesDesigner.Editor
             {
                 if (tackFromPiece < 0)
                 {
+                    // What to click next is on the action hint line (CollectDrawHints).
                     tackFromPiece = piece; tackFrom = at;
-                    status = "Now click the point it is held to, on the same piece or another.";
+                    status = null;
                 }
                 else
                 {
@@ -1064,9 +1002,7 @@ namespace UMA.ClothesDesigner.Editor
                 CommitIfChanged();
             }
             else if (e.clickCount == 2) FinishDrawing();
-            else status = drawTool == DrawTool.Cut
-                ? (KnifePath ? "Click the next point of the cut. Double-click or Enter cuts, Backspace takes the last point back, Escape cancels." : "Click where the cut ends; it runs straight across the whole piece.")
-                : "Click the next point. Double-click or Enter finishes, Backspace takes the last point back, Escape cancels.";
+            else status = null; // the next click and the keys are on the action hint line (CollectDrawHints)
             e.Use(); Repaint();
             return true;
         }
@@ -1214,6 +1150,7 @@ namespace UMA.ClothesDesigner.Editor
 
         private void HandleSewClick(int piece, int edge, int linePiece, int line, bool shift)
         {
+            if (!SewChoiceValid()) ClearSewChoice();
             // A line inside a piece: an edge of another piece is sewn onto it.
             if (edge < 0 && line >= 0)
             {
@@ -1221,43 +1158,147 @@ namespace UMA.ClothesDesigner.Editor
                 {
                     Record("Sew onto Line");
                     PatternSeam onLine = PatternEditing.SewToLine(Pattern, Pattern.pieces[sewFromPiece], sewFromEdge, Pattern.pieces[linePiece], Pattern.pieces[linePiece].lines[line], out string lineProblem);
-                    status = onLine != null ? "Sewn onto the line. If the ends cross, select the edge and press Reverse." : lineProblem;
+                    if (onLine != null) status = "Sewn onto the line. If the ends cross, select the edge and press Reverse.";
+                    else ShowProblem(lineProblem);
                     sewFromPiece = -1; sewFromEdge = -1; sewTargets.Clear();
                     CommitIfChanged();
                     return;
                 }
+                // What to click next is on the action hint line (CollectSewHints); the status says what happened.
                 sewFromLine = line; sewFromPiece = linePiece; sewFromEdge = -1;
-                status = "Now click the edge of another piece to sew onto this line.";
+                status = null;
                 return;
             }
-            if (edge < 0) { sewFromPiece = -1; sewFromEdge = -1; sewFromLine = -1; sewTargets.Clear(); status = "Click an edge, then the edge it is sewn to. Shift-click more edges to share it out, then press Enter."; return; }
+            if (edge < 0)
+            {
+                status = sewFromPiece >= 0 ? "Sewing cancelled." : null;
+                sewFromPiece = -1; sewFromEdge = -1; sewFromLine = -1; sewTargets.Clear();
+                return;
+            }
+            // The edge chosen first, clicked again, is let go.
+            if (piece == sewFromPiece && edge == sewFromEdge)
+            {
+                if (shift) { ShowProblem("That is the edge being sewn. Shift-click the edges to sew it to."); return; }
+                status = "Sewing cancelled.";
+                sewFromPiece = -1; sewFromEdge = -1; sewTargets.Clear();
+                return;
+            }
+            // An edge with nothing left to sew says so when it is clicked. Before, the first click chose it without a
+            // word, the second failed in small print, and the edge clicked last was left selected with its curve handles
+            // showing, as if the canvas had gone back to editing (reported 2026-12-07 on the Polo Shirt, every edge of
+            // which is sewn or an opening). It is selected, so the side panel shows its seam (Unsew, Reverse) or its
+            // Opening box; what was chosen so far stays chosen.
+            if (!CanSew(piece, edge, out string refused))
+            {
+                SelectEdgeOnly(piece, edge);
+                ShowProblem(refused);
+                return;
+            }
             if (sewFromPiece >= 0 && sewFromEdge < 0 && sewFromLine >= 0)
             {
                 Record("Sew onto Line");
                 PatternSeam onLine = PatternEditing.SewToLine(Pattern, Pattern.pieces[piece], edge, Pattern.pieces[sewFromPiece], Pattern.pieces[sewFromPiece].lines[sewFromLine], out string lineProblem);
-                status = onLine != null ? "Sewn onto the line." : lineProblem;
+                if (onLine != null) status = "Sewn onto the line.";
+                else ShowProblem(lineProblem);
                 sewFromPiece = -1; sewFromLine = -1;
                 CommitIfChanged();
                 return;
             }
-            if (sewFromPiece < 0)
+            if (sewFromPiece < 0 || sewFromEdge < 0)
             {
                 sewFromPiece = piece; sewFromEdge = edge; sewFromLine = -1; sewTargets.Clear();
-                status = "Now click the edge to sew it to (or shift-click several, then press Enter). Click empty canvas to cancel.";
+                status = null;
                 return;
             }
             if (shift)
             {
                 if (!sewTargets.Contains((piece, edge))) sewTargets.Add((piece, edge));
-                status = sewTargets.Count + " edges chosen. Shift-click more, or press Enter to sew the first edge to them in order.";
+                status = sewTargets.Count == 1 ? "1 edge chosen to sew the first edge to." : sewTargets.Count + " edges chosen to sew the first edge to.";
                 return;
             }
             Record("Sew");
             PatternSeam seam = PatternEditing.Sew(Pattern, Pattern.pieces[sewFromPiece], sewFromEdge, Pattern.pieces[piece], edge, out string problem);
-            status = seam != null ? "Sewn. Check the dotted lines join the right ends; use Reverse if they cross." : problem;
+            if (seam != null) status = "Sewn. Check the dotted lines join the right ends; use Reverse if they cross.";
+            else ShowProblem(problem);
             sewFromPiece = -1; sewFromEdge = -1; sewTargets.Clear();
-            selectedPiece = piece; selectedEdge = edge;
+            // The new seam's edge is selected: the side panel shows the seam, with Reverse and Unsew.
+            if (seam != null) SelectEdgeOnly(piece, edge);
             CommitIfChanged();
+        }
+
+        /// <summary>Whether an edge has anything left to sew; if not, why, in words for the status line.</summary>
+        private bool CanSew(int piece, int edge, out string why)
+        {
+            why = null;
+            PatternPiece pc = Pattern.pieces[piece];
+            PatternEdge pe = pc.edges[edge];
+            if (pe.opening)
+            {
+                why = "That edge of '" + pc.name + "' is an opening (dotted), which is never sewn. To sew it, untick Opening in the side panel.";
+                return false;
+            }
+            if (Pattern.FreeSpan(pc.id, pe.id, out _, out _)) return true;
+            PatternSeam seam = Pattern.FindSeamOn(pc.id, pe.id);
+            PatternPiece other = null;
+            if (seam != null) other = Pattern.FindPiece(seam.a.pieceId == pc.id && seam.a.edgeId == pe.id ? seam.b.pieceId : seam.a.pieceId);
+            why = "That edge of '" + pc.name + "' is already sewn all along" + (other != null ? " (to '" + other.name + "')" : "") + ". To sew it again, press Unsew in the side panel first.";
+            return false;
+        }
+
+        /// <summary>Selects an edge and nothing else, and brings its section of the side panel into view.</summary>
+        private void SelectEdgeOnly(int piece, int edge)
+        {
+            selectedPiece = piece; selectedEdge = edge;
+            selectedPoint = -1; selectedHandle = -1; selectedLine = -1; lineHandle = -1; selectedTack = -1; selectedPart = -1;
+            selectedDart = -1; selectedPleat = -1; dartHandle = -1;
+            scrollToEdgePanel = true;
+        }
+
+        /// <summary>A refusal on the status line, drawn in the warning colour for as long as it is the status.</summary>
+        private void ShowProblem(string text)
+        {
+            status = text;
+            problemStatus = text;
+        }
+
+        /// <summary>Lets go of everything chosen in Sew mode.</summary>
+        private void ClearSewChoice()
+        {
+            sewFromPiece = -1; sewFromEdge = -1; sewFromLine = -1;
+            sewTargets.Clear();
+            sewHoverPiece = -1; sewHoverEdge = -1;
+        }
+
+        /// <summary>Whether what is chosen in Sew mode is still there: its piece, its edge or line, and every edge shift-clicked.</summary>
+        private bool SewChoiceValid()
+        {
+            foreach ((int piece, int edge) in sewTargets) if (piece >= Pattern.pieces.Count || edge >= Pattern.pieces[piece].edges.Count) return false;
+            if (sewFromPiece < 0) return sewTargets.Count == 0;
+            if (sewFromPiece >= Pattern.pieces.Count) return false;
+            PatternPiece from = Pattern.pieces[sewFromPiece];
+            if (sewFromEdge >= from.edges.Count) return false;
+            return sewFromEdge >= 0 || (sewFromLine >= 0 && sewFromLine < from.lines.Count);
+        }
+
+        /// <summary>
+        /// Sew mode: the edge nearest the pointer, on any piece, within <see cref="EdgePickPixels"/> of it; -1 when none is.
+        /// Corner points and curve handles are not in the way, as they are for <see cref="Pick"/>.
+        /// </summary>
+        private void PickEdgeToSew(Vector2 mouse, out int piece, out int edge)
+        {
+            piece = -1; edge = -1;
+            Vector2 cm = ToCm(mouse);
+            float best = EdgePickPixels / Mathf.Max(0.01f, zoom);
+            for (int p = Pattern.pieces.Count - 1; p >= 0; p--)
+            {
+                PatternPiece pc = Pattern.pieces[p];
+                if (pc.points.Count < 2) continue;
+                for (int e = 0; e < pc.edges.Count; e++)
+                {
+                    new PatternGeometry.EdgeCurve(pc, e, PieceScale.Identity).Nearest(cm, out float distance);
+                    if (distance < best) { best = distance; piece = p; edge = e; }
+                }
+            }
         }
 
         /// <summary>
@@ -1291,8 +1332,8 @@ namespace UMA.ClothesDesigner.Editor
         {
             piece = -1; point = -1; edge = -1; fraction = 0f; handle = -1;
             const float pickPixels = 8f;
-            // Handles of the selected curved edge first.
-            if (selectedPiece >= 0 && selectedEdge >= 0 && Pattern.pieces[selectedPiece].edges[selectedEdge].curved)
+            // Handles of the selected curved edge first: they show, and are dragged, in Edit mode only.
+            if (mode == CanvasMode.Edit && selectedPiece >= 0 && selectedEdge >= 0 && Pattern.pieces[selectedPiece].edges[selectedEdge].curved)
             {
                 PatternGeometry.EdgeControlPoints(Pattern.pieces[selectedPiece], selectedEdge, PieceScale.Identity, out _, out Vector2 h1, out Vector2 h2, out _, out _);
                 if ((ToScreen(h1) - mouse).magnitude < pickPixels) { piece = selectedPiece; handle = 0; return; }
@@ -1326,7 +1367,7 @@ namespace UMA.ClothesDesigner.Editor
         private void DrawUvView()
         {
             Rect r = CanvasRect;
-            float size = Mathf.Min(r.width, r.height) - 40f;
+            float size = UvSquareSize(r);
             var square = new Rect(r.x + 20f, r.yMax - 20f - size, size, size);
             EditorGUI.DrawRect(square, new Color(0.25f, 0.25f, 0.28f));
             if (Event.current.type == EventType.Repaint && session.Fit.Mesh != null)
@@ -1377,47 +1418,6 @@ namespace UMA.ClothesDesigner.Editor
         }
 
         // ---- Side panel ----------------------------------------------------------------------
-
-        private void DrawSidePanel(Rect area)
-        {
-            GUILayout.BeginArea(area, EditorStyles.helpBox);
-            sideScroll = GUILayout.BeginScrollView(sideScroll);
-            EditorGUI.BeginChangeCheck();
-            string newName = EditorGUILayout.DelayedTextField("Pattern", Pattern.name);
-            if (newName != Pattern.name) { Record("Rename Pattern"); Pattern.name = newName; }
-
-            GUILayout.Space(4f);
-            GUILayout.Label("Pieces", EditorStyles.boldLabel);
-            for (int p = 0; p < Pattern.pieces.Count; p++)
-            {
-                bool on = GUILayout.Toggle(p == selectedPiece, Pattern.pieces[p].name, EditorStyles.radioButton);
-                if (on && p != selectedPiece) { selectedPiece = p; selectedPoint = -1; selectedEdge = -1; selectedDart = -1; selectedPleat = -1; }
-            }
-
-            if (selectedTack >= 0 && selectedTack < Pattern.tacks.Count) DrawTackInspector(Pattern.tacks[selectedTack]);
-            if (selectedPart >= 0 && selectedPart < Pattern.parts.Count) DrawPartInspector(Pattern.parts[selectedPart]);
-            if (selectedPiece >= 0 && selectedPiece < Pattern.pieces.Count)
-            {
-                if (selectedLine >= 0 && selectedLine < Pattern.pieces[selectedPiece].lines.Count) DrawLineInspector(Pattern.pieces[selectedPiece], Pattern.pieces[selectedPiece].lines[selectedLine]);
-                DrawPieceInspector(Pattern.pieces[selectedPiece]);
-                DrawDartsAndPleatsInspector(Pattern.pieces[selectedPiece]);
-                DrawTrimsInspector(Pattern.pieces[selectedPiece]);
-            }
-
-            GUILayout.Space(6f);
-            DrawDimensionEditor();
-            GUILayout.Space(6f);
-            DrawReferenceFields();
-
-            GUILayout.Space(6f);
-            GUILayout.Label("Checks", EditorStyles.boldLabel);
-            List<string> problems = Checks();
-            if (problems.Count == 0) GUILayout.Label("Ready to simulate.", EditorStyles.wordWrappedMiniLabel);
-            foreach (string problem in problems) EditorGUILayout.HelpBox(problem, MessageType.Warning);
-            if (EditorGUI.EndChangeCheck()) CommitIfChanged();
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
-        }
 
         // The Checks list and the pattern it was made for. A full check takes tens of milliseconds on a
         // pattern with diamond darts, too slow to run for every GUI event.
@@ -1582,6 +1582,12 @@ namespace UMA.ClothesDesigner.Editor
                 PatternEdge edge = piece.edges[selectedEdge];
                 GUILayout.Space(4f);
                 GUILayout.Label("Edge" + (string.IsNullOrEmpty(edge.name) ? "" : ": " + edge.name), EditorStyles.boldLabel);
+                if (scrollToEdgePanel && Event.current.type == EventType.Repaint)
+                {
+                    scrollToEdgePanel = false;
+                    sideScroll.y = Mathf.Max(0f, GUILayoutUtility.GetLastRect().y - 4f);
+                    Repaint();
+                }
                 float length = PatternGeometry.EdgeLength(piece, selectedEdge, PieceScale.Identity);
                 if (!edge.curved)
                 {
@@ -1609,8 +1615,8 @@ namespace UMA.ClothesDesigner.Editor
                 {
                     if (GUILayout.Button(new GUIContent(seams.Count > 0 ? "Sew the Rest to..." : "Sew to...", "Then click the edge to sew it to; shift-click several edges and press Enter to share this edge out between them.")))
                     {
-                        mode = CanvasMode.Sew; sewFromPiece = selectedPiece; sewFromEdge = selectedEdge; sewTargets.Clear();
-                        status = "Now click the edge to sew it to, or shift-click several and press Enter.";
+                        mode = CanvasMode.Sew; sewFromPiece = selectedPiece; sewFromEdge = selectedEdge; sewFromLine = -1; sewTargets.Clear();
+                        status = null;
                     }
                 }
                 if (GUILayout.Button(new GUIContent("Add Trim", "A zipper, stitching, piping or hem along this edge, a little inside it. Publish and Open in Overlay Painter (in the Publish window) lays it out there as an editable layer.")))
@@ -1947,7 +1953,7 @@ namespace UMA.ClothesDesigner.Editor
             GUILayout.Label("Darts and Pleats", EditorStyles.boldLabel);
             if (piece.darts.Count == 0 && piece.pleats.Count == 0)
             {
-                GUILayout.Label("Select an edge and press Add Dart or Add Pleat, or press Add Diamond Dart for a dart inside the piece.", EditorStyles.wordWrappedMiniLabel);
+                GUILayout.Label("Select an edge and choose Add > Dart or Add > Pleat in the toolbar, or Add > Diamond Dart for a dart inside the piece.", EditorStyles.wordWrappedMiniLabel);
                 return;
             }
             for (int d = 0; d < piece.darts.Count; d++)
@@ -2052,48 +2058,23 @@ namespace UMA.ClothesDesigner.Editor
             if (GUILayout.Button("Delete Pleat")) { DeleteSelectedDartOrPleat(); GUIUtility.ExitGUI(); }
         }
 
-        private void DrawDimensionEditor()
+        /// <summary>
+        /// The scale the pattern is cut at on the body in the designer, folded away until wanted: everything on the
+        /// canvas is as drawn, for the height the pattern is drawn for.
+        /// </summary>
+        private void DrawScaleFields()
         {
-            GUILayout.Label("Sizes", EditorStyles.boldLabel);
-            GUILayout.Label("A size follows a body measurement plus an allowance, or a fixed length.", EditorStyles.wordWrappedMiniLabel);
-            for (int i = 0; i < Pattern.dimensions.Count; i++)
+            float scale = session.PatternScale;
+            scaleOpen = EditorGUILayout.Foldout(scaleOpen, "Scale: cut at " + BodyScale.Percent(scale), true);
+            if (!scaleOpen) return;
+            if (ClothesDesignerWorkflow.DrawScaleControls(session))
             {
-                PatternDimension d = Pattern.dimensions[i];
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-                EditorGUILayout.BeginHorizontal();
-                string name = EditorGUILayout.DelayedTextField(d.name);
-                if (name != d.name) { Record("Rename Size"); d.name = name; }
-                if (GUILayout.Button("x", GUILayout.Width(20f))) { Record("Remove Size"); Pattern.dimensions.RemoveAt(i); EditorGUILayout.EndHorizontal(); EditorGUILayout.EndVertical(); break; }
-                EditorGUILayout.EndHorizontal();
-                var kind = (DimensionKind)EditorGUILayout.EnumPopup("Sizes", d.kind);
-                var measurement = (BodyMeasurement)EditorGUILayout.EnumPopup("Follows", d.measurement);
-                float allowance = EditorGUILayout.DelayedFloatField(measurement == BodyMeasurement.None ? "Length (cm)" : "Allowance (cm)", measurement == BodyMeasurement.None ? d.fixedCm : d.allowanceCm);
-                int share = kind == DimensionKind.Width ? EditorGUILayout.IntField(new GUIContent("Shared by", "How many pieces go round the body at this line (2 for a front and a back)."), d.shareCount) : d.shareCount;
-                float line = kind == DimensionKind.Width ? EditorGUILayout.DelayedFloatField(new GUIContent("At height (cm)", "Where on the pieces the width is measured."), d.lineY) : d.lineY;
-                if (kind != d.kind || measurement != d.measurement || share != d.shareCount || !Mathf.Approximately(line, d.lineY)
-                    || !Mathf.Approximately(allowance, measurement == BodyMeasurement.None ? d.fixedCm : d.allowanceCm))
-                {
-                    Record("Edit Size");
-                    d.kind = kind; d.measurement = measurement; d.shareCount = Mathf.Max(1, share); d.lineY = line;
-                    if (measurement == BodyMeasurement.None) d.fixedCm = allowance; else d.allowanceCm = allowance;
-                }
-                foreach (PatternPiece piece in Pattern.pieces)
-                {
-                    bool on = d.pieceIds.Contains(piece.id);
-                    bool now = EditorGUILayout.ToggleLeft(piece.name, on);
-                    if (now != on) { Record("Size Pieces"); if (now) d.pieceIds.Add(piece.id); else d.pieceIds.Remove(piece.id); }
-                }
-                foreach (EvaluatedDimension e in session.Fit.Dimensions)
-                {
-                    if (e.dimension.id == d.id) EditorGUILayout.LabelField("On this body", e.targetCm.ToString("0.0") + " cm (drawn " + e.drawnCm.ToString("0.0") + ")", EditorStyles.miniLabel);
-                }
-                EditorGUILayout.EndVertical();
-            }
-            if (GUILayout.Button("Add Size"))
-            {
-                Record("Add Size");
-                Pattern.dimensions.Add(new PatternDimension { id = ClothesPattern.NewId(), name = "Size " + (Pattern.dimensions.Count + 1), kind = DimensionKind.Width, measurement = BodyMeasurement.Chest, allowanceCm = 8f, shareCount = 2 });
+                lastJson = JsonUtility.ToJson(Pattern);
+                FrameAll();
+                GUIUtility.ExitGUI();
             }
         }
+
+        private bool scaleOpen = true;
     }
 }

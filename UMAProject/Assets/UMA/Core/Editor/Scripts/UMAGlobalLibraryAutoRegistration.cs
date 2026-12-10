@@ -684,7 +684,7 @@ namespace UMA
             if (fileCopy == null)
             {
                 EditorUtility.SetDirty(indexer);
-                AssetDatabase.SaveAssetIfDirty(indexer);
+                indexer.WriteWithoutInMemoryBakedCopies(() => AssetDatabase.SaveAssetIfDirty(indexer));
                 SaveCount++;
                 DestroyLoaded(loaded);
                 return;

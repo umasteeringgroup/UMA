@@ -10,9 +10,9 @@ Most problems show up in one of four places:
 
 | Place | What it tells you |
 | --- | --- |
-| **Checks**, at the bottom of the Pattern Canvas side panel | What is wrong with the pattern: unsewn edges, uneven seams, crossing outlines. *Ready to simulate* means none. |
+| The checks, at the right of the strip along the Pattern Canvas's bottom (click the warning to list them) | What is wrong with the pattern: unsewn edges, uneven seams, crossing outlines. *Ready to simulate* means none. |
 | The messages at the top of the **Fit** section | What happened when the cloth was built: pieces moved out of the body, sleeves laid badly, textures that left their place. |
-| **Fit Report** | Open seams, cloth in the body and stretch, as numbers. |
+| **Fit Report**, in the Fit section | Open seams, cloth in the body and stretch, as numbers. |
 | **Show** set to *Stretch* or *Body Distance* | Where on the cloth the problem is. |
 
 ## Opening the designer
@@ -22,7 +22,8 @@ Most problems show up in one of four places:
 | *A body for '...' could not be built.* | The race has no base recipe, or the recipe uses slots that are not in the UMA Global Library. | Give the race a base recipe and add its slots to the Global Library. |
 | *No race with a base recipe was found in the UMA Global Library.* | The race picker lists races from the library. | Add your race to the Global Library (**UMA > Global Library**), or drag a RaceData asset into the **Race** field of the picker. |
 | A warning that *This is a character from your scene, in its own pose and shape.* | The designer was opened on a scene character directly. | Use **UMA > Clothes Designer > Create Clothes on Race...** to fit on the race's default body. |
-| The body's height warning in the Vertex Editor window | The race is built at an unusual scale. | Pattern sizes will be off by the same amount. Check the race's **Race Height**. |
+| The body's height warning in the Vertex Editor window | The body measures under 0.5 m or over 3.5 m: the race's meshes are probably modelled in other units. | Patterns are scaled to the body, but fabric, clearance and cloth thickness are real, so the cloth will not hang like cloth. A body of any human height needs nothing: the pattern is cut for its height and the sizes follow its measurements. The race's **Race Height** is not used. |
+| The clothes come out too small or too large all over | The pattern was drawn to measure on a body that is not 2 m tall, so it is now cut smaller; or it was drawn at the wrong size. | Open **Scale** (under the pattern's name on the canvas, or at the bottom of the Pattern section of the designer's panel). **This Body** cuts the pattern as drawn on this body. **Overall Scale** makes the pattern itself larger or smaller. See Pattern Canvas, *Scale*. |
 | The **Clothes Designer** entry is missing | The plugin is not installed. | Install it from **UMA > Welcome to UMA > Plugins**. |
 
 ## Starting the drape
@@ -34,6 +35,9 @@ Most problems show up in one of four places:
 | Both pieces are on the front of the body | A copied piece kept the original's placement. | Select the piece and set **Faces (deg)**: 180 for a back. |
 | A piece is on the torso but belongs on an arm, a leg or the head | Its **Body Part** is *Torso*. | Set **Body Part** under **Placement on the Body**, or under **Piece Placement** in the Vertex Editor window. |
 | The Fit section says a sleeve's edges would meet above the arm | The sleeve is laid too far from the arm. | Bring its **End Distance** or **Distance** in, or tilt it down. |
+| **Worn Underneath** says clothes can be worn only on the designer's own body, or that a fit's clothes were not put on | The designer was opened on a character from your scene. It only dresses the body it builds itself. | Open it with **UMA > Clothes Designer > Create Clothes on Race...** |
+| A recipe is missing from **Add Clothes**, or **Wear** stays greyed out | The race cannot wear it: the recipe's **Compatible Races** name neither the race nor a race it is cross-compatible with, or its wardrobe slot is *None*. **Add Clothes** also lists only recipes in the Global Library. | Add the race to the recipe's Compatible Races. A recipe that is only missing from the library can be dropped in the field and worn with **Wear**. |
+| Over clothes worn underneath, a few points lie a few millimeters inside the worn clothes at the armpits | Where the worn clothes lie tight against the skin, the cloth meets two surfaces almost on top of each other and a point can settle between them, outside the skin but under the worn clothes. (A seam closing under the arm used to pull its corner right through the arm, up to 4 cm deep; a point pulled into the body is now brought back out.) | Usually nothing: the points are hidden under the worn clothes. If **In the body** in the **Fit Report** shows more, move the piece out from the body with **Place** (Shift-drag). |
 | Every piece is laid round the torso, with a message | The race has no humanoid skeleton, so the designer cannot find its arms, legs and head. | Place the pieces by hand with the **Place** tool. |
 
 ## While it simulates
@@ -44,6 +48,7 @@ Most problems show up in one of four places:
 | One seam twists like a propeller, or gathers | Its ends are swapped. In the canvas its two dotted lines cross; in the Scene view its threads cross. | Select either edge and press **Reverse**. |
 | A seam gathers along its length | Its two sides differ in length. **Checks** shows by how much. | Lengthen the shorter edge, or leave it: the longer side gathers, as in real sewing. |
 | An edge hangs loose that should be closed | It is neither sewn nor an opening. **Checks** counts these. | Sew it, or mark it **Opening**. |
+| A sleeve (or another piece) is laid the wrong way round: its armhole edge is at the cuff or round the side | A piece is laid with its top as drawn towards the top of its body part, and this one is drawn on its side or upside down. | Select it on the Pattern Canvas and choose **Turn Left** or **Turn Right** (the toolbar's **Piece** menu, or right-click the piece) until the end that goes to the shoulder is up. Then check **Faces** in Placement. |
 | A seam stays open by centimetres | The pieces cannot reach each other round the body, or a band cut in one piece has to be dragged round. | Place the pieces closer to where they join. Cut bands in a front and a back half. See *Collars, cuffs and bands*. |
 | Trousers or a skirt slide down the hips | Nothing holds them: the waist is as wide as the hips, or the fabric stretches under its weight. | Cut the waist smaller than the hips, add a **Rib** waistband cut shorter than the waist, or **Pin** the waistband with **Pins Follow** on *Body*. |
 | Limp cloth slides off or stretches long | Very soft, slippery cloth (*Silk*) cannot hold a heavy garment at the waist. | Use a firmer fabric, or hang the garment from the shoulders. |
@@ -113,11 +118,13 @@ Most problems show up in one of four places:
 
 | What you see | Why | Fix |
 | --- | --- | --- |
-| A `*` beside **Pattern**, **Save Pattern** or **Save Fit** | There are unsaved changes. | Save. Closing the Vertex Editor with unsaved work asks first. |
-| A fit opens without its folds | The drape was not kept, or the pattern changed since. | Simulate again. Press **Keep Drape** before **Save Fit** to store the folds. |
+| A `*` beside **Pattern** or **Fit** | There are unsaved changes. | Press **Save** beside it. Closing the Vertex Editor with unsaved work asks first. |
+| The body, or the cloth, is not drawn | Its tick under **Show** is off; the title reads *Show (1 hidden)*. | Open **Show** at the top of the panel and tick it. A part without its tick is only not drawn: the fit is the same. |
+| A fit opens without its folds | It was saved before the cloth was sewn, or the pattern or the body changed since. The message under **Fit** says whether the drape was saved. | Simulate until the seams are closed, then press **Save** beside **Fit**: the drape on screen is saved with it. |
+| You want to open a saved fit and no pattern is open | A fit opens its own pattern. | Pick the fit in **Fit** in the Pattern section. A pattern or fit you have not changed is replaced without asking. |
 | *This fit has its own placement for this piece* | The fit was made before placements were kept on the pattern. | Press **Use the Pattern's Placement**, unless you want this fit to differ. |
 | A pattern or fit will not open | The plugin is not installed. | Patterns and fits need the plugin. The published clothes do not. |
-| The Generator replaced your edits | **Generate** drafts from the style, not from your edited pattern. It asks first. | Set the style first and edit by hand afterwards. Use **Save Pattern As** to keep an edited copy. |
+| The Generator replaced your edits | **Generate** drafts from the style, not from your edited pattern. It asks first. | Set the style first and edit by hand afterwards. Use **Save Pattern As...** (the small arrow beside the pattern's **Save**) to keep an edited copy. |
 
 ## Still stuck?
 

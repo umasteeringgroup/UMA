@@ -486,6 +486,7 @@ namespace UMA.TexturePaint.Editor
                 ActiveStage = this;
                 TexturePaintWorkspaceLayout.OpenForActiveStage();
                 TexturePaintGettingStartedWindow.ScheduleFor(this);
+                ImportStoredTrims();
                 TexturePaintOpenProgress.End();
                 return true;
             }

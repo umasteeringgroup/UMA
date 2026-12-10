@@ -28,7 +28,7 @@ namespace UMA.Editors
         public static readonly string[] Uma2RaceNames =
         {
             "HumanMale", "HumanFemale", "HumanMaleHighPoly", "HumanFemaleHighPoly", "HumanBoy", "HumanGirl",
-            "Elf Male", "Elf Female", "HumanMale2 Athletic Race", "Athletic Human Female 2 RaceData SSS"
+            "Elf Male", "Elf Female", "HumanMale2", "HumanFemale2"
         };
 
         const string PendingKey = "UMA.UMA2ImportPrompt.Pending";

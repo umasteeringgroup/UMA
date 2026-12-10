@@ -66,7 +66,7 @@ The designer runs inside UMA's Vertex Editor. While it is open you work in five 
 
 | Place | What it is for |
 | --- | --- |
-| **The panel** in the Scene view | The main controls, in the order you use them: Pattern, Fit, Cloth Tools, Fit Report, Publish, Save and Open. |
+| **The panel** in the Scene view | The main controls, in the order you use them: Pattern, Fit, Cloth Tools and Publish. Above them, the body's measurements, **Show** (what is drawn), **Frame** (where the view looks) and **Worn Underneath** (clothes from the wardrobe to design new clothes over). |
 | **Cloth Tools** toolbar in the Scene view | The same tools as icons, with Simulate, Step, Reset, Keep Drape and **Publish**. |
 | **Vertex Editor window** | Details: Body, Body Shape (DNA), Sizes, Fabric and Piece Placement. |
 | **Pattern Canvas** window | The flat pattern: draw, sew, cut, add darts and pleats, set sizes and UVs. Open it with **Pattern Canvas** in the panel. |

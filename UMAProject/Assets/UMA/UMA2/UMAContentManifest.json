@@ -1027,16 +1027,16 @@
         {
             "path": "Assets/UMA/UMA2/Human20/HumanFemale2/Athletic Body SSS/Athletic Underwear/Recipes/Athletic Bra and Underwear.asset",
             "guid": "4fc4184ae52ff364194377d99f9d40d7",
-            "bytes": 1897,
-            "sha256": "d6768aa3ddb4caab981dc4859e6c9f30d5d88ff8ab00297cc9bd3f7a3a2d2ab5",
+            "bytes": 2122,
+            "sha256": "b27ae6e1003c6a26e55f4a2b14904d59aa1d546cd58aa9e10d0fca5c1a7e2876",
             "metaBytes": 232,
             "metaSha256": "b4ff206bfbe95aa57cd63e817d33492e27d5f317ab6f6be4621d5a256dd95432"
         },
         {
             "path": "Assets/UMA/UMA2/Human20/HumanFemale2/Athletic Body SSS/Athletic Underwear/Recipes/F_Base2_Hair.asset",
             "guid": "192226f38efc92a488793d59a0ed2300",
-            "bytes": 1587,
-            "sha256": "e4335e26947f07f223045945c0fa3d74d7e1ec4ba0d949ca350f726c7d743093",
+            "bytes": 1734,
+            "sha256": "f7ecf30488f737db37e5308441ec848332a43f1bd1998a166bdb6bedcf38a8fe",
             "metaBytes": 181,
             "metaSha256": "68eb4d36b85416a9bca28c3297d1d5560b1b085e611677be86af854b71e21e60"
         },
@@ -1059,8 +1059,8 @@
         {
             "path": "Assets/UMA/UMA2/Human20/HumanFemale2/Athletic Body SSS/RaceData/Athletic Human Female 2 RaceData SSS.asset",
             "guid": "e366d41eeb03d9b4285469328d0a4129",
-            "bytes": 9592,
-            "sha256": "93828d16355652852faa74ee17b67dd77108126b075a294e061ba5d38d211d58",
+            "bytes": 9568,
+            "sha256": "680853dd26b5a9cf420e03bd08df568e2750d55b414788e3b4a303b64da480d7",
             "metaBytes": 181,
             "metaSha256": "4892ffd9657bfe85d4e649350fbfef06f18a8fc7e2cd8b7fac76de4114cebd18"
         },
@@ -1763,8 +1763,8 @@
         {
             "path": "Assets/UMA/UMA2/Human20/HumanMale2/Athletic SSS/Race Data/HumanMale2 Athletic Race.asset",
             "guid": "c6031571b1570264b9ca397135fa7bd0",
-            "bytes": 9548,
-            "sha256": "eee98625d664faaa42c949a3d40e7b4a4b69b9e6fc030a7cf8aaaf63cab806ce",
+            "bytes": 9536,
+            "sha256": "a089736cbb02971582dcb03ec133151d3870d67ca2a4a3f611e108ad3c03ebdd",
             "metaBytes": 232,
             "metaSha256": "e40627f628564c5d0c667f3adb0019a6c0f700ba70828ee432b3afedd6c206eb"
         },
@@ -1971,16 +1971,16 @@
         {
             "path": "Assets/UMA/UMA2/Human20/HumanMale2/Athletic SSS/Wardrobe/M_Athletic_Hair.asset",
             "guid": "7c5dbb78b753f5c4fbf4cc802d74caa2",
-            "bytes": 3557,
-            "sha256": "5367e3969d8aff00978753cf86d413cbd7e3d01bcf09dc88c0713df0712e9587",
+            "bytes": 3529,
+            "sha256": "14bd40b76678b494c28d598cea1bf7d205011f997c28e761b711f761b268a08e",
             "metaBytes": 181,
             "metaSha256": "ea2599b96e65e7d998498d6dcca925ebb35f139a30866b48e50801334b54c979"
         },
         {
             "path": "Assets/UMA/UMA2/Human20/HumanMale2/Athletic SSS/Wardrobe/M_Athletic_Underwear.asset",
             "guid": "29d966e067d982a48b2eece4fe4fb95c",
-            "bytes": 3556,
-            "sha256": "d4655d4d659ecac3fe068387ad35de385aa85ea5c88d1e85f701becdadb8e1e8",
+            "bytes": 3528,
+            "sha256": "d2b43d6a66a6d4adfc10c1936e3c8b4ea5d541dc291903b3ff61c91b2cb7410b",
             "metaBytes": 181,
             "metaSha256": "fcdafda8d7dab29f51faf490e2b30fc4f42feceb8372e4dec897861bbe58f8d4"
         },

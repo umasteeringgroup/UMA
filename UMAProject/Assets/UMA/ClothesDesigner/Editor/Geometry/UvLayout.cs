@@ -449,6 +449,64 @@ namespace UMA.ClothesDesigner.Editor
             piece.uvIsland.reserved = source.uvIsland.reserved;
         }
 
+        /// <summary>
+        /// Keeps a piece's place in the texture when the whole piece has been moved on the canvas by
+        /// <paramref name="delta"/> (cm). Where a piece lies on the canvas says nothing about the cloth, so its texels
+        /// must stay where they are: a point's UV is worked out from where it is drawn (<see cref="ToUV"/>), and the
+        /// island is moved back by as much as the piece went. A mirror sharing its original's island keeps its tie to
+        /// the original, and mirrors sharing this piece's island keep theirs.
+        /// </summary>
+        public static void MoveWithPiece(ClothesPattern pattern, PatternPiece piece, Vector2 delta)
+        {
+            if (pattern == null || piece == null || piece.uvIsland == null || delta == Vector2.zero) return;
+            UvIsland island = piece.uvIsland;
+            PatternPiece shared = !string.IsNullOrEmpty(island.sharesWith) ? pattern.FindPiece(island.sharesWith) : null;
+            if (shared != null && shared != piece && shared.uvIsland != null && shared.uvIsland.placed)
+            {
+                // Its point (x, y) is the original's point (sum - x, y - dy): the same point of the original as before.
+                island.mirrorSumX += delta.x;
+                island.mirrorDy += delta.y;
+                return;
+            }
+            float aspect = Mathf.Max(0.05f, pattern.uvLayout != null ? pattern.uvLayout.aspect : 1f);
+            Vector2 q = Rotate(delta, island.rotation);
+            island.offset -= new Vector2(q.x * island.scale, q.y * island.scale * aspect);
+            foreach (PatternPiece other in pattern.pieces)
+            {
+                if (other == null || other == piece || other.uvIsland == null || other.uvIsland.sharesWith != piece.id) continue;
+                // The mirror stays where it lies; the point of this piece it maps to has moved with the piece.
+                other.uvIsland.mirrorSumX += delta.x;
+                other.uvIsland.mirrorDy -= delta.y;
+                other.uvIsland.offset = island.offset;
+            }
+        }
+
+        /// <summary>
+        /// Keeps a piece's place in the texture when the whole piece has been turned on the canvas by
+        /// <paramref name="degrees"/> (counter-clockwise) about <paramref name="pivot"/>: the island is turned back by
+        /// as much, so every point of the cloth keeps its texels. A mirror sharing its original's island is not turned
+        /// on its own (it follows its original).
+        /// </summary>
+        public static void TurnWithPiece(ClothesPattern pattern, PatternPiece piece, Vector2 pivot, float degrees)
+        {
+            if (pattern == null || piece == null || piece.uvIsland == null || degrees == 0f) return;
+            UvIsland island = piece.uvIsland;
+            PatternPiece shared = !string.IsNullOrEmpty(island.sharesWith) ? pattern.FindPiece(island.sharesWith) : null;
+            if (shared != null && shared != piece && shared.uvIsland != null && shared.uvIsland.placed) return;
+            float aspect = Mathf.Max(0.05f, pattern.uvLayout != null ? pattern.uvLayout.aspect : 1f);
+            float turned = island.rotation - degrees;
+            // A point's UV is offset + turn(point) * scale: with the turn changed, the pivot must still land where it did.
+            Vector2 q = Rotate(pivot, turned) - Rotate(pivot, island.rotation);
+            island.offset -= new Vector2(q.x * island.scale, q.y * island.scale * aspect);
+            island.rotation = turned;
+            foreach (PatternPiece other in pattern.pieces)
+            {
+                if (other == null || other == piece || other.uvIsland == null || other.uvIsland.sharesWith != piece.id) continue;
+                other.uvIsland.offset = island.offset;
+                other.uvIsland.rotation = island.rotation;
+            }
+        }
+
         private static Vector2 Rotate(Vector2 p, float degrees)
         {
             float r = degrees * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);

@@ -21,7 +21,9 @@ namespace UMA.ClothesDesigner.Editor
         private ComputeBuffer x, prev, v, w, fric, partner, constraints, pins, colorRanges;
         private ComputeBuffer tris, piece, weld, nearStart, near, selfCandidates, hashCount, hashStart, hashTris, selfDelta, selfTarget;
         private ComputeBuffer flatBuffer, layerBuffer, pressureBuffer, layerCandBuffer;
-        private bool layered;
+        /// <summary>The push that brought each point back out of the body this substep (ClothSolverShared's crossings), else zero.</summary>
+        private ComputeBuffer crossPush;
+        private bool layered, crossings;
         private bool selfWithin;
         private int outSign = 1;
         private int triCount;
@@ -43,7 +45,7 @@ namespace UMA.ClothesDesigner.Editor
             get
             {
                 long total = 0;
-                foreach (ComputeBuffer b in new[] { x, prev, v, w, fric, partner, constraints, pins, colorRanges, ta, tb, tc, tn, cellStart, cellTris, candidates, tris, piece, weld, nearStart, near, selfCandidates, hashCount, hashStart, hashTris, selfDelta, selfTarget, flatBuffer, layerBuffer, pressureBuffer, layerCandBuffer })
+                foreach (ComputeBuffer b in new[] { x, prev, v, w, fric, partner, constraints, pins, colorRanges, ta, tb, tc, tn, cellStart, cellTris, candidates, tris, piece, weld, nearStart, near, selfCandidates, hashCount, hashStart, hashTris, selfDelta, selfTarget, flatBuffer, layerBuffer, pressureBuffer, layerCandBuffer, crossPush })
                 {
                     if (b != null && b.IsValid()) total += (long)b.count * b.stride;
                 }
@@ -137,6 +139,8 @@ namespace UMA.ClothesDesigner.Editor
             hashTris = new ComputeBuffer(hasSelf ? ClothSolverShared.SelfListCapacity(triCount) : 1, 4);
             selfDelta = new ComputeBuffer(Math.Max(1, count), 12);
             selfDelta.SetData(new Vector3[Math.Max(1, count)]);
+            crossPush = new ComputeBuffer(Math.Max(1, count), 12);
+            crossPush.SetData(new Vector3[Math.Max(1, count)]);
             selfTarget = new ComputeBuffer(Math.Max(1, count), 4);
             var flatData = new Vector2[Math.Max(1, count)];
             var layerData = new int[Math.Max(1, count)];
@@ -151,6 +155,7 @@ namespace UMA.ClothesDesigner.Editor
             layerBuffer = new ComputeBuffer(layerData.Length, 4); layerBuffer.SetData(layerData);
             // Each particle's higher-layer triangle (ClothSolverShared.LayerReach), or -1; found once a frame.
             var noLayerCand = new int[layerData.Length];
+            crossings = ClothSolverShared.FollowCrossings;
             layered = false;
             for (int i = 0; i < noLayerCand.Length; i++) { noLayerCand[i] = 0; if (i > 0 && i < count && layerData[i] != layerData[0]) layered = ClothSolverShared.OneWayLayers; }
             layerCandBuffer = new ComputeBuffer(noLayerCand.Length, 4); layerCandBuffer.SetData(noLayerCand);
@@ -253,18 +258,23 @@ namespace UMA.ClothesDesigner.Editor
                 shader.SetBuffer(k, "_X", x); shader.SetBuffer(k, "_Prev", prev); shader.SetBuffer(k, "_V", v); shader.SetBuffer(k, "_W", w);
             }
             // Pressure in the prediction (nearest body triangle's normal), the push-speed limit in the velocity step.
-            shader.SetBuffer(kPredict, "_Pressure", pressureBuffer); shader.SetBuffer(kPredict, "_Cand", candidates); shader.SetBuffer(kPredict, "_TN", tn);
+            shader.SetBuffer(kPredict, "_Pressure", pressureBuffer); shader.SetBuffer(kPredict, "_BodyCand", candidates); shader.SetBuffer(kPredict, "_TN", tn);
             shader.SetBuffer(kVelocity, "_SelfDelta", selfDelta);
+            shader.SetBuffer(kVelocity, "_CrossPush", crossPush); shader.SetBuffer(kCollide, "_CrossPush", crossPush);
             shader.SetInt("_SelfWithin", selfWithin ? 1 : 0);
             shader.SetInt("_OutSign", outSign);
             shader.SetFloat("_MinFlat", ClothSolverShared.SelfMinFlatDistance);
             shader.SetBuffer(kSolve, "_X", x); shader.SetBuffer(kSolve, "_W", w); shader.SetBuffer(kSolve, "_Constraints", constraints);
             shader.SetBuffer(kPins, "_X", x); shader.SetBuffer(kPins, "_Pins", pins);
             shader.SetBuffer(kCollide, "_TA", ta); shader.SetBuffer(kCollide, "_TB", tb); shader.SetBuffer(kCollide, "_TC", tc); shader.SetBuffer(kCollide, "_TN", tn);
-            shader.SetBuffer(kCollide, "_Cand", candidates);
+            shader.SetBuffer(kCollide, "_BodyCand", candidates);
             shader.SetBuffer(kCollide, "_Fric", fric);
             shader.SetBuffer(kCollide, "_Partner", partner);
+            // The body grid, for points that went into the body beyond the collision range in one substep.
+            shader.SetBuffer(kCollide, "_CellStart", cellStart); shader.SetBuffer(kCollide, "_CellTris", cellTris);
             shader.SetBuffer(kCandidates, "_X", x);
+            // Points deeper in the body than collision reaches are brought out there (crossings).
+            shader.SetBuffer(kCandidates, "_V", v); shader.SetBuffer(kCandidates, "_W", w);
             shader.SetBuffer(kCandidates, "_TA", ta); shader.SetBuffer(kCandidates, "_TB", tb); shader.SetBuffer(kCandidates, "_TC", tc); shader.SetBuffer(kCandidates, "_TN", tn);
             shader.SetBuffer(kCandidates, "_CellStart", cellStart); shader.SetBuffer(kCandidates, "_CellTris", cellTris);
             shader.SetBuffer(kCandidates, "_Cand", candidates);
@@ -283,9 +293,10 @@ namespace UMA.ClothesDesigner.Editor
             shader.SetBuffer(kSelfCandidates, "_HashStart", hashStart); shader.SetBuffer(kSelfCandidates, "_HashTris", hashTris); shader.SetBuffer(kSelfCandidates, "_SelfCand", selfCandidates); shader.SetBuffer(kSelfCandidates, "_SelfTarget", selfTarget);
             shader.SetBuffer(kSelfCandidates, "_Flat", flatBuffer); shader.SetBuffer(kSelfCandidates, "_Layer", layerBuffer);
             shader.SetInt("_Layered", layered ? 1 : 0);
-            shader.SetBuffer(kSelfCandidates, "_LayerCand", layerCandBuffer); shader.SetBuffer(kSelfCandidates, "_Cand", candidates);
+            shader.SetInt("_Crossings", crossings ? 1 : 0);
+            shader.SetBuffer(kSelfCandidates, "_LayerCand", layerCandBuffer); shader.SetBuffer(kSelfCandidates, "_BodyCand", candidates);
             shader.SetBuffer(kSelfCandidates, "_TA", ta); shader.SetBuffer(kSelfCandidates, "_TB", tb); shader.SetBuffer(kSelfCandidates, "_TC", tc); shader.SetBuffer(kSelfCandidates, "_TN", tn);
-            shader.SetBuffer(kSelfPush, "_LayerCand", layerCandBuffer); shader.SetBuffer(kSelfPush, "_Cand", candidates);
+            shader.SetBuffer(kSelfPush, "_LayerCand", layerCandBuffer); shader.SetBuffer(kSelfPush, "_BodyCand", candidates);
             shader.SetBuffer(kSelfPush, "_TA", ta); shader.SetBuffer(kSelfPush, "_TB", tb); shader.SetBuffer(kSelfPush, "_TC", tc); shader.SetBuffer(kSelfPush, "_TN", tn);
             shader.SetBuffer(kSelfPush, "_X", x); shader.SetBuffer(kSelfPush, "_W", w); shader.SetBuffer(kSelfPush, "_Tris", tris); shader.SetBuffer(kSelfPush, "_SelfCand", selfCandidates); shader.SetBuffer(kSelfPush, "_SelfDelta", selfDelta); shader.SetBuffer(kSelfPush, "_SelfTarget", selfTarget);
             shader.SetBuffer(kSelfApply, "_X", x); shader.SetBuffer(kSelfApply, "_SelfDelta", selfDelta);
@@ -305,7 +316,8 @@ namespace UMA.ClothesDesigner.Editor
                 shader.SetInt("_ColorCount", colors.Length);
                 shader.SetBuffer(kFrame, "_X", x); shader.SetBuffer(kFrame, "_Prev", prev); shader.SetBuffer(kFrame, "_V", v); shader.SetBuffer(kFrame, "_W", w);
                 shader.SetBuffer(kFrame, "_Fric", fric); shader.SetBuffer(kFrame, "_Partner", partner); shader.SetBuffer(kFrame, "_Constraints", constraints); shader.SetBuffer(kFrame, "_Colors", colorRanges);
-                shader.SetBuffer(kFrame, "_Pins", pins); shader.SetBuffer(kFrame, "_Cand", candidates);
+                shader.SetBuffer(kFrame, "_Pins", pins); shader.SetBuffer(kFrame, "_BodyCand", candidates);
+                shader.SetBuffer(kFrame, "_CellStart", cellStart); shader.SetBuffer(kFrame, "_CellTris", cellTris); shader.SetBuffer(kFrame, "_CrossPush", crossPush);
                 shader.SetBuffer(kFrame, "_TA", ta); shader.SetBuffer(kFrame, "_TB", tb); shader.SetBuffer(kFrame, "_TC", tc); shader.SetBuffer(kFrame, "_TN", tn);
                 shader.SetBuffer(kFrame, "_Tris", tris); shader.SetBuffer(kFrame, "_SelfCand", selfCandidates); shader.SetBuffer(kFrame, "_SelfDelta", selfDelta); shader.SetBuffer(kFrame, "_SelfTarget", selfTarget);
                 shader.SetBuffer(kFrame, "_Pressure", pressureBuffer); shader.SetBuffer(kFrame, "_LayerCand", layerCandBuffer);
@@ -371,10 +383,10 @@ namespace UMA.ClothesDesigner.Editor
         public void Dispose()
         {
             readbackGeneration++;
-            foreach (ComputeBuffer b in new[] { x, prev, v, w, fric, partner, constraints, pins, colorRanges, ta, tb, tc, tn, cellStart, cellTris, candidates, tris, piece, weld, nearStart, near, selfCandidates, hashCount, hashStart, hashTris, selfDelta, selfTarget, flatBuffer, layerBuffer, pressureBuffer, layerCandBuffer }) b?.Release();
+            foreach (ComputeBuffer b in new[] { x, prev, v, w, fric, partner, constraints, pins, colorRanges, ta, tb, tc, tn, cellStart, cellTris, candidates, tris, piece, weld, nearStart, near, selfCandidates, hashCount, hashStart, hashTris, selfDelta, selfTarget, flatBuffer, layerBuffer, pressureBuffer, layerCandBuffer, crossPush }) b?.Release();
             x = prev = v = w = fric = partner = constraints = colorRanges = pins = ta = tb = tc = tn = cellStart = cellTris = candidates = null;
             tris = piece = weld = nearStart = near = selfCandidates = hashCount = hashStart = hashTris = selfDelta = selfTarget = null;
-            flatBuffer = layerBuffer = pressureBuffer = layerCandBuffer = null;
+            flatBuffer = layerBuffer = pressureBuffer = layerCandBuffer = crossPush = null;
         }
     }
 }

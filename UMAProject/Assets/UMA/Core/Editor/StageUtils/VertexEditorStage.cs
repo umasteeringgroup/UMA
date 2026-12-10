@@ -676,7 +676,6 @@ namespace UMA
         private int[][] touchupConnectedVertices;
         private TouchupWeightTool touchupWeightTool;
         private TouchupWeightPaintMode touchupWeightPaintMode;
-        private float touchupPaintAmount = 0.1f;
         [SerializeField] private int touchupSelectionSmoothPercentage = 50;
         private bool touchupPaintSelectedVerticesOnly;
         private bool touchupSmoothSelectedBoneOnly;
@@ -2105,6 +2104,17 @@ namespace UMA
             return true;
         }
 
+        /// <summary>True while numeric weights from the Touchup Weights window are shown but not applied.</summary>
+        internal bool HasTouchupWeightPreview
+        {
+            get { return touchupPreviewWeights != null && touchupPreviewVertexIndices.Count > 0; }
+        }
+
+        /// <summary>
+        /// Shows the selected vertices with a set of weights, without changing them: the mesh moves and
+        /// is coloured as it would be. <see cref="ApplyTouchupWeightPreview"/> keeps the weights,
+        /// <see cref="ClearTouchupWeightPreview"/> drops them.
+        /// </summary>
         internal void SetTouchupWeightPreview(List<VertexWeightEntry> weights)
         {
             List<VertexSelection> selectedVertices = GetTouchupSelectedVertices();
@@ -2114,11 +2124,7 @@ namespace UMA
                 return;
             }
 
-            if (!TryGetSlotMeshData(
-                    touchupWeightSlot,
-                    out UMAMeshData meshData,
-                    out string statusMessage) ||
-                !EnsureTouchupPaintData(out statusMessage))
+            if (!EnsureTouchupPaintData(out string statusMessage))
             {
                 touchupPaintStatusType = MessageType.Error;
                 touchupPaintStatusMessage = statusMessage;
@@ -2129,11 +2135,59 @@ namespace UMA
                 NormalizeTouchupWeights(weights, out statusMessage);
             if (normalizedWeights == null)
             {
-                touchupPaintStatusType = MessageType.Error;
+                ClearTouchupWeightPreview();
+                touchupPaintStatusType = MessageType.Warning;
                 touchupPaintStatusMessage = statusMessage;
                 return;
             }
 
+            HashSet<int> affected = new HashSet<int>(touchupPreviewVertexIndices);
+            touchupPreviewWeights = normalizedWeights;
+            touchupPreviewVertexIndices.Clear();
+            for (int i = 0; i < selectedVertices.Count; i++)
+            {
+                int vertexIndex = selectedVertices[i].vertexIndexOnSlot;
+                if (vertexIndex >= 0 && vertexIndex < touchupWorkingWeights.Length)
+                {
+                    touchupPreviewVertexIndices.Add(vertexIndex);
+                }
+            }
+            // Vertices that are one point of the surface are weighted as one.
+            AddTouchupBuddies(touchupPreviewVertexIndices);
+            affected.UnionWith(touchupPreviewVertexIndices);
+            touchupPaintStatusType = MessageType.Info;
+            touchupPaintStatusMessage =
+                "Previewing numeric weights on " + touchupPreviewVertexIndices.Count +
+                " vertex(es). Apply them in the Touchup Weights window to keep them.";
+            RecalculateTouchupVertexPositions(affected);
+            RefreshTouchupWeightVisualization();
+            SceneView.RepaintAll();
+        }
+
+        /// <summary>
+        /// Gives the previewed numeric weights to the vertices they are previewed on. They are then
+        /// unsaved changes like painted weights: Undo, Revert and Save work on them.
+        /// </summary>
+        internal bool ApplyTouchupWeightPreview(out string statusMessage)
+        {
+            statusMessage = string.Empty;
+            if (touchupPreviewWeights == null || touchupPreviewVertexIndices.Count == 0)
+            {
+                statusMessage = "There are no numeric edits to apply.";
+                return false;
+            }
+            if (touchupWeightSlot == null || touchupWeightSlot.asset == null ||
+                !TryGetSlotMeshData(touchupWeightSlot, out UMAMeshData meshData, out statusMessage) ||
+                !EnsureTouchupPaintData(out statusMessage))
+            {
+                if (string.IsNullOrEmpty(statusMessage))
+                {
+                    statusMessage = "The edited slot is no longer available.";
+                }
+                return false;
+            }
+
+            List<VertexWeightEntry> normalizedWeights = touchupPreviewWeights;
             Undo.RegisterCompleteObjectUndo(this, "Edit Touchup Vertex Weights");
             bool needsNewBinding = false;
             for (int i = 0; i < normalizedWeights.Count; i++)
@@ -2153,49 +2207,54 @@ namespace UMA
                     normalizedWeights,
                     out statusMessage))
             {
-                touchupPaintStatusType = MessageType.Error;
-                touchupPaintStatusMessage = statusMessage;
-                return;
+                return false;
             }
 
             List<BoneWeight1> targetWeights =
                 BuildTargetBoneWeights(meshData, normalizedWeights, out statusMessage);
             if (targetWeights == null)
             {
-                touchupPaintStatusType = MessageType.Error;
-                touchupPaintStatusMessage = statusMessage;
-                return;
+                return false;
             }
 
-            List<int> changedVertexIndices = new List<int>();
-            for (int i = 0; i < selectedVertices.Count; i++)
+            List<int> previewVertexIndices = new List<int>(touchupPreviewVertexIndices);
+            int changedCount = 0;
+            for (int i = 0; i < previewVertexIndices.Count; i++)
             {
-                int vertexIndex = selectedVertices[i].vertexIndexOnSlot;
-                if (vertexIndex < 0 || vertexIndex >= touchupWorkingWeights.Length)
+                int vertexIndex = previewVertexIndices[i];
+                if (vertexIndex < 0 || vertexIndex >= touchupWorkingWeights.Length ||
+                    BoneWeightListsApproximatelyEqual(touchupWorkingWeights[vertexIndex], targetWeights))
                 {
                     continue;
                 }
-                List<BoneWeight1> stagedWeights = CloneBoneWeightList(targetWeights);
-                touchupWorkingWeights[vertexIndex] = stagedWeights;
-                touchupPendingPaintWeights[vertexIndex] =
-                    CloneBoneWeightList(stagedWeights);
-                changedVertexIndices.Add(vertexIndex);
+                touchupWorkingWeights[vertexIndex] = CloneBoneWeightList(targetWeights);
+                touchupPendingPaintWeights[vertexIndex] = CloneBoneWeightList(targetWeights);
+                changedCount++;
             }
 
             touchupPreviewWeights = null;
             touchupPreviewVertexIndices.Clear();
             SyncTouchupPendingPaintUndoState();
+            touchupWeightsRevision++;
+            statusMessage = changedCount > 0
+                ? "Applied numeric weights to " + changedCount + " vertex(es). They are not saved yet."
+                : "The selected vertices already had these weights.";
             touchupPaintStatusType = MessageType.Info;
-            touchupPaintStatusMessage =
-                "Staged numeric weight changes for " +
-                changedVertexIndices.Count + " vertex(es).";
-            RecalculateTouchupVertexPositions(changedVertexIndices);
+            touchupPaintStatusMessage = statusMessage;
+            RecalculateTouchupVertexPositions(previewVertexIndices);
             RefreshTouchupWeightVisualization();
             RepaintLinkedEditors();
+            SceneView.RepaintAll();
+            return true;
         }
 
+        /// <summary>Drops the previewed numeric weights: the vertices show the weights they have.</summary>
         internal void ClearTouchupWeightPreview()
         {
+            if (touchupPreviewWeights == null && touchupPreviewVertexIndices.Count == 0)
+            {
+                return;
+            }
             List<int> previewVertexIndices = new List<int>(touchupPreviewVertexIndices);
             touchupPreviewWeights = null;
             touchupPreviewVertexIndices.Clear();
@@ -2263,105 +2322,6 @@ namespace UMA
             touchupPaintStatusMessage = "Reverted unsaved weight changes.";
             RefreshTouchupWeightVisualization();
             RepaintLinkedEditors();
-        }
-
-        internal bool TrySaveTouchupWeights(List<VertexWeightEntry> editedWeights, out string statusMessage)
-        {
-            statusMessage = string.Empty;
-            List<VertexSelection> selectedVertices = GetTouchupSelectedVertices();
-            if (touchupWeightSlot == null || touchupWeightSlot.asset == null)
-            {
-                statusMessage = "Choose a slot before saving weights.";
-                return false;
-            }
-            if (selectedVertices.Count == 0)
-            {
-                statusMessage = "Select at least one vertex on the current slot.";
-                return false;
-            }
-            if (!TryGetSlotMeshData(touchupWeightSlot, out UMAMeshData meshData, out statusMessage))
-            {
-                return false;
-            }
-            if (!HasValidManagedBoneWeights(meshData) && !HasValidLegacyBoneWeights(meshData))
-            {
-                statusMessage = "The SlotDataAsset has no valid managed or legacy weights to preserve.";
-                return false;
-            }
-
-            List<VertexWeightEntry> normalizedWeights = NormalizeTouchupWeights(editedWeights, out statusMessage);
-            if (normalizedWeights == null)
-            {
-                return false;
-            }
-            for (int i = 0; i < normalizedWeights.Count; i++)
-            {
-                VertexWeightEntry weight = normalizedWeights[i];
-                if (GetBoundBoneIndex(meshData, weight.boneHash) >= 0)
-                {
-                    continue;
-                }
-                if (weight.boneHash == 0)
-                {
-                    statusMessage = "A weight references a bone without a usable UMA hash.";
-                    return false;
-                }
-                if (thisDCA == null || thisDCA.umaData == null || thisDCA.umaData.skeleton == null ||
-                    thisDCA.umaData.skeleton.GetBoneTransform(weight.boneHash) == null)
-                {
-                    statusMessage = "Bone '" + weight.boneName + "' is not available on the current character skeleton.";
-                    return false;
-                }
-            }
-
-            Undo.RecordObject(touchupWeightSlot.asset, "Touchup Slot Weights");
-            if (!EnsureEditedWeightBonesAreBound(meshData, normalizedWeights, out statusMessage))
-            {
-                return false;
-            }
-
-            List<BoneWeight1> targetWeights = BuildTargetBoneWeights(meshData, normalizedWeights, out statusMessage);
-            if (targetWeights == null)
-            {
-                return false;
-            }
-
-            Dictionary<int, List<BoneWeight1>> weightsByVertex = new Dictionary<int, List<BoneWeight1>>();
-            for (int i = 0; i < selectedVertices.Count; i++)
-            {
-                int vertexIndex = selectedVertices[i].vertexIndexOnSlot;
-                if (!weightsByVertex.ContainsKey(vertexIndex))
-                {
-                    weightsByVertex.Add(vertexIndex, new List<BoneWeight1>(targetWeights));
-                }
-            }
-
-            if (!TryRewriteSlotAssetVertexWeights(
-                    touchupWeightSlot,
-                    weightsByVertex,
-                    selectedVertices.Count == 1 ? "Touchup Vertex Weights" : "Touchup Vertex Weights",
-                    out statusMessage))
-            {
-                return false;
-            }
-
-            AssetDatabase.SaveAssetIfDirty(touchupWeightSlot.asset);
-            ReleaseSlotFromLibrary(touchupWeightSlot.asset);
-            List<int> savedVertexIndices = new List<int>(weightsByVertex.Keys);
-            touchupSavedPositionVertexIndices.UnionWith(savedVertexIndices);
-            touchupPreviewWeights = null;
-            touchupPreviewVertexIndices.Clear();
-            ResetTouchupPaintData();
-            EnsureTouchupPaintData(out _);
-            RecalculateTouchupVertexPositions(savedVertexIndices);
-            touchupWeightsRevision++;
-            statusMessage = "Saved weights for " + weightsByVertex.Count + " " +
-                            (weightsByVertex.Count == 1 ? "vertex" : "vertices") +
-                            " to " + touchupWeightSlot.asset.slotName + ".";
-            RefreshTouchupWeightVisualization();
-            RepaintLinkedEditors();
-            SceneView.RepaintAll();
-            return true;
         }
 
         private List<VertexWeightEntry> NormalizeTouchupWeights(List<VertexWeightEntry> editedWeights, out string statusMessage)
@@ -2654,201 +2614,6 @@ namespace UMA
             connected[vertex1].Add(vertex0);
         }
 
-        private bool ApplyTouchupWeightPaintBrush(Event currentEvent)
-        {
-            if (touchupPaintStrokeBlocked)
-            {
-                return false;
-            }
-
-            if (touchupPreviewWeights != null)
-            {
-                touchupPaintStrokeBlocked = true;
-                touchupPaintStatusType = MessageType.Warning;
-                touchupPaintStatusMessage =
-                    "Save or revert the numeric weight edits in the Touchup Weights window before painting.";
-                return false;
-            }
-
-            if (!EnsureTouchupPaintData(out string statusMessage))
-            {
-                touchupPaintStrokeBlocked = true;
-                touchupPaintStatusType = MessageType.Error;
-                touchupPaintStatusMessage = statusMessage;
-                return false;
-            }
-
-            Vector2 smearDelta = Vector2.zero;
-            bool smearNeedsInitialSample = false;
-            if (touchupWeightPaintMode == TouchupWeightPaintMode.Smear)
-            {
-                if (!touchupSmearHasPreviousSample)
-                {
-                    touchupSmearHasPreviousSample = true;
-                    touchupSmearPreviousMousePosition = currentEvent.mousePosition;
-                    smearNeedsInitialSample = true;
-                }
-                else
-                {
-                    smearDelta =
-                        currentEvent.mousePosition - touchupSmearPreviousMousePosition;
-                    touchupSmearPreviousMousePosition = currentEvent.mousePosition;
-                    if (smearDelta.sqrMagnitude < 0.01f)
-                    {
-                        return false;
-                    }
-                }
-            }
-
-            List<int> candidates = GetTouchupBrushVertexIndices(
-                currentEvent,
-                touchupPaintSelectedVerticesOnly);
-            List<int> smearCurrentSourceCandidates =
-                touchupWeightPaintMode == TouchupWeightPaintMode.Smear
-                    ? new List<int>(candidates)
-                    : null;
-            if (touchupAutoMaskConnectedVertices &&
-                touchupCrossSlotMaskedVertices != null &&
-                touchupCrossSlotMaskedVertices.Count > 0)
-            {
-                int unmaskedCandidateCount = candidates.Count;
-                candidates.RemoveAll(vertexIndex =>
-                    touchupCrossSlotMaskedVertices.Contains(vertexIndex));
-                if (unmaskedCandidateCount > 0 && candidates.Count == 0)
-                {
-                    touchupPaintStatusType = MessageType.Info;
-                    touchupPaintStatusMessage =
-                        "All vertices under the brush are protected by Auto-mask Connected Vertices.";
-                }
-            }
-            if (candidates.Count == 0)
-            {
-                if (touchupWeightPaintMode == TouchupWeightPaintMode.Smear)
-                {
-                    touchupSmearPreviousCandidates.Clear();
-                    touchupSmearPreviousCandidates.AddRange(smearCurrentSourceCandidates);
-                }
-                return false;
-            }
-            if (touchupWeightPaintMode == TouchupWeightPaintMode.Smear && smearNeedsInitialSample)
-            {
-                touchupSmearPreviousCandidates.Clear();
-                touchupSmearPreviousCandidates.AddRange(smearCurrentSourceCandidates);
-                return false;
-            }
-
-            UMAMeshData meshData = touchupWeightSlot.asset.meshData;
-            int selectedBoneIndex = GetBoundBoneIndex(meshData, touchupWeightBoneHash);
-            bool operationCanAddBone =
-                 (touchupWeightPaintMode == TouchupWeightPaintMode.Replace ||
-                 touchupWeightPaintMode == TouchupWeightPaintMode.Add) &&
-                touchupPaintAmount > BoneWeightMismatchTolerance;
-            if (selectedBoneIndex < 0 && operationCanAddBone)
-            {
-                Undo.RecordObject(touchupWeightSlot.asset, "Bind Weight Paint Bone");
-                VertexWeightEntry newBinding = new VertexWeightEntry
-                {
-                    boneIndex = -1,
-                    boneHash = touchupWeightBoneHash,
-                    boneName = GetBoneDisplayName(touchupWeightBoneHash, -1),
-                    weight = 1f
-                };
-                if (!EnsureEditedWeightBonesAreBound(
-                        meshData,
-                        new List<VertexWeightEntry> { newBinding },
-                        out statusMessage))
-                {
-                    touchupPaintStrokeBlocked = true;
-                    touchupPaintStatusType = MessageType.Error;
-                    touchupPaintStatusMessage = statusMessage;
-                    return false;
-                }
-                selectedBoneIndex = newBinding.boneIndex;
-            }
-
-            Dictionary<int, float> smearTargetWeights = null;
-            if (touchupWeightPaintMode == TouchupWeightPaintMode.Smear)
-            {
-                if (selectedBoneIndex < 0)
-                {
-                    touchupSmearPreviousCandidates.Clear();
-                    touchupSmearPreviousCandidates.AddRange(smearCurrentSourceCandidates);
-                    return false;
-                }
-
-                smearTargetWeights = BuildTouchupSmearTargetWeights(
-                    candidates,
-                    touchupSmearPreviousCandidates,
-                    smearDelta,
-                    selectedBoneIndex);
-                touchupSmearPreviousCandidates.Clear();
-                touchupSmearPreviousCandidates.AddRange(smearCurrentSourceCandidates);
-                if (smearTargetWeights.Count == 0)
-                {
-                    return false;
-                }
-            }
-
-            if (!touchupPaintStrokeActive)
-            {
-                touchupPaintStrokeActive = true;
-                touchupPaintStrokeWeights.Clear();
-            }
-
-            List<int> changedVertices = new List<int>();
-            for (int i = 0; i < candidates.Count; i++)
-            {
-                int vertexIndex = candidates[i];
-                if (touchupWeightPaintMode != TouchupWeightPaintMode.Smear)
-                {
-                    string strokeKey = "weight:" + vertexIndex;
-                    if (selectionBrushedVerticesThisStroke.Contains(strokeKey))
-                    {
-                        continue;
-                    }
-                    selectionBrushedVerticesThisStroke.Add(strokeKey);
-                }
-
-                List<BoneWeight1> paintedWeights;
-                if (touchupWeightPaintMode == TouchupWeightPaintMode.Smear)
-                {
-                    if (!smearTargetWeights.TryGetValue(vertexIndex, out float sourceWeight))
-                    {
-                        continue;
-                    }
-                    paintedWeights = BuildSmearedTouchupWeights(
-                        vertexIndex,
-                        selectedBoneIndex,
-                        sourceWeight);
-                }
-                else
-                {
-                    paintedWeights = BuildPaintedTouchupWeights(
-                        vertexIndex,
-                        selectedBoneIndex);
-                }
-                if (paintedWeights == null ||
-                    BoneWeightListsApproximatelyEqual(touchupWorkingWeights[vertexIndex], paintedWeights))
-                {
-                    continue;
-                }
-
-                touchupWorkingWeights[vertexIndex] = paintedWeights;
-                touchupPaintStrokeWeights[vertexIndex] = CloneBoneWeightList(paintedWeights);
-                changedVertices.Add(vertexIndex);
-                ApplyTouchupPaintToBuddies(vertexIndex, paintedWeights, changedVertices);
-            }
-
-            if (changedVertices.Count == 0)
-            {
-                return false;
-            }
-
-            UpdateTouchupWeightVisualization(changedVertices);
-            RepaintLinkedEditors();
-            return true;
-        }
-
         private Dictionary<int, float> BuildTouchupSmearTargetWeights(
             List<int> targetVertices,
             List<int> sourceVertices,
@@ -2969,62 +2734,6 @@ namespace UMA
             influenceTotal += influence;
         }
 
-        private List<BoneWeight1> BuildSmearedTouchupWeights(
-            int vertexIndex,
-            int selectedBoneIndex,
-            float sourceWeight)
-        {
-            List<BoneWeight1> currentWeights =
-                CloneBoneWeightList(touchupWorkingWeights[vertexIndex]);
-            float currentWeight = GetWeightFromList(currentWeights, selectedBoneIndex);
-            float smearedWeight = Mathf.Lerp(
-                currentWeight,
-                Mathf.Clamp01(sourceWeight),
-                Mathf.Clamp01(touchupPaintAmount));
-            return SetTouchupBoneWeight(currentWeights, selectedBoneIndex, smearedWeight);
-        }
-
-        private List<BoneWeight1> BuildPaintedTouchupWeights(int vertexIndex, int selectedBoneIndex)
-        {
-            List<BoneWeight1> currentWeights = CloneBoneWeightList(touchupWorkingWeights[vertexIndex]);
-            float amount = Mathf.Clamp01(touchupPaintAmount);
-
-            switch (touchupWeightPaintMode)
-            {
-                case TouchupWeightPaintMode.Replace:
-                    if (selectedBoneIndex < 0)
-                    {
-                        return currentWeights;
-                    }
-                    return SetTouchupBoneWeight(currentWeights, selectedBoneIndex, amount);
-
-                case TouchupWeightPaintMode.Add:
-                    if (selectedBoneIndex < 0)
-                    {
-                        return currentWeights;
-                    }
-                    SetWeightInMap(currentWeights, selectedBoneIndex,
-                        GetWeightFromList(currentWeights, selectedBoneIndex) + amount);
-                    return NormalizeTouchupBoneWeightList(currentWeights, touchupWorkingWeights[vertexIndex]);
-
-                case TouchupWeightPaintMode.Remove:
-                    if (selectedBoneIndex < 0)
-                    {
-                        return currentWeights;
-                    }
-                    SetWeightInMap(currentWeights, selectedBoneIndex,
-                        Mathf.Max(0f, GetWeightFromList(currentWeights, selectedBoneIndex) - amount));
-                    return NormalizeTouchupBoneWeightList(currentWeights, touchupWorkingWeights[vertexIndex]);
-
-                case TouchupWeightPaintMode.Smooth:
-                    return touchupSmoothSelectedBoneOnly
-                        ? SmoothTouchupSelectedBone(vertexIndex, currentWeights, selectedBoneIndex, amount)
-                        : SmoothAllTouchupWeights(vertexIndex, currentWeights, amount);
-            }
-
-            return currentWeights;
-        }
-
         private List<BoneWeight1> SmoothTouchupSelectedBone(
             int vertexIndex,
             List<BoneWeight1> currentWeights,
@@ -3095,7 +2804,10 @@ namespace UMA
                     weight = Mathf.Lerp(currentWeight, averageWeight, amount)
                 });
             }
-            return NormalizeTouchupBoneWeightList(result, currentWeights);
+            HashSet<int> lockedBones = CurrentTouchupLockedBoneIndices();
+            return lockedBones != null
+                ? NormalizeTouchupWeightsKeepingLocked(result, currentWeights, lockedBones)
+                : NormalizeTouchupBoneWeightList(result, currentWeights);
         }
 
         private void SmoothSelectedTouchupVertexWeights()
@@ -3205,54 +2917,7 @@ namespace UMA
             int selectedBoneIndex,
             float targetWeight)
         {
-            targetWeight = Mathf.Clamp01(targetWeight);
-            float otherWeightTotal = 0f;
-            for (int i = 0; i < currentWeights.Count; i++)
-            {
-                if (currentWeights[i].boneIndex != selectedBoneIndex)
-                {
-                    otherWeightTotal += Mathf.Max(0f, currentWeights[i].weight);
-                }
-            }
-
-            if (otherWeightTotal <= Mathf.Epsilon)
-            {
-                return new List<BoneWeight1>
-                {
-                    new BoneWeight1 { boneIndex = selectedBoneIndex, weight = 1f }
-                };
-            }
-
-            List<BoneWeight1> result = new List<BoneWeight1>(currentWeights.Count + 1);
-            float remainingWeight = 1f - targetWeight;
-            for (int i = 0; i < currentWeights.Count; i++)
-            {
-                BoneWeight1 weight = currentWeights[i];
-                if (weight.boneIndex == selectedBoneIndex)
-                {
-                    continue;
-                }
-
-                float scaledWeight = Mathf.Max(0f, weight.weight) / otherWeightTotal * remainingWeight;
-                if (scaledWeight > BoneWeightMismatchTolerance)
-                {
-                    result.Add(new BoneWeight1
-                    {
-                        boneIndex = weight.boneIndex,
-                        weight = scaledWeight
-                    });
-                }
-            }
-            if (targetWeight > BoneWeightMismatchTolerance)
-            {
-                result.Add(new BoneWeight1
-                {
-                    boneIndex = selectedBoneIndex,
-                    weight = targetWeight
-                });
-            }
-            result.Sort((left, right) => right.weight.CompareTo(left.weight));
-            return result;
+            return SetTouchupBoneWeights(currentWeights, selectedBoneIndex, targetWeight, -1, 0f);
         }
 
         private static void SetWeightInMap(List<BoneWeight1> weights, int boneIndex, float value)
@@ -3355,6 +3020,7 @@ namespace UMA
         {
             touchupSmearHasPreviousSample = false;
             touchupSmearPreviousCandidates.Clear();
+            ClearTouchupStrokeRecords();
             if (!touchupPaintStrokeActive)
             {
                 touchupPaintStrokeBlocked = false;
@@ -3378,10 +3044,12 @@ namespace UMA
                         CloneBoneWeightList(paintedVertex.Value);
                 }
                 SyncTouchupPendingPaintUndoState();
+                // The Touchup Weights window shows the weights of the reference vertex: it reads them again.
+                touchupWeightsRevision++;
                 touchupPaintStatusType = MessageType.Info;
                 touchupPaintStatusMessage =
                     "Painted " + touchupPaintStrokeWeights.Count +
-                    " vertex(es). Use Save Weights to write the pending changes.";
+                    (touchupPaintStrokeWeights.Count == 1 ? " vertex." : " vertices.");
             }
             else
             {
@@ -3556,6 +3224,15 @@ namespace UMA
             }
 
             CaptureTouchupBaseColors();
+            if (!TouchupShowWeightColors)
+            {
+                // The slot is drawn with its own material, which may use the vertex colors: it gets its own back.
+                touchupDisplayColors = null;
+                BakedMesh.colors32 = touchupBaseColors;
+                ApplyVertexDisplayOptions();
+                SceneView.RepaintAll();
+                return;
+            }
             Color32[] colors = (Color32[])touchupBaseColors.Clone();
 
             if (touchupWeightSlot != null && touchupWeightSlot.asset != null &&
@@ -3648,7 +3325,7 @@ namespace UMA
         private void UpdateTouchupWeightVisualization(List<int> vertexIndices)
         {
             if (BakedMesh == null || touchupWeightSlot == null || touchupWorkingWeights == null ||
-                vertexIndices == null || vertexIndices.Count == 0)
+                vertexIndices == null || vertexIndices.Count == 0 || !TouchupShowWeightColors)
             {
                 return;
             }
@@ -3985,7 +3662,7 @@ namespace UMA
             }
         }
 
-        private static Color32 BlenderWeightColor(float weight)
+        internal static Color32 BlenderWeightColor(float weight)
         {
             float value = Mathf.Clamp01(weight);
             Color color;
@@ -6509,10 +6186,20 @@ namespace UMA
             }
 
             Handles.SetCamera(sceneView.camera);
+            if (touchupWeightsMode && HandleTouchupBrushSizeKeys(currentEvent))
+            {
+                return;
+            }
             if (WorkflowExtensionsAllowed && activeWorkflow != null)
             {
                 // A plugin workflow has the Scene view; the stage's own tools stay quiet.
                 RunActiveWorkflowSceneGUI(sceneView, mouseOverAnyWindow);
+                DrawGUIWindows(sceneView);
+                return;
+            }
+            if (HandleStagePoseSceneGUI(sceneView, currentEvent, mouseOverAnyWindow))
+            {
+                // The Pose tool has the Scene view: the workflow's brushes and selection tools wait.
                 DrawGUIWindows(sceneView);
                 return;
             }
@@ -6531,6 +6218,13 @@ namespace UMA
             if (touchupWeightsMode && touchupWeightTool == TouchupWeightTool.Pose)
             {
                 HandleTouchupPoseSceneGUI(sceneView, currentEvent, mouseOverAnyWindow);
+                DrawGUIWindows(sceneView);
+                return;
+            }
+            if (touchupWeightsMode && touchupWeightTool == TouchupWeightTool.Paint)
+            {
+                // The paint brush works on the surface, with its own cursor and modifier keys.
+                HandleTouchupPaintSceneGUI(sceneView, currentEvent, mouseOverAnyWindow);
                 DrawGUIWindows(sceneView);
                 return;
             }
@@ -7100,6 +6794,8 @@ namespace UMA
             sculptChangesUiDirty = true;
             if (!closing && BakedMesh != null)
             {
+                // The mesh that came back may be from before a bone was turned.
+                FixStagePoseAfterUndo();
                 // Undo put the stroke's vertices and normals back on the mesh itself. The copies the
                 // brush reads, and the collider it is aimed with, still show the stroke.
                 ReuploadBakedMeshAfterUndo();
@@ -9341,7 +9037,7 @@ namespace UMA
                     float time = Time.fixedTime / blinkSpeed;
                     float val = curve.Evaluate(time % 1.0f);
                     newColor = Color.Lerp(Color.cyan, Color.white, val);
-                    mat.SetColor("_Color", newColor);
+                    SetVertexMaterialColor(mat, newColor);
                     mat.SetPass(0);
                     Graphics.DrawMeshNow(mesh, matrix);
                     LastColor = newColor;
@@ -9351,7 +9047,7 @@ namespace UMA
                     if (newColor != LastColor)
                     {
                         LastColor = newColor;
-                        mat.SetColor("_Color", newColor);
+                        SetVertexMaterialColor(mat, newColor);
                         mat.SetPass(0);
                     }
                     Graphics.DrawMeshNow(mesh, matrix);
@@ -9365,7 +9061,7 @@ namespace UMA
                 float val = curve.Evaluate(time % 1.0f);
                 Color newColor = Color.Lerp(Color.cyan, Color.white, val);
                 Matrix4x4 matrix = Matrix4x4.TRS(editSelection.WorldPosition, Quaternion.identity, Vector3.one * HandlesSize);
-                mat.SetColor("_Color", newColor);
+                SetVertexMaterialColor(mat, newColor);
                 mat.SetPass(0);
                 Graphics.DrawMeshNow(mesh, matrix);
             }
@@ -9383,7 +9079,7 @@ namespace UMA
             }
 
             material.enableInstancing = true;
-            material.SetColor("_Color", InactiveColor);
+            SetVertexMaterialColor(material, InactiveColor);
             int batchCount = 0;
             for (int i = 0; i < vertexes.Count; i++)
             {
@@ -9634,7 +9330,9 @@ namespace UMA
                 {
                     cachedVisibilityHeight = GetVisibilitySectionHeightEstimate(maxVisibilityHeight);
                 }
-                float visibilityHeight = Mathf.Min(cachedVisibilityHeight, maxVisibilityHeight);
+                // A workflow that shows and hides slots itself gets the whole panel.
+                bool slotsPanel = !WorkflowHidesSlotsPanel;
+                float visibilityHeight = slotsPanel ? Mathf.Min(cachedVisibilityHeight, maxVisibilityHeight) : 0f;
                 float toolsHeight = Mathf.Max(50f, availableHeight - visibilityHeight);
 
                 Rect toolsRect = new Rect(0f, 0f, leftPanelRect.width, toolsHeight);
@@ -9646,11 +9344,14 @@ namespace UMA
                 }
                 GUILayout.EndArea();
 
-                GUILayout.BeginArea(visRect);
+                if (slotsPanel)
                 {
-                    DrawVisibilityPanel(visRect.height);
+                    GUILayout.BeginArea(visRect);
+                    {
+                        DrawVisibilityPanel(visRect.height);
+                    }
+                    GUILayout.EndArea();
                 }
-                GUILayout.EndArea();
             }
             GUILayout.EndArea();
 
@@ -9916,6 +9617,7 @@ namespace UMA
             }
             DrawToolbarFrameButton(toolbar, ref y);
             toolbar.EndFrame();
+            EndStagePoseToolForToolbar(toolbar);
         }
 
         /// <summary>The Sculpt panel's "Tool" row: the active brush's icon, name and what it does.</summary>
@@ -10068,6 +9770,7 @@ namespace UMA
             }
             DrawToolbarFrameButton(toolbar, ref y);
             toolbar.EndFrame();
+            EndStagePoseToolForToolbar(toolbar);
         }
 
         // ---------------------------------------------------------------
@@ -10218,6 +9921,7 @@ namespace UMA
 
             DrawToolbarFrameButton(toolbar, ref y);
             toolbar.EndFrame();
+            EndStagePoseToolForToolbar(toolbar);
         }
 
         /// <summary>The Advanced panel's "Tool" row: the tool, the action and what they do.</summary>
@@ -10400,8 +10104,7 @@ namespace UMA
 
             if (touchupWeightsMode)
             {
-                if (touchupWeightsWindow != null &&
-                    !touchupWeightsWindow.TryResolveUnsavedChangesBeforeClose())
+                if (!ResolveTouchupUnsavedBeforeClose())
                 {
                     return;
                 }
@@ -10453,7 +10156,11 @@ namespace UMA
             string panelTitle = touchupWeightsMode
                 ? "Weight Touchup"
                 : slotWeightEditorMode ? "Vertex Selection" : "Authoring Workflow";
-            GUILayout.Label(panelTitle, EditorStyles.boldLabel);
+            // A workflow that hides the workflow bars is a tool of its own, with its own title.
+            if (activeWorkflow == null || !WorkflowBarsHidden)
+            {
+                GUILayout.Label(panelTitle, EditorStyles.boldLabel);
+            }
             float oldLabelWidth = EditorGUIUtility.labelWidth;
             EditorGUIUtility.labelWidth = ToolLabelWidth;
             try
@@ -10976,6 +10683,7 @@ namespace UMA
             {
                 DrawTouchupWeightsTools(sceneView);
                 EndToolsScroll(180f);
+                DrawTouchupStatusBar();
                 return;
             }
 
@@ -10997,20 +10705,12 @@ namespace UMA
             }
             selectionBrushModeSet = sceneToolMode == SceneToolMode.SelectionBrush;
             selectionBrushModeState = sceneToolMode == SceneToolMode.SelectionBrush;
-            EditorGUI.BeginChangeCheck();
-            showOriginalMaterials = EditorGUILayout.Toggle(new GUIContent("Original Materials", "Display the materials from the generated UMA renderer instead of the pastel editor materials."), showOriginalMaterials);
-            if (EditorGUI.EndChangeCheck())
+            if (!WorkflowDrawsViewOptions)
             {
-                if (showOriginalMaterials)
-                {
-                    showVertexColorsView = false;
-                }
-                ApplyVertexDisplayOptions();
-                SceneView.RepaintAll();
+                DrawViewOptions();
             }
-            DrawVertexColorsViewOption();
-            DrawWireframeOption();
-            DrawLightingOptions();
+            // Posing the character is a tool of every workflow of the stage's own.
+            DrawStagePoseSection();
 
             if (!slotWeightEditorMode && activeWorkflow != null)
             {
@@ -11064,6 +10764,29 @@ namespace UMA
         }
 
         /// <summary>Closes the tools scroll area, sized to what was drawn in it.</summary>
+        /// <summary>
+        /// The stage's view options: Original Materials, Vertex Colors, Wireframe and Lighting. The tools panel
+        /// draws them above the tools; a plugin workflow that asks to (<see cref="VertexEditorWorkflow.DrawsViewOptions"/>)
+        /// draws them itself, from its <see cref="VertexEditorWorkflow.OnToolsGUI"/>.
+        /// </summary>
+        public void DrawViewOptions()
+        {
+            EditorGUI.BeginChangeCheck();
+            showOriginalMaterials = EditorGUILayout.Toggle(new GUIContent("Original Materials", "Display the materials from the generated UMA renderer instead of the pastel editor materials."), showOriginalMaterials);
+            if (EditorGUI.EndChangeCheck())
+            {
+                if (showOriginalMaterials)
+                {
+                    showVertexColorsView = false;
+                }
+                ApplyVertexDisplayOptions();
+                SceneView.RepaintAll();
+            }
+            DrawVertexColorsViewOption();
+            DrawWireframeOption();
+            DrawLightingOptions();
+        }
+
         private void EndToolsScroll(float minHeight)
         {
             if (Event.current.type == EventType.Repaint)
@@ -11281,206 +11004,6 @@ namespace UMA
             }
 
             GUIHelper.EndVerticalPadded(5);
-        }
-
-        private void DrawTouchupWeightsTools(SceneView sceneView)
-        {
-            sceneToolMode = SceneToolMode.SelectionBrush;
-            currentDefineMode = DefineMode.DefineVertexSet;
-            selectionBrushShape = SelectionBrushShape.Circle;
-            currentMode = selectMode.Add;
-            selectionBrushModeSet = true;
-            selectionBrushModeState = true;
-
-            EditorGUI.BeginChangeCheck();
-            TouchupWeightTool requestedTool = (TouchupWeightTool)GUILayout.Toolbar(
-                (int)touchupWeightTool,
-                new[] { "Select Mode", "Paint Mode", "Pose Mode" });
-            if (EditorGUI.EndChangeCheck() && requestedTool != touchupWeightTool)
-            {
-                CancelInteraction();
-                touchupWeightTool = requestedTool;
-                selectionBrushedVerticesThisStroke.Clear();
-                touchupPaintStatusMessage = string.Empty;
-            }
-
-            if (touchupWeightTool == TouchupWeightTool.Pose)
-            {
-                DrawTouchupPoseOptions();
-            }
-            else if (touchupWeightTool == TouchupWeightTool.Select)
-            {
-                EditorGUILayout.HelpBox(
-                    "Drag to select vertices on the current slot. Hold Shift to add and Ctrl to remove.",
-                    MessageType.Info);
-
-                touchupSelectionSmoothPercentage = EditorGUILayout.IntSlider(
-                    new GUIContent(
-                        "Smooth Percentage",
-                        "Blend each selected vertex's complete weight set toward the average of its connected vertices."),
-                    touchupSelectionSmoothPercentage,
-                    0,
-                    100);
-                using (new EditorGUI.DisabledScope(
-                           TouchupSelectionCount == 0 ||
-                           touchupSelectionSmoothPercentage <= 0))
-                {
-                    if (GUILayout.Button("Smooth Vertex Weights"))
-                    {
-                        SmoothSelectedTouchupVertexWeights();
-                    }
-                }
-            }
-            else
-            {
-                EditorGUILayout.HelpBox(
-                    "Drag over the current slot to paint the bone selected in the Touchup Weights window. " +
-                    "Every painted result is normalized; use Save Weights in that window to write the changes.",
-                    MessageType.Info);
-
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Bone", GUILayout.Width(72f));
-                EditorGUILayout.LabelField(
-                    GetBoneDisplayName(
-                        touchupWeightBoneHash,
-                        touchupWeightSlot != null && touchupWeightSlot.asset != null
-                            ? GetBoundBoneIndex(touchupWeightSlot.asset.meshData, touchupWeightBoneHash)
-                            : -1),
-                    EditorStyles.miniBoldLabel);
-                GUILayout.EndHorizontal();
-
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Amount", GUILayout.Width(72f));
-                touchupPaintAmount = EditorGUILayout.Slider(touchupPaintAmount, 0f, 1f);
-                GUILayout.EndHorizontal();
-
-                GUILayout.Label("Paint Operation", EditorStyles.miniBoldLabel);
-                touchupWeightPaintMode = (TouchupWeightPaintMode)GUILayout.Toolbar(
-                    (int)touchupWeightPaintMode,
-                    new[] { "Replace", "Add", "Remove", "Smooth", "Smear" });
-
-                touchupPaintSelectedVerticesOnly = EditorGUILayout.Toggle(
-                    new GUIContent(
-                        "Selected Vertices Only",
-                        "Restrict painting to vertices already selected in Select Mode."),
-                    touchupPaintSelectedVerticesOnly);
-                if (touchupPaintSelectedVerticesOnly && TouchupSelectionCount == 0)
-                {
-                    EditorGUILayout.HelpBox(
-                        "Select at least one vertex in Select Mode before painting with this restriction.",
-                        MessageType.Warning);
-                }
-
-                touchupAutoMaskConnectedVertices = EditorGUILayout.Toggle(
-                    new GUIContent(
-                        "Auto-mask Connected Vertices",
-                        "Protect vertices co-located with vertices on another visible slot so weight changes cannot open gaps between slots."),
-                    touchupAutoMaskConnectedVertices);
-                if (touchupAutoMaskConnectedVertices &&
-                    touchupCrossSlotMaskedVertices != null &&
-                    touchupCrossSlotMaskedVertices.Count > 0)
-                {
-                    EditorGUILayout.LabelField(
-                        touchupCrossSlotMaskedVertices.Count + " cross-slot vertices protected.",
-                        EditorStyles.miniLabel);
-                }
-
-                if (touchupWeightPaintMode == TouchupWeightPaintMode.Smooth)
-                {
-                    touchupSmoothSelectedBoneOnly = EditorGUILayout.Toggle(
-                        new GUIContent(
-                            "Selected Bone Only",
-                            "Smooth only the selected bone. When disabled, all influences are smoothed together."),
-                        touchupSmoothSelectedBoneOnly);
-                    DrawTouchupConstantSmoothOptions();
-                }
-
-                string operationHelp;
-                switch (touchupWeightPaintMode)
-                {
-                    case TouchupWeightPaintMode.Replace:
-                        operationHelp = "Replace sets the selected bone to Amount and proportionally scales the other influences.";
-                        break;
-                    case TouchupWeightPaintMode.Add:
-                        operationHelp = "Add increases the selected bone by Amount, then normalizes all influences.";
-                        break;
-                    case TouchupWeightPaintMode.Remove:
-                        operationHelp = "Remove subtracts Amount from the selected bone, then normalizes all influences.";
-                        break;
-                    case TouchupWeightPaintMode.Smooth:
-                        operationHelp = touchupSmoothSelectedBoneOnly
-                            ? "Smooth moves the selected bone toward the average of connected vertices by Amount."
-                            : "Smooth moves all influences toward the average of connected vertices by Amount.";
-                        break;
-                    default:
-                        operationHelp =
-                            "Smear pulls the selected bone's weights from the previous brush position in the stroke direction by Amount, then normalizes the other influences.";
-                        break;
-                }
-                EditorGUILayout.HelpBox(operationHelp, MessageType.None);
-
-            }
-
-            if (!string.IsNullOrEmpty(touchupPaintStatusMessage))
-            {
-                EditorGUILayout.HelpBox(touchupPaintStatusMessage, touchupPaintStatusType);
-            }
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Slot", GUILayout.Width(72f));
-            EditorGUILayout.LabelField(
-                touchupWeightSlot != null ? touchupWeightSlot.slotName : "No slot selected",
-                EditorStyles.miniBoldLabel);
-            GUILayout.EndHorizontal();
-
-            using (new EditorGUI.DisabledScope(TouchupSelectionCount == 0))
-            {
-                if (GUILayout.Button("Clear Selection"))
-                {
-                    ClearTouchupSelection();
-                }
-            }
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Brush Radius", GUILayout.Width(88f));
-            selectionBrushRadiusPixels = EditorGUILayout.IntSlider(
-                selectionBrushRadiusPixels,
-                MinSelectionBrushRadiusPixels,
-                MaxSelectionBrushRadiusPixels);
-            GUILayout.EndHorizontal();
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Handle Size", GUILayout.Width(88f));
-            HandlesSize = EditorGUILayout.Slider(HandlesSize, 0f, 0.04f);
-            GUILayout.EndHorizontal();
-
-            EditorGUI.BeginChangeCheck();
-            touchupLiveUpdate = EditorGUILayout.Toggle(
-                new GUIContent(
-                    "Live update",
-                    "Recalculate edited vertex positions from the current skeleton and preview weights every editor frame."),
-                touchupLiveUpdate);
-            if (EditorGUI.EndChangeCheck() && touchupLiveUpdate)
-            {
-                OnTouchupLiveUpdate();
-            }
-
-            DrawTouchupShowBonesOptions();
-
-            selectObscured = EditorGUILayout.Toggle(
-                new GUIContent("Select Obscured", "Allow the brush to select vertices hidden behind the visible surface."),
-                selectObscured);
-            using (new EditorGUI.DisabledScope(!selectObscured))
-            {
-                selectFacingAway = EditorGUILayout.Toggle(
-                    new GUIContent("Select Backfacing", "Allow the brush to select vertices facing away from the camera."),
-                    selectFacingAway);
-            }
-
-            if (GUILayout.Button("Reset Camera") && sceneView != null)
-            {
-                FrameTouchupWeightSlot(sceneView);
-            }
         }
 
         private void FrameTouchupWeightSlot(SceneView sceneView)
@@ -12972,6 +12495,15 @@ namespace UMA
             {
                 return;
             }
+            // A Mesh Modifier moves the vertices of the character as it is built, not as it is posed here.
+            using (SuspendStagePose())
+            {
+                AppendPendingSculptModifierInOwnPose(snapshot);
+            }
+        }
+
+        private void AppendPendingSculptModifierInOwnPose(List<MeshModifier.Modifier> snapshot)
+        {
             List<SculptSlotEditState> changedStates = GetChangedSculptStates();
             bool useSlotSuffix = changedStates.Count > 1 || IsSculptMultiSlotMode;
             for (int i = 0; i < changedStates.Count; i++)
@@ -14992,7 +14524,8 @@ namespace UMA
         {
             if (touchupWeightsMode && touchupWeightTool == TouchupWeightTool.Paint)
             {
-                return ApplyTouchupWeightPaintBrush(currentEvent);
+                // Paint mode has its own Scene view handling (HandleTouchupPaintSceneGUI).
+                return false;
             }
 
             if (selectionBrushShape == SelectionBrushShape.Circle)
@@ -15780,7 +15313,7 @@ namespace UMA
                 // The rebuild put the stage's own character back into the race's T-pose.
                 ApplyModelledPose(thisDCA);
             }
-            // A Touchup Weights pose is kept across the rebuild.
+            // A pose (Touchup Weights, or the stage's Pose tool) is kept across the rebuild.
             ReapplyTouchupPose();
             if (BakedMesh != null) GameObject.DestroyImmediate(BakedMesh);
             OnBakedMeshRebuiltForBlendshapeEdit();
@@ -15807,6 +15340,7 @@ namespace UMA
             BakedMesh = new Mesh();
             BakedMesh.name = "BakedMesh";
             smr.BakeMesh(BakedMesh, true);
+            NoteStageMeshBaked();
             smr.enabled = false;
             RefreshBakedMeshCaches();
             VertexObject.GetComponent<MeshFilter>().sharedMesh = BakedMesh;
@@ -15984,14 +15518,63 @@ namespace UMA
         {
             if (vertexMaterial != null)
             {
-                vertexMaterial.SetColor("_Color", col);
+                SetVertexMaterialColor(vertexMaterial, col);
                 return vertexMaterial;
             }
             Material M = UMAUtils.GetDefaultDiffuseMaterial();
-            M.shader = Shader.Find("UMA/UnlitInstanced");
-            M.SetColor("_Color", col);
+            M.shader = FindVertexDotShader();
+            M.enableInstancing = true;
+            SetVertexMaterialColor(M, col);
             vertexMaterial = M;
             return vertexMaterial;
+        }
+
+        /// <summary>
+        /// The unlit shader for the selected vertex dots. "UMA/UnlitInstanced" is used when it is installed;
+        /// it is no longer part of the core package, so otherwise this is the unlit shader of the active
+        /// render pipeline. The shader has to support GPU instancing: Touchup Weights draws its dots instanced.
+        /// </summary>
+        private static Shader FindVertexDotShader()
+        {
+            Shader shader = Shader.Find("UMA/UnlitInstanced");
+            if (shader != null && shader.isSupported)
+            {
+                return shader;
+            }
+
+            UnityEngine.Rendering.RenderPipelineAsset pipeline = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            string pipelineName = pipeline != null ? pipeline.GetType().FullName : string.Empty;
+            string[] candidates;
+            if (pipelineName.Contains("HighDefinition") || pipelineName.Contains("HDRenderPipeline"))
+            {
+                candidates = new[] { "HDRP/Unlit" };
+            }
+            else if (pipeline != null)
+            {
+                candidates = new[] { "Universal Render Pipeline/Unlit" };
+            }
+            else
+            {
+                candidates = new[] { "Sprites/Default", "Unlit/Color" };
+            }
+
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                shader = Shader.Find(candidates[i]);
+                if (shader != null && shader.isSupported)
+                {
+                    return shader;
+                }
+            }
+            return Shader.Find("Hidden/Internal-Colored");
+        }
+
+        /// <summary>Sets the dot colour under the property name of whichever unlit shader is in use.</summary>
+        private static void SetVertexMaterialColor(Material material, Color col)
+        {
+            if (material.HasProperty("_Color")) material.SetColor("_Color", col);
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", col);
+            if (material.HasProperty("_UnlitColor")) material.SetColor("_UnlitColor", col);
         }
 
         private Mesh vertexMesh = null;
@@ -16144,6 +15727,7 @@ namespace UMA
                     : pastelVertexMaterials;
                 applied = requested != null ? (Material[])requested.Clone() : new Material[0];
             }
+            HideDisplayHiddenSubmeshes(applied);
             // This runs on every Scene view event while Vertex Paint is active; only touch
             // the renderer when something actually changed.
             if (!initializeCameraMode && !renderer.HasPropertyBlock() && MaterialsMatch(renderer.sharedMaterials, applied))
