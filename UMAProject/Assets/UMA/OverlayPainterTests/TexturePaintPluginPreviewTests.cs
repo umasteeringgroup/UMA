@@ -43,7 +43,7 @@ namespace UMA.TexturePaint.Editor.Tests
         public async Task FabricSurfaceDetailGeneratesRoughWeaveWithoutReplacingColorOrReliefSettings()
         {
             Type pluginType = null;
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var assembly in global::UMA.UMAUnityCompat.GetLoadedAssemblies())
                 pluginType ??= assembly.GetType("UMA.TexturePaint.Examples.ClothTextureGeneratorPlugin");
             Assert.That(pluginType, Is.Not.Null);
             var asset = ScriptableObject.CreateInstance(pluginType);
@@ -103,7 +103,7 @@ namespace UMA.TexturePaint.Editor.Tests
         [TestCase(0)]
         public async Task VeinNetworkColorsAndThicknessFollowTheSameVessels(int projection)
         {
-            var type = AppDomain.CurrentDomain.GetAssemblies()
+            var type = global::UMA.UMAUnityCompat.GetLoadedAssemblies()
                 .Select(a => a.GetType("UMA.TexturePaint.Examples.VeinsSubdermalGeneratorPlugin"))
                 .First(t => t != null);
             var asset = ScriptableObject.CreateInstance(type);
@@ -163,7 +163,7 @@ namespace UMA.TexturePaint.Editor.Tests
         public async Task RustFollowsUnderlyingNormalReliefAndAoWithoutReadingItselfOrHigherLayers(int projection, int inputKind)
         {
             TexturePaintGpuTestFixture.RequireComputeShaders();
-            var type = AppDomain.CurrentDomain.GetAssemblies()
+            var type = global::UMA.UMAUnityCompat.GetLoadedAssemblies()
                 .Select(a => a.GetType("UMA.TexturePaint.Examples.RustCorrosionGeneratorPlugin"))
                 .First(t => t != null);
             var asset = ScriptableObject.CreateInstance(type);
@@ -270,7 +270,7 @@ namespace UMA.TexturePaint.Editor.Tests
         [Test]
         public async Task StubbleWorldDownDraftUsesMeshMapsAndLeavesLayerUntouched()
         {
-            var type = AppDomain.CurrentDomain.GetAssemblies()
+            var type = global::UMA.UMAUnityCompat.GetLoadedAssemblies()
                 .Select(a => a.GetType("UMA.TexturePaint.Examples.StubbleMakerGeneratorPlugin"))
                 .First(t => t != null);
             var asset = ScriptableObject.CreateInstance(type);
@@ -307,7 +307,7 @@ namespace UMA.TexturePaint.Editor.Tests
         public async Task SkinPoresReachNormalControlAndMergeWithExistingNormals(int projection, int fullSkin, RenderTextureFormat normalFormat)
         {
             TexturePaintGpuTestFixture.RequireComputeShaders();
-            var type = AppDomain.CurrentDomain.GetAssemblies()
+            var type = global::UMA.UMAUnityCompat.GetLoadedAssemblies()
                 .Select(a => a.GetType("UMA.TexturePaint.Examples.VeinsSubdermalGeneratorPlugin"))
                 .First(t => t != null);
             var asset = ScriptableObject.CreateInstance(type);
@@ -395,7 +395,7 @@ namespace UMA.TexturePaint.Editor.Tests
         public async Task QuiltSpriteSetDraftUsesSelectedLeatherTileAndRoughnessWithoutCommitting()
         {
             Type type = null;
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var assembly in global::UMA.UMAUnityCompat.GetLoadedAssemblies())
                 type ??= assembly.GetType("UMA.TexturePaint.Examples.TextileSurfaceGeneratorPlugin");
             var plugin = ScriptableObject.CreateInstance(type);
             try
@@ -424,7 +424,7 @@ namespace UMA.TexturePaint.Editor.Tests
         public async Task RealClothSupportsFlatAndTriplanarWithoutRepairingTheLiveMesh(int projection)
         {
             Type pluginType = null;
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var assembly in global::UMA.UMAUnityCompat.GetLoadedAssemblies())
                 pluginType ??= assembly.GetType("UMA.TexturePaint.Examples.ClothTextureGeneratorPlugin");
             Assert.That(pluginType, Is.Not.Null);
             var asset = ScriptableObject.CreateInstance(pluginType);

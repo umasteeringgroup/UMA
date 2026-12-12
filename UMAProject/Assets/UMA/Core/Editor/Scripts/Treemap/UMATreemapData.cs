@@ -228,6 +228,9 @@ namespace UMA.Editors
     }
 
     /// <summary>Walks a folder on disk and builds a <see cref="UMATreemapNode"/> tree. Safe to run off the main thread.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class UMATreemapScanner
     {
         const int MaxFolderDepth = 128;

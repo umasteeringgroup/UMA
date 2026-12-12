@@ -474,7 +474,7 @@ namespace UMA.CharacterSystem.Editors
             var menu = new GenericMenu { allowDuplicateNames = true };
             menu.AddItem(new GUIContent("None"), selectedRandomAvatar == null, () => { selectedRandomAvatar = null; Repaint(); });
             int count = 0;
-            foreach (var controller in UnityEngine.Object.FindObjectsByType<UMARandomAvatar>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var controller in global::UMA.UMAObjectUtility.FindObjectsByType<UMARandomAvatar>(FindObjectsInactive.Include))
             {
                 if (EditorUtility.IsPersistent(controller) || !controller.gameObject.scene.IsValid()) continue;
                 AddRandomAvatarMenuItem(menu, controller);

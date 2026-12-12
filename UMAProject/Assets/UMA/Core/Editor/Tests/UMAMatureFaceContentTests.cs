@@ -11,6 +11,9 @@ namespace UMA.Editors.Tests
     /// The MatureFace add-on faces: each is an overlay with its own albedo and normal map, limited to the face
     /// by the shared face alpha mask, and a wardrobe recipe for the Face slot that applies it.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAMatureFaceContentTests
     {
         const string Folder = "Assets/UMA/UMA3/Textures/AlternateFaces/";

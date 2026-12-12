@@ -99,6 +99,44 @@ namespace UMA.Tests
             GeneratorQualityRuntime.Remove(generator, profile);
             Assert.That(data.reuseGeneratedMeshes, Is.True); Assert.That(lod.lodDistance, Is.EqualTo(original)); Assert.That(data.blendShapeSettings.ignoreBlendShapes, Is.False);
         }
+        [Test]
+        public void CharacterPoliciesSetAndRestoreTheRenderCostLodLevels()
+        {
+            var generator = Generator(); var profile = Asset<GeneratorQualityProfile>();
+            Assert.That(profile.characters.clearPropertyBlocksAtLOD.value, Is.EqualTo(-1), "A new profile leaves the level unmanaged.");
+            Assert.That(profile.characters.dropSecondPassAtLOD.value, Is.EqualTo(-1));
+            Assert.That(profile.characters.disableShadowsAtLOD.value, Is.EqualTo(-1));
+            profile.characters.clearPropertyBlocksAtLOD = Override(1);
+            profile.characters.dropSecondPassAtLOD = Override(2);
+            profile.characters.disableShadowsAtLOD = Override(3);
+            GeneratorQualityRuntime.SetProfile(generator, profile, profile);
+            var go = new GameObject("Quality render cost character"); go.SetActive(false); objects.Add(go);
+            var data = go.AddComponent<UMAData>();
+            var lod = go.AddComponent<UMASimpleLOD>();
+            lod.clearPropertyBlocksAtLOD = 4; lod.dropSecondPassAtLOD = -1; lod.disableShadowsAtLOD = 5;
+            var beforeBuild = typeof(GeneratorQualityRuntime).GetMethod("BeforeBuild", BindingFlags.NonPublic | BindingFlags.Static);
+            beforeBuild.Invoke(null, new object[] { generator, data });
+            Assert.That(lod.clearPropertyBlocksAtLOD, Is.EqualTo(1));
+            Assert.That(lod.dropSecondPassAtLOD, Is.EqualTo(2));
+            Assert.That(lod.disableShadowsAtLOD, Is.EqualTo(3));
+            GeneratorQualityRuntime.Remove(generator, profile);
+            Assert.That(lod.clearPropertyBlocksAtLOD, Is.EqualTo(4), "Removing the profile puts the component's own levels back.");
+            Assert.That(lod.dropSecondPassAtLOD, Is.EqualTo(-1));
+            Assert.That(lod.disableShadowsAtLOD, Is.EqualTo(5));
+
+            // A change to only one of these levels is a different policy, so it is applied.
+            var other = profile.characters; other.dropSecondPassAtLOD = Override(3);
+            Assert.That(profile.characters.Equals(other), Is.False);
+            other = profile.characters; other.clearPropertyBlocksAtLOD = Override(2);
+            Assert.That(profile.characters.Equals(other), Is.False);
+            other = profile.characters; other.disableShadowsAtLOD = Override(1);
+            Assert.That(profile.characters.Equals(other), Is.False);
+            other = profile.characters; other.disableShadowsAtLOD.overrideValue = false;
+            Assert.That(profile.characters.Equals(other), Is.False);
+            var inherited = profile.characters; inherited.disableShadowsAtLOD.overrideValue = false; inherited.disableShadowsAtLOD.value = 7;
+            other = inherited; other.disableShadowsAtLOD.value = 9;
+            Assert.That(inherited.Equals(other), Is.True, "An inherited value's number does not matter.");
+        }
         [TestCase(false)] [TestCase(true)]
         public void TexturePoliciesShareEquivalentOutputsAndRejectDifferentSamplingAndSizes(bool converted)
         {

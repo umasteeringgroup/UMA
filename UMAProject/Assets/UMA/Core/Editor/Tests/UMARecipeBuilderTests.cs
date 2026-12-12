@@ -14,6 +14,9 @@ namespace UMA.Editors.Tests
     /// what a drop in the tree does, and the recipe assets Process writes (to a temporary folder, with made-up
     /// race names so nothing is added to the Global Library).
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMARecipeBuilderTests
     {
         private sealed class FakeRaces : IRecipeBuilderRaces

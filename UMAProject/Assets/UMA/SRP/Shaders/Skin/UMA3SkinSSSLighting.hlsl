@@ -390,8 +390,11 @@ void SkinFragment(SkinVaryings v, out half4 color : SV_Target0
     shading.specularColor = lerp(s.surface.specular, s.surface.albedo, metallic);
     float variance = max(dot(ddx(inputData.normalWS), ddx(inputData.normalWS)),
         dot(ddy(inputData.normalWS), ddy(inputData.normalWS))) * _SpecularAA;
+    // Pore slopes lost to the detail map's mipmaps widen both lobes: GGX alpha^2 grows by the lost variance.
     half roughnessBase = sqrt(saturate(Sq(1 - s.surface.smoothness) + min(variance, 0.2)));
     half roughnessOil = sqrt(saturate(Sq(1 - _OilSmoothness) + min(variance, 0.2)));
+    roughnessBase = sqrt(sqrt(saturate(Sq(Sq(roughnessBase)) + s.detailVariance)));
+    roughnessOil = sqrt(sqrt(saturate(Sq(Sq(roughnessOil)) + s.detailVariance)));
     s.surface.smoothness = 1 - roughnessBase;
     shading.alphaBase = max(Sq(roughnessBase), 0.002);
     shading.alphaOil = max(Sq(roughnessOil), 0.002);

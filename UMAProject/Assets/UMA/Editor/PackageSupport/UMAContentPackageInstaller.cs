@@ -27,6 +27,9 @@ namespace UMA.Editors.PackageSupport
     }
 
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAContentPackageInstaller
     {
         private const string PendingFileName = "pending.json";
@@ -1166,7 +1169,11 @@ namespace UMA.Editors.PackageSupport
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                 // Hand off to Unity's own import progress UI.
                 if (progress != null) EditorUtility.ClearProgressBar();
+#if UNITY_6000_7_OR_NEWER
+                UnityEditor.AssetPackage.Package.Import(archiveCopy, false);
+#else
                 AssetDatabase.ImportPackage(archiveCopy, false);
+#endif
                 SchedulePendingCompletion();
                 return true;
             }

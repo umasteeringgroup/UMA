@@ -5,6 +5,9 @@ namespace UMA
     /// <summary>
     /// Auxillary slot which adds a TwistBone component for the forearms of a newly created character.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class ForearmTwistSlotScript : MonoBehaviour 
 	{
 		public string LeftHandBoneName = "LeftHand";

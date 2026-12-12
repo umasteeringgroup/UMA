@@ -26,7 +26,7 @@ namespace UMA.TexturePaint.Editor.Tests
                 BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{"s",TexturePaintChannel.Normal,size,size,false,pixels},null);
             var islands=(TexturePaintReadOnlyMeshMap)Activator.CreateInstance(typeof(TexturePaintReadOnlyMeshMap),
                 BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{"s",TexturePaintMeshMap.SurfaceId,size,size,ids},null);
-            var helper=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("UMA.TexturePaint.Examples.SurfaceNormalDetail")).First(t=>t!=null);
+            var helper=global::UMA.UMAUnityCompat.GetLoadedAssemblies().Select(a=>a.GetType("UMA.TexturePaint.Examples.SurfaceNormalDetail")).First(t=>t!=null);
             var sample=helper.GetMethod("Curvature",BindingFlags.Public|BindingFlags.Static);
             float Read(float u,TexturePaintReadOnlyMeshMap map) => (float)sample.Invoke(null,new object[]{normal,map,u,.25f,4f});
             Assert.That(Read(0,null),Is.EqualTo(0).Within(.00001f),"Texture edges must not wrap to the opposite side.");
@@ -66,7 +66,7 @@ namespace UMA.TexturePaint.Editor.Tests
             }
             var store = new TextureStore();
             ((List<TextureSet>)typeof(TextureStore).GetField("sets",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(store)).Add(set);
-            var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("UMA.TexturePaint.Examples."+name+"GeneratorPlugin")).First(t=>t!=null);
+            var type=global::UMA.UMAUnityCompat.GetLoadedAssemblies().Select(a=>a.GetType("UMA.TexturePaint.Examples."+name+"GeneratorPlugin")).First(t=>t!=null);
             var asset=ScriptableObject.CreateInstance(type);
             var image=new Texture2D(size,size,TextureFormat.RGBAFloat,false,true);
             var detailChannel=height ? TexturePaintChannel.NormalControl : TexturePaintChannel.Normal;

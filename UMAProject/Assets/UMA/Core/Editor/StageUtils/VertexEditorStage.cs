@@ -938,6 +938,9 @@ namespace UMA
             return false;
         }
 
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         private sealed class RaycastHitDistanceComparer : IComparer<RaycastHit>
         {
             public static readonly RaycastHitDistanceComparer Instance = new RaycastHitDistanceComparer();
@@ -5879,7 +5882,7 @@ namespace UMA
         private List<Type> LoadTypes(Type baseType)
         {
             List<Type> theTypes = new List<Type>();
-            System.Reflection.Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            var assemblies = global::UMA.UMAUnityCompat.GetLoadedAssemblies();
 
             foreach (var asm in assemblies)
             {
@@ -6929,7 +6932,7 @@ namespace UMA
                 sculptMaskOverlayRenderer.receiveShadows = false;
                 sculptMaskOverlayRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                 sculptMaskOverlayRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-                sculptMaskOverlayRenderer.allowOcclusionWhenDynamic = false;
+                global::UMA.UMAUnityCompat.SetAllowOcclusionWhenDynamic(sculptMaskOverlayRenderer, false);
                 SceneVisibilityManager.instance.DisablePicking(sculptMaskOverlayObject, false);
             }
             if (sculptMaskOverlayFilter.sharedMesh != BakedMesh)

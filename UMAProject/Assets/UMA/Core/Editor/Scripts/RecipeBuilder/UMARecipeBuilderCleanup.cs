@@ -80,6 +80,9 @@ namespace UMA.Editors.RecipeBuilder
     /// A slot does not use any of them: its mesh is stored in the slot itself. Every other asset in the project is
     /// checked for references, so a file a scene, prefab or other asset still uses is listed but not ticked.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class UMARecipeBuilderCleanup
     {
         public const string GeneratedFolderName = "Generated";

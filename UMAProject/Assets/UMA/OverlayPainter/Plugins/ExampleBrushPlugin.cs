@@ -4,6 +4,9 @@ using UnityEngine;
 namespace UMA.TexturePaint.Examples
 {
     /// <summary>API v2 brush example. It can only modulate validated samples; it never receives a writable texture.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class ExampleBrushPlugin : ScriptableObject, ITexturePaintBrushV2
     {
         private static readonly TexturePaintPluginDescriptor descriptor = new TexturePaintPluginDescriptor

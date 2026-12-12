@@ -345,6 +345,9 @@ namespace UMA
 	// Extension class for System.Collections.Generic.List<T> to get
 	// its backing array field via reflection.
 	// Author: Jackson Dunstan, http://JacksonDunstan.com/articles/3066
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public static class ListBackingArrayGetter
 	{
 		// Name of the backing array field
@@ -377,6 +380,9 @@ namespace UMA
 
 	// Extension class for System.Collections.Generic.List<T> to set
 	// the value of its active size field via reflection.
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public static class ListSizeSetter
 	{
 		// Name of the size field
@@ -558,17 +564,22 @@ namespace UMA
 	/// <summary>
 	/// Object lookup APIs shared by supported Unity 6 releases.
 	/// Unity 6.5 deprecates the sort-mode overload, while Unity 6.3 does not
-	/// yet provide its replacement overload. Keep the compatibility boundary
-	/// here until UMA's minimum Unity version includes the replacement.
+	/// yet provide its replacement overload. Unity 6.7 builds call the
+	/// replacement; keep the compatibility boundary here until UMA's minimum
+	/// Unity version includes it.
 	/// </summary>
 	public static class UMAObjectUtility
 	{
 		public static T[] FindObjectsByType<T>(FindObjectsInactive inactive)
 			where T : Object
 		{
+#if UNITY_6000_7_OR_NEWER
+			return Object.FindObjectsByType<T>(inactive);
+#else
 #pragma warning disable CS0618
 			return Object.FindObjectsByType<T>(inactive, FindObjectsSortMode.None);
 #pragma warning restore CS0618
+#endif
 		}
 	}
 }

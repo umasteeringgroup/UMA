@@ -10,6 +10,9 @@ namespace UMA.TexturePaint.Examples
     /// optional irritation details. Every output uses authored coverage as alpha, so no base skin
     /// is baked into the layer.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class StubbleMakerGeneratorPlugin : ScriptableObject,
         ITexturePaintGeneratorV2, ITexturePaintDynamicChannelUsageV2, ITexturePaintDynamicMeshMapUsageV2
     {

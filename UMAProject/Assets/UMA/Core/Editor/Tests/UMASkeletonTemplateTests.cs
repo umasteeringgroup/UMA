@@ -10,6 +10,9 @@ namespace UMA.Tests
 {
     // An empty skeleton can get all of its bones by instantiating a kept copy of the same hierarchy. The result
     // must be indistinguishable from adding the bones one by one, and anything unusual must fall back to that.
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMASkeletonTemplateTests
     {
         private const BindingFlags NonPublic = BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;

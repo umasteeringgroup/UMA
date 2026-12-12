@@ -79,6 +79,9 @@ namespace UMA.Editors.PackageSupport
     }
 
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAPluginPackageDownload
     {
         public const string ReleasesUrl = "https://github.com/umasteeringgroup/UMA/releases";

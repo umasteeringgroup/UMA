@@ -17,7 +17,7 @@ namespace UMA.TexturePaint.Editor.Tests
         private static readonly Color Linear = new Color(.21404114f, .07323896f, .01002283f, .65f);
         private static ScriptableObject Plugin(string name)
         {
-            Type type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UMA.TexturePaint.Examples." + name)).FirstOrDefault(t => t != null);
+            Type type = global::UMA.UMAUnityCompat.GetLoadedAssemblies().Select(a => a.GetType("UMA.TexturePaint.Examples." + name)).FirstOrDefault(t => t != null);
             Assert.That(type, Is.Not.Null, name);
             return ScriptableObject.CreateInstance(type);
         }

@@ -3766,6 +3766,9 @@ namespace UMA.Editors.RecipeBuilder
     /// and where that folder's recipes are saved. They are kept per project, in the Editor's preferences of
     /// this computer, so nothing is written to the project.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class UMARecipeBuilderSettings
     {
         /// <summary>Tests set this, so they read and write keys of their own.</summary>

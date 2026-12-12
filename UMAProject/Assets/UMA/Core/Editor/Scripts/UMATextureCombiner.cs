@@ -7,6 +7,9 @@ namespace UMA
     // Modified From Jean Moreno's texture combiner
     // MIT License
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMATextureCombiner : EditorWindow
     {
         public static ComputeShader textureComputeShader;

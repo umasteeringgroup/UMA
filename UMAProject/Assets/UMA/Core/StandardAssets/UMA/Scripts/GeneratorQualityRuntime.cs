@@ -6,6 +6,9 @@ using Object = UnityEngine.Object;
 namespace UMA
 {
     /// <summary>Main-thread, per-generator ownership. No resource-cache flushing or shared-asset edits.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class GeneratorQualityRuntime
     {
         private sealed class Layer
@@ -114,7 +117,7 @@ namespace UMA
                     context.Revision++;
                     context.Rebuilds.Clear(); // coalesce rapid quality changes to the latest settings
                     if (context.RebuildMode != GeneratorQualityRebuild.NewBuildsOnly)
-                        foreach (var data in Object.FindObjectsByType<UMAData>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                        foreach (var data in global::UMA.UMAObjectUtility.FindObjectsByType<UMAData>(FindObjectsInactive.Exclude))
                             if (data != null && data.inheritGeneratorQuality && data.umaGenerator == generator && data.RendererCount > 0)
                                 context.Rebuilds.Enqueue(new WeakReference<UMAData>(data));
                 }

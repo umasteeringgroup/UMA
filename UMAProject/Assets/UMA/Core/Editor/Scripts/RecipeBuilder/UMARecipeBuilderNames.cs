@@ -12,6 +12,9 @@ namespace UMA.Editors.RecipeBuilder
     /// overlay name fits a slot name, and reads a wardrobe slot and a gender from a name. No assets involved,
     /// so all of it can be tested on plain strings.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMARecipeBuilderNames
     {
         /// <summary>The lowest <see cref="Score"/> at which an overlay is put on a slot.</summary>

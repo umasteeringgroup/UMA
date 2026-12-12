@@ -67,6 +67,9 @@ namespace UMA.ClothesDesigner.Editor
     /// constraints taken from the flat pattern, and the constraints grouped in colours so that no two in a
     /// colour move the same particle. Solving colour by colour is what makes the CPU and GPU results agree.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class ClothModel
     {
         public int ParticleCount;

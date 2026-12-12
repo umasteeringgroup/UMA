@@ -32,7 +32,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailNormalMap:
-        m_Texture: {fileID: 2800000, guid: aa58bf261feeb2b479c43df897f908e8, type: 3}
+        m_Texture: {fileID: 2800000, guid: 8d60ada1ab56a7342b4bcb76290137a2, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MaskMap:
@@ -62,24 +62,25 @@ Material:
     m_Ints: []
     m_Floats:
     - _BumpScale: 0.7
+    - _Contrast: 1
     - _CurvatureScale: 1.3
-    - _DetailNormalMapScale: 0.939
-    - _Detail_Gloss_Scale: 0.75
-    - _Detail_Normal_Scale: 1.4
+    - _DetailNormalMapScale: 0.7
+    - _Detail_Gloss_Scale: 0.8
+    - _Detail_Normal_Scale: 1
     - _DiffuseNormalStrength: 0.5
-    - _DiffusionWrap: 0.1
+    - _DiffusionWrap: 0.15
     - _Metallic: 0
     - _NormalBlur: 1
     - _OcclusionColorBleed: 1
-    - _OilLobeWeight: 0.15
-    - _OilSmoothness: 0.62
+    - _OilLobeWeight: 0.3
+    - _OilSmoothness: 0.78
     - _SSSBlend: 1
-    - _ScatterRadiusMM: 2.5
-    - _ShadowScatter: 0.4
+    - _ScatterRadiusMM: 4.5
+    - _ShadowScatter: 0.8
     - _SkinDebug: 0
     - _SkinIOR: 1.43
     - _Skinmask_Amount: 2
-    - _SpecularAA: 0.4
+    - _SpecularAA: 0.15
     - _ThicknessMinMM: 2
     - _TransmissionPower: 4
     - _TransmissionStrength: 0.25
@@ -103,12 +104,24 @@ Material:
     - _WrinkleZone13: 0
     - _WrinkleZone14: 0
     - _WrinkleZone15: 0
+    - _WrinkleZone16: 0
+    - _WrinkleZone17: 0
+    - _WrinkleZone18: 0
+    - _WrinkleZone19: 0
+    - _WrinkleZone20: 0
+    - _WrinkleZone21: 0
+    - _WrinkleZone22: 0
+    - _WrinkleZone23: 0
+    - _WrinkleZone24: 0
+    - _WrinkleZone25: 0
+    - _WrinkleZone26: 0
+    - _WrinkleZone27: 0
     m_Colors:
     - _Ambient_Occlusion_Remap: {r: 0, g: 1, b: 0, a: 0}
     - _Base_Color: {r: 0.9137255, g: 0.9137255, b: 0.9137255, a: 1}
     - _Detail_Tiling: {r: 24, g: 24, b: 0, a: 0}
-    - _Smoothness_Remap: {r: 0.18, g: 0.48, b: 0, a: 0}
-    - _SubsurfaceColor: {r: 1, g: 0.37999994, b: 0.21999997, a: 1}
+    - _Smoothness_Remap: {r: 0.42, g: 0.62, b: 0, a: 0}
+    - _SubsurfaceColor: {r: 1, g: 0.38, b: 0.22, a: 1}
     - _WrinkleFlushColor: {r: 0.9748427, g: 0.53609616, b: 0.47515914, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

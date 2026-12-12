@@ -10,6 +10,9 @@ using UnityEngine.SceneManagement;
 namespace UMA.Editors
 {
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal sealed class UMATestRunLogging : ICallbacks
     {
         private const string ActiveKey = "UMA.TestLog.ActiveRun";

@@ -7,6 +7,9 @@ namespace UMA
 {
     /// <summary>An explicit immutable appearance request. Retain a handle for a spawn pool;
     /// dispose it when that pool ends. Live renderers own separate resource leases.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMANPCBuildHandle : IDisposable
     {
         internal sealed class Entry
@@ -66,6 +69,9 @@ namespace UMA
     // Separate from the UMA build queue: template instances use a time budget, not the
     // generator's expensive-build iteration limit. No hidden inactive DCA is retained.
     [AddComponentMenu("")]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal sealed class UMANPCBuildQueue : MonoBehaviour
     {
         internal static int Epoch;

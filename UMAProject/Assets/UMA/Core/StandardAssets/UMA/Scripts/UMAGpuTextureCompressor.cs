@@ -13,6 +13,9 @@ namespace UMA
     /// uploading them. The readback is a quarter of the size of the uncompressed texture.
     /// Devices without compute shaders (WebGL among them) report <see cref="TransferMode.Unavailable"/>.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAGpuTextureCompressor
     {
         public enum TransferMode

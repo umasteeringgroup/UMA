@@ -161,6 +161,9 @@ namespace UMA.TexturePaint
     /// are canonicalized into linear OpenGL-style RGB vectors before the painting engine sees them,
     /// independent of their Unity importer or source convention.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class TexturePaintSpriteSource
     {
         private readonly struct CacheKey : IEquatable<CacheKey>

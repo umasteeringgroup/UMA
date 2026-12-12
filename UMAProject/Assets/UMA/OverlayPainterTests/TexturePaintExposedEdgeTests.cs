@@ -207,7 +207,7 @@ namespace UMA.TexturePaint.Editor.Tests
         }
 
         private static ScriptableObject CreatePlugin() => ScriptableObject.CreateInstance(
-            AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UMA.TexturePaint.Examples.EdgeWearGeneratorPlugin")).First(t => t != null));
+            global::UMA.UMAUnityCompat.GetLoadedAssemblies().Select(a => a.GetType("UMA.TexturePaint.Examples.EdgeWearGeneratorPlugin")).First(t => t != null));
     }
 }
 #endif

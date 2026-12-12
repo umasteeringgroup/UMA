@@ -118,6 +118,9 @@ namespace UMA.Editors
     }
 
     [CustomEditor(typeof(UMARandomAvatarV2))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMARandomAvatarV2Editor : Editor
     {
         UMARandomAvatarV2 currentTarget = null;     // Randomizer Inspector target
@@ -127,6 +130,9 @@ namespace UMA.Editors
         private static GUIStyle DropAreaStyle =>
             dropAreaStyle ??= new GUIStyle(GUI.skin.label);
 
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         private static class Tooltips
         {
             internal static GUIContent CharacterRandomizers = new GUIContent("Character Randomizers", "When randomizing, a Randomizer is picked randomly in CharacterRandomizer's list.\nThen a randomAvatar is picked in that random avatar using RandomAvatar weights, unless \"Keep Existing Race\".");

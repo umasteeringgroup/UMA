@@ -16,6 +16,9 @@ using UnityEditor;
 
 namespace UMA.ShaderPackager
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class RenderPipelineDefine
    {
       private const string HDRP_PACKAGE = "HDRenderPipelineAsset";
@@ -40,8 +43,12 @@ namespace UMA.ShaderPackager
 
       public static bool DoesTypeExist(string className)
             {
-         System.Reflection.Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
-         for (int assemblyIndex = 0; assemblyIndex < assemblies.Length; assemblyIndex++)
+#if UNITY_6000_7_OR_NEWER
+         System.Collections.Generic.IReadOnlyList<System.Reflection.Assembly> assemblies = UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies();
+#else
+         System.Collections.Generic.IReadOnlyList<System.Reflection.Assembly> assemblies = AppDomain.CurrentDomain.GetAssemblies();
+#endif
+         for (int assemblyIndex = 0; assemblyIndex < assemblies.Count; assemblyIndex++)
          {
             foreach (Type type in GetTypesSafe(assemblies[assemblyIndex]))
             {

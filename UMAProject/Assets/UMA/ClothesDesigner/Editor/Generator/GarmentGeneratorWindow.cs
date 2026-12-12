@@ -12,6 +12,9 @@ namespace UMA.ClothesDesigner.Editor
     /// Live on, every change is drafted again as soon as the slider is let go. The pattern is an ordinary one: edit it
     /// on the Pattern Canvas, fit it, bake it.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class GarmentGeneratorWindow : EditorWindow
     {
         private const string Title = "Garment Generator";

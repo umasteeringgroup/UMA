@@ -14,6 +14,9 @@ namespace UMA.Editors.Weighting
     /// same way for loose clothing. Runs on the GPU when it can (UMAWeightField.compute); the CPU path does the same
     /// arithmetic in the same order, so both give the same field.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAWeightField
     {
         public const string ShaderName = "UMAWeightField";

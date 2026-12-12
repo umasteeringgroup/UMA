@@ -9,6 +9,9 @@ using UnityEngine;
 
 namespace UMA.TexturePaint.Editor.Tests
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class OrderedMaterialPresetTestGenerator : ITexturePaintGeneratorV2
     {
         public static readonly List<int> Executions = new List<int>();

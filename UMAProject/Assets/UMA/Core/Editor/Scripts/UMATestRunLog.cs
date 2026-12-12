@@ -7,6 +7,9 @@ using System.Xml;
 namespace UMA.Editors
 {
     /// <summary>A durable event journal, readable as XML even before the test run finishes.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMATestRunLog
     {
         private static readonly Encoding Utf8 = new UTF8Encoding(false);

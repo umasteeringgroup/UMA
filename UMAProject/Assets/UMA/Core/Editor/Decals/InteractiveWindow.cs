@@ -14,6 +14,9 @@ namespace UMA
     // Get rid of the annoying icon not found error.
     [EditorWindowTitle(icon = "", title = "InteractiveWindow", useTypeNameAsIconName = false)]
 #endif
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class InteractiveUMAWindow : SceneView
     {
         bool isInitialized;

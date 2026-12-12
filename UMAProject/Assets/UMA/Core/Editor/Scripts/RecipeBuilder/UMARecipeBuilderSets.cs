@@ -60,6 +60,9 @@ namespace UMA.Editors.RecipeBuilder
     /// own, with the slots and overlays in folders under it (Set/Male/Slots/Boots, Set/Male/Overlay), so the
     /// folder a recipe's slots share, above the first Slots or Overlays folder, is its set.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMARecipeBuilderSets
     {
         // Folders that sort assets by kind, not by set. A recipe's set is the folder above the first of these.

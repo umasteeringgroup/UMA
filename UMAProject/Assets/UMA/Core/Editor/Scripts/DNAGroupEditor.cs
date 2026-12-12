@@ -11,6 +11,9 @@ namespace UMA
 {
 
     [CustomEditor(typeof(DNAGroup))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class DNAGroupEditor : Editor
     {
         private readonly UMAInspectorView inspectorView =
@@ -487,7 +490,7 @@ namespace UMA
             if (_cachedEffectTypes != null) return _cachedEffectTypes;
             var list = new List<Type>();
             var baseType = typeof(DNAEffect);
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var asm in global::UMA.UMAUnityCompat.GetLoadedAssemblies())
             {
                 Type[] types;
                 try { types = asm.GetTypes(); }

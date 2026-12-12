@@ -125,6 +125,9 @@ namespace UMA
     /// promotes the next requester. A build must finish/dispose its jobs before releasing
     /// its reservation. No unused entries are retained.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAGeneratedResourceCache
     {
         private readonly int thread = Thread.CurrentThread.ManagedThreadId;

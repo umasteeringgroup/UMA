@@ -14,6 +14,9 @@ using Object = UnityEngine.Object;
 
 namespace UMA.Tests
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class AvatarDefinitionInspectorTests
     {
         private static readonly FieldInfo IndexerField = typeof(UMAAssetIndexer).GetField(

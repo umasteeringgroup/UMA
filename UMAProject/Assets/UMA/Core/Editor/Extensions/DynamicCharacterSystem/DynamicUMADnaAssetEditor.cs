@@ -8,6 +8,9 @@ using UMA.Editors;
 namespace UMA.CharacterSystem.Editors
 {
 	[CustomEditor(typeof(DynamicUMADnaAsset))]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public class DynamicUMADnaAssetEditor : Editor
 	{
 		//The DNAAsset field now has an 'Inspect' button, that shows the asset in a popup window. This makes it easier for users to change their dna names

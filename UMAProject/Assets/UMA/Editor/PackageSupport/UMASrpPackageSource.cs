@@ -21,7 +21,7 @@ namespace UMA.Editors.PackageSupport
             // Shader Graph uses multi-object JSON, not Unity YAML. Use its own object
             // serializer and target API rather than editing serialized text. Reflection
             // keeps the optional Shader Graph editor assembly out of UMA Core references.
-            var assembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetType("UnityEditor.ShaderGraph.GraphData") != null);
+            var assembly = global::UMA.UMAUnityCompat.GetLoadedAssemblies().FirstOrDefault(a => a.GetType("UnityEditor.ShaderGraph.GraphData") != null);
             if (assembly == null) throw new InvalidOperationException("Install Shader Graph before exporting " + path);
             var graphType = assembly.GetType("UnityEditor.ShaderGraph.GraphData", true);
             var serializer = assembly.GetType("UnityEditor.ShaderGraph.Serialization.MultiJson", true);

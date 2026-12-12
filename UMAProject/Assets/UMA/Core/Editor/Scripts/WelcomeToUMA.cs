@@ -3145,7 +3145,11 @@ namespace UMA
                 return;
             }
 
+#if UNITY_6000_7_OR_NEWER
+            UnityEditor.AssetPackage.Package.Import(archiveAbsolutePath, true);
+#else
             AssetDatabase.ImportPackage(archiveAbsolutePath, true);
+#endif
         }
 #endif
 
@@ -3410,7 +3414,11 @@ namespace UMA
                 DeleteProjectSrpRoot();
                 RestorePendingSrpRootIdentity(pending);
                 RestorePendingSharedContent(pending);
+#if UNITY_6000_7_OR_NEWER
+                UnityEditor.AssetPackage.Package.Import(selectedBackupPath, false);
+#else
                 AssetDatabase.ImportPackage(selectedBackupPath, false);
+#endif
             }
             catch (Exception ex)
             {

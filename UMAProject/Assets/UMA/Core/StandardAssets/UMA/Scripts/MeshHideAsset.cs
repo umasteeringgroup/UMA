@@ -25,6 +25,9 @@ namespace UMA
     /// with the MeshHideAsset is found in the UMA recipe, then apply the triangle hiding to the slot.  MeshHideAsset's are also unioned, so multiple MeshHideAssets with
     /// the same slotData can combine to hide their unioned list.
     /// </remarks>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class MeshHideAsset : ScriptableObject, ISerializationCallbackReceiver
     {
         const int bitArraySize = 512;   // bit array dimensions are 512x512. We will index into this as if it were a texture, u*512 + (v * *512x512), 

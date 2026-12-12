@@ -12,6 +12,9 @@ using UnityEngine;
 namespace UMA.Editors.PackageSupport
 {
     /// <summary>Builds manifest-validated plugins without importing temporary assets or bundling dependencies.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAPluginPackageBuilder
     {
         private static readonly byte[] Padding = new byte[512];

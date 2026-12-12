@@ -4660,6 +4660,9 @@ namespace UMA
             }
         }
         private static readonly VertexAttributeDescriptor[][] VertexLayoutCache = new VertexAttributeDescriptor[128][];
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         private sealed class VertexDeltaRecordComparer : IComparer<VertexDeltaRecord>
         {
             public static readonly VertexDeltaRecordComparer Instance = new VertexDeltaRecordComparer();

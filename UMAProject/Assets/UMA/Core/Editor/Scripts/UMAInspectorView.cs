@@ -6,6 +6,9 @@ using UnityEngine;
 namespace UMA.Editors
 {
     /// <summary>Editor-only presentation preference. Never changes the inspected asset.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAInspectorView
     {
         private readonly string key;

@@ -154,6 +154,9 @@ namespace UMA.TexturePaint
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class TexturePaintPathGenerators
     {
         public const string ScarId = "com.uma.path.scar-wound";

@@ -13,6 +13,9 @@ namespace UMA.ClothesDesigner.Editor
     /// Human Female 3.0); <see cref="SampleDrape"/> renders them again on another body, kept in the project's Library
     /// per race.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class SamplePictures
     {
         public const int PatternWidth = 160, PatternHeight = 200;

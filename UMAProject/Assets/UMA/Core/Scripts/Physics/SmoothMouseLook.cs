@@ -52,7 +52,7 @@ namespace UMA.Dynamics.Examples
         private void Awake()
         {
             controls = new UMAPlayerActions();
-            cursorLock = FindFirstObjectByType<CursorLock>(
+            cursorLock = FindAnyObjectByType<CursorLock>(
                 FindObjectsInactive.Exclude);
 
             controls.Player.Look.performed += ctx => lookInput = ctx.ReadValue<Vector2>();

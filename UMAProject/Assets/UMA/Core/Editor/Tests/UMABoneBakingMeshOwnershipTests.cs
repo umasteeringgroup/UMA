@@ -10,6 +10,9 @@ namespace UMA.Editors.Tests
     // Bone baking writes into the renderer's mesh and keeps it. A mesh it did not create may have been marked
     // dynamic, which is slow to render with GPU skinning and cannot be detected or undone, so the combiner
     // replaces such a mesh once and then keeps writing into its own.
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMABoneBakingMeshOwnershipTests
     {
         private static readonly MethodInfo ensureOwnMesh = typeof(UMADefaultBoneBakingMeshCombiner).GetMethod(

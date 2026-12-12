@@ -18,6 +18,9 @@ namespace UMA.Editors
     /// once per import, and not again in this Editor session after "Not Now".</para>
     /// </summary>
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMA2ImportPrompt
     {
         /// <summary>

@@ -9,6 +9,9 @@ namespace UMA.Editors.Weighting
     /// twist, a wide stance), the body captured in each, and how each bone moved. The character is put back as it
     /// was before this returns.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAWeightPoses
     {
         /// <summary>One bone turned about one of the character's own axes (x right, y up, z forward).</summary>

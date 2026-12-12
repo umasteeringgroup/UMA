@@ -4,6 +4,9 @@ using UnityEditor;
 namespace UMA.Editors
 {
     [CustomEditor(typeof(UMAGeneratorBase), true)]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAGeneratorBaseEditor : Editor
     {
         SerializedProperty fitAtlas;

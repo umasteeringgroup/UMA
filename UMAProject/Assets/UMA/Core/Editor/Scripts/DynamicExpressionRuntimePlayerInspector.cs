@@ -358,11 +358,7 @@ namespace UMA
                     EditorStyles.popup, GUILayout.MinWidth(120));
                 if (EditorGUI.DropdownButton(rect, content, FocusType.Keyboard))
                     ShowRandomPicker(rect, channel, catalog);
-                value.floatValue = EditorGUILayout.Slider(
-                    GUIContent.none, value.floatValue, 0f, 1f);
-                // The slider has no label; show the target tooltip over it.
-                GUI.Label(GUILayoutUtility.GetLastRect(),
-                    new GUIContent(string.Empty, value.tooltip));
+                DrawRandomChannelAmount(value, catalog, id.stringValue, dna);
                 if (GUILayout.Button(RemoveRandomChannelContent,
                     EditorStyles.miniButton, GUILayout.Width(22)))
                     remove = true;
@@ -374,6 +370,93 @@ namespace UMA
             DrawRandomChannelStatus(player, catalog, id.stringValue,
                 dnaProperty.objectReferenceValue as DNA);
             return remove;
+        }
+
+        private static readonly GUIContent[] RandomDirectionContent =
+        {
+            new GUIContent("Toward 1",
+                "The expression moves from its rest value up toward 1."),
+            new GUIContent("Toward 0",
+                "The expression moves from its rest value down toward 0.")
+        };
+        // Direction picked for a two-sided channel whose amount is 0, where
+        // the stored value alone cannot say which way it goes.
+        private readonly Dictionary<string, bool> randomTowardZero =
+            new Dictionary<string, bool>();
+
+        /// <summary>
+        /// Draws how far a channel moves as an amount from its rest value (0)
+        /// to the full pose (1). A channel that rests between 0 and 1 also
+        /// gets a direction, since it moves one way only. The stored target
+        /// stays the absolute channel value.
+        /// </summary>
+        private void DrawRandomChannelAmount(SerializedProperty value,
+            RandomExpressionCatalog catalog, string id, DNA dna)
+        {
+            const float edge = 0.001f;
+            float target = Mathf.Clamp01(value.floatValue);
+            if (!TryGetRandomRest(catalog, id, dna, out float rest))
+            {
+                // Unknown channel: no rest value to measure from.
+                EditorGUI.BeginChangeCheck();
+                float raw = EditorGUILayout.Slider(GUIContent.none, target,
+                    0f, 1f);
+                if (EditorGUI.EndChangeCheck()) value.floatValue = raw;
+                GUI.Label(GUILayoutUtility.GetLastRect(),
+                    new GUIContent(string.Empty, value.tooltip));
+                return;
+            }
+
+            bool twoSided = rest > edge && rest < 1f - edge;
+            bool towardZero;
+            if (!twoSided) towardZero = rest >= 1f - edge;
+            else if (Mathf.Abs(target - rest) > edge) towardZero = target < rest;
+            else randomTowardZero.TryGetValue(value.propertyPath, out towardZero);
+
+            EditorGUI.BeginChangeCheck();
+            if (twoSided)
+                towardZero = EditorGUILayout.Popup(towardZero ? 1 : 0,
+                    RandomDirectionContent, GUILayout.Width(78)) == 1;
+            float range = towardZero ? rest : 1f - rest;
+            float amount = range > 0f
+                ? Mathf.Clamp01(Mathf.Abs(target - rest) / range) : 0f;
+            amount = EditorGUILayout.Slider(GUIContent.none, amount, 0f, 1f);
+            float peak = towardZero
+                ? rest - amount * rest : rest + amount * (1f - rest);
+            if (EditorGUI.EndChangeCheck())
+            {
+                value.floatValue = Mathf.Clamp01(peak);
+                if (twoSided)
+                    randomTowardZero[value.propertyPath] = towardZero;
+            }
+            // The slider has no label; say what it means over it.
+            GUI.Label(GUILayoutUtility.GetLastRect(), new GUIContent(
+                string.Empty, "How far the expression goes: 0 is its rest " +
+                "pose, 1 is the full pose. This channel rests at " +
+                rest.ToString("0.##") + " and peaks at " +
+                peak.ToString("0.##") + ". Strength Min and Max scale " +
+                "this amount on each play."));
+        }
+
+        /// <summary>
+        /// The value a random channel rests at: the bound channel's, else the
+        /// assigned DNA's default.
+        /// </summary>
+        private static bool TryGetRandomRest(RandomExpressionCatalog catalog,
+            string id, DNA dna, out float rest)
+        {
+            rest = 0f;
+            RandomExpressionCatalog.Channel channel;
+            if (dna != null)
+            {
+                rest = catalog.ByDna.TryGetValue(dna, out channel)
+                    ? channel.rest : Mathf.Clamp01(dna.defaultValue);
+                return true;
+            }
+            if (string.IsNullOrWhiteSpace(id) ||
+                !catalog.ById.TryGetValue(id, out channel)) return false;
+            rest = channel.rest;
+            return true;
         }
 
         /// <summary>

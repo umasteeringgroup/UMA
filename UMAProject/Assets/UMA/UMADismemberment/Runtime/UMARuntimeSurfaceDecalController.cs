@@ -14,6 +14,9 @@ namespace UMA.Dismemberment
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(DynamicCharacterAvatar))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMARuntimeSurfaceDecalController : MonoBehaviour
     {
         private const string ResourceRoot = "UMA/Dismemberment/";

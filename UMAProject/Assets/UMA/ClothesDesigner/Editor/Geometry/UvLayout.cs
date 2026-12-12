@@ -10,6 +10,9 @@ namespace UMA.ClothesDesigner.Editor
     /// made from the pieces as drawn, so simulating, posing, remeshing, reopening and fitting on another
     /// body size never move a print: a larger body only spreads the same texture over more cloth.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UvLayout
     {
         /// <summary>Cells across the grid the outlines are packed on (4 texels a cell in a 1024 texture).</summary>

@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace UMA.HairCards.Editor
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class HairSweptAtlasSetup
     {
         internal const string DiffusePath = "Assets/UMA/SRP/Textures/Hair/HairAtlasDiffuse_New.png";

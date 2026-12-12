@@ -12,6 +12,9 @@ namespace UMA.ClothesDesigner.Editor
     /// Positions come back by asynchronous readback for the preview, and by a bounded synchronous read
     /// when a definite state is needed (Undo, Keep Drape, bake).
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class ClothSolverGpu : IClothSolver
     {
         private const string ShaderName = "ClothesDesignerClothSolver";

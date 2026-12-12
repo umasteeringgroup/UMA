@@ -8,6 +8,9 @@ using UnityEngine.UIElements;
 namespace UMA.ClothesDesigner.Editor
 {
     /// <summary>The Fit Brush's paint modes: names, tooltips, colours and icons, shared by the panel and the Fit Tools toolbar.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class FitPaintInfo
     {
         /// <summary>The modes in the order their buttons are shown (Erase last).</summary>

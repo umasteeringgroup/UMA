@@ -20,6 +20,9 @@ namespace UMA
     /// the content fingerprint checked first proves they are the ones the cache was built from.
     /// </summary>
     [BurstCompile]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static unsafe class UMARendererNormals
     {
         // The nonzero offsets of one blendshape frame. Vertex numbers are 16-bit when the mesh has 65,536

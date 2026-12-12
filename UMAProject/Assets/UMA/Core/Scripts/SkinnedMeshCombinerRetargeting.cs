@@ -9,6 +9,9 @@ namespace UMA
 	/// <summary>
 	/// Utility class for merging multiple skinned meshes.
 	/// </summary>
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public static class SkinnedMeshCombinerRetargeting
 	{
 		/// <summary>

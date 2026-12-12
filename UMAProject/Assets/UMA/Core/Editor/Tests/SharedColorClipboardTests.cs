@@ -10,6 +10,9 @@ using Object = UnityEngine.Object;
 
 namespace UMA.Editors.Tests
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class SharedColorClipboardTests
     {
         private static readonly Type ClipboardType = typeof(SharedColorTableEditor).Assembly.GetType("UMA.Editors.SharedColorClipboard", true);

@@ -22,39 +22,39 @@ MonoBehaviour:
     includeChildren: 1
   - boneName: LeftGluteus
     mode: 0
-    positionOffset: {x: 0, y: 0, z: 0}
-    rotationOffsetEuler: {x: 0, y: 0, z: 0}
-    scaleOffset: {x: 1, y: 1, z: 1}
+    positionOffset: {x: -0, y: 0, z: 0}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1.0342964, y: 1, z: 1}
     includeChildren: 1
   - boneName: RightGluteus
     mode: 0
     positionOffset: {x: 0, y: 0, z: 0}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
-    scaleOffset: {x: 1, y: 1, z: 1}
+    scaleOffset: {x: 1.0342964, y: 1, z: 1}
     includeChildren: 1
   - boneName: LeftUpLegAdjust
     mode: 0
     positionOffset: {x: -0.004341908, y: 0, z: -0.0098666735}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
-    scaleOffset: {x: 1.0063838, y: 1, z: 1.132886}
+    scaleOffset: {x: 1.1050415, y: 1, z: 1.132886}
     includeChildren: 1
   - boneName: RightUpLegAdjust
     mode: 0
     positionOffset: {x: 0.004341908, y: 0, z: -0.0098666735}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
-    scaleOffset: {x: 1.0063838, y: 1, z: 1.132886}
+    scaleOffset: {x: 1.1050415, y: 1, z: 1.132886}
     includeChildren: 1
   - boneName: LeftLegAdjust
     mode: 0
-    positionOffset: {x: -0.01172778, y: 0, z: 0.013180718}
+    positionOffset: {x: -0.01172778, y: 0, z: 0.022467665}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
-    scaleOffset: {x: 1.1746608, y: 1, z: 1.115415}
+    scaleOffset: {x: 1.1746608, y: 1, z: 0.9451674}
     includeChildren: 1
   - boneName: RightLegAdjust
     mode: 0
-    positionOffset: {x: 0.01172778, y: 0, z: 0.013180718}
+    positionOffset: {x: 0.01172778, y: 0, z: 0.022467665}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
-    scaleOffset: {x: 1.1746608, y: 1, z: 1.115415}
+    scaleOffset: {x: 1.1746608, y: 1, z: 0.9451674}
     includeChildren: 1
   - boneName: LeftShoulderAdjust
     mode: 0
@@ -106,13 +106,13 @@ MonoBehaviour:
     includeChildren: 1
   - boneName: LeftFoot
     mode: 0
-    positionOffset: {x: 0.00088329613, y: -0.0057883337, z: 0.019824974}
+    positionOffset: {x: 0.00088329613, y: -0.0057883337, z: 0.0048224106}
     rotationOffsetEuler: {x: 5.9842606, y: -0, z: -0}
     scaleOffset: {x: 0.99563754, y: 0.96356225, z: 0.97151166}
     includeChildren: 1
   - boneName: RightFoot
     mode: 0
-    positionOffset: {x: -0.00088329613, y: -0.0057883337, z: 0.019824974}
+    positionOffset: {x: -0.00088329613, y: -0.0057883337, z: 0.0048224106}
     rotationOffsetEuler: {x: 5.9842606, y: 0, z: 0}
     scaleOffset: {x: 0.99563754, y: 0.96356225, z: 0.97151166}
     includeChildren: 1
@@ -130,15 +130,15 @@ MonoBehaviour:
     includeChildren: 1
   - boneName: LeftHand
     mode: 0
-    positionOffset: {x: -0.0024386644, y: -0.004785061, z: 0.0088717565}
+    positionOffset: {x: -0.0006849766, y: -0.014116645, z: 0.0088717565}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
-    scaleOffset: {x: 1, y: 1, z: 1}
+    scaleOffset: {x: 1, y: 1, z: 1.0547152}
     includeChildren: 1
   - boneName: RightHand
     mode: 0
-    positionOffset: {x: 0.0024386644, y: -0.004785061, z: 0.0088717565}
+    positionOffset: {x: 0.0006849766, y: -0.014116645, z: 0.0088717565}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
-    scaleOffset: {x: 1, y: 1, z: 1}
+    scaleOffset: {x: 1, y: 1, z: 1.0547152}
     includeChildren: 1
   - boneName: LeftHandFinger05_01
     mode: 0
@@ -216,7 +216,19 @@ MonoBehaviour:
     mode: 0
     positionOffset: {x: 0, y: 0, z: -0.004859168}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
-    scaleOffset: {x: 0.92276746, y: 1, z: 1}
+    scaleOffset: {x: 1.0170475, y: 1, z: 0.9155807}
+    includeChildren: 1
+  - boneName: RightForeArmTwistAdjust
+    mode: 0
+    positionOffset: {x: -0.0042827725, y: -0.005313754, z: 0}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1, z: 1}
+    includeChildren: 1
+  - boneName: LeftForeArmTwistAdjust
+    mode: 0
+    positionOffset: {x: 0.0042827725, y: -0.005313754, z: 0}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
   favoriteBones:
   - Head

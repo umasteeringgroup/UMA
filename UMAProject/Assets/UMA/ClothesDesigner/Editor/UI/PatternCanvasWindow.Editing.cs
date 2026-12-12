@@ -11,6 +11,9 @@ namespace UMA.ClothesDesigner.Editor
     /// across the piece's middle (Mirror X), and cancelled with Escape. Also: Duplicate (and Ctrl+D) copies what is selected,
     /// the arrow keys nudge it, and a half-typed field is dropped when the selection changes.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed partial class PatternCanvasWindow
     {
         // ---- Settings, kept between sessions ----------------------------------------------------

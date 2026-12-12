@@ -8,6 +8,9 @@ using UnityEngine;
 namespace UMA.Editors
 {
     [FilePath("ProjectSettings/UMAPluginDocumentation.asset", FilePathAttribute.Location.ProjectFolder)]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAPluginDocumentationRegistry : ScriptableSingleton<UMAPluginDocumentationRegistry>
     {
         public const string DescriptorFileName = "UMAPluginDocumentation.json";
@@ -91,6 +94,9 @@ namespace UMA.Editors
     }
 
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal sealed class UMAPluginDocumentationImports : AssetPostprocessor
     {
         private static readonly HashSet<string> pending = new(StringComparer.Ordinal);

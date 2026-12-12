@@ -21,7 +21,7 @@ namespace UMA.TexturePaint.Examples.Editor
         }
         public static string Capture(string folder,int resolution=2048)
         {
-            var avatar=UnityEngine.Object.FindObjectsByType<DynamicCharacterAvatar>(FindObjectsInactive.Include,FindObjectsSortMode.None).FirstOrDefault(a=>a.GetComponentsInChildren<SkinnedMeshRenderer>().Any(r=>r.sharedMesh!=null));
+            var avatar=global::UMA.UMAObjectUtility.FindObjectsByType<DynamicCharacterAvatar>(FindObjectsInactive.Include).FirstOrDefault(a=>a.GetComponentsInChildren<SkinnedMeshRenderer>().Any(r=>r.sharedMesh!=null));
             if(avatar==null)throw new InvalidOperationException("Open an UMA scene with a built character first.");
             var renderer=avatar.GetComponentsInChildren<SkinnedMeshRenderer>().First(r=>r.sharedMesh!=null);
             var owned=new List<UnityEngine.Object>();ProceduralMeshMaps maps=null;PreviewRenderUtility preview=null;

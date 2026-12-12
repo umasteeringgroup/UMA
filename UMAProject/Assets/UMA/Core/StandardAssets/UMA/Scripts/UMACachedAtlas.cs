@@ -8,6 +8,9 @@ namespace UMA
     /// One immutable atlas image, optionally transitioning from its completed render texture
     /// to a CPU texture. A readback owns a separate lease, independent of the first avatar.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMACachedAtlas : ScriptableObject
     {
         private static readonly Dictionary<Texture, UMACachedAtlas> owners = new Dictionary<Texture, UMACachedAtlas>();

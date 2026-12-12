@@ -13,6 +13,9 @@ namespace UMA.TexturePaint
 
     /// <summary>Sampling information, supplied before replacing the last valid layer output.
     /// Size is (full base width, arc length), in world units or normalized UV units.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintPathGeneratorContext
     {
         public Vector2 size = new Vector2(.01f, .05f);

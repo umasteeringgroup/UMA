@@ -9,6 +9,9 @@ namespace UMA
 {
 
     [System.Serializable]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public abstract class DynamicDNAPlugin : ScriptableObject
 	{
 		//=====================================================================//
@@ -394,8 +397,8 @@ namespace UMA
 		private static void CompilePluginTypesList()
 		{
 			var list = new List<Type>();
-            System.Reflection.Assembly[] array = AppDomain.CurrentDomain.GetAssemblies();
-            for (int i = 0; i < array.Length; i++)
+            var array = global::UMA.UMAUnityCompat.GetLoadedAssemblies();
+            for (int i = 0; i < array.Count; i++)
 			{
                 System.Reflection.Assembly assembly = array[i];
                 try

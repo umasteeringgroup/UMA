@@ -14,12 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_PixelRect:
     serializedVersion: 2
-    x: 3.3333335
-    y: 74.66667
+    x: 341.33334
+    y: 62.666668
     width: 2185.3335
     height: 1218
   m_ShowMode: 4
-  m_Title: Content Doctor
+  m_Title: Project
   m_RootView: {fileID: 3}
   m_MinSize: {x: 875, y: 300}
   m_MaxSize: {x: 10000, y: 10000}
@@ -34,7 +34,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: UMARecipeBuilderWindow
+  m_Name: InspectorWindow
   m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.DockArea
   m_Children: []
   m_Position:
@@ -43,16 +43,16 @@ MonoBehaviour:
     y: 0
     width: 887.9999
     height: 1162
-  m_MinSize: {x: 641, y: 446}
-  m_MaxSize: {x: 4001, y: 4026}
-  m_ActualView: {fileID: 14}
+  m_MinSize: {x: 275, y: 50}
+  m_MaxSize: {x: 4000, y: 4000}
+  m_ActualView: {fileID: 27}
   m_Panes:
-  - {fileID: 26}
-  - {fileID: 15}
+  - {fileID: 27}
   - {fileID: 16}
-  - {fileID: 14}
-  m_Selected: 3
-  m_LastSelected: 0
+  - {fileID: 17}
+  - {fileID: 15}
+  m_Selected: 0
+  m_LastSelected: 3
 --- !u!114 &3
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -102,7 +102,7 @@ MonoBehaviour:
     height: 36
   m_MinSize: {x: 50, y: 50}
   m_MaxSize: {x: 4000, y: 4000}
-  m_ActualView: {fileID: 19}
+  m_ActualView: {fileID: 20}
 --- !u!114 &5
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -148,7 +148,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 0
-  controlID: 48
+  controlID: 55
   draggingID: 0
 --- !u!114 &7
 MonoBehaviour:
@@ -174,7 +174,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 112}
   m_MaxSize: {x: 16192, y: 16192}
   vertical: 1
-  controlID: 49
+  controlID: 56
   draggingID: 0
 --- !u!114 &8
 MonoBehaviour:
@@ -196,11 +196,11 @@ MonoBehaviour:
     x: 0
     y: 0
     width: 1297.3334
-    height: 514
+    height: 966.6667
   m_MinSize: {x: 200, y: 56}
   m_MaxSize: {x: 16192, y: 8096}
   vertical: 0
-  controlID: 50
+  controlID: 57
   draggingID: 0
 --- !u!114 &9
 MonoBehaviour:
@@ -219,15 +219,16 @@ MonoBehaviour:
     serializedVersion: 2
     x: 0
     y: 0
-    width: 196
-    height: 514
-  m_MinSize: {x: 201, y: 226}
-  m_MaxSize: {x: 4001, y: 4026}
-  m_ActualView: {fileID: 20}
+    width: 326.66666
+    height: 966.6667
+  m_MinSize: {x: 200, y: 200}
+  m_MaxSize: {x: 4000, y: 4000}
+  m_ActualView: {fileID: 21}
   m_Panes:
-  - {fileID: 20}
+  - {fileID: 21}
+  - {fileID: 14}
   m_Selected: 0
-  m_LastSelected: 0
+  m_LastSelected: 1
 --- !u!114 &10
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -243,19 +244,19 @@ MonoBehaviour:
   m_Children: []
   m_Position:
     serializedVersion: 2
-    x: 196
+    x: 326.66666
     y: 0
-    width: 1101.3334
-    height: 514
-  m_MinSize: {x: 202, y: 226}
-  m_MaxSize: {x: 4002, y: 4026}
-  m_ActualView: {fileID: 22}
+    width: 970.66675
+    height: 966.6667
+  m_MinSize: {x: 200, y: 200}
+  m_MaxSize: {x: 4000, y: 4000}
+  m_ActualView: {fileID: 23}
   m_Panes:
-  - {fileID: 22}
-  - {fileID: 21}
   - {fileID: 23}
+  - {fileID: 22}
+  - {fileID: 24}
+  - {fileID: 19}
   - {fileID: 18}
-  - {fileID: 17}
   m_Selected: 0
   m_LastSelected: 1
 --- !u!114 &11
@@ -276,13 +277,13 @@ MonoBehaviour:
   m_Position:
     serializedVersion: 2
     x: 0
-    y: 514
+    y: 966.6667
     width: 1297.3334
-    height: 648
+    height: 195.33331
   m_MinSize: {x: 200, y: 56}
   m_MaxSize: {x: 16192, y: 8096}
   vertical: 0
-  controlID: 121
+  controlID: 119
   draggingID: 0
 --- !u!114 &12
 MonoBehaviour:
@@ -302,12 +303,12 @@ MonoBehaviour:
     x: 0
     y: 0
     width: 722
-    height: 648
+    height: 195.33331
   m_MinSize: {x: 231, y: 276}
   m_MaxSize: {x: 10001, y: 10026}
-  m_ActualView: {fileID: 24}
+  m_ActualView: {fileID: 25}
   m_Panes:
-  - {fileID: 24}
+  - {fileID: 25}
   m_Selected: 0
   m_LastSelected: 0
 --- !u!114 &13
@@ -328,15 +329,115 @@ MonoBehaviour:
     x: 722
     y: 0
     width: 575.3334
-    height: 648
-  m_MinSize: {x: 102, y: 126}
-  m_MaxSize: {x: 4002, y: 4026}
-  m_ActualView: {fileID: 25}
+    height: 195.33331
+  m_MinSize: {x: 100, y: 100}
+  m_MaxSize: {x: 4000, y: 4000}
+  m_ActualView: {fileID: 26}
   m_Panes:
-  - {fileID: 25}
+  - {fileID: 26}
   m_Selected: 0
   m_LastSelected: 0
 --- !u!114 &14
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ccf9c07c639cecc4891683894cfa566b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UMA_Core_Editor::UMA.Editors.UMARigProfileEditorWindow
+  m_MinSize: {x: 380, y: 520}
+  m_MaxSize: {x: 4000, y: 4000}
+  m_TitleContent:
+    m_Text: Rig Profile
+    m_Image: {fileID: 0}
+    m_Tooltip: 
+    m_TextWithWhitespace: "Rig Profile\u200B"
+  m_Pos:
+    serializedVersion: 2
+    x: 341.33334
+    y: 98.66667
+    width: 477
+    height: 940.6667
+  m_SerializedDataModeController:
+    m_DataMode: 0
+    m_PreferredDataMode: 0
+    m_SupportedDataModes: 
+    isAutomatic: 1
+  m_ViewDataDictionary: {fileID: 0}
+  m_OverlayCanvas:
+    m_LastAppliedPresetName: Default
+    m_SaveData: []
+    m_ContainerData: []
+    m_DynamicPanelContainerData: []
+    m_OverlaysVisible: 1
+    m_DynamicPanelBehavior: 0
+  recipeRoot: {fileID: 102900000, guid: 515e174cdc678a4498a5cb127ea66748, type: 3}
+  loadedRecipeFolder: 
+  folderRecipesForRaceOnly: 1
+  folderFilter: 
+  folderScroll: {x: 0, y: 0}
+  race: {fileID: 11400000, guid: df173d6a708cd49499632fea0b0056d5, type: 2}
+  profile: {fileID: 11400000, guid: 72747a105729e354f885f164e79c846f, type: 2}
+  previewRecipes: []
+  disabledPreviewRecipes: []
+  previewSlots: []
+  sceneAvatar: {fileID: 0}
+  search: 
+  filter: 0
+  selectedBone: LeftHand
+  restPose: 1
+  livePreview: 1
+  showPreviewSetup: 1
+  handleMode: 0
+  mirror: 1
+  showMeshHideSection: 0
+  showMeshHidesInPreview: 1
+  meshHideSettings:
+    outwardDistance: 0.1
+    inwardDistance: 0.02
+    strategy: 0
+    requireSameFacing: 1
+  meshHideReport: []
+  scopeSlot: 
+  showClothing: 1
+  showHideOverlay: 1
+  overlayThroughClothing: 0
+  brushMode: 0
+  brushRadius: 0.02
+  brushRecipe: {fileID: 0}
+  showEffectorSection: 0
+  selectedEffectorSlot: 
+  selectedEffector: -1
+  markEffectorVertices: 1
+  treeState:
+    scrollPos: {x: 0, y: 0}
+    m_SelectedIDs: 19000000
+    m_LastClickedID: 25
+    m_ExpandedIDs: 0300000054000000
+    m_RenameOverlay:
+      m_UserAcceptedRename: 0
+      m_Name: 
+      m_OriginalName: 
+      m_EditFieldRect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      m_UserData: 0
+      m_IsWaitingForDelay: 0
+      m_IsRenaming: 0
+      m_OriginalEventType: 11
+      m_IsRenamingFilename: 0
+      m_TrimLeadingAndTrailingWhitespace: 0
+      m_ClientGUIView: {fileID: 0}
+    m_SearchString: 
+  scroll: {x: 0, y: 103.51343}
+--- !u!114 &15
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -357,8 +458,8 @@ MonoBehaviour:
     m_TextWithWhitespace: "Content Doctor\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 1298.3334
-    y: 24
+    x: 1300.6667
+    y: 110.66667
     width: 886.9999
     height: 1136
   m_SerializedDataModeController:
@@ -5591,10 +5692,11 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   usesSettings: 1
-  status: 2 recipes are on Human Male 3, Human Female 1, Human Female 2, Human Female
-    3, Human Male 1, Human Male 2. Nothing is saved; Remove all takes them off again.
+  status: '''UMA M_Peasant Refit'': 10 recipes are on Human Female 1, Human Female
+    2, Human Female 3, Human Male 1, Human Male 2, Human Male 3. Nothing is saved;
+    Remove all takes them off again.'
   processed: 0
-  selectedIds: a8020000
+  selectedIds: 6f0f05fd
   pairsOpen: 0
   setPaths:
   - UMA RPG Starter 1 Part 1
@@ -5658,9 +5760,118 @@ MonoBehaviour:
   testOverlays: []
   testOverlayMaterials: []
   testOverlayMaterialNames: []
-  collapsedKeys: []
+  collapsedKeys:
+  - set:UMA RPG Starter 1 Part 1/UMA Dark Elf armor/Female
+  - recipe:DarkElfBootsF
+  - recipe:DarkElfChestF
+  - recipe:DarkElfGlovesF
+  - recipe:DarkElfHelmetF
+  - recipe:DarkElfLegsF
+  - recipe:DarkElfShouldersF
+  - set:UMA RPG Starter 1 Part 1/UMA Dark Elf armor/Male
+  - recipe:DarkElfBootsM
+  - recipe:DarkElfChestM
+  - recipe:DarkElfGlovesM
+  - recipe:DarkElfHelmetM
+  - recipe:DarkElfLegsM
+  - recipe:DarkElfShouldersM
+  - set:UMA RPG Starter 1 Part 1/UMA Dark Elf armor
+  - set:UMA RPG Starter 1 Part 1/UMA Face Pack/PBR
+  - recipe:FFace9
+  - recipe:MFace9
+  - set:UMA RPG Starter 1 Part 1/UMA Fem Poor set
+  - set:UMA RPG Starter 1 Part 1/UMA Fem Poor set/UMA F_Poor 1 Refit
+  - recipe:FemPoorBelt
+  - recipe:FemPoorChest
+  - recipe:FemPoorGloves
+  - recipe:FemPoorPants
+  - recipe:FemPoorShawl
+  - recipe:FemPoorShoes
+  - set:UMA RPG Starter 1 Part 1/UMA Fem Poor set/UMA F_Poor 2 Refit
+  - recipe:FemPoor2Belt
+  - recipe:FemPoor2Chest
+  - recipe:FemPoor2Hat
+  - recipe:FemPoor2Shawl
+  - recipe:FemPoor2Shoes
+  - set:UMA RPG Starter 1 Part 1/UMA Fighter 1 Refit
+  - set:UMA RPG Starter 1 Part 1/UMA Fighter 1 Refit/Female
+  - recipe:FighterBootsF
+  - recipe:FighterClawGlovesF
+  - recipe:FighterGlovesF
+  - recipe:FighterHelmetF
+  - recipe:FighterPantsF
+  - recipe:FighterShirtF
+  - set:UMA RPG Starter 1 Part 1/UMA Fighter 1 Refit/Male
+  - recipe:FighterBootsM
+  - recipe:FighterClawGlovesM
+  - recipe:FighterGlovesM
+  - recipe:FighterHelmetM
+  - recipe:FighterPantsM
+  - recipe:FighterShirtM
+  - recipe:FighterShouldersM
+  - set:UMA RPG Starter 1 Part 1/UMA Hair pack
+  - set:UMA RPG Starter 1 Part 1/UMA Hair pack/Female
+  - recipe:FHair1
+  - recipe:FHair2
+  - recipe:FHair3
+  - recipe:FHair4
+  - recipe:FHair5
+  - recipe:FHair6
+  - recipe:FHair7
+  - recipe:FHair8
+  - recipe:FHair9
+  - recipe:FHair11
+  - set:UMA RPG Starter 1 Part 1/UMA Hair pack/Male
+  - recipe:MBeard1
+  - recipe:MBeard2
+  - recipe:MBeard3
+  - recipe:MBeard4
+  - recipe:MBeard5
+  - recipe:MHair1
+  - recipe:MHair2
+  - recipe:MHair3
+  - recipe:MHair4
+  - recipe:MHair5
+  - recipe:MHair6
+  - recipe:MHair7
+  - recipe:MHair8
+  - recipe:MHair9
+  - set:UMA RPG Starter 1 Part 1/UMA M_Mage Refit
+  - set:UMA RPG Starter 1 Part 1/UMA M_Mage Refit/Female
+  - recipe:MageBootsF
+  - recipe:MageChestF
+  - recipe:MageHelmetF
+  - recipe:MageLegsF
+  - set:UMA RPG Starter 1 Part 1/UMA M_Mage Refit/Male
+  - recipe:MageBootsM
+  - recipe:MageChestM
+  - recipe:MageHelmetM
+  - recipe:MageLegsM
+  - set:UMA RPG Starter 1 Part 1/UMA M_Peasant Refit/Female
+  - recipe:PeasantBootsF
+  - recipe:PeasantCapeF
+  - recipe:PeasantChestF
+  - recipe:PeasantHelmetF
+  - recipe:PeasantLegsF
+  - set:UMA RPG Starter 1 Part 1/UMA M_Peasant Refit/Male
+  - recipe:PeasantBootsM
+  - recipe:PeasantCapeM
+  - recipe:PeasantChestM
+  - recipe:PeasantHelmetM
+  - recipe:PeasantLegsM
+  - set:UMA RPG Starter 1 Part 1/UMA M_Poor set
+  - set:UMA RPG Starter 1 Part 1/UMA M_Poor set/M_Poor 1
+  - recipe:MPoorBoots
+  - recipe:MPoorGloves
+  - recipe:MPoorPants
+  - recipe:MPoorShirt
+  - set:UMA RPG Starter 1 Part 1/UMA M_Poor set/M_Poor 2
+  - recipe:MPoor2Boots
+  - recipe:MPoor2Hat
+  - recipe:MPoor2Pants
+  - recipe:MPoor2Shirt
   collapsedKeysLoaded: 1
---- !u!114 &15
+--- !u!114 &16
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5700,7 +5911,7 @@ MonoBehaviour:
     m_DynamicPanelBehavior: 0
   showPlans: 0
   selectedPlanFolder: 
---- !u!114 &16
+--- !u!114 &17
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5738,7 +5949,7 @@ MonoBehaviour:
     m_DynamicPanelContainerData: []
     m_OverlaysVisible: 1
     m_DynamicPanelBehavior: 0
---- !u!114 &17
+--- !u!114 &18
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5829,7 +6040,7 @@ MonoBehaviour:
   m_CurrentEditor: 0
   m_LayerEditor:
     m_SelectedLayerIndex: 0
---- !u!114 &18
+--- !u!114 &19
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6593,7 +6804,7 @@ MonoBehaviour:
     \"m_ObjectId\": \"fe80e44d5eba40b898fc35a9746a7a43\"\n}\n\n"
   m_AssetMaybeChangedOnDisk: 0
   m_AssetMaybeDeleted: 0
---- !u!114 &19
+--- !u!114 &20
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6614,8 +6825,8 @@ MonoBehaviour:
     m_TextWithWhitespace: "UnityEditor.MainToolbarWindow\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 0
-    y: 0
+    x: 341.33334
+    y: 62.666668
     width: 2185.3333
     height: 36
   m_SerializedDataModeController:
@@ -6879,6 +7090,20 @@ MonoBehaviour:
       layout: 4
       size: {x: 0, y: 0}
       sizeOverridden: 0
+    - dockPosition: 1
+      containerId: overlay-toolbar__top
+      displayed: 0
+      id: Pipeline/Server
+      index: 9
+      contents: '{"m_Layout":4,"m_Collapsed":false,"m_Folded":false,"m_Floating":false,"m_FloatingSnapOffset":{"x":0.0,"y":0.0},"m_SnapOffsetDelta":{"x":0.0,"y":0.0},"m_FloatingSnapCorner":0,"m_Size":{"x":0.0,"y":0.0},"m_SizeOverridden":false}'
+      floating: 0
+      collapsed: 0
+      snapOffset: {x: 0, y: 0}
+      snapOffsetDelta: {x: 0, y: 0}
+      snapCorner: 0
+      layout: 4
+      size: {x: 0, y: 0}
+      sizeOverridden: 0
     m_ContainerData:
     - containerId: overlay-toolbar__top
       scrollOffset: 0
@@ -6887,7 +7112,7 @@ MonoBehaviour:
     m_DynamicPanelContainerData: []
     m_OverlaysVisible: 1
     m_DynamicPanelBehavior: 0
---- !u!114 &20
+--- !u!114 &21
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6908,10 +7133,10 @@ MonoBehaviour:
     m_TextWithWhitespace: "Hierarchy\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 0
-    y: 24
-    width: 195
-    height: 488
+    x: 341.33334
+    y: 98.66667
+    width: 325.66666
+    height: 940.6667
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -6932,10 +7157,11 @@ MonoBehaviour:
       m_LastClickedID:
         m_Data: 0
       m_ExpandedIDs:
-      - m_Data: -1376
-      - m_Data: 101962
-      - m_Data: 103078
-      - m_Data: 105192
+      - m_Data: -68742
+      - m_Data: -4850
+      - m_Data: -4846
+      - m_Data: -4710
+      - m_Data: 126376
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -6961,7 +7187,7 @@ MonoBehaviour:
       m_IsLocked: 0
     m_CurrentSortingName: TransformSorting
   m_WindowGUID: 4c969a2b90040154d917609493e03593
---- !u!114 &21
+--- !u!114 &22
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7064,7 +7290,7 @@ MonoBehaviour:
   m_XRRenderMode: 0
   m_RenderTexture: {fileID: 0}
   m_showToolbar: 1
---- !u!114 &22
+--- !u!114 &23
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7085,10 +7311,10 @@ MonoBehaviour:
     m_TextWithWhitespace: "Scene\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 197
-    y: 24
-    width: 1099.3334
-    height: 488
+    x: 668
+    y: 98.66667
+    width: 968.66675
+    height: 940.6667
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -7648,13 +7874,13 @@ MonoBehaviour:
       containerId: Floating
       displayed: 1
       id: UMA Toolbar
-      index: 7
-      contents: '{"m_Layout":4,"m_Collapsed":false,"m_Folded":false,"m_Floating":true,"m_FloatingSnapOffset":{"x":-706.0000610351563,"y":-53.3333740234375},"m_SnapOffsetDelta":{"x":0.0,"y":0.0},"m_FloatingSnapCorner":3,"m_Size":{"x":0.0,"y":0.0},"m_SizeOverridden":false}'
+      index: 6
+      contents: '{"m_Layout":4,"m_Collapsed":false,"m_Folded":false,"m_Floating":true,"m_FloatingSnapOffset":{"x":111.33331298828125,"y":-53.3333740234375},"m_SnapOffsetDelta":{"x":0.0,"y":0.0},"m_FloatingSnapCorner":2,"m_Size":{"x":0.0,"y":0.0},"m_SizeOverridden":false}'
       floating: 1
       collapsed: 0
-      snapOffset: {x: -706.00006, y: -53.333374}
+      snapOffset: {x: 111.33331, y: -53.333374}
       snapOffsetDelta: {x: 0, y: 0}
-      snapCorner: 3
+      snapCorner: 2
       layout: 4
       size: {x: 0, y: 0}
       sizeOverridden: 0
@@ -7743,16 +7969,16 @@ MonoBehaviour:
       size: {x: 0, y: 0}
       sizeOverridden: 0
     - dockPosition: 0
-      containerId: Floating
+      containerId: overlay-toolbar__bottom
       displayed: 0
       id: Cloth Tools
-      index: 6
-      contents: '{"m_Layout":4,"m_Collapsed":false,"m_Folded":false,"m_Floating":true,"m_FloatingSnapOffset":{"x":7.33343505859375,"y":-73.33331298828125},"m_SnapOffsetDelta":{"x":0.0,"y":0.0},"m_FloatingSnapCorner":2,"m_Size":{"x":0.0,"y":0.0},"m_SizeOverridden":false}'
-      floating: 1
+      index: 0
+      contents: '{"m_Layout":4,"m_Collapsed":false,"m_Folded":false,"m_Floating":false,"m_FloatingSnapOffset":{"x":-628.0,"y":-48.66766357421875},"m_SnapOffsetDelta":{"x":0.0,"y":0.0},"m_FloatingSnapCorner":3,"m_Size":{"x":0.0,"y":0.0},"m_SizeOverridden":false}'
+      floating: 0
       collapsed: 0
-      snapOffset: {x: 7.333435, y: -73.33331}
+      snapOffset: {x: -628, y: -48.667664}
       snapOffsetDelta: {x: 0, y: 0}
-      snapCorner: 2
+      snapCorner: 3
       layout: 4
       size: {x: 0, y: 0}
       sizeOverridden: 0
@@ -7813,9 +8039,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: -4.510567, y: -0.5921708, z: -0.18520403}
+    m_Target: {x: -3.7405548, y: 1.094471, z: 1.9390088}
     speed: 2
-    m_Value: {x: -4.510567, y: -0.5921708, z: -0.18520403}
+    m_Value: {x: -3.7405548, y: 1.094471, z: 1.9390088}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -7861,13 +8087,13 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: -0.07477296, y: 0.86942816, z: -0.1397492, w: -0.47016746}
+    m_Target: {x: -0.050382547, y: 0.77313286, z: -0.062151104, w: -0.63104904}
     speed: 2
-    m_Value: {x: -0.07469519, y: 0.8685239, z: -0.13960385, w: -0.46967843}
+    m_Value: {x: -0.051516525, y: 0.77272666, z: -0.063676685, w: -0.62943226}
   m_Size:
-    m_Target: 2.1185424
+    m_Target: 3.5000246
     speed: 2
-    m_Value: 2.1185424
+    m_Value: 3.3493059
   m_Ortho:
     m_Target: 0
     speed: 2
@@ -7888,7 +8114,7 @@ MonoBehaviour:
   m_LastSceneViewRotation: {x: -0.015391214, y: -0.3101194, z: 0.0044433665, w: -0.95134544}
   m_LastSceneViewOrtho: 0
   m_Viewpoint:
-    m_SceneView: {fileID: 22}
+    m_SceneView: {fileID: 23}
     m_CameraOverscanSettings:
       m_Opacity: 50
       m_Scale: 1
@@ -7901,7 +8127,7 @@ MonoBehaviour:
     name: Contributors / Receivers
     section: Lighting
   m_ViewIsLockedToObject: 0
---- !u!114 &23
+--- !u!114 &24
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -11975,7 +12201,7 @@ MonoBehaviour:
     \"z\": 0.0,\n        \"w\": 0.0\n    },\n    \"m_LiteralMode\": false\n}\n\n"
   m_AssetMaybeChangedOnDisk: 1
   m_AssetMaybeDeleted: 0
---- !u!114 &24
+--- !u!114 &25
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -11996,10 +12222,10 @@ MonoBehaviour:
     m_TextWithWhitespace: "Project\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 0
-    y: 24
+    x: 341.33334
+    y: 1065.3334
     width: 721
-    height: 622
+    height: 169.33331
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -12024,7 +12250,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 0
     m_Folders:
-    - Assets/UMA
+    - Assets/UMA/Content
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -12034,224 +12260,225 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 16
   m_LastFolders:
-  - Assets/UMA
+  - Assets/UMA/Content
   m_LastFoldersGridSize: -1
   m_LastProjectPath: C:\GitHub\UMA\UMAProject
   m_LockTracker:
     m_IsLocked: 0
   m_LastLocalAssetsSearchArea: 0
   m_FolderTreeState:
-    scrollPos: {x: 0, y: 310}
+    scrollPos: {x: 0, y: 310.6667}
     m_SelectedIDs:
-    - m_Data: 116950
+    - m_Data: 105900
     m_LastClickedID:
-      m_Data: 116950
+      m_Data: 105900
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 85472
-    - m_Data: 117546
-    - m_Data: 117548
-    - m_Data: 117550
-    - m_Data: 117552
-    - m_Data: 117554
-    - m_Data: 117556
-    - m_Data: 117558
-    - m_Data: 117560
-    - m_Data: 117562
-    - m_Data: 117564
-    - m_Data: 117566
-    - m_Data: 117568
-    - m_Data: 117570
-    - m_Data: 117572
-    - m_Data: 117574
-    - m_Data: 117576
-    - m_Data: 117578
-    - m_Data: 117580
-    - m_Data: 117582
-    - m_Data: 117584
-    - m_Data: 117586
-    - m_Data: 117588
-    - m_Data: 117590
-    - m_Data: 117592
-    - m_Data: 117594
-    - m_Data: 117596
-    - m_Data: 117598
-    - m_Data: 117600
-    - m_Data: 117602
-    - m_Data: 117604
-    - m_Data: 117606
-    - m_Data: 117608
-    - m_Data: 117610
-    - m_Data: 117612
-    - m_Data: 117614
-    - m_Data: 117616
-    - m_Data: 117618
-    - m_Data: 117620
-    - m_Data: 117622
-    - m_Data: 117624
-    - m_Data: 117626
-    - m_Data: 117628
-    - m_Data: 117630
-    - m_Data: 117632
-    - m_Data: 117634
-    - m_Data: 117636
-    - m_Data: 117638
-    - m_Data: 117640
-    - m_Data: 117642
-    - m_Data: 117644
-    - m_Data: 117646
-    - m_Data: 117648
-    - m_Data: 117650
-    - m_Data: 117652
-    - m_Data: 117654
-    - m_Data: 117656
-    - m_Data: 117658
-    - m_Data: 117660
-    - m_Data: 117662
-    - m_Data: 117664
-    - m_Data: 117666
-    - m_Data: 117668
-    - m_Data: 117670
-    - m_Data: 117672
-    - m_Data: 117674
-    - m_Data: 117676
-    - m_Data: 117678
-    - m_Data: 117680
-    - m_Data: 117682
-    - m_Data: 117684
-    - m_Data: 117686
-    - m_Data: 117688
-    - m_Data: 117690
-    - m_Data: 117692
-    - m_Data: 117694
-    - m_Data: 117696
-    - m_Data: 117698
-    - m_Data: 117700
-    - m_Data: 117702
-    - m_Data: 117704
-    - m_Data: 117706
-    - m_Data: 117708
-    - m_Data: 117710
-    - m_Data: 117712
-    - m_Data: 117714
-    - m_Data: 117716
-    - m_Data: 117718
-    - m_Data: 117720
-    - m_Data: 117722
-    - m_Data: 117724
-    - m_Data: 117726
-    - m_Data: 117728
-    - m_Data: 117730
-    - m_Data: 117732
-    - m_Data: 117734
-    - m_Data: 117736
-    - m_Data: 117738
-    - m_Data: 117740
-    - m_Data: 117742
-    - m_Data: 117744
-    - m_Data: 117746
-    - m_Data: 117748
-    - m_Data: 117750
-    - m_Data: 117752
-    - m_Data: 117754
-    - m_Data: 117756
-    - m_Data: 117758
-    - m_Data: 117760
-    - m_Data: 117762
-    - m_Data: 117764
-    - m_Data: 117766
-    - m_Data: 117768
-    - m_Data: 117770
-    - m_Data: 117772
-    - m_Data: 117774
-    - m_Data: 117776
-    - m_Data: 117778
-    - m_Data: 117780
-    - m_Data: 117782
-    - m_Data: 117784
-    - m_Data: 117786
-    - m_Data: 117788
-    - m_Data: 117790
-    - m_Data: 117792
-    - m_Data: 117794
-    - m_Data: 117796
-    - m_Data: 117798
-    - m_Data: 117800
-    - m_Data: 117802
-    - m_Data: 117804
-    - m_Data: 117806
-    - m_Data: 117808
-    - m_Data: 117810
-    - m_Data: 117812
-    - m_Data: 117814
-    - m_Data: 117816
-    - m_Data: 117818
-    - m_Data: 117820
-    - m_Data: 117822
-    - m_Data: 117824
-    - m_Data: 117826
-    - m_Data: 117828
-    - m_Data: 117830
-    - m_Data: 117832
-    - m_Data: 117834
-    - m_Data: 117836
-    - m_Data: 117838
-    - m_Data: 117840
-    - m_Data: 117842
-    - m_Data: 117844
-    - m_Data: 117846
-    - m_Data: 117848
-    - m_Data: 117850
-    - m_Data: 117852
-    - m_Data: 117854
-    - m_Data: 117856
-    - m_Data: 117858
-    - m_Data: 117860
-    - m_Data: 117862
-    - m_Data: 117864
-    - m_Data: 117866
-    - m_Data: 117868
-    - m_Data: 117870
-    - m_Data: 117872
-    - m_Data: 117874
-    - m_Data: 117876
-    - m_Data: 117878
-    - m_Data: 117880
-    - m_Data: 117882
-    - m_Data: 117884
-    - m_Data: 117886
-    - m_Data: 117888
-    - m_Data: 117890
-    - m_Data: 117892
-    - m_Data: 117894
-    - m_Data: 117896
-    - m_Data: 117898
-    - m_Data: 117900
-    - m_Data: 117902
-    - m_Data: 117904
-    - m_Data: 117906
-    - m_Data: 117908
-    - m_Data: 117910
-    - m_Data: 117912
-    - m_Data: 117914
-    - m_Data: 117916
-    - m_Data: 117918
-    - m_Data: 117920
-    - m_Data: 117922
-    - m_Data: 117924
-    - m_Data: 117926
-    - m_Data: 117928
-    - m_Data: 117930
-    - m_Data: 117932
-    - m_Data: 117934
-    - m_Data: 117936
-    - m_Data: 117938
-    - m_Data: 117940
-    - m_Data: 117942
-    - m_Data: 117944
-    - m_Data: 117946
-    - m_Data: 117948
-    - m_Data: 117950
+    - m_Data: 85468
+    - m_Data: 105114
+    - m_Data: 105116
+    - m_Data: 105118
+    - m_Data: 105120
+    - m_Data: 105122
+    - m_Data: 105124
+    - m_Data: 105126
+    - m_Data: 105128
+    - m_Data: 105130
+    - m_Data: 105132
+    - m_Data: 105134
+    - m_Data: 105136
+    - m_Data: 105138
+    - m_Data: 105140
+    - m_Data: 105142
+    - m_Data: 105144
+    - m_Data: 105146
+    - m_Data: 105148
+    - m_Data: 105150
+    - m_Data: 105152
+    - m_Data: 105154
+    - m_Data: 105156
+    - m_Data: 105158
+    - m_Data: 105160
+    - m_Data: 105162
+    - m_Data: 105164
+    - m_Data: 105166
+    - m_Data: 105168
+    - m_Data: 105170
+    - m_Data: 105172
+    - m_Data: 105174
+    - m_Data: 105176
+    - m_Data: 105178
+    - m_Data: 105180
+    - m_Data: 105182
+    - m_Data: 105184
+    - m_Data: 105186
+    - m_Data: 105188
+    - m_Data: 105190
+    - m_Data: 105192
+    - m_Data: 105194
+    - m_Data: 105196
+    - m_Data: 105198
+    - m_Data: 105200
+    - m_Data: 105202
+    - m_Data: 105204
+    - m_Data: 105206
+    - m_Data: 105208
+    - m_Data: 105210
+    - m_Data: 105212
+    - m_Data: 105214
+    - m_Data: 105216
+    - m_Data: 105218
+    - m_Data: 105220
+    - m_Data: 105222
+    - m_Data: 105224
+    - m_Data: 105226
+    - m_Data: 105228
+    - m_Data: 105230
+    - m_Data: 105232
+    - m_Data: 105234
+    - m_Data: 105236
+    - m_Data: 105238
+    - m_Data: 105240
+    - m_Data: 105242
+    - m_Data: 105244
+    - m_Data: 105246
+    - m_Data: 105248
+    - m_Data: 105250
+    - m_Data: 105252
+    - m_Data: 105254
+    - m_Data: 105256
+    - m_Data: 105258
+    - m_Data: 105260
+    - m_Data: 105262
+    - m_Data: 105264
+    - m_Data: 105266
+    - m_Data: 105268
+    - m_Data: 105270
+    - m_Data: 105272
+    - m_Data: 105274
+    - m_Data: 105276
+    - m_Data: 105278
+    - m_Data: 105280
+    - m_Data: 105282
+    - m_Data: 105284
+    - m_Data: 105286
+    - m_Data: 105288
+    - m_Data: 105290
+    - m_Data: 105292
+    - m_Data: 105294
+    - m_Data: 105296
+    - m_Data: 105298
+    - m_Data: 105300
+    - m_Data: 105302
+    - m_Data: 105304
+    - m_Data: 105306
+    - m_Data: 105308
+    - m_Data: 105310
+    - m_Data: 105312
+    - m_Data: 105314
+    - m_Data: 105316
+    - m_Data: 105318
+    - m_Data: 105320
+    - m_Data: 105322
+    - m_Data: 105324
+    - m_Data: 105326
+    - m_Data: 105328
+    - m_Data: 105330
+    - m_Data: 105332
+    - m_Data: 105334
+    - m_Data: 105336
+    - m_Data: 105338
+    - m_Data: 105340
+    - m_Data: 105342
+    - m_Data: 105344
+    - m_Data: 105346
+    - m_Data: 105348
+    - m_Data: 105350
+    - m_Data: 105352
+    - m_Data: 105354
+    - m_Data: 105356
+    - m_Data: 105358
+    - m_Data: 105360
+    - m_Data: 105362
+    - m_Data: 105364
+    - m_Data: 105366
+    - m_Data: 105368
+    - m_Data: 105370
+    - m_Data: 105372
+    - m_Data: 105374
+    - m_Data: 105376
+    - m_Data: 105378
+    - m_Data: 105380
+    - m_Data: 105382
+    - m_Data: 105384
+    - m_Data: 105386
+    - m_Data: 105388
+    - m_Data: 105390
+    - m_Data: 105392
+    - m_Data: 105394
+    - m_Data: 105396
+    - m_Data: 105398
+    - m_Data: 105400
+    - m_Data: 105402
+    - m_Data: 105404
+    - m_Data: 105406
+    - m_Data: 105408
+    - m_Data: 105410
+    - m_Data: 105412
+    - m_Data: 105414
+    - m_Data: 105416
+    - m_Data: 105418
+    - m_Data: 105420
+    - m_Data: 105422
+    - m_Data: 105424
+    - m_Data: 105426
+    - m_Data: 105428
+    - m_Data: 105430
+    - m_Data: 105432
+    - m_Data: 105434
+    - m_Data: 105436
+    - m_Data: 105438
+    - m_Data: 105440
+    - m_Data: 105442
+    - m_Data: 105444
+    - m_Data: 105446
+    - m_Data: 105448
+    - m_Data: 105450
+    - m_Data: 105452
+    - m_Data: 105454
+    - m_Data: 105456
+    - m_Data: 105458
+    - m_Data: 105460
+    - m_Data: 105462
+    - m_Data: 105464
+    - m_Data: 105466
+    - m_Data: 105468
+    - m_Data: 105470
+    - m_Data: 105472
+    - m_Data: 105474
+    - m_Data: 105476
+    - m_Data: 105478
+    - m_Data: 105480
+    - m_Data: 105482
+    - m_Data: 105484
+    - m_Data: 105486
+    - m_Data: 105488
+    - m_Data: 105490
+    - m_Data: 105492
+    - m_Data: 105494
+    - m_Data: 105496
+    - m_Data: 105498
+    - m_Data: 105500
+    - m_Data: 105502
+    - m_Data: 105504
+    - m_Data: 105506
+    - m_Data: 105508
+    - m_Data: 105510
+    - m_Data: 105512
+    - m_Data: 105514
+    - m_Data: 105516
+    - m_Data: 105518
+    - m_Data: 1000000000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -12284,210 +12511,210 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 85472
-    - m_Data: 117546
-    - m_Data: 117548
-    - m_Data: 117550
-    - m_Data: 117552
-    - m_Data: 117554
-    - m_Data: 117556
-    - m_Data: 117558
-    - m_Data: 117560
-    - m_Data: 117562
-    - m_Data: 117564
-    - m_Data: 117566
-    - m_Data: 117568
-    - m_Data: 117570
-    - m_Data: 117572
-    - m_Data: 117574
-    - m_Data: 117576
-    - m_Data: 117578
-    - m_Data: 117580
-    - m_Data: 117582
-    - m_Data: 117584
-    - m_Data: 117586
-    - m_Data: 117588
-    - m_Data: 117590
-    - m_Data: 117592
-    - m_Data: 117594
-    - m_Data: 117596
-    - m_Data: 117598
-    - m_Data: 117600
-    - m_Data: 117602
-    - m_Data: 117604
-    - m_Data: 117606
-    - m_Data: 117608
-    - m_Data: 117610
-    - m_Data: 117612
-    - m_Data: 117614
-    - m_Data: 117616
-    - m_Data: 117618
-    - m_Data: 117620
-    - m_Data: 117622
-    - m_Data: 117624
-    - m_Data: 117626
-    - m_Data: 117628
-    - m_Data: 117630
-    - m_Data: 117632
-    - m_Data: 117634
-    - m_Data: 117636
-    - m_Data: 117638
-    - m_Data: 117640
-    - m_Data: 117642
-    - m_Data: 117644
-    - m_Data: 117646
-    - m_Data: 117648
-    - m_Data: 117650
-    - m_Data: 117652
-    - m_Data: 117654
-    - m_Data: 117656
-    - m_Data: 117658
-    - m_Data: 117660
-    - m_Data: 117662
-    - m_Data: 117664
-    - m_Data: 117666
-    - m_Data: 117668
-    - m_Data: 117670
-    - m_Data: 117672
-    - m_Data: 117674
-    - m_Data: 117676
-    - m_Data: 117678
-    - m_Data: 117680
-    - m_Data: 117682
-    - m_Data: 117684
-    - m_Data: 117686
-    - m_Data: 117688
-    - m_Data: 117690
-    - m_Data: 117692
-    - m_Data: 117694
-    - m_Data: 117696
-    - m_Data: 117698
-    - m_Data: 117700
-    - m_Data: 117702
-    - m_Data: 117704
-    - m_Data: 117706
-    - m_Data: 117708
-    - m_Data: 117710
-    - m_Data: 117712
-    - m_Data: 117714
-    - m_Data: 117716
-    - m_Data: 117718
-    - m_Data: 117720
-    - m_Data: 117722
-    - m_Data: 117724
-    - m_Data: 117726
-    - m_Data: 117728
-    - m_Data: 117730
-    - m_Data: 117732
-    - m_Data: 117734
-    - m_Data: 117736
-    - m_Data: 117738
-    - m_Data: 117740
-    - m_Data: 117742
-    - m_Data: 117744
-    - m_Data: 117746
-    - m_Data: 117748
-    - m_Data: 117750
-    - m_Data: 117752
-    - m_Data: 117754
-    - m_Data: 117756
-    - m_Data: 117758
-    - m_Data: 117760
-    - m_Data: 117762
-    - m_Data: 117764
-    - m_Data: 117766
-    - m_Data: 117768
-    - m_Data: 117770
-    - m_Data: 117772
-    - m_Data: 117774
-    - m_Data: 117776
-    - m_Data: 117778
-    - m_Data: 117780
-    - m_Data: 117782
-    - m_Data: 117784
-    - m_Data: 117786
-    - m_Data: 117788
-    - m_Data: 117790
-    - m_Data: 117792
-    - m_Data: 117794
-    - m_Data: 117796
-    - m_Data: 117798
-    - m_Data: 117800
-    - m_Data: 117802
-    - m_Data: 117804
-    - m_Data: 117806
-    - m_Data: 117808
-    - m_Data: 117810
-    - m_Data: 117812
-    - m_Data: 117814
-    - m_Data: 117816
-    - m_Data: 117818
-    - m_Data: 117820
-    - m_Data: 117822
-    - m_Data: 117824
-    - m_Data: 117826
-    - m_Data: 117828
-    - m_Data: 117830
-    - m_Data: 117832
-    - m_Data: 117834
-    - m_Data: 117836
-    - m_Data: 117838
-    - m_Data: 117840
-    - m_Data: 117842
-    - m_Data: 117844
-    - m_Data: 117846
-    - m_Data: 117848
-    - m_Data: 117850
-    - m_Data: 117852
-    - m_Data: 117854
-    - m_Data: 117856
-    - m_Data: 117858
-    - m_Data: 117860
-    - m_Data: 117862
-    - m_Data: 117864
-    - m_Data: 117866
-    - m_Data: 117868
-    - m_Data: 117870
-    - m_Data: 117872
-    - m_Data: 117874
-    - m_Data: 117876
-    - m_Data: 117878
-    - m_Data: 117880
-    - m_Data: 117882
-    - m_Data: 117884
-    - m_Data: 117886
-    - m_Data: 117888
-    - m_Data: 117890
-    - m_Data: 117892
-    - m_Data: 117894
-    - m_Data: 117896
-    - m_Data: 117898
-    - m_Data: 117900
-    - m_Data: 117902
-    - m_Data: 117904
-    - m_Data: 117906
-    - m_Data: 117908
-    - m_Data: 117910
-    - m_Data: 117912
-    - m_Data: 117914
-    - m_Data: 117916
-    - m_Data: 117918
-    - m_Data: 117920
-    - m_Data: 117922
-    - m_Data: 117924
-    - m_Data: 117926
-    - m_Data: 117928
-    - m_Data: 117930
-    - m_Data: 117932
-    - m_Data: 117934
-    - m_Data: 117936
-    - m_Data: 117938
-    - m_Data: 117940
-    - m_Data: 117942
-    - m_Data: 117944
-    - m_Data: 117946
-    - m_Data: 117948
-    - m_Data: 117950
+    - m_Data: 85468
+    - m_Data: 105114
+    - m_Data: 105116
+    - m_Data: 105118
+    - m_Data: 105120
+    - m_Data: 105122
+    - m_Data: 105124
+    - m_Data: 105126
+    - m_Data: 105128
+    - m_Data: 105130
+    - m_Data: 105132
+    - m_Data: 105134
+    - m_Data: 105136
+    - m_Data: 105138
+    - m_Data: 105140
+    - m_Data: 105142
+    - m_Data: 105144
+    - m_Data: 105146
+    - m_Data: 105148
+    - m_Data: 105150
+    - m_Data: 105152
+    - m_Data: 105154
+    - m_Data: 105156
+    - m_Data: 105158
+    - m_Data: 105160
+    - m_Data: 105162
+    - m_Data: 105164
+    - m_Data: 105166
+    - m_Data: 105168
+    - m_Data: 105170
+    - m_Data: 105172
+    - m_Data: 105174
+    - m_Data: 105176
+    - m_Data: 105178
+    - m_Data: 105180
+    - m_Data: 105182
+    - m_Data: 105184
+    - m_Data: 105186
+    - m_Data: 105188
+    - m_Data: 105190
+    - m_Data: 105192
+    - m_Data: 105194
+    - m_Data: 105196
+    - m_Data: 105198
+    - m_Data: 105200
+    - m_Data: 105202
+    - m_Data: 105204
+    - m_Data: 105206
+    - m_Data: 105208
+    - m_Data: 105210
+    - m_Data: 105212
+    - m_Data: 105214
+    - m_Data: 105216
+    - m_Data: 105218
+    - m_Data: 105220
+    - m_Data: 105222
+    - m_Data: 105224
+    - m_Data: 105226
+    - m_Data: 105228
+    - m_Data: 105230
+    - m_Data: 105232
+    - m_Data: 105234
+    - m_Data: 105236
+    - m_Data: 105238
+    - m_Data: 105240
+    - m_Data: 105242
+    - m_Data: 105244
+    - m_Data: 105246
+    - m_Data: 105248
+    - m_Data: 105250
+    - m_Data: 105252
+    - m_Data: 105254
+    - m_Data: 105256
+    - m_Data: 105258
+    - m_Data: 105260
+    - m_Data: 105262
+    - m_Data: 105264
+    - m_Data: 105266
+    - m_Data: 105268
+    - m_Data: 105270
+    - m_Data: 105272
+    - m_Data: 105274
+    - m_Data: 105276
+    - m_Data: 105278
+    - m_Data: 105280
+    - m_Data: 105282
+    - m_Data: 105284
+    - m_Data: 105286
+    - m_Data: 105288
+    - m_Data: 105290
+    - m_Data: 105292
+    - m_Data: 105294
+    - m_Data: 105296
+    - m_Data: 105298
+    - m_Data: 105300
+    - m_Data: 105302
+    - m_Data: 105304
+    - m_Data: 105306
+    - m_Data: 105308
+    - m_Data: 105310
+    - m_Data: 105312
+    - m_Data: 105314
+    - m_Data: 105316
+    - m_Data: 105318
+    - m_Data: 105320
+    - m_Data: 105322
+    - m_Data: 105324
+    - m_Data: 105326
+    - m_Data: 105328
+    - m_Data: 105330
+    - m_Data: 105332
+    - m_Data: 105334
+    - m_Data: 105336
+    - m_Data: 105338
+    - m_Data: 105340
+    - m_Data: 105342
+    - m_Data: 105344
+    - m_Data: 105346
+    - m_Data: 105348
+    - m_Data: 105350
+    - m_Data: 105352
+    - m_Data: 105354
+    - m_Data: 105356
+    - m_Data: 105358
+    - m_Data: 105360
+    - m_Data: 105362
+    - m_Data: 105364
+    - m_Data: 105366
+    - m_Data: 105368
+    - m_Data: 105370
+    - m_Data: 105372
+    - m_Data: 105374
+    - m_Data: 105376
+    - m_Data: 105378
+    - m_Data: 105380
+    - m_Data: 105382
+    - m_Data: 105384
+    - m_Data: 105386
+    - m_Data: 105388
+    - m_Data: 105390
+    - m_Data: 105392
+    - m_Data: 105394
+    - m_Data: 105396
+    - m_Data: 105398
+    - m_Data: 105400
+    - m_Data: 105402
+    - m_Data: 105404
+    - m_Data: 105406
+    - m_Data: 105408
+    - m_Data: 105410
+    - m_Data: 105412
+    - m_Data: 105414
+    - m_Data: 105416
+    - m_Data: 105418
+    - m_Data: 105420
+    - m_Data: 105422
+    - m_Data: 105424
+    - m_Data: 105426
+    - m_Data: 105428
+    - m_Data: 105430
+    - m_Data: 105432
+    - m_Data: 105434
+    - m_Data: 105436
+    - m_Data: 105438
+    - m_Data: 105440
+    - m_Data: 105442
+    - m_Data: 105444
+    - m_Data: 105446
+    - m_Data: 105448
+    - m_Data: 105450
+    - m_Data: 105452
+    - m_Data: 105454
+    - m_Data: 105456
+    - m_Data: 105458
+    - m_Data: 105460
+    - m_Data: 105462
+    - m_Data: 105464
+    - m_Data: 105466
+    - m_Data: 105468
+    - m_Data: 105470
+    - m_Data: 105472
+    - m_Data: 105474
+    - m_Data: 105476
+    - m_Data: 105478
+    - m_Data: 105480
+    - m_Data: 105482
+    - m_Data: 105484
+    - m_Data: 105486
+    - m_Data: 105488
+    - m_Data: 105490
+    - m_Data: 105492
+    - m_Data: 105494
+    - m_Data: 105496
+    - m_Data: 105498
+    - m_Data: 105500
+    - m_Data: 105502
+    - m_Data: 105504
+    - m_Data: 105506
+    - m_Data: 105508
+    - m_Data: 105510
+    - m_Data: 105512
+    - m_Data: 105514
+    - m_Data: 105516
+    - m_Data: 105518
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -12514,9 +12741,8 @@ MonoBehaviour:
       m_Icon: {fileID: 0}
       m_ResourceFile: 
   m_ListAreaState:
-    m_SelectedInstanceIDs:
-    - m_Data: 105192
-    m_LastClickedInstanceID: 105192
+    m_SelectedInstanceIDs: []
+    m_LastClickedInstanceID: 0
     m_HadKeyboardFocusLastEvent: 0
     m_ExpandedInstanceIDs:
     - m_Data: 69858
@@ -12559,7 +12785,7 @@ MonoBehaviour:
     m_GridSize: 16
   m_SkipHiddenPackages: 0
   m_DirectoriesAreaWidth: 435.66666
---- !u!114 &25
+--- !u!114 &26
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -12580,10 +12806,10 @@ MonoBehaviour:
     m_TextWithWhitespace: "Console\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 723
-    y: 24
+    x: 1063.3334
+    y: 1065.3334
     width: 573.3334
-    height: 622
+    height: 169.33331
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -12597,7 +12823,7 @@ MonoBehaviour:
     m_DynamicPanelContainerData: []
     m_OverlaysVisible: 1
     m_DynamicPanelBehavior: 0
---- !u!114 &26
+--- !u!114 &27
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -12618,8 +12844,8 @@ MonoBehaviour:
     m_TextWithWhitespace: "Inspector\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 1300.6667
-    y: 110.66667
+    x: 1638.6667
+    y: 98.66667
     width: 886.9999
     height: 1136
   m_SerializedDataModeController:
@@ -12641,7 +12867,7 @@ MonoBehaviour:
     m_CachedPref: 428.66675
     m_ControlHash: 1412526313
     m_PrefName: Preview_InspectorPreview
-  m_LastInspectedObjectInstanceID: 94928
+  m_LastInspectedObjectInstanceID: -1
   m_LastVerticalScrollValue: 0
   m_GlobalObjectId: 
   m_InspectorMode: 0

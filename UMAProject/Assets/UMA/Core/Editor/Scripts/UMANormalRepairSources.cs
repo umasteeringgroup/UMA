@@ -8,6 +8,9 @@ namespace UMA.Editors
 {
     /// <summary>Converts race-baked normal edits back to their persistent shared sources.</summary>
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMANormalRepairSources
     {
         private static readonly Dictionary<SlotDataAsset, Vector3[]> tracked = new Dictionary<SlotDataAsset, Vector3[]>();

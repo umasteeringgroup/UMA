@@ -11,6 +11,9 @@ using UnityEngine;
 
 namespace UMA.Editors.Tests
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAPluginPackageRemovalTests
     {
         private static readonly Type BatchType = typeof(UMAPluginPackageRemoval).GetNestedType("RemovalBatch", BindingFlags.NonPublic);

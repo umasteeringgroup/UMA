@@ -5,6 +5,9 @@ using UnityEngine.SceneManagement;
 
 namespace UMA
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAAddressablesBuildWindow : EditorWindow
     {
         private const string PlayerBuildMenu =

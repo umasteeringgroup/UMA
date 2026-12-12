@@ -48,6 +48,9 @@ namespace UMA.Editors.PackageSupport
     /// This lets UMA reject damaged or incorrectly split SRP installers before it
     /// replaces the project's current Assets/UMA/SRP folder.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMASrpPackageArchiveValidator
     {
         public const string SrpRoot = "Assets/UMA/SRP";

@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace UMA.TexturePaint.Examples
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class FabricFuzzGeneratorPlugin : ScriptableObject, ITexturePaintGeneratorV2,
         ITexturePaintDynamicChannelUsageV2
     {
@@ -17,6 +20,9 @@ namespace UMA.TexturePaint.Examples
             AAAOrganicGeneratorEngine.ExecuteAsync(context, AAAOrganicGeneratorMode.FabricFuzz);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class RustCorrosionGeneratorPlugin : ScriptableObject, ITexturePaintGeneratorV2,
         ITexturePaintDynamicChannelUsageV2
     {
@@ -29,6 +35,9 @@ namespace UMA.TexturePaint.Examples
             AAAOrganicGeneratorEngine.ExecuteAsync(context, AAAOrganicGeneratorMode.RustCorrosion);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class SurfaceMicroDetailGeneratorPlugin : ScriptableObject, ITexturePaintGeneratorV2,
         ITexturePaintDynamicChannelUsageV2
     {
@@ -41,6 +50,9 @@ namespace UMA.TexturePaint.Examples
             AAAOrganicGeneratorEngine.ExecuteAsync(context, AAAOrganicGeneratorMode.SurfaceMicroDetail);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class VeinsSubdermalGeneratorPlugin : ScriptableObject, ITexturePaintGeneratorV2,
         ITexturePaintDynamicChannelUsageV2
     {
@@ -53,6 +65,9 @@ namespace UMA.TexturePaint.Examples
             AAAOrganicGeneratorEngine.ExecuteAsync(context, AAAOrganicGeneratorMode.VeinsSubdermal);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class ScarWoundGeneratorPlugin : ScriptableObject, ITexturePaintGeneratorV2,
         ITexturePaintDynamicChannelUsageV2
     {
@@ -65,6 +80,9 @@ namespace UMA.TexturePaint.Examples
             AAAOrganicGeneratorEngine.ExecuteAsync(context, AAAOrganicGeneratorMode.ScarWound);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class CreatureSkinGeneratorPlugin : ScriptableObject, ITexturePaintGeneratorV2,
         ITexturePaintDynamicChannelUsageV2
     {
@@ -77,6 +95,9 @@ namespace UMA.TexturePaint.Examples
             AAAOrganicGeneratorEngine.ExecuteAsync(context, AAAOrganicGeneratorMode.CreatureSkin);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class ScratchDentGeneratorPlugin : ScriptableObject, ITexturePaintGeneratorV2,
         ITexturePaintDynamicChannelUsageV2
     {

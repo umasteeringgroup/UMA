@@ -15,6 +15,9 @@ namespace UMA
     [ExecuteAlways]
     [DisallowMultipleComponent]
     [AddComponentMenu("UMA/Expression Wrinkles")]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAExpressionWrinkles : MonoBehaviour
     {
         [Tooltip("Overlay with the wrinkle maps in the wrinkle channels and nothing in the others. Its UMA Material is used for the head unless Wrinkle Material is set. Empty: the Global Library's " + UMAWrinkleZones.UMA3OverlayName + ".")]
@@ -49,6 +52,7 @@ namespace UMA
         private CharacterSystem.DynamicCharacterAvatar hookedAvatar;
         private MaterialPropertyBlock block;
         private bool weightsDirty = true;
+        private bool pausedByLOD;
         private readonly List<KeyValuePair<Renderer, int>> targets = new List<KeyValuePair<Renderer, int>>();
 
         /// <summary>The overlay this component adds, after the Global Library fallback.</summary>
@@ -99,6 +103,24 @@ namespace UMA
             EnsureWeights();
             Array.Clear(zoneWeights, 0, zoneWeights.Length);
             weightsDirty = true;
+        }
+
+        /// <summary>
+        /// Set by UMASimpleLOD's Clear Property Blocks at LOD. While paused the weights stay as they are but are not
+        /// sent to the renderer: the property blocks come off (the renderers go back to the SRP Batcher), the face
+        /// shows no wrinkles and the profile is not evaluated. The wrinkle overlay and material stay, so pausing
+        /// and resuming never rebuild the character.
+        /// </summary>
+        public bool PausedByLOD
+        {
+            get => pausedByLOD;
+            set
+            {
+                if (pausedByLOD == value) return;
+                pausedByLOD = value;
+                if (value) ClearTargets();
+                weightsDirty = true;
+            }
         }
 
         /// <summary>The project's expression wrinkle setting (UMA Settings), Per Avatar when there are no settings.</summary>
@@ -180,7 +202,7 @@ namespace UMA
         private void LateUpdate()
         {
             if (hookedData == null) Hook();
-            if (ProjectOff)
+            if (ProjectOff || pausedByLOD)
             {
                 if (targets.Count > 0) ClearTargets();
                 return;
@@ -465,6 +487,12 @@ namespace UMA
 
         private void ApplyWeights()
         {
+            if (pausedByLOD)
+            {
+                // Resuming sets weightsDirty again, so nothing set meanwhile is lost.
+                if (targets.Count > 0) ClearTargets();
+                return;
+            }
             weightsDirty = false;
             EnsureWeights();
             FindTargets();

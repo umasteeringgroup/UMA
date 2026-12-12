@@ -82,6 +82,12 @@ bool SkinDebugIs(float view) { return abs(_SkinDebugMap - view) < 0.5; }
 #define SKIN_LOOKUP_MARKER 0.25
 // _TransmissionStrength of 0.25 is the physically scaled amount.
 #define SKIN_TRANSMISSION_SCALE 4.0
+// Slope variance (mean of x^2 + y^2 of the detail normal) of the detail map at full strength, and the
+// mip range over which its pores average away. Measured on UMA's skin detail maps: the variance at mip 0
+// is about 0.07 and is gone by mip 4 to 5. SampleSkin turns it into SkinData.detailVariance.
+#define SKIN_DETAIL_SLOPE_VARIANCE 0.07
+#define SKIN_DETAIL_FILTER_MIP_START 1.0
+#define SKIN_DETAIL_FILTER_MIP_END 4.5
 
 struct SkinData
 {
@@ -91,6 +97,7 @@ struct SkinData
     half scatter;
     half transmission;
     half oil;
+    half detailVariance; // pore slope variance the detail map's mipmaps have averaged away
 };
 
 #ifdef UMA_SKIN_WRINKLES
@@ -131,6 +138,12 @@ SkinData SampleSkin(float2 uv, float2 detailUV)
     half4 detailAverage = SAMPLE_TEXTURE2D_LOD(_DetailNormalMap, sampler_DetailNormalMap, float2(0.5, 0.5), 16) * 2 - 1;
     // Matches the existing HDRP-style UMA packed detail contract (normal in AG).
     half2 detailXY = detail.ag * _Detail_Normal_Scale * detailMask;
+    // Pores smaller than a pixel are averaged flat by the detail map's mipmaps. Their slopes do not
+    // disappear from real skin: they widen the highlight. The lost part of the map's slope variance is
+    // handed to the reflection lobes (Toksvig), so distant skin turns satin instead of plastic-smooth.
+    float detailLod = CALCULATE_TEXTURE2D_LOD(_DetailNormalMap, sampler_DetailNormalMap, detailUV * _Detail_Tiling.xy);
+    s.detailVariance = SKIN_DETAIL_SLOPE_VARIANCE * Sq(_Detail_Normal_Scale * detailMask)
+        * smoothstep(SKIN_DETAIL_FILTER_MIP_START, SKIN_DETAIL_FILTER_MIP_END, detailLod);
     half3 detailNormal = half3(detailXY, sqrt(saturate(1 - dot(detailXY, detailXY))));
     half3 macroNormal = SampleNormal(uv, TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), _BumpScale);
     #ifdef UMA_SKIN_DEBUG_MAPS

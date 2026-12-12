@@ -8,6 +8,9 @@ using UnityEngine;
 namespace UMA.ClothesDesigner.Editor
 {
     /// <summary>Numbers both solvers share, so they stay the same algorithm.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class ClothSolverShared
     {
         /// <summary>Body triangles kept per particle each frame for the substeps' collision tests.</summary>

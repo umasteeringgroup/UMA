@@ -6,6 +6,9 @@ using UMA.CharacterSystem;
 namespace UMA.Editors
 {
 	[CustomEditor(typeof(UMARandomizer))]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public class UMARandomizerEditor : Editor
 	{
 		private readonly UMAInspectorView inspectorView =
@@ -24,6 +27,9 @@ namespace UMA.Editors
 		/// <summary>
 		/// Adds Context Menu to turn off Character Definition and Global Colors
 		/// </summary>
+		#if UNITY_6000_7_OR_NEWER
+		[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+		#endif
 		public static class ContextMenu
 		{
 			private const string definitionMenuName = "CONTEXT/UMARandomizer/Use Definition";
@@ -77,6 +83,9 @@ namespace UMA.Editors
 		/// <summary>
 		/// Tooltips used in RandomizerEditor
 		/// </summary>
+		#if UNITY_6000_7_OR_NEWER
+		[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+		#endif
 		private static class Tooltips
 		{
 			internal static GUIContent GlobalColors = new GUIContent("", "Optional : Define SharedColor tables common to all races");

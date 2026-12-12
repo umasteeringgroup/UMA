@@ -6,6 +6,9 @@ namespace UMA
 {
 
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class SceneNoteRenderer
     {
         private const string MENU_PATH = "UMA/Notes/Show Notes";

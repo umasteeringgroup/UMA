@@ -92,6 +92,9 @@ namespace UMA.Editors
 		/// <summary>
 		/// An editor for a WardrobeCollection. Wardrobe collections can have Shared Colors and multiple WardrobeSets, but dont need a standard Slot or DNA Editor
 		/// </summary>
+		#if UNITY_6000_7_OR_NEWER
+		[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+		#endif
 		public class WardrobeCollectionMasterEditor : SlotMasterEditor
 		{
 			private List<string> _compatibleRaces = new List<string>();

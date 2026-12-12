@@ -7,6 +7,9 @@ namespace UMA.CharacterSystem
 {
     //To enable us to change how this works in the future I just went the whole hog and changed all the public fields to private with public property get/setters
     [Serializable]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public class SkeletonModifier
 	{
 		public enum SkeletonPropType { Position, Rotation, Scale }

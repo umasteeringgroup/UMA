@@ -9,6 +9,9 @@ namespace UMA.Editors.Tests
     /// Overlays that reach a slot through a wildcard or placeholder slot take their recipe's layer in the wardrobe,
     /// so a Face recipe's skin does not cover the Hair and Beard recipes' overlays.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class SlotOverlayRecipeOrderTests
     {
         private readonly List<Object> created = new();

@@ -8,6 +8,9 @@ using Object = UnityEngine.Object;
 
 namespace UMA.Tests
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class DynamicUMADnaSerializationTests
     {
         // Reproduce the old wire format using Unity's serializer, without querying object IDs.

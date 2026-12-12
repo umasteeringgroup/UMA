@@ -15,6 +15,9 @@ namespace UMA
     /// Icons are PNGs named "{prefix}{name}.png", with an optional "{prefix}{name}@2x.png"
     /// used on high-DPI displays. They are white glyphs, tinted for the editor skin.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class StageFloatingToolbar
     {
         public const float ButtonSize = 28f;

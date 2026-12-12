@@ -117,6 +117,9 @@ namespace UMA.ClothesDesigner.Editor
     /// leggings, sweatpants and their waistbands stretch past the hips and slide off under their own
     /// weight; at 0.1 and below they hold (measured on the sample leggings, 2026-11-22).
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class FabricPresets
     {
         public const string DefaultName = "Cotton";

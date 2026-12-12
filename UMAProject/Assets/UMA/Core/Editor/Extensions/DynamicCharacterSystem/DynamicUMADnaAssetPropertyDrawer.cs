@@ -5,6 +5,9 @@ using UMA.Editors;
 namespace UMA.CharacterSystem.Editors
 {
     [CustomPropertyDrawer(typeof(DynamicUMADnaAsset))]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public class DynamicUMADnaAssetPropertyDrawer : PropertyDrawer
 	{
 		static EditorWindow inspectorPopup;

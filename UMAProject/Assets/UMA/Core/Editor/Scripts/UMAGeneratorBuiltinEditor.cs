@@ -8,6 +8,9 @@ using System.Collections.Generic;
 namespace UMA.Editors
 {
 	[CustomEditor(typeof(UMAGeneratorBuiltin))]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public class UMAGeneratorBuiltinEditor : UMAGeneratorBaseEditor
 	{
 		private readonly UMAInspectorView inspectorView =

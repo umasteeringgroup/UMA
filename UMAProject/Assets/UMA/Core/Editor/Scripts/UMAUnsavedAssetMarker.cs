@@ -12,6 +12,9 @@ namespace UMA
     /// are never written. Turn it off with UMA > Asset Management > Mark Unsaved Assets in Project Window.
     /// </summary>
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAUnsavedAssetMarker
     {
         private const string PrefKey = "UMA.UnsavedAssetMarker.Enabled";

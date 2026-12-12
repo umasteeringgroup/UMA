@@ -6,6 +6,9 @@ namespace UMA
 	/// <summary>
 	/// UMA time utilities.
 	/// </summary>
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public static class UMATime
 	{
 		private static int frame = -10;

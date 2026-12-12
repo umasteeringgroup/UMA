@@ -10,6 +10,9 @@ namespace UMA.Editors.Tests
     /// UMASimpleLOD's Disable Hair Control at LOD: the Hair Control components on the character and below it are
     /// switched with the LOD zone, and left alone at -1.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMASimpleLODHairControlTests
     {
         private static readonly MethodInfo ApplyZone =

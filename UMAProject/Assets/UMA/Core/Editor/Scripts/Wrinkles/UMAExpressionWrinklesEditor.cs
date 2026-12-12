@@ -4,6 +4,9 @@ using UnityEngine;
 namespace UMA.Editors
 {
     [CustomEditor(typeof(UMAExpressionWrinkles))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAExpressionWrinklesEditor : Editor
     {
         static readonly string[] ZoneLabels =

@@ -9,6 +9,9 @@ namespace UMA.TexturePaint.Examples
     /// Physically-scaled edge/valley corrosion with gravity-driven trails. Overlay Painter uses
     /// CSDrippingCorrosion when available; this implementation remains as the portable CPU fallback.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class DrippingCorrosionGeneratorPlugin : ScriptableObject,
         ITexturePaintGeneratorV2, ITexturePaintGpuGeneratorV2
     {

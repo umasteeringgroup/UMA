@@ -15,6 +15,9 @@ namespace UMA.ClothesDesigner.Editor
     /// (<see cref="VertexEditorStage.SetSlotDisplayed"/>): a slot hidden in the Slots panel is taken off the
     /// character, and with it out of the body the cloth collides with and the sizes are measured on.
     /// </remarks>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed partial class ClothesDesignerWorkflow
     {
         /// <summary>The designer has its own Show ticks, which hide for display only.</summary>

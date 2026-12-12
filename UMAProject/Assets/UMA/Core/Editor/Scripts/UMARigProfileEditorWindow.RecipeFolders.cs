@@ -12,6 +12,9 @@ namespace UMA.Editors
     /// recipes into the preview's recipe list, replacing what is there, so each one can then be
     /// switched on or off there.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed partial class UMARigProfileEditorWindow
     {
         private const float FolderRowHeight = 20f;

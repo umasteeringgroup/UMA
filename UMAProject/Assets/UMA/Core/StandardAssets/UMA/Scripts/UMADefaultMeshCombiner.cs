@@ -6,6 +6,9 @@ using UMA.Dynamics;
 
 namespace UMA
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMADefaultMeshCombiner : UMAMeshCombiner
     {
 #if UNITY_EDITOR

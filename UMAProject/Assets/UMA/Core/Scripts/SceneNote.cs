@@ -60,6 +60,9 @@ namespace UMA
     }
 
     [ExecuteAlways]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class SceneNote : MonoBehaviour
     {
         private static readonly HashSet<SceneNote> activeNotes = new HashSet<SceneNote>();

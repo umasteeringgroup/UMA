@@ -55,6 +55,9 @@ namespace UMA
         private readonly Value<int> lod_disableBoneAnimatorsAtLOD = new Value<int>();
         private readonly Value<int> lod_disableExpressionsAtLOD = new Value<int>();
         private readonly Value<int> lod_disableDynamicExpressionsAtLOD = new Value<int>();
+        private readonly Value<int> lod_clearPropertyBlocksAtLOD = new Value<int>();
+        private readonly Value<int> lod_dropSecondPassAtLOD = new Value<int>();
+        private readonly Value<int> lod_disableShadowsAtLOD = new Value<int>();
         private readonly List<RendererState> renderers = new List<RendererState>();
         public GeneratorQualityCharacterState(UMAData data, UMARendererAsset baselineRenderer)
         { target = new WeakReference<UMAData>(data); usesDefaultRenderer = data.defaultRendererAsset == null || data.defaultRendererAsset == baselineRenderer; }
@@ -87,6 +90,9 @@ namespace UMA
                 lod.disableBoneAnimatorsAtLOD = lod_disableBoneAnimatorsAtLOD.Apply(lod.disableBoneAnimatorsAtLOD, policy.disableBoneAnimatorsAtLOD);
                 lod.disableUMAExpressionPlayerAtLOD = lod_disableExpressionsAtLOD.Apply(lod.disableUMAExpressionPlayerAtLOD, policy.disableExpressionsAtLOD);
                 lod.disableDynamicExpressionPlayerAtLOD = lod_disableDynamicExpressionsAtLOD.Apply(lod.disableDynamicExpressionPlayerAtLOD, policy.disableDynamicExpressionsAtLOD);
+                lod.clearPropertyBlocksAtLOD = lod_clearPropertyBlocksAtLOD.Apply(lod.clearPropertyBlocksAtLOD, policy.clearPropertyBlocksAtLOD);
+                lod.dropSecondPassAtLOD = lod_dropSecondPassAtLOD.Apply(lod.dropSecondPassAtLOD, policy.dropSecondPassAtLOD);
+                lod.disableShadowsAtLOD = lod_disableShadowsAtLOD.Apply(lod.disableShadowsAtLOD, policy.disableShadowsAtLOD);
             }
             Revision = revision;
         }
@@ -135,6 +141,9 @@ namespace UMA
                 lod.disableBoneAnimatorsAtLOD = lod_disableBoneAnimatorsAtLOD.Restore(lod.disableBoneAnimatorsAtLOD);
                 lod.disableUMAExpressionPlayerAtLOD = lod_disableExpressionsAtLOD.Restore(lod.disableUMAExpressionPlayerAtLOD);
                 lod.disableDynamicExpressionPlayerAtLOD = lod_disableDynamicExpressionsAtLOD.Restore(lod.disableDynamicExpressionPlayerAtLOD);
+                lod.clearPropertyBlocksAtLOD = lod_clearPropertyBlocksAtLOD.Restore(lod.clearPropertyBlocksAtLOD);
+                lod.dropSecondPassAtLOD = lod_dropSecondPassAtLOD.Restore(lod.dropSecondPassAtLOD);
+                lod.disableShadowsAtLOD = lod_disableShadowsAtLOD.Restore(lod.disableShadowsAtLOD);
             }
             foreach (var renderer in renderers) renderer.Restore();
             Revision = -1;

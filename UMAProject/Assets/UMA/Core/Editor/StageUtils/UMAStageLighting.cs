@@ -18,6 +18,9 @@ namespace UMA
     /// object, so <see cref="Rotation"/> turns the whole setup around the model. The pipeline packages
     /// are reached by reflection, because the UMA editor assembly must compile without them.
     /// </remarks>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAStageLighting
     {
         /// <summary>One light: where it stands relative to the model, and how bright it is.</summary>

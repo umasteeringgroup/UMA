@@ -13,6 +13,9 @@ namespace UMA.Editors.Tests
 {
     // The shared recalculation behind UMARendererAsset (Recalculate Normals) and RecalculationSlot. It must give
     // exactly what the earlier managed-array code gave, and may only skip work when nothing it reads has changed.
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMARendererNormalsTests
     {
         private readonly List<UnityEngine.Object> created = new List<UnityEngine.Object>();

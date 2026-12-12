@@ -7705,6 +7705,9 @@ namespace UMA.TexturePaint.Editor
             }
         }
 
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         private static class WorkspaceStyles
         {
             private static Texture2D checker;
@@ -7770,6 +7773,9 @@ namespace UMA.TexturePaint.Editor
 
     [Overlay(typeof(SceneView), TexturePaintSceneToolPaletteOverlay.Title,
         TexturePaintSceneOverlayVisibility.DefaultDisplay)]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintSceneToolPaletteOverlay : ToolbarOverlay
     {
         internal const string Title = "Overlay Painter Toolbar";
@@ -8061,6 +8067,9 @@ namespace UMA.TexturePaint.Editor
 
     [Overlay(typeof(SceneView), "Overlay Painter Path",
         TexturePaintSceneOverlayVisibility.DefaultDisplay)]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintPathToolbarOverlay : ToolbarOverlay
     {
         private static readonly HashSet<TexturePaintPathToolbarOverlay> Instances =
@@ -8289,6 +8298,9 @@ namespace UMA.TexturePaint.Editor
 
     [Overlay(typeof(SceneView), "Overlay Painter 3D",
         TexturePaintSceneOverlayVisibility.DefaultDisplay)]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintSceneToolbarOverlay : ToolbarOverlay
     {
         private static readonly HashSet<TexturePaintSceneToolbarOverlay> Instances =
@@ -8745,6 +8757,9 @@ namespace UMA.TexturePaint.Editor
     /// shared timer instead of one timer per element. Elements are refreshed only while they
     /// are in a visible toolbar and an Overlay Painter stage is open.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class TexturePaintToolbarRefresher
     {
         private const double IntervalSeconds = 0.15;

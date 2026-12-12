@@ -16,6 +16,9 @@ namespace UMA
     /// human description (bone names and poses, human mapping, limits and stretch settings, as built from the
     /// T-pose asset). Any difference builds a new Avatar as before.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class UMAAvatarReuse
     {
         internal sealed class Record

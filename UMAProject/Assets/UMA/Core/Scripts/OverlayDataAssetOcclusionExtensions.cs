@@ -39,6 +39,9 @@ Without this, a cutout overlay still renders all triangles � the GPU shades tr
 
 namespace UMA
 {
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public static class OverlayDataAssetOcclusionExtensions
 	{
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

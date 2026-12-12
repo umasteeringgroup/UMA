@@ -44,7 +44,7 @@ namespace UMA.Dynamics.Examples
         private void Awake()
         {
             controls = new UMAPlayerActions();
-            cursorLock = FindFirstObjectByType<CursorLock>(
+            cursorLock = FindAnyObjectByType<CursorLock>(
                 FindObjectsInactive.Exclude);
 
             // Bind actions

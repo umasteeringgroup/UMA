@@ -32,7 +32,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailNormalMap:
-        m_Texture: {fileID: 2800000, guid: aa58bf261feeb2b479c43df897f908e8, type: 3}
+        m_Texture: {fileID: 2800000, guid: 8d60ada1ab56a7342b4bcb76290137a2, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MaskMap:
@@ -57,22 +57,22 @@ Material:
     - _Contrast: 1
     - _CurvatureScale: 1.3
     - _DetailNormalMapScale: 0.7
-    - _Detail_Gloss_Scale: 0.5
-    - _Detail_Normal_Scale: 0.8
+    - _Detail_Gloss_Scale: 0.8
+    - _Detail_Normal_Scale: 1
     - _DiffuseNormalStrength: 0.5
-    - _DiffusionWrap: 0.1
+    - _DiffusionWrap: 0.15
     - _Metallic: 0
     - _NormalBlur: 1
     - _OcclusionColorBleed: 1
-    - _OilLobeWeight: 0.15
-    - _OilSmoothness: 0.62
+    - _OilLobeWeight: 0.3
+    - _OilSmoothness: 0.78
     - _SSSBlend: 1
-    - _ScatterRadiusMM: 2.5
-    - _ShadowScatter: 0.4
+    - _ScatterRadiusMM: 4.5
+    - _ShadowScatter: 0.8
     - _SkinDebug: 0
     - _SkinIOR: 1.43
     - _Skinmask_Amount: 2
-    - _SpecularAA: 0.4
+    - _SpecularAA: 0.15
     - _ThicknessMinMM: 2
     - _TransmissionPower: 4
     - _TransmissionStrength: 0.25
@@ -80,7 +80,7 @@ Material:
     - _Ambient_Occlusion_Remap: {r: 0, g: 1, b: 0, a: 0}
     - _Base_Color: {r: 0.9137255, g: 0.9137255, b: 0.9137255, a: 1}
     - _Detail_Tiling: {r: 24, g: 24, b: 0, a: 0}
-    - _Smoothness_Remap: {r: 0.18, g: 0.48, b: 0, a: 0}
-    - _SubsurfaceColor: {r: 0.9450981, g: 0.18431373, b: 0.098039225, a: 1}
+    - _Smoothness_Remap: {r: 0.42, g: 0.62, b: 0, a: 0}
+    - _SubsurfaceColor: {r: 1, g: 0.38, b: 0.22, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

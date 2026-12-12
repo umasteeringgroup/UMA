@@ -8,6 +8,9 @@ namespace UMA
 	/// <summary>
 	/// Base class for serialized UMA recipes.
 	/// </summary>
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public abstract partial class UMARecipeBase : ScriptableObject
 	{
 		/// <summary>
@@ -111,8 +114,8 @@ namespace UMA
 			if (recipeFormats == null)
 			{
 				var formats = new List<Type>(20);
-				var assemblies = AppDomain.CurrentDomain.GetAssemblies();
-                for (int i1 = 0; i1 < assemblies.Length; i1++)
+				var assemblies = global::UMA.UMAUnityCompat.GetLoadedAssemblies();
+                for (int i1 = 0; i1 < assemblies.Count; i1++)
 				{
                     System.Reflection.Assembly assembly = assemblies[i1];
                     var types = assembly.GetTypes();

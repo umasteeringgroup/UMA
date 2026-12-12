@@ -8,6 +8,9 @@ namespace UMA
 	/// DisplayListWindow is a generic dialog window that can be used to display a list of strings. 
 	/// To Use, call DisplayListWindow.ShowDialog("title", Pos, StringList);
 	/// </summary>
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public class DisplayListWindow : EditorWindow
 	{
 		static Vector2 winsize = new Vector2(200, 300);

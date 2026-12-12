@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace UMA.Editors
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public partial class SlotDataAssetInspector
     {
         private readonly UMAInspectorView inspectorView = new UMAInspectorView(typeof(SlotDataAsset));

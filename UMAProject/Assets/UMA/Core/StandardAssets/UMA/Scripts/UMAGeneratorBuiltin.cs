@@ -14,6 +14,9 @@ namespace UMA
 	/// <summary>
 	/// Default UMA character generator.
 	/// </summary>
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public abstract class UMAGeneratorBuiltin : UMAGeneratorBase
 	{
         private static readonly ProfilerMarker MultiStepAtomicStepMarker =
@@ -919,6 +922,11 @@ namespace UMA
             if (!umaData.Validate())
             {
                 return true;
+            }
+            if (umaData.isTextureDirty)
+            {
+                // After a script reload, record the materials still on screen so this build releases them.
+                umaData.AdoptVisibleMaterialsAfterReload(umaData.generatedMaterials);
             }
 			if(umaData.isTextureDirty && umaData.needsMaterialClear) {
                 Debug.Log("Cleaning Textures and Generated Materials for UMAData");
@@ -2198,6 +2206,15 @@ namespace UMA
                 UMARendererAsset.RequireReadableNormalsMesh(data);
                 state.RequestedMeshDirty |= data.isMeshDirty;
                 PreserveVisibleMaterialsIfRebuilding(state, hasExistingRenderer);
+
+                // After a script reload, record the materials still on screen so this build releases them:
+                // with the preserved set when they stay visible until the new mesh commits, otherwise now.
+                if (data.isTextureDirty)
+                {
+                    data.AdoptVisibleMaterialsAfterReload(state.HasPreservedGeneratedMaterials
+                        ? state.PreviousGeneratedMaterials
+                        : data.generatedMaterials);
+                }
 
                 // Destructive cleanup only after the final preservation decision.
                 // Build callbacks, mesh-combiner preprocessing (bone baking turns a

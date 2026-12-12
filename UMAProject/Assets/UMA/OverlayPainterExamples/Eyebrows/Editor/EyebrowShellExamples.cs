@@ -141,7 +141,7 @@ namespace UMA.TexturePaint.Examples.Editor
         }
         static void CaptureShell(TexturePaintDocument document,BrowPreset preset,string folder)
         {
-            var avatar=UnityEngine.Object.FindObjectsByType<DynamicCharacterAvatar>(FindObjectsInactive.Include,FindObjectsSortMode.None)
+            var avatar=global::UMA.UMAObjectUtility.FindObjectsByType<DynamicCharacterAvatar>(FindObjectsInactive.Include)
                 .FirstOrDefault(a=>a.umaData?.umaRecipe?.slotDataList?.Any(s=>s?.asset?.slotName=="UMA30_Eyebrows_slot")==true);
             if(avatar==null)return; // Projects remain useful without a scene avatar; no scene is changed.
             using var reconstruction=MeshReconstructor.Reconstruct(avatar);

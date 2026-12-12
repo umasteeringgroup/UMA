@@ -135,6 +135,9 @@ namespace UMA.TexturePaint.Editor
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintMaterialWindow : EditorWindow
     {
         private static readonly HashSet<TexturePaintMaterialWindow> OpenWindows = new HashSet<TexturePaintMaterialWindow>();

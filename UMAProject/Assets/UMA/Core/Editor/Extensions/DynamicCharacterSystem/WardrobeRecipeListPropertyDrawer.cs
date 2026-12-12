@@ -7,6 +7,9 @@ using System;
 namespace UMA.CharacterSystem.Editors
 {
     [CustomPropertyDrawer(typeof(DynamicCharacterAvatar.WardrobeRecipeList))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class WardrobeRecipeListPropertyDrawer : PropertyDrawer
     {
         public List<string> recipes = new List<string>();

@@ -102,6 +102,9 @@ namespace UMA
         public GeneratorQualityValue<int> disableBoneAnimatorsAtLOD;
         public GeneratorQualityValue<int> disableExpressionsAtLOD;
         public GeneratorQualityValue<int> disableDynamicExpressionsAtLOD;
+        public GeneratorQualityValue<int> clearPropertyBlocksAtLOD;
+        public GeneratorQualityValue<int> dropSecondPassAtLOD;
+        public GeneratorQualityValue<int> disableShadowsAtLOD;
         public GeneratorQualityValue<bool> markMeshNotReadable;
         public GeneratorQualityValue<bool> ignoreBlendShapes;
         public GeneratorQualityValue<bool> loadBlendShapeNormals;
@@ -128,6 +131,9 @@ namespace UMA
             disableBoneAnimatorsAtLOD.Overlay(higher.disableBoneAnimatorsAtLOD);
             disableExpressionsAtLOD.Overlay(higher.disableExpressionsAtLOD);
             disableDynamicExpressionsAtLOD.Overlay(higher.disableDynamicExpressionsAtLOD);
+            clearPropertyBlocksAtLOD.Overlay(higher.clearPropertyBlocksAtLOD);
+            dropSecondPassAtLOD.Overlay(higher.dropSecondPassAtLOD);
+            disableShadowsAtLOD.Overlay(higher.disableShadowsAtLOD);
             markMeshNotReadable.Overlay(higher.markMeshNotReadable);
             ignoreBlendShapes.Overlay(higher.ignoreBlendShapes);
             loadBlendShapeNormals.Overlay(higher.loadBlendShapeNormals);
@@ -154,6 +160,9 @@ namespace UMA
             disableBoneAnimatorsAtLOD.overrideValue == other.disableBoneAnimatorsAtLOD.overrideValue && (!disableBoneAnimatorsAtLOD.overrideValue || disableBoneAnimatorsAtLOD.value == other.disableBoneAnimatorsAtLOD.value) &&
             disableExpressionsAtLOD.overrideValue == other.disableExpressionsAtLOD.overrideValue && (!disableExpressionsAtLOD.overrideValue || disableExpressionsAtLOD.value == other.disableExpressionsAtLOD.value) &&
             disableDynamicExpressionsAtLOD.overrideValue == other.disableDynamicExpressionsAtLOD.overrideValue && (!disableDynamicExpressionsAtLOD.overrideValue || disableDynamicExpressionsAtLOD.value == other.disableDynamicExpressionsAtLOD.value) &&
+            clearPropertyBlocksAtLOD.overrideValue == other.clearPropertyBlocksAtLOD.overrideValue && (!clearPropertyBlocksAtLOD.overrideValue || clearPropertyBlocksAtLOD.value == other.clearPropertyBlocksAtLOD.value) &&
+            dropSecondPassAtLOD.overrideValue == other.dropSecondPassAtLOD.overrideValue && (!dropSecondPassAtLOD.overrideValue || dropSecondPassAtLOD.value == other.dropSecondPassAtLOD.value) &&
+            disableShadowsAtLOD.overrideValue == other.disableShadowsAtLOD.overrideValue && (!disableShadowsAtLOD.overrideValue || disableShadowsAtLOD.value == other.disableShadowsAtLOD.value) &&
             markMeshNotReadable.overrideValue == other.markMeshNotReadable.overrideValue && (!markMeshNotReadable.overrideValue || markMeshNotReadable.value == other.markMeshNotReadable.value) &&
             ignoreBlendShapes.overrideValue == other.ignoreBlendShapes.overrideValue && (!ignoreBlendShapes.overrideValue || ignoreBlendShapes.value == other.ignoreBlendShapes.value) &&
             loadBlendShapeNormals.overrideValue == other.loadBlendShapeNormals.overrideValue && (!loadBlendShapeNormals.overrideValue || loadBlendShapeNormals.value == other.loadBlendShapeNormals.value) &&

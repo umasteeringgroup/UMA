@@ -97,6 +97,9 @@ namespace UMA.Editors
     /// unsaved edits is changed in memory and left for its owner to save.
     /// </summary>
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMALegacyRecipeLibraryHook
     {
         /// <summary>The UMA 2 head slots. A recipe that uses one does not get the UMA 3 race.</summary>

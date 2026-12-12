@@ -1390,6 +1390,9 @@ namespace UMA
                 new UMAIncrementalSlotMetadataState(slot));
         }
 
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         private sealed class ReferenceComparer<T> :
             IEqualityComparer<T>
             where T : class
@@ -1633,6 +1636,9 @@ namespace UMA
     /// Per-avatar resumable state owned by
     /// <see cref="UMAIncrementalMeshCombiner"/>.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAIncrementalMeshCombineOperation :
         IUMAMeshCombineOperation,
         IUMAMeshCombineOperationDiagnostics

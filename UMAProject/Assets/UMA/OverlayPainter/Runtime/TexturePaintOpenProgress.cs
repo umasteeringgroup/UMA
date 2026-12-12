@@ -10,6 +10,9 @@ namespace UMA.TexturePaint
     /// closed by <see cref="End"/> (also when opening fails) and hidden while another dialog asks a question.
     /// Each step's duration is kept in <see cref="LastTimings"/>.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class TexturePaintOpenProgress
     {
         private const string Title = "Opening Overlay Painter";

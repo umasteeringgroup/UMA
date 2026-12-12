@@ -29,7 +29,7 @@ namespace UMA.TexturePaint.Editor.Tests
             var sets = (List<TextureSet>)typeof(TextureStore).GetField("sets", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(store);
             sets.Add(set);
             using var host = new PluginHost();
-            var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UMA.TexturePaint.Examples.StubbleMakerGeneratorPlugin")).First(t => t != null);
+            var type = global::UMA.UMAUnityCompat.GetLoadedAssemblies().Select(a => a.GetType("UMA.TexturePaint.Examples.StubbleMakerGeneratorPlugin")).First(t => t != null);
             var asset = ScriptableObject.CreateInstance(type);
             try
             {
@@ -92,7 +92,7 @@ namespace UMA.TexturePaint.Editor.Tests
             sets.Add(set);
             set.layers.Add(new TexturePaintLayer { name = "Stubble", kind = TexturePaintLayerKind.Plugin });
             using var host = new PluginHost();
-            var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UMA.TexturePaint.Examples.StubbleMakerGeneratorPlugin")).First(t => t != null);
+            var type = global::UMA.UMAUnityCompat.GetLoadedAssemblies().Select(a => a.GetType("UMA.TexturePaint.Examples.StubbleMakerGeneratorPlugin")).First(t => t != null);
             var asset = ScriptableObject.CreateInstance(type);
             try
             {

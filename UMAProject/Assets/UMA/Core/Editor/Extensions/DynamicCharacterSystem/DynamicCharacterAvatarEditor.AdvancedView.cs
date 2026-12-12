@@ -11,6 +11,9 @@ namespace UMA.CharacterSystem.Editors
     //   then Animation, Generation, Build behaviour, Performance & sharing, Rendering, Bounds, Addressables, Events,
     //   Diagnostics and Legacy Load/Save (drawn here).
     // Whether a panel is open and whether its help shows are editor preferences, never stored on the avatar.
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public partial class DynamicCharacterAvatarEditor
     {
         // ------------------------------------------------------------------

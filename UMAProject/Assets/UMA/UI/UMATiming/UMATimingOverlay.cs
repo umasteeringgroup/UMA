@@ -16,6 +16,9 @@ namespace UMATestProject
     [AddComponentMenu("UMA/Timing Overlay")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMATimingOverlay : MonoBehaviour
     {
         public UMAGeneratorBuiltin Generator;

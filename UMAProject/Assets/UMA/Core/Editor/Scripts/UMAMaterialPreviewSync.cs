@@ -11,6 +11,9 @@ namespace UMA.Editors
     /// first-pass material. Properties changed on the first pass are copied to the second-pass material when it has them, except
     /// the ones that set up how each pass renders. It also refreshes a preview avatar's generated materials for both passes.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAMaterialPreviewSync
     {
         // The two passes of a material differ in these on purpose (for example an opaque or cutout first pass and a

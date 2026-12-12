@@ -56,6 +56,9 @@ namespace UMA.Editors
     /// Where a trim painter registers itself, so tools that describe trims can hand them over without
     /// depending on it. Null while no painter is installed.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMATrimPainting
     {
         public static IUMATrimPainter Painter { get; private set; }

@@ -7,6 +7,9 @@ using UnityEngine;
 namespace UMA
 {
     [CustomEditor(typeof(UMAAssetIndexer))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAAssetIndexerEditor : Editor
     {
         private const string PrefPrefix = "UMA.UMAAssetIndexerEditor.";

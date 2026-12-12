@@ -10,6 +10,9 @@ namespace UMA.Editors
     {
         const float IconPreviewSize = 64f;
 
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         private static class Tooltips
         {
             internal static GUIContent Icon = new GUIContent("", "Optional : Add a icon");

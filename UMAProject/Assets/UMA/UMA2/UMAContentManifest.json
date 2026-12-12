@@ -939,8 +939,8 @@
         {
             "path": "Assets/UMA/UMA2/Animation/Locomotion.controller",
             "guid": "eb280940c811fab4a9e3ddf09381c343",
-            "bytes": 10463,
-            "sha256": "30c6cf588614811d98d04a3f4e66fca9fa58aed57140b630e596a044272623c9",
+            "bytes": 10061,
+            "sha256": "2285f4f8184f0334ce67e0c7a8f1256903ffdbe371b2a3b2dfcc3979bd2ede79",
             "metaBytes": 226,
             "metaSha256": "e826aef923eab1b6422cdcba7dfe66e60ccda6e2d29b3c3975f65eafd1d3d67b"
         },
@@ -3443,8 +3443,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanFemale/Overlays/Complexion/FemaleLipstick01.asset",
             "guid": "7175f4c977569f748a2c19a6c9f2ab10",
-            "bytes": 3756,
-            "sha256": "cd9daa3cd93b1693ab80b1f4aa3ef493d4cd1f130ced1c72d44ffd8e334e7010",
+            "bytes": 3824,
+            "sha256": "36bef3eb44604fd83a2159dfa993531510254a92cb2a2567feafae84ac6b032a",
             "metaBytes": 214,
             "metaSha256": "e1aad36c233a98ea7495ae6d5be523a44570619f1fa5f96abd6fb8da1c5d4736"
         },
@@ -3475,8 +3475,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanFemale/Overlays/Mid Poly Head/F_HighPoly_EyeBrow.asset",
             "guid": "bc845162d92a43f4ea04d9bece6f503f",
-            "bytes": 3724,
-            "sha256": "212b0805e5576628bc6d32b91188bd0084f39375266b24e7824cec84e78cb4c1",
+            "bytes": 3808,
+            "sha256": "d4f9ee592fb32403b8cc688cd67aafae1a4bed36eb17c4dafe54d26878da3cfa",
             "metaBytes": 214,
             "metaSha256": "e3e5e7d54990f579d385f3dcfdd5e7df06df55a1c6dc7f09f223a4f81084e494"
         },
@@ -5579,8 +5579,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanMale/Overlays/Complexion/Body Hair.asset",
             "guid": "060710660a79b9549b07a47ba0c1fbe2",
-            "bytes": 3720,
-            "sha256": "5756828c168db7af1542b967a8366b0d25be0f14348935c051b466d04b5f914a",
+            "bytes": 3804,
+            "sha256": "653e948081c6fbae2946a72668bcfff1cacbdf75dd4ef3277081c91f93b32179",
             "metaBytes": 214,
             "metaSha256": "bb431db497f3614cb25921f298f8d72cf344f6fde59b1ecbe86fa43cc4c3de64"
         },
@@ -5619,8 +5619,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanMale/Overlays/Face/M_Face 1 eyebrows 2.asset",
             "guid": "c857aa47837303d4aa8696115dc0f618",
-            "bytes": 3724,
-            "sha256": "1f2e684aa8c999ab026f5e80cd2806f4a4a3469bd4e40034331e013d078ea39b",
+            "bytes": 3808,
+            "sha256": "1a05756ff9c0afca935211d0127fe550befb8ec71c533d88311c7d2bf11fdb8e",
             "metaBytes": 214,
             "metaSha256": "30ef08052a205b66c289baae815496576df190d76961c664e5bea70729e4df83"
         },
@@ -6171,8 +6171,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanMale/Slots/M_Eyebrow.asset",
             "guid": "003cb0a4c438a284a8b2cfede83a305d",
-            "bytes": 3708,
-            "sha256": "bd5a9230db83f5ec6fb769f8a0cff9a5d39b563e420291368691d81563e7f888",
+            "bytes": 3792,
+            "sha256": "60e12640e19021ca7ce789be3898dea7d0e7956a1e999864039212220aa190ca",
             "metaBytes": 214,
             "metaSha256": "69ada7310ce438aacd2a6266e4c171e354f2c80486ea066ebe62b1bbae79ce7e"
         },
@@ -6187,24 +6187,24 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanMale/Slots/UMA_Human_Male_Eyebrows/New eyebrows 1.asset",
             "guid": "3f29b633b16c7154a8cd85fe882381a7",
-            "bytes": 3704,
-            "sha256": "cd0d22268d26cec8d67bb0fd801a87a3479e96fd5d7245aeb22f66f3868adadd",
+            "bytes": 3788,
+            "sha256": "81582da3740f554774291e6386578125f5d386332e5eab338f976136e3c9648c",
             "metaBytes": 189,
             "metaSha256": "3a8177a260872c9201cfdef7967af6abdafc06b7a8559e706dcd3827bd09d56a"
         },
         {
             "path": "Assets/UMA/UMA2/Races/HumanMale/Slots/UMA_Human_Male_Eyebrows/New eyebrows 2.asset",
             "guid": "d3b00621e6899974ca3a7ef0db10dfe1",
-            "bytes": 3704,
-            "sha256": "12e0e068ab86518da4d01ca9699dbebdf910ccd0a56c378411c626f6516f2221",
+            "bytes": 3788,
+            "sha256": "cf3356d4bc9e30adbc8425b03d7d95651ffb1df4a78a964ea5336f363d583632",
             "metaBytes": 197,
             "metaSha256": "0bbcfccaf263189b856b34e2451c992f3d77d41fff2e2fd84260b1ab302884df"
         },
         {
             "path": "Assets/UMA/UMA2/Races/HumanMale/Slots/UMA_Human_Male_Eyebrows/New eyebrows 3.asset",
             "guid": "5de10b386083d0242892d939b0c0e3c2",
-            "bytes": 3704,
-            "sha256": "a73fe794a6699ee4a1a8ce5dd5fc5145c10a08155543f50bfed58accc10ef471",
+            "bytes": 3788,
+            "sha256": "9313f8607adbf115338e64aa15715010d70faf58ce900ca29c2e09b3313195b8",
             "metaBytes": 197,
             "metaSha256": "a581b9bd7ca29ef2d89c52517cdec3850669dc9063898f9ae11ffe3b2842bc5b"
         },
@@ -7003,8 +7003,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/BaseResources/Cap_Hair_Overlay.asset",
             "guid": "d10c6db5c35334a4c87b351ed1e142bf",
-            "bytes": 3820,
-            "sha256": "2d113c4122caeb8cfd93122dea975809c7f783cdb844950e7ed1e6b67521f19d",
+            "bytes": 3888,
+            "sha256": "47b4a98908249103e76ae55f053cfe778acf8d4daca577137c537a3da38e2d03",
             "metaBytes": 214,
             "metaSha256": "ad78f547c61b8871e9df01cdf340bceb8d3a28fd6aa4c9a511f02db444f106ea"
         },
@@ -7043,8 +7043,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/BaseResources/FemaleEyelash.asset",
             "guid": "a61b80b3ef057274e93e5d8c6a2aacec",
-            "bytes": 3144,
-            "sha256": "a8abcd1d3701839a467d99c17c46fbd3fbf9d65e47e37d981bd23849bf11f991",
+            "bytes": 3800,
+            "sha256": "55b2bde6cbe094af258ab00c2a71a7b13ee3ebf267fd0d3f00ab5ca89d46969b",
             "metaBytes": 189,
             "metaSha256": "6a7351712a0d0988b4621e56bee66329bfc74bfff06d0eaeb60d02fa5cb50a57"
         },
@@ -7099,8 +7099,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/BaseResources/M_Eyelash.asset",
             "guid": "7f8d2f7c193224042a63ba1466d726db",
-            "bytes": 3720,
-            "sha256": "77c5f82db53f421f16dd7507d5650ac76f81fc805432e671055dc6dc62cdeabe",
+            "bytes": 3804,
+            "sha256": "63700eb249d83b40bd59e557f170f5899d2790a486c4151f6a8c5ef931645a22",
             "metaBytes": 189,
             "metaSha256": "255e04ed96046953d610c36827f8c52ff9fff8aee7a758bb9c3a2834a3553d5f"
         },
@@ -7131,8 +7131,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/BaseResources/WolfTattoo.asset",
             "guid": "4e9ef259eaa2bbf4d9cbe832ef873dd9",
-            "bytes": 3780,
-            "sha256": "e59e2b709c90ad7d90aae28c265792a7d9f3338254a875163c01350c11213a4a",
+            "bytes": 3848,
+            "sha256": "69abaec3db30241120e85f5f21b7bbc89be7e6c7dc47f6b28a5f52489a74e76a",
             "metaBytes": 197,
             "metaSha256": "688616f751b7dfabee31553a775c44eb987f5ae3a833e8309ffa8306ca46a46c"
         },
@@ -7451,8 +7451,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/Overlays/Face/Eye/Eye Overlay.asset",
             "guid": "98b05b17b4e8ff142b1f16df2ef2315b",
-            "bytes": 3800,
-            "sha256": "2ff57eccaf61b91b85bbb5578f1828fe2745b92379880e87df537721047672ed",
+            "bytes": 3868,
+            "sha256": "eea73bfa63b43e02f01c12b1cb81a7832253c8ff31d094af6f84fb7d8296008d",
             "metaBytes": 214,
             "metaSha256": "efa442be553d48a78a5bca7235284530050d71756a7dba0ad0108e4bb1254ff9"
         },
@@ -7467,40 +7467,40 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/Overlays/Face/Eye/EyeAdjust/Alligator_eye_Alternate_adjust.asset",
             "guid": "cda7e080be988c44ab8341720f86d6cd",
-            "bytes": 3840,
-            "sha256": "6c304be9937fb4206fa1ef86d26a971c7ace5cfac2e0866135838a606f18c3ba",
+            "bytes": 3908,
+            "sha256": "1d04953a6b5dea1cc2aac4143b4bcf19532e36de314bc580e497f3af60e4a126",
             "metaBytes": 214,
             "metaSha256": "3404d0c59626d0b3669ab857ea43b0c5d61bee99b7ec2f6cd8b4019c4cc4c9a6"
         },
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/Overlays/Face/Eye/EyeAdjust/Alligator_eye_adjust.asset",
             "guid": "40b53c0fadbef334ca1842707ed2929a",
-            "bytes": 3816,
-            "sha256": "a0954acc251416492cfbee65fcdc8ae7e8ce74f76bb096fee249f8dfcb43d031",
+            "bytes": 3884,
+            "sha256": "e181c420b12543a129d0f048d895f34c659777ceda52b3a64b18734cf93663f9",
             "metaBytes": 214,
             "metaSha256": "fd390093715d1c916a1835bf4dd2247da1b25f42b3a7ead295518f6cb5b50b70"
         },
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/Overlays/Face/Eye/EyeAdjust/Cat_eye_Alternate_adjust.asset",
             "guid": "76a2d7b941eeeda4ba2df5ea0e2fb266",
-            "bytes": 3824,
-            "sha256": "ff48d325fd9bf34593f84e693d7e215669684689cdff56ad4f4528066fa3277e",
+            "bytes": 3892,
+            "sha256": "50ac7d4d9db6dcb50a3cb886789034eeaabd37cea19c4c089d483367a1768281",
             "metaBytes": 214,
             "metaSha256": "7ffcd2135112819e4496b8f2512c317445ac23b582535d49762a540fd10bca38"
         },
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/Overlays/Face/Eye/EyeAdjust/Cat_eye_adjust.asset",
             "guid": "2c830213a9d6eef409a4b7ce0e388acf",
-            "bytes": 3808,
-            "sha256": "75f0fd98730e5777249a9d0748c5ef91eed84dc900362cfdb8d5a3f16cdc6a83",
+            "bytes": 3876,
+            "sha256": "9d1003fd940425f9b7247c9214bb6878a3bf51dd8414bd2ba7c6db96886e26ce",
             "metaBytes": 214,
             "metaSha256": "f8ec4e610af078b4d278e2969c930ca0ebe7ba9a030dab69467623918b29d8b9"
         },
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/Overlays/Face/Eye/EyeAdjust/Default Eye Adjust.asset",
             "guid": "31b625579c8744547b02bdd5c42c557e",
-            "bytes": 3816,
-            "sha256": "f6a86ae7d2388defadac99e9436710f9672602ff48a0e8384371d830ed049cdd",
+            "bytes": 3884,
+            "sha256": "340b05ff1a2f02183b06e64afc0f51e38d63602aa8eb3253877ab7503600bfdb",
             "metaBytes": 214,
             "metaSha256": "aa193c09faba2bc723f8f40d6f32fa8ae29e764dca1b13f37b42182cd4e80e0f"
         },
@@ -7515,8 +7515,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/Overlays/Face/Eye/EyeAdjust/Eye_Large_Adjust.asset",
             "guid": "10d1e2ac030a2d54e8dffe526204097f",
-            "bytes": 3808,
-            "sha256": "0d5729e1b8e9bdb207007432e1b30e77316012e873d9b471d2bf950cae9af6f5",
+            "bytes": 3876,
+            "sha256": "7cc4f8aa9b79daa1e26e08256ad85b3d8e162faa5a53cdc682ff1b4b0ddb7e08",
             "metaBytes": 214,
             "metaSha256": "d9ee2fd2339ce85f3d99b4ea02777c905c533393f066b62401ec8a9827db5dc9"
         },
@@ -7539,8 +7539,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/Overlays/Face/InnerMouth.asset",
             "guid": "5746c09014733de4bbf208291c61aaea",
-            "bytes": 3800,
-            "sha256": "f6269cf98eb6e5193b8b5988d9dad8a075ef2fd3830b1f33c3c33e4004f21efb",
+            "bytes": 3868,
+            "sha256": "39903d5ec861a5dc6c46cc843d654944c787c3200a1f83c3422ee03379b4c975",
             "metaBytes": 214,
             "metaSha256": "e0930e7b77cbf570692d646b85d0650aa5008cb33c2f574c1093352ec5925d12"
         },
@@ -7563,8 +7563,8 @@
         {
             "path": "Assets/UMA/UMA2/Races/HumanShared/Overlays/Hair/MeshHairStd.asset",
             "guid": "475458bd3c70c4148997ace0f6619dbb",
-            "bytes": 3740,
-            "sha256": "9288e8b3c8cc38f2131a59c19f6b3e8585e364bb7164f1d11b3b3a47425faf48",
+            "bytes": 3808,
+            "sha256": "03ac330cd64a58b175be0f2bbd839d619906c5bf181af0e8647729dd6258752f",
             "metaBytes": 214,
             "metaSha256": "55dc5d7a3aca2bd9b23463dab3140dd68b294f404e22472e6e687f765f790cfc"
         },

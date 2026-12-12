@@ -15,6 +15,9 @@ namespace UMA.ClothesDesigner.Editor
     /// hierarchy change, and when a designer closes.
     /// </summary>
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class DesignerTemporaryObjects
     {
         public const string ClothName = "Clothes Designer Cloth";

@@ -22,6 +22,9 @@ namespace UMA.TexturePaint.Editor
             RectInt[] rects);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class SpriteGridEditorBackend
     {
         private static ISpriteGridEditorBackend backend;

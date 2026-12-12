@@ -55,6 +55,9 @@ namespace UMA.Editors
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAWardrobeRecipeGraphEditorWindow : EditorWindow, CharacterBaseEditor.IRecipeWorkingCopyOwner, CharacterBaseEditor.IRecipeWorkingCopySerializer
     {
         private const float NodeWidth = 230f;
@@ -193,6 +196,9 @@ namespace UMA.Editors
             }
         }
 
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         private sealed class ReferenceComparer<T> : IEqualityComparer<T> where T : class
         {
             public static readonly ReferenceComparer<T> Instance = new ReferenceComparer<T>();

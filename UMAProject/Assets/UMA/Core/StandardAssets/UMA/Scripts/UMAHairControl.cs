@@ -39,6 +39,9 @@ namespace UMA
     [ExecuteAlways]
     [DefaultExecutionOrder(11000)] // after the UMA bone animators, which run up to 10000
     [AddComponentMenu("UMA/Hair Control")]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAHairControl : MonoBehaviour
     {
         /// <summary>Shader property this component writes: xyz = center in world space, w = 1 while it is valid.</summary>
@@ -848,7 +851,7 @@ namespace UMA
                 if (windZones == null || now - windZonesFoundAt > WindZoneSearchInterval || now < windZonesFoundAt)
                 {
                     windZonesFoundAt = now;
-                    windZones = FindObjectsByType<WindZone>(FindObjectsSortMode.None);
+                    windZones = global::UMA.UMAObjectUtility.FindObjectsByType<WindZone>(FindObjectsInactive.Exclude);
                 }
                 for (int i = 0; i < windZones.Length; i++)
                 {

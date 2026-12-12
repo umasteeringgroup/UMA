@@ -8,6 +8,9 @@ using UMA.Editors.PackageSupport;
 
 namespace UMA.Tests
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMASrpPackageBuilderTests
     {
         private const string Header = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";

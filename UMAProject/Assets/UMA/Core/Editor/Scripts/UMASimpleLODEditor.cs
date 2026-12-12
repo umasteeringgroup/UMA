@@ -8,6 +8,9 @@ using System.Collections.Generic;
 namespace UMA.Editors
 {
     [CustomEditor(typeof(UMASimpleLOD))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMASimpleLODEditor : Editor
     {
 
@@ -527,12 +530,15 @@ namespace UMA.Editors
             }
 
             using (inspectorView.Section("Runtime feature reduction",
-                "The Disable At LOD values stop bone animators, UMA expressions, dynamic expressions, or Hair Control at and beyond the selected level; -1 leaves that feature unmanaged. Without Hair Control the hair does not sway and its volume shading uses the renderer bounds instead of the head, so pick a level where that no longer shows. Additional LOD-Tuned Components receive level changes so other systems can reduce their own cost with the character."))
+                "The Disable At LOD values stop bone animators, UMA expressions, dynamic expressions, or Hair Control at and beyond the selected level; -1 leaves that feature unmanaged. Without Hair Control the hair does not sway and its volume shading uses the renderer bounds instead of the head, so pick a level where that no longer shows. Clear Property Blocks pauses Expression Wrinkles and disables Hair Control, which lets the SRP Batcher take those renderers again; property blocks from anything else stay. Drop Second Pass draws materials with a second pass (hair, for example) with their first pass only. Disable Shadows stops the character casting shadows and puts each renderer's mode back closer in. Additional LOD-Tuned Components receive level changes so other systems can reduce their own cost with the character."))
             {
                 inspectorView.Field(serializedObject, "disableBoneAnimatorsAtLOD", "Disable Bone Animators at LOD");
                 inspectorView.Field(serializedObject, "disableUMAExpressionPlayerAtLOD", "Disable UMA Expressions at LOD");
                 inspectorView.Field(serializedObject, "disableDynamicExpressionPlayerAtLOD", "Disable Dynamic Expressions at LOD");
                 inspectorView.Field(serializedObject, "disableHairControlAtLOD", "Disable Hair Control at LOD");
+                inspectorView.Field(serializedObject, "clearPropertyBlocksAtLOD", "Clear Property Blocks at LOD");
+                inspectorView.Field(serializedObject, "dropSecondPassAtLOD", "Drop Second Pass at LOD");
+                inspectorView.Field(serializedObject, "disableShadowsAtLOD", "Disable Shadows at LOD");
                 inspectorView.Field(serializedObject, "lodTunings", "Additional LOD-Tuned Components");
                 EditorGUILayout.LabelField("Use -1 to leave a feature unmanaged.", EditorStyles.wordWrappedMiniLabel);
             }

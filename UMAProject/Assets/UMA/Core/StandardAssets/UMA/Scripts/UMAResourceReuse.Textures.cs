@@ -142,6 +142,9 @@ namespace UMA
             dependency.Revision = revision; dependency.Registered = true;
         }
 
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         internal sealed partial class Description
         {
             internal void Asset(UnityEngine.Object asset, bool inputTexture = false, bool deterministicShader = false)

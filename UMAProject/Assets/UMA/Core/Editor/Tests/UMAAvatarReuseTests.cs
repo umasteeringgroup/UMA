@@ -12,6 +12,9 @@ namespace UMA.Tests
     // A rig update keeps its humanoid Avatar when building it again would give the same one. These tests build the
     // Human Male 3.0 base character and check that keeping the Avatar leaves every bone exactly where a rebuild
     // leaves it, and that any change to what the Avatar is built from builds a new one.
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAAvatarReuseTests
     {
         private const string RacePath = "Assets/UMA/UMA3/Races/HumanMale30.asset";

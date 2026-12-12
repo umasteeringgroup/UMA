@@ -9,6 +9,9 @@ using UnityEngine.UIElements;
 namespace UMA.ClothesDesigner.Editor
 {
     /// <summary>The cloth tools' names and tooltips, shared by the Scene view toolbar and the panel.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class ClothToolInfo
     {
         public static readonly ClothTool[] Order = { ClothTool.Place, ClothTool.Size, ClothTool.Grab, ClothTool.Pin, ClothTool.ErasePin, ClothTool.FitBrush, ClothTool.Roll, ClothTool.Measure, ClothTool.Dart, ClothTool.Pleat, ClothTool.DrawPiece, ClothTool.BodyRegion };

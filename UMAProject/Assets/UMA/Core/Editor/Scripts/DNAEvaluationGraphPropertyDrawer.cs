@@ -4,6 +4,9 @@ using UnityEditor;
 namespace UMA.Editors
 {
     [CustomPropertyDrawer(typeof(DNAEvaluationGraph), true)]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public class DNAEvaluationGraphPropertyDrawer : PropertyDrawer
 	{
 

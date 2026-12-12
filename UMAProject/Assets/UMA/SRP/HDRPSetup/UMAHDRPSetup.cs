@@ -84,6 +84,9 @@ namespace UMA
     using UnityEditor;
     using UnityEditor.Rendering;
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class UMAHDRPSetupEditorUtility
     {
         private const int MaxCustomDiffusionProfiles = 15;

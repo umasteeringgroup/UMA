@@ -32,6 +32,9 @@ using UnityEngine.Events;
 
 namespace UMA
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     [PreferBinarySerialization]
     public partial class UMAAssetIndexer : ScriptableObject /*, ISerializationCallbackReceiver */
     {
@@ -488,6 +491,9 @@ namespace UMA
         }
 
 #if UNITY_EDITOR
+		#if UNITY_6000_7_OR_NEWER
+		[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+		#endif
 		private static class IndexerBuildTrace
 		{
 			private const string PrefEnabled = "UMA_INDEXER_TRACE_DUPLICATES";
@@ -1279,9 +1285,8 @@ namespace UMA
         private static void CleanupTransientGenerationState()
         {
             UMAGeneratorBuiltin[] generators =
-                UnityEngine.Object.FindObjectsByType<UMAGeneratorBuiltin>(
-                    FindObjectsInactive.Include,
-                    FindObjectsSortMode.None);
+                global::UMA.UMAObjectUtility.FindObjectsByType<UMAGeneratorBuiltin>(
+                    FindObjectsInactive.Include);
             for (int generatorIndex = 0;
                  generatorIndex < generators.Length;
                  generatorIndex++)

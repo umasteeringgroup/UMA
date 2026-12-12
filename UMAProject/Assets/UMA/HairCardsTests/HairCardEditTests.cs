@@ -10,6 +10,9 @@ namespace UMA.HairCards.Editor.Tests
 {
     /// <summary>Direct card editing (HairCardEdits, HairCardEditCommands). Works on an in-memory
     /// copy of an example groom; the asset itself is never changed or saved.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class HairCardEditTests
     {
         private const string ExamplePath = "Assets/UMA/HairCardsExamples/ShortHairPart/ShortHairPart_HairGroom.asset";

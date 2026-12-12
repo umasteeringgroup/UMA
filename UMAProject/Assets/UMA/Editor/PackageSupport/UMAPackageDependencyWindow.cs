@@ -41,6 +41,9 @@ namespace UMA.Editors.PackageSupport
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAPackageDependencyCatalog
     {
         private static readonly UMAPackageDependency[] dependencies =
@@ -51,10 +54,6 @@ namespace UMA.Editors.PackageSupport
             new UMAPackageDependency("com.unity.collections", "Collections",
                 UMAPackageDependencyKind.Required,
                 "Native containers used by UMA mesh and slot processing."),
-            new UMAPackageDependency("com.unity.jobs", "Jobs",
-                UMAPackageDependencyKind.Required,
-                "Job scheduling used by UMA mesh processing.",
-                "com.unity.jobs@0.70.0-preview.7"),
             new UMAPackageDependency("com.unity.mathematics", "Mathematics",
                 UMAPackageDependencyKind.Required,
                 "Math types used by Burst and jobified UMA code."),
@@ -101,6 +100,9 @@ namespace UMA.Editors.PackageSupport
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAPackageDependencyStatus
     {
         private static Dictionary<string, PackageManagerInfo> installed;
@@ -142,6 +144,9 @@ namespace UMA.Editors.PackageSupport
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAPackageDependencyWindow : EditorWindow
     {
         private const string WindowTitle = "UMA Package Dependencies";

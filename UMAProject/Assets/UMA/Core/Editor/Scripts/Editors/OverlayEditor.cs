@@ -7,6 +7,9 @@ using UnityEngine;
 
 namespace UMA.Editors
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class OverlayEditor
     {
         public static Dictionary<string, bool> OverlayExpanded = new Dictionary<string, bool>();

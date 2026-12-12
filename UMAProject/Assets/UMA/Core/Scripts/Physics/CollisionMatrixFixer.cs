@@ -3,6 +3,9 @@
 // @cond doxygen ignore
 namespace UMA.Examples
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class CollisionMatrixFixer : MonoBehaviour 
 	{
 		static int _defaultRagdollLayer = 8;

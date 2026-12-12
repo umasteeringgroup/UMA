@@ -56,6 +56,9 @@ namespace UMA
 	/// <summary>
 	/// UMA data holds the recipe for creating a character and skeleton and Unity references for a built character.
 	/// </summary>
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public class UMAData : MonoBehaviour
 	{
         // Shared by UMAData and all avatars through UMAAvatarBase. Do not redeclare in derived classes:
@@ -2273,6 +2276,9 @@ namespace UMA
 		/// The UMARecipe class contains the race, DNA, and color data required to build a UMA character.
 		/// </summary>
 		[System.Serializable]
+		#if UNITY_6000_7_OR_NEWER
+		[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+		#endif
 		public class UMARecipe 
 		{
 			public RaceData raceData;
@@ -4479,6 +4485,98 @@ namespace UMA
 			}
 		}
 
+
+		/// <summary>
+		/// generatedMaterials is not serialized, so after a script reload it is empty while the renderers still show
+		/// the materials and atlases built before the reload. With no record, the next build cannot release them and
+		/// they stay on the GPU until Unity next unloads unused assets (a full extra atlas set per avatar after every
+		/// compile). Before a texture build, this records them again in <paramref name="into"/> when it is empty, so
+		/// the build's usual cleanup releases them. Only atlases named for this UMAData (see UMARenderTextureTracker)
+		/// and the generated materials holding them are taken; temporary, cache-managed and asset textures, shared
+		/// materials and material assets are left alone.
+		/// </summary>
+		internal void AdoptVisibleMaterialsAfterReload(GeneratedMaterials into)
+		{
+			if (into == null || into.materials.Count > 0)
+			{
+				return;
+			}
+			SkinnedMeshRenderer[] visible = GetRenderers();
+			if (visible == null)
+			{
+				return;
+			}
+			UMAObjectId owner = this.GetUmaObjectId();
+			var seenMaterials = new HashSet<Material>();
+			var seenTextures = new HashSet<Texture>();
+			var atlases = new List<Texture>();
+			for (int r = 0; r < visible.Length; r++)
+			{
+				SkinnedMeshRenderer renderer = visible[r];
+				if (renderer == null)
+				{
+					continue;
+				}
+				Material[] materials = renderer.sharedMaterials;
+				for (int m = 0; m < materials.Length; m++)
+				{
+					Material material = materials[m];
+					if (material == null || !seenMaterials.Add(material) || UMAGeneratedResourceCache.IsManagedResource(material))
+					{
+						continue;
+					}
+#if UNITY_EDITOR
+					if (UnityEditor.EditorUtility.IsPersistent(material))
+					{
+						continue;
+					}
+#endif
+					atlases.Clear();
+					bool holdsOwnAtlas = false;
+					foreach (string property in material.GetTexturePropertyNames())
+					{
+						Texture texture = material.GetTexture(property);
+						if (!IsOwnAtlasAfterReload(texture, owner))
+						{
+							continue;
+						}
+						holdsOwnAtlas = true;
+						if (seenTextures.Add(texture))
+						{
+							atlases.Add(texture);
+						}
+					}
+					if (!holdsOwnAtlas)
+					{
+						continue;
+					}
+					into.materials.Add(new GeneratedMaterial
+					{
+						material = material,
+						resultingAtlasList = atlases.ToArray(),
+						skinnedMeshRenderer = renderer,
+						materialIndex = m
+					});
+				}
+			}
+		}
+
+		private static bool IsOwnAtlasAfterReload(Texture texture, UMAObjectId owner)
+		{
+			if (texture == null || UMAGeneratedResourceCache.IsManagedResource(texture))
+			{
+				return false;
+			}
+#if UNITY_EDITOR
+			if (UnityEditor.EditorUtility.IsPersistent(texture))
+			{
+				return false;
+			}
+#endif
+			return UMARenderTextureTracker.TryGetOwnershipFromTextureName(texture, out UMARenderTextureTracker.Ownership ownership) &&
+				!ownership.temporary &&
+				ownership.umaDataInstanceId == owner;
+		}
 
 		/// <summary>
 		/// Destroy textures used to render mesh.

@@ -53,6 +53,9 @@ namespace UMA.Editors
     /// not involved, and nothing here exists in a player.
     /// </summary>
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMASkinDebugView
     {
         public const string DebugShaderName = "UMA/URP/Realistic Skin SSS Debug";
@@ -155,7 +158,7 @@ namespace UMA.Editors
                 return 0;
             }
 
-            foreach (Renderer renderer in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (Renderer renderer in global::UMA.UMAObjectUtility.FindObjectsByType<Renderer>(FindObjectsInactive.Include))
             {
                 renderer.GetSharedMaterials(materials);
                 foreach (Material material in materials)

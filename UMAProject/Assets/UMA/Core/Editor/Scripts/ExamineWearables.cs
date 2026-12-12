@@ -12,6 +12,9 @@ using Object = UnityEngine.Object;
 
 namespace UMA.Editors
 {
+#if UNITY_6000_7_OR_NEWER
+[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 internal class ExamineWearables : EditorWindow
 	{
 		private readonly List<UMAWardrobeRecipe> _recipes = new List<UMAWardrobeRecipe>();

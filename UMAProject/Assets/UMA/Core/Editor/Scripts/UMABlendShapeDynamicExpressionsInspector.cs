@@ -8,6 +8,9 @@ using UnityEngine;
 namespace UMA
 {
     [CustomEditor(typeof(UMABlendShapeDynamicExpressions))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMABlendShapeDynamicExpressionsInspector : Editor
     {
         private UMABlendShapeExpressionPreset _sampleChoice;

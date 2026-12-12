@@ -521,7 +521,6 @@ namespace UMA.Editors.Tests
                 "com.unity.burst",
                 "com.unity.collections",
                 "com.unity.inputsystem",
-                "com.unity.jobs",
                 "com.unity.mathematics",
                 "com.unity.timeline",
                 "com.unity.ugui",

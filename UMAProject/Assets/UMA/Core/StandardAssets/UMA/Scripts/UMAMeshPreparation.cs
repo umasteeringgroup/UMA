@@ -38,6 +38,9 @@ namespace UMA
     /// Contains no native allocations, objects, or avatar state.
     /// </summary>
     [Serializable]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAMeshPreparation
     {
         public const int CurrentVersion = 2;

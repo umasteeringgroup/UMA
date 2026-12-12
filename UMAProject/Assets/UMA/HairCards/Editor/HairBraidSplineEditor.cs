@@ -141,6 +141,9 @@ namespace UMA.HairCards.Editor
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public partial class HairCardStage
     {
         internal readonly HairRailWorkspace RailEditorWorkspace = new HairRailWorkspace();

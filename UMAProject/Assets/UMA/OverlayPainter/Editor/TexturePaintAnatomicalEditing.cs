@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace UMA.TexturePaint.Editor
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed partial class TexturePaintStageWindow
     {
         private bool anatomicalPlacementExpanded;

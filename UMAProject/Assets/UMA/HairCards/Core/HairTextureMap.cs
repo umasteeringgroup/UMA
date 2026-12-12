@@ -13,6 +13,9 @@ namespace UMA.HairCards
     /// Pixel arrays are serialized with the groom, so Undo, duplication and recovery are atomic.
     /// </summary>
     [Serializable]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class HairTextureMap : ISerializationCallbackReceiver
     {
         [Serializable]

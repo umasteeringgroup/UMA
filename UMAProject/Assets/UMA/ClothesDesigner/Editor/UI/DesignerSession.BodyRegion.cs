@@ -5,6 +5,9 @@ using UnityEngine;
 namespace UMA.ClothesDesigner.Editor
 {
     /// <summary>The Body Region tool: paint a region on the body anywhere, then make pattern pieces from it.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed partial class DesignerSession
     {
         /// <summary>The painted region: indices of the body's triangles (the body collider's).</summary>
