@@ -203,7 +203,7 @@ namespace UMA
             if (!UMASettings.AutoAddToGlobalLibrary) return false;
             if (Application.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode) return false;
             if (BuildPipeline.isBuildingPlayer) return false;
-            if (UnityEditorInternal.InternalEditorUtility.inBatchMode) return false;
+            if (UMAGlobalLibraryAutoRegistration.SuppressBatchImport(AllowDuringTestRuns)) return false;
             if (IsPluginInstallActive()) return false;
             if (!AllowDuringTestRuns && IsTestRunActive()) return false;
             return true;
@@ -227,6 +227,13 @@ namespace UMA
 
         static MethodInfo isRunActive;
         static bool isRunActiveLooked;
+
+        // Opt-in test fixtures may exercise installation hooks in the command-line Test Runner.
+        // Ordinary batch imports and unattended builds must still suppress them.
+        internal static bool SuppressBatchImport(bool allowDuringTestRuns) =>
+            UnityEditorInternal.InternalEditorUtility.inBatchMode &&
+            !(allowDuringTestRuns && (IsTestRunActive() || Array.Exists(Environment.GetCommandLineArgs(),
+                arg => string.Equals(arg, "-runTests", StringComparison.OrdinalIgnoreCase))));
 
         internal static bool IsTestRunActive()
         {

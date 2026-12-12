@@ -19,7 +19,11 @@ namespace UMA.Editors.Tests
         private static readonly Type BatchType = typeof(UMAPluginPackageRemoval).GetNestedType("RemovalBatch", BindingFlags.NonPublic);
         private static readonly Type RemovalType = typeof(UMAPluginPackageRemoval).GetNestedType("Removal", BindingFlags.NonPublic);
 
+        [TestCase(UMAContentKind.Uma2)]
+        [TestCase(UMAContentKind.Dismemberment)]
         [TestCase(UMAContentKind.HairCards)]
+        [TestCase(UMAContentKind.ClothesDesigner)]
+        [TestCase(UMAContentKind.OverlayPainter)]
         public void RemoveAllOrdersInstalledCompanionsBeforeTheirParent(UMAContentKind parent)
         {
             if (!UMAContentPackageArchiveValidator.TryReadInstalledManifest(parent, out _, out _))

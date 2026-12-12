@@ -185,7 +185,7 @@ namespace UMA.Editors
             if (DeclinedThisSession) return false;
             if (Application.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode) return false;
             if (BuildPipeline.isBuildingPlayer) return false;
-            if (UnityEditorInternal.InternalEditorUtility.inBatchMode) return false;
+            if (UMAGlobalLibraryAutoRegistration.SuppressBatchImport(AllowDuringTestRuns)) return false;
             if (!AllowDuringTestRuns && UMAGlobalLibraryAutoRegistration.IsTestRunActive()) return false;
             return IsPluginMissing();
         }

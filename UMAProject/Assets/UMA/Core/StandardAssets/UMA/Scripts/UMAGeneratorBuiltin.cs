@@ -3130,7 +3130,9 @@ namespace UMA
 		public void Clear()
         {
             CancelActiveDirtyUpdate(false);
-			umaDirtyList.Clear();
+			// During a plugin import, Instance deliberately returns null while scripts compile.
+			var indexer = UMAAssetIndexer.Instance;
+			if (indexer != null) indexer.dirtyList.Clear();
         }
 
 		/// <inheritdoc/>

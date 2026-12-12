@@ -78,41 +78,61 @@ namespace UMA.Editors.PackageSupport
         {
             UMAContentKind.Uma3 => UMAPathUtility.Uma3ContentRoot,
             UMAContentKind.Uma2 => UMAPathUtility.Uma2ContentRoot,
-            UMAContentKind.Uma2CompatibilityExamples => "Assets/UMA/UMA2CompatibilityExamples",
-            UMAContentKind.Uma2CompatibilityTests => "Assets/UMA/UMA2CompatibilityTests",
+            UMAContentKind.Uma2CompatibilityExamples => "Assets/UMA/UMA2/Samples",
+            UMAContentKind.Uma2CompatibilityTests => "Assets/UMA/UMA2/Tests",
             UMAContentKind.OverlayPainter => "Assets/UMA/OverlayPainter",
-            UMAContentKind.OverlayPainterExamples => "Assets/UMA/OverlayPainterExamples",
-            UMAContentKind.OverlayPainterTests => "Assets/UMA/OverlayPainterTests",
+            UMAContentKind.OverlayPainterExamples => "Assets/UMA/OverlayPainter/Samples",
+            UMAContentKind.OverlayPainterTests => "Assets/UMA/OverlayPainter/Tests",
             UMAContentKind.HairCards => "Assets/UMA/HairCards",
-            UMAContentKind.HairCardsExamples => "Assets/UMA/HairCardsExamples",
-            UMAContentKind.HairCardsTests => "Assets/UMA/HairCardsTests",
+            UMAContentKind.HairCardsExamples => "Assets/UMA/HairCards/Samples",
+            UMAContentKind.HairCardsTests => "Assets/UMA/HairCards/Tests",
             UMAContentKind.Dismemberment => "Assets/UMA/UMADismemberment",
             UMAContentKind.DismembermentExamples => "Assets/UMA/UMADismemberment/Samples",
             UMAContentKind.DismembermentTests => "Assets/UMA/UMADismemberment/Tests",
             UMAContentKind.ClothesDesigner => "Assets/UMA/ClothesDesigner",
-            UMAContentKind.ClothesDesignerExamples => "Assets/UMA/ClothesDesignerExamples",
-            UMAContentKind.ClothesDesignerTests => "Assets/UMA/ClothesDesignerTests",
+            UMAContentKind.ClothesDesignerExamples => "Assets/UMA/ClothesDesigner/Samples",
+            UMAContentKind.ClothesDesignerTests => "Assets/UMA/ClothesDesigner/Tests",
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
 
         public static string ManifestPath(UMAContentKind kind) =>
             Root(kind) + "/" + ManifestFileName;
 
-        /// <summary>
-        /// Where earlier releases installed this package. Hair Card Tests lived inside the Hair Cards folder up to
-        /// 3.1.5. UMA2Compatibility and its companions lived beside the UMA folder, and Hair Card Examples in
-        /// Assets/UMAProjectData, up to 3.1.6. An existing copy there is moved to <see cref="Root"/>, keeping its
-        /// GUIDs and local edits, when the package is installed again.
-        /// </summary>
-        public static string LegacyRoot(UMAContentKind kind) => kind switch
+        // Keep the first historical root stable for callers of the original API.
+        public static string LegacyRoot(UMAContentKind kind) => LegacyRoots(kind).FirstOrDefault();
+
+        public static string[] LegacyRoots(UMAContentKind kind) => kind switch
         {
-            UMAContentKind.HairCardsTests => "Assets/UMA/HairCards/Editor/Tests",
-            UMAContentKind.Uma2 => UMAPathUtility.LegacyUma2ContentRoot,
-            UMAContentKind.Uma2CompatibilityExamples => "Assets/UMA2CompatibilityExamples",
-            UMAContentKind.Uma2CompatibilityTests => "Assets/UMA2CompatibilityTests",
-            UMAContentKind.HairCardsExamples => "Assets/UMAProjectData/HairCards/Examples",
-            _ => null
+            UMAContentKind.Uma2 => new[] { UMAPathUtility.LegacyUma2ContentRoot },
+            UMAContentKind.Uma2CompatibilityExamples => new[] { "Assets/UMA2CompatibilityExamples", "Assets/UMA/UMA2CompatibilityExamples" },
+            UMAContentKind.Uma2CompatibilityTests => new[] { "Assets/UMA2CompatibilityTests", "Assets/UMA/UMA2CompatibilityTests" },
+            UMAContentKind.HairCardsExamples => new[] { "Assets/UMAProjectData/HairCards/Examples", "Assets/UMA/HairCardsExamples" },
+            UMAContentKind.HairCardsTests => new[] { "Assets/UMA/HairCards/Editor/Tests", "Assets/UMA/HairCardsTests" },
+            UMAContentKind.OverlayPainterExamples => new[] { "Assets/UMA/OverlayPainterExamples" },
+            UMAContentKind.OverlayPainterTests => new[] { "Assets/UMA/OverlayPainterTests" },
+            UMAContentKind.ClothesDesignerExamples => new[] { "Assets/UMA/ClothesDesignerExamples" },
+            UMAContentKind.ClothesDesignerTests => new[] { "Assets/UMA/ClothesDesignerTests" },
+            _ => Array.Empty<string>()
         };
+
+        // Only these catalog mappings can account for an incoming GUID registered elsewhere.
+        internal static string RelocatedPath(UMAContentKind kind, string source, string path)
+        {
+            if (path == null || !path.StartsWith(source + "/", StringComparison.Ordinal)) return path;
+            string suffix = path.Substring(source.Length);
+            if (kind == UMAContentKind.OverlayPainterExamples && IsUnder(suffix, "/Samples"))
+                suffix = "/Documents" + suffix.Substring("/Samples".Length);
+            return Root(kind) + suffix;
+        }
+
+        internal static bool MatchesPreviousPath(UMAContentKind kind, string path, string previous)
+        {
+            if (string.IsNullOrEmpty(previous)) return false;
+            if (kind == UMAContentKind.OverlayPainterExamples && IsUnder(path, Root(kind) + "/SlotMask") &&
+                path.Remove(Root(kind).Length, "/SlotMask".Length) == previous) return true;
+            return LegacyRoots(kind).Any(old => previous.StartsWith(old + "/", StringComparison.Ordinal) &&
+                RelocatedPath(kind, old, previous) == path);
+        }
 
         public static string[] Dependencies(UMAContentKind kind) => kind switch
         {
@@ -156,10 +176,12 @@ namespace UMA.Editors.PackageSupport
         public static bool IsTests(UMAContentKind kind) => Dependencies(kind).Contains("test-framework");
 
         public static bool IsCompanionPath(UMAContentKind parent, string path) => Companions(parent).Any(child =>
-            IsUnder(path, Root(child)) || (LegacyRoot(child) != null && IsUnder(path, LegacyRoot(child))));
+            IsUnder(path, Root(child)) || LegacyRoots(child).Any(old => IsUnder(path, old)));
 
         private static bool IsUnder(string path, string root) =>
-            path == root || path == root + ".meta" || path.StartsWith(root + "/", StringComparison.Ordinal);
+            string.Equals(path, root, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(path, root + ".meta", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase);
 
         public static bool OwnsPluginPath(UMAContentKind kind, string path) =>
             path.StartsWith(Root(kind) + "/", StringComparison.Ordinal) && !IsCompanionPath(kind, path);
@@ -167,13 +189,13 @@ namespace UMA.Editors.PackageSupport
         public static string Description(UMAContentKind kind) => kind switch
         {
             UMAContentKind.Uma2 => "Legacy UMA 2 races, base recipes, DNA converters, expressions, animations, random sets and required base-character resources, retaining their existing GUIDs. Base characters work without Examples; optional clothing, hair and utility-slot samples are in the Examples companion. Requires UMA Core, UMA 3 Content and render-pipeline support. This is compatibility content for current UMA on Unity 6.3+, not the old UMA 2 engine.",
-            UMAContentKind.Uma2CompatibilityExamples => "Optional legacy clothing, hair, tattoos and utility-slot examples, male and female example base recipes, and a setup guide. Installs to Assets/UMA/UMA2CompatibilityExamples with existing wearable GUIDs preserved. Requires UMA2Compatibility, UMA 3 Content and render-pipeline support.",
+            UMAContentKind.Uma2CompatibilityExamples => "Optional legacy clothing, hair, tattoos and utility-slot examples, male and female example base recipes, and a setup guide. Installs to Assets/UMA/UMA2/Samples with existing wearable GUIDs preserved. Requires UMA2Compatibility, UMA 3 Content and render-pipeline support.",
             UMAContentKind.Uma2CompatibilityTests => "Optional automated coverage, archive ownership, path resolution and documentation registration tests for UMA2Compatibility. Requires UMA2Compatibility and Unity Test Framework.",
             UMAContentKind.OverlayPainter => "Paint and author layered textures directly on UMA characters or in the 2D texture view. Includes material channels, masks, layer effects, editable paths, and procedural generators for clothing, skin, and other surfaces.",
             UMAContentKind.OverlayPainterExamples => "Example assets and presets for learning Overlay Painter workflows. Requires Overlay Painter, UMA 3 Content, and render pipeline support.",
             UMAContentKind.OverlayPainterTests => "Automated tests for developers extending or validating Overlay Painter. Requires Overlay Painter and the Unity Test Framework; it is optional for normal painting workflows.",
             UMAContentKind.HairCards => "Create and groom hair cards on meshes and UMA characters. Paint growth regions, sculpt guides, build procedural hairstyles, author LODs, and bake meshes, slots, overlays, and wardrobe recipes. Includes runtime groom support. UMA's render pipeline support supplies the optional hair shaders and atlas textures. User grooms, exports, recovery, and preferences remain outside the plugin folder.",
-            UMAContentKind.HairCardsExamples => "Optional authored hair grooms, preview assets and textures, installed to Assets/UMA/HairCardsExamples. Requires Hair Cards, UMA 3 content and render pipeline support. Other user hair projects are not part of this package.",
+            UMAContentKind.HairCardsExamples => "Optional authored hair grooms, preview assets and textures, installed to Assets/UMA/HairCards/Samples. Requires Hair Cards, UMA 3 content and render pipeline support. Other user hair projects are not part of this package.",
             UMAContentKind.HairCardsTests => "Optional automated Hair Cards editor and mesh-generation tests. Requires Hair Cards and Unity Test Framework.",
             UMAContentKind.Dismemberment => "Runtime UMA mesh dismemberment, cut capping, detached-piece ownership and physics, surface cuts, bleeding and fluid decals. Includes editor configuration and documentation. Normal UMA avatar generation does not require this plugin.",
             UMAContentKind.DismembermentExamples => "Dismemberment demo scene, callbacks, UI helper scripts, cap materials and surface-fluid profiles. Requires Dismemberment, UMA3 Content and SRP Support.",
@@ -232,7 +254,7 @@ namespace UMA.Editors.PackageSupport
                 UMAContentKind.Uma2CompatibilityExamples => new[] { "Recipes/UMA2 Male Example.asset", "Recipes/UMA2 Female Example.asset", "UMA2.Content.asmref", "Wearables/Example/AdditionalSlots/Locomotion/LocomotionSlotScript.cs", "README.md" },
                 UMAContentKind.Uma2CompatibilityTests => new[] { "Editor/UMA2Compatibility.Editor.Tests.asmdef", "Editor/UMA2CompatibilityTests.cs" },
                 UMAContentKind.OverlayPainter => new[] { "Runtime/UMA.TexturePaint.Runtime.asmdef", "Editor/UMA.TexturePaint.Editor.asmdef", "Editor/TexturePaintPluginActions.cs", "Shaders/StrokeRasterize.compute" },
-                UMAContentKind.OverlayPainterExamples => new[] { "Samples/Overlay Painter Document.asset" },
+                UMAContentKind.OverlayPainterExamples => new[] { "Documents/Overlay Painter Document.asset" },
                 UMAContentKind.OverlayPainterTests => new[] { "UMA.TexturePaint.Editor.Tests.asmdef" },
                 UMAContentKind.HairCards => new[] { "Core/UMA.HairCards.Core.asmdef", "Runtime/UMA.HairCards.Runtime.asmdef", "Editor/UMA.HairCards.Editor.asmdef", "Editor/HairCardsPluginActions.cs", "UMAPluginDocumentation.json" },
                 UMAContentKind.HairCardsExamples => new[] { "ShortHairPart/ShortHairPart_HairGroom.asset" },
@@ -319,8 +341,7 @@ namespace UMA.Editors.PackageSupport
                             "That GUID can redirect an upgrade back into Packages: " + path;
                     return false;
                 }
-                if (!path.StartsWith(expectedRoot + "/",
-                        StringComparison.Ordinal))
+                if (!UMAContentCatalog.OwnsPluginPath(kind, path))
                 {
                     error = "Archive path is outside " + expectedRoot + ": " + path;
                     return false;
@@ -465,14 +486,7 @@ namespace UMA.Editors.PackageSupport
                     return false;
                 }
                 // A copy at the package's earlier location keeps these GUIDs until the installer moves it.
-                string legacyRoot = UMAContentCatalog.LegacyRoot(kind);
-                bool isMovableLegacyPath = legacyRoot != null &&
-                    !AssetDatabase.IsValidFolder(expectedRoot) &&
-                    pair.Key.StartsWith(expectedRoot + "/",
-                        StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(registeredPath,
-                        legacyRoot + pair.Key.Substring(expectedRoot.Length),
-                        StringComparison.OrdinalIgnoreCase);
+                bool isMovableLegacyPath = UMAContentCatalog.MatchesPreviousPath(kind, pair.Key, registeredPath);
                 if (!string.IsNullOrEmpty(registeredPath) &&
                     !string.Equals(registeredPath, pair.Key,
                         StringComparison.OrdinalIgnoreCase) &&
@@ -505,6 +519,15 @@ namespace UMA.Editors.PackageSupport
             {
                 manifest = JsonUtility.FromJson<UMAContentManifest>(
                     File.ReadAllText(absolutePath));
+                // Only installed parent baselines can predate the companion split.
+                // Never strip paths from incoming archives to make validation pass.
+                if (manifest != null && UMAContentCatalog.IsPlugin(kind) && UMAContentCatalog.ParentPlugin(kind) == null)
+                {
+                    manifest.ownedPaths = manifest.ownedPaths?.Where(p => p == null ||
+                        !UMAContentCatalog.IsCompanionPath(kind, p)).ToArray();
+                    manifest.assets = manifest.assets?.Where(a => a?.path == null ||
+                        !UMAContentCatalog.IsCompanionPath(kind, a.path)).ToArray();
+                }
                 return TryValidateManifestStructure(manifest, kind, out error);
             }
             catch (Exception exception)
@@ -579,7 +602,7 @@ namespace UMA.Editors.PackageSupport
             var owned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string path in manifest.ownedPaths ?? Array.Empty<string>())
             {
-                if (!IsSafeOwnedPath(path, rootPrefix) ||
+                if (!IsSafeOwnedPath(path, rootPrefix) || !UMAContentCatalog.OwnsPluginPath(kind, path) ||
                     !owned.Add(path))
                 {
                     error = "The content manifest has an invalid or duplicate owned path: " +
@@ -665,7 +688,7 @@ namespace UMA.Editors.PackageSupport
                 return false;
             string[] segments = path.Split('/');
             return segments.All(segment => !string.IsNullOrEmpty(segment) &&
-                                           segment != "." && segment != "..");
+                                           !segment.StartsWith(".", StringComparison.Ordinal) && !segment.EndsWith("~", StringComparison.Ordinal));
         }
 
         private static bool IsHex(string value, int length)

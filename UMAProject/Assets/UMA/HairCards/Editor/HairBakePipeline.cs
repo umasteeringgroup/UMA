@@ -247,6 +247,13 @@ namespace UMA.HairCards.Editor
             groom.EnsureIntegrity();
             HairBakeSettings settings = groom.BakeSettings;
             string folder = NormalizeFolder(settings.outputFolder);
+            // The installer preserves edited 3.1.7 grooms verbatim. Only redirect
+            // bake targets of samples that actually moved with their output tree.
+            const string legacySamples = "Assets/UMA/HairCardsExamples/";
+            const string currentSamples = "Assets/UMA/HairCards/Samples/";
+            if (folder.StartsWith(legacySamples, StringComparison.Ordinal) &&
+                AssetDatabase.GetAssetPath(groom).StartsWith(currentSamples, StringComparison.Ordinal))
+                folder = currentSamples + folder.Substring(legacySamples.Length);
             if (string.IsNullOrEmpty(folder) || !folder.StartsWith("Assets", StringComparison.Ordinal))
             {
                 outcome.warnings.Add("The bake output folder must be inside Assets.");

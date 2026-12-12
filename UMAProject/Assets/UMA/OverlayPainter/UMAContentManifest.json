@@ -329,9 +329,6 @@
         "Assets/UMA/OverlayPainter/Runtime/TextureStore.cs",
         "Assets/UMA/OverlayPainter/Runtime/UMA.TexturePaint.Runtime.asmdef",
         "Assets/UMA/OverlayPainter/Runtime/WorldSpaceStrokeSampler.cs",
-        "Assets/UMA/OverlayPainter/Samples",
-        "Assets/UMA/OverlayPainter/Samples/README.md",
-        "Assets/UMA/OverlayPainter/Samples/SlotMaskExample.asset",
         "Assets/UMA/OverlayPainter/Shaders",
         "Assets/UMA/OverlayPainter/Shaders/Blur.compute",
         "Assets/UMA/OverlayPainter/Shaders/ChannelPack.compute",
@@ -2969,30 +2966,6 @@
             "sha256": "f99bfd3cf4da657e0b3abf4bf47ec14f1631d791dcd317b1988a601ad32ac7d5",
             "metaBytes": 240,
             "metaSha256": "5ffa0891fb2635784c95a5810c5660f6fc7128c272e3a0115eb9a454aa714acd"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples",
-            "guid": "5a2d20da9100c7645ad030ecdf21fdae",
-            "bytes": 0,
-            "sha256": "",
-            "metaBytes": 172,
-            "metaSha256": "3a7d90e49d0dc93610217277677609452be8cbf0968ee0761c97d429d5a5bd86"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/README.md",
-            "guid": "b78578120e875564b92be79bd6df84d4",
-            "bytes": 635,
-            "sha256": "44556eae7f0994c45e1463c3d081750ca3185a997ff780ceb141ac0c08d6f4f2",
-            "metaBytes": 158,
-            "metaSha256": "ddf13c20d550b0ea8f617f9ef6ef50bc9b3991661a577e630b67ae3e554150f3"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/SlotMaskExample.asset",
-            "guid": "56de2b79077dee2448925764f9945981",
-            "bytes": 974,
-            "sha256": "2c27307f9ea0d5339dbe1b91ddc403bfb80003bf53a7a70967433b7da5ca0f47",
-            "metaBytes": 182,
-            "metaSha256": "48e4f0cd096da65267226c27d282ef5c69412a350940782227a94b65fc388e5e"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Shaders",

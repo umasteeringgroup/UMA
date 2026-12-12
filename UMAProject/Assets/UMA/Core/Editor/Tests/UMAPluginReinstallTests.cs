@@ -141,6 +141,16 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase(UMAContentKind.Uma3, true)]
+        [TestCase(UMAContentKind.Uma2, false)]
+        [TestCase(UMAContentKind.Uma2, true)]
+        [TestCase(UMAContentKind.Dismemberment, false)]
+        [TestCase(UMAContentKind.Dismemberment, true)]
+        [TestCase(UMAContentKind.HairCards, false)]
+        [TestCase(UMAContentKind.HairCards, true)]
+        [TestCase(UMAContentKind.ClothesDesigner, false)]
+        [TestCase(UMAContentKind.ClothesDesigner, true)]
+        [TestCase(UMAContentKind.OverlayPainter, false)]
+        [TestCase(UMAContentKind.OverlayPainter, true)]
         public void ReplacementOptionControlsExtraFilesAndPreservesNestedCompanions(UMAContentKind kind, bool removeExtras)
         {
             string backup = Path.GetFullPath(root + "/Backup");
@@ -151,24 +161,52 @@ namespace UMA.Editors.Tests
             File.WriteAllText(backup + "/Extra.meta", "extra folder identity");
             string packageRoot = UMAContentCatalog.Root(kind);
             var manifest = new UMAContentManifest { ownedPaths = new[] { packageRoot + "/Packaged.txt" } };
-            if (kind == UMAContentKind.HairCards)
+            var folders = UMAContentCatalog.Companions(kind)
+                .Select(child => UMAContentCatalog.Root(child).Substring(packageRoot.Length + 1)).ToList();
+            if (kind == UMAContentKind.HairCards) folders.Add("Editor/Tests");
+            foreach (string folder in folders)
             {
-                Directory.CreateDirectory(backup + "/Editor/Tests");
-                File.WriteAllText(backup + "/Editor/Tests.meta", "companion identity");
-                File.WriteAllText(backup + "/Editor/Tests/CustomTest.txt", "companion content");
+                Directory.CreateDirectory(backup + "/" + folder);
+                File.WriteAllText(backup + "/" + folder + ".meta", folder + " identity");
+                File.WriteAllText(backup + "/" + folder + "/Custom.txt", folder + " local edit");
+                File.WriteAllText(backup + "/" + folder + "/UMAContentManifest.json", "baseline");
                 // Old parent manifests can still list files now owned by a companion.
-                manifest.ownedPaths = manifest.ownedPaths.Concat(new[] { packageRoot + "/Editor/Tests/CustomTest.txt" }).ToArray();
+                manifest.ownedPaths = manifest.ownedPaths.Append(packageRoot + "/" + folder + "/Custom.txt").ToArray();
             }
-            typeof(UMAContentPackageInstaller).GetMethod("RestoreUnownedPluginFiles", BindingFlags.Static | BindingFlags.NonPublic)
-                .Invoke(null, new object[] { kind, manifest, manifest, backup, destination, removeExtras });
+            if (UMAContentCatalog.IsPlugin(kind))
+            {
+                const string guid = "0123456789abcdef0123456789abcdef";
+                const string source = "/Installed.cs";
+                File.WriteAllText(backup + source, "previous valid source");
+                File.WriteAllText(backup + source + ".meta", "guid: " + guid);
+                var incoming = Manifest(new UMAContentManifestAsset { path = packageRoot + source, guid = guid, bytes = 123 });
+                incoming.ownedPaths = new[] { packageRoot + source, packageRoot + "/Packaged.txt" };
+                foreach (string path in Directory.GetFiles(backup, "*", SearchOption.AllDirectories))
+                {
+                    var copy = destination + path.Substring(backup.Length);
+                    Directory.CreateDirectory(Path.GetDirectoryName(copy));
+                    File.Copy(path, copy);
+                }
+                typeof(UMAContentPackageInstaller).GetMethod("PreparePluginReplacement", BindingFlags.Static | BindingFlags.NonPublic)
+                    .Invoke(null, new object[] { kind, manifest, incoming, destination, removeExtras });
+                // A restart before Unity imports the new package must still be able to compile.
+                Assert.That(File.ReadAllText(destination + source), Is.EqualTo("previous valid source"));
+                Assert.That(File.ReadAllText(destination + source + ".meta"), Is.EqualTo("guid: " + guid));
+            }
+            else
+            {
+                typeof(UMAContentPackageInstaller).GetMethod("RestoreUnownedPluginFiles", BindingFlags.Static | BindingFlags.NonPublic)
+                    .Invoke(null, new object[] { kind, manifest, manifest, backup, destination, removeExtras });
+            }
             Assert.That(File.Exists(destination + "/Packaged.txt"), Is.False, "The import must supply packaged files.");
             Assert.That(File.Exists(destination + "/Extra/Custom.txt"), Is.EqualTo(!removeExtras));
             Assert.That(File.Exists(destination + "/Extra.meta"), Is.EqualTo(!removeExtras));
             Assert.That(File.ReadAllText(backup + "/Extra/Custom.txt"), Is.EqualTo("extra user content"), "Recovery backup must remain intact.");
-            if (kind == UMAContentKind.HairCards)
+            foreach (string folder in folders)
             {
-                Assert.That(File.ReadAllText(destination + "/Editor/Tests.meta"), Is.EqualTo("companion identity"));
-                Assert.That(File.ReadAllText(destination + "/Editor/Tests/CustomTest.txt"), Is.EqualTo("companion content"));
+                Assert.That(File.ReadAllText(destination + "/" + folder + ".meta"), Is.EqualTo(folder + " identity"));
+                Assert.That(File.ReadAllText(destination + "/" + folder + "/Custom.txt"), Is.EqualTo(folder + " local edit"));
+                Assert.That(File.ReadAllText(destination + "/" + folder + "/UMAContentManifest.json"), Is.EqualTo("baseline"));
             }
         }
 

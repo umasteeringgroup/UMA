@@ -21,7 +21,7 @@ namespace UMA.ClothesDesigner.Editor
         public const int PatternWidth = 160, PatternHeight = 200;
         public const int DrapeWidth = 200, DrapeHeight = 250;
         /// <summary>Where Clothes Designer Examples keeps the pictures it ships.</summary>
-        public const string ShippedFolder = "Assets/UMA/ClothesDesignerExamples/Previews";
+        public const string ShippedFolder = "Assets/UMA/ClothesDesigner/Samples/Previews";
         /// <summary>How long each sample is draped for its picture.</summary>
         public const int DrapeFrames = 400;
         /// <summary>The race the shipped pictures are rendered on.</summary>

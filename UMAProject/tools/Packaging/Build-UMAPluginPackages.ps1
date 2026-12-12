@@ -1,7 +1,8 @@
 param(
     [string]$Destination = "Build/Plugins",
     [switch]$SkipCore,
-    [string[]]$PluginIds = @()
+    [string[]]$PluginIds = @(),
+    [string]$StageDirectory = 'Build/CorePackage'
 )
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "Build-UMAContentPackages.ps1") -FunctionsOnly
@@ -27,22 +28,30 @@ $manifestGuids['clothes-designer'] = '6d9ff568f87a4a3ba33b272b6b77ac2c'
 $manifestGuids['clothes-designer-examples'] = '8767f0b1347a4787b6979b504f2c89fa'
 $manifestGuids['clothes-designer-tests'] = '4009aff20b1d4f0aa751042b69c2916e'
 $definitions = @(
-    @{ Id='uma2'; Name='UMA2Compatibility'; Root='Assets/UMA2'; Dependencies=@('core','srp','uma3'); Required=@('UMA2.Content.asmdef','UMAPluginDocumentation.json','UMA2Docs/UMA2Compatibility.md') },
-    @{ Id='uma2-compatibility-examples'; Name='UMA2CompatibilityExamples'; Root='Assets/UMA2CompatibilityExamples'; Dependencies=@('core','uma2','uma3','srp'); Required=@('Recipes/UMA2 Male Example.asset','Recipes/UMA2 Female Example.asset','UMA2.Content.asmref','Wearables/Example/AdditionalSlots/Locomotion/LocomotionSlotScript.cs','README.md') },
-    @{ Id='uma2-compatibility-tests'; Name='UMA2CompatibilityTests'; Root='Assets/UMA2CompatibilityTests'; Dependencies=@('core','uma2','test-framework'); Required=@('Editor/UMA2Compatibility.Editor.Tests.asmdef','Editor/UMA2CompatibilityTests.cs') },
+    @{ Id='uma2'; Name='UMA2Compatibility'; Root='Assets/UMA/UMA2'; Dependencies=@('core','srp','uma3'); Required=@('UMA2.Content.asmdef','UMAPluginDocumentation.json','UMA2Docs/UMA2Compatibility.md') },
+    @{ Id='uma2-compatibility-examples'; Name='UMA2CompatibilityExamples'; Root='Assets/UMA/UMA2/Samples'; Dependencies=@('core','uma2','uma3','srp'); Required=@('Recipes/UMA2 Male Example.asset','Recipes/UMA2 Female Example.asset','UMA2.Content.asmref','Wearables/Example/AdditionalSlots/Locomotion/LocomotionSlotScript.cs','README.md') },
+    @{ Id='uma2-compatibility-tests'; Name='UMA2CompatibilityTests'; Root='Assets/UMA/UMA2/Tests'; Dependencies=@('core','uma2','test-framework'); Required=@('Editor/UMA2Compatibility.Editor.Tests.asmdef','Editor/UMA2CompatibilityTests.cs') },
     @{ Id='hair-cards'; Name='HairCards'; Root='Assets/UMA/HairCards'; Dependencies=@('core'); Required=@('Core/UMA.HairCards.Core.asmdef','Runtime/UMA.HairCards.Runtime.asmdef','Editor/UMA.HairCards.Editor.asmdef','Editor/HairCardsPluginActions.cs','UMAPluginDocumentation.json') },
-    @{ Id='hair-cards-examples'; Name='HairCardsExamples'; Root='Assets/UMAProjectData/HairCards/Examples'; Dependencies=@('core','hair-cards','uma3','srp'); Required=@('ShortHairPart/ShortHairPart_HairGroom.asset') },
-    @{ Id='hair-cards-tests'; Name='HairCardsTests'; Root='Assets/UMA/HairCardsTests'; Dependencies=@('core','hair-cards','test-framework'); Required=@('UMA.HairCards.Editor.Tests.asmdef') },
-    @{ Id='dismemberment'; Name='Dismemberment'; Root='Assets/UMA/UMADismemberment'; Exclude=@('Samples','Tests'); Dependencies=@('core'); Required=@('Runtime/UMA.Dismemberment.Runtime.asmdef','Editor/UMA.Dismemberment.Editor.asmdef','Editor/DismembermentPluginActions.cs','UMAPluginDocumentation.json') },
+    @{ Id='hair-cards-examples'; Name='HairCardsExamples'; Root='Assets/UMA/HairCards/Samples'; Dependencies=@('core','hair-cards','uma3','srp'); Required=@('ShortHairPart/ShortHairPart_HairGroom.asset') },
+    @{ Id='hair-cards-tests'; Name='HairCardsTests'; Root='Assets/UMA/HairCards/Tests'; Dependencies=@('core','hair-cards','test-framework'); Required=@('UMA.HairCards.Editor.Tests.asmdef') },
+    @{ Id='dismemberment'; Name='Dismemberment'; Root='Assets/UMA/UMADismemberment'; Dependencies=@('core'); Required=@('Runtime/UMA.Dismemberment.Runtime.asmdef','Editor/UMA.Dismemberment.Editor.asmdef','Editor/DismembermentPluginActions.cs','UMAPluginDocumentation.json') },
     @{ Id='dismemberment-examples'; Name='DismembermentExamples'; Root='Assets/UMA/UMADismemberment/Samples'; Dependencies=@('core','dismemberment','uma3','srp'); Required=@('Scripts/UMA.Dismemberment.Samples.asmdef','Materials/SliceFill.mat') },
     @{ Id='dismemberment-tests'; Name='DismembermentTests'; Root='Assets/UMA/UMADismemberment/Tests'; Dependencies=@('core','dismemberment','test-framework'); Required=@('Editor/UMA.Dismemberment.Editor.Tests.asmdef') },
     @{ Id='overlay-painter'; Name='OverlayPainter'; Root='Assets/UMA/OverlayPainter'; Dependencies=@('core'); Required=@('Runtime/UMA.TexturePaint.Runtime.asmdef','Editor/UMA.TexturePaint.Editor.asmdef','Editor/TexturePaintPluginActions.cs','Shaders/StrokeRasterize.compute') },
-    @{ Id='overlay-painter-examples'; Name='OverlayPainterExamples'; Root='Assets/UMA/OverlayPainterExamples'; Dependencies=@('core','overlay-painter','uma3','srp'); Required=@('Samples/Overlay Painter Document.asset') },
-    @{ Id='overlay-painter-tests'; Name='OverlayPainterTests'; Root='Assets/UMA/OverlayPainterTests'; Dependencies=@('core','overlay-painter','test-framework'); Required=@('UMA.TexturePaint.Editor.Tests.asmdef') },
+    @{ Id='overlay-painter-examples'; Name='OverlayPainterExamples'; Root='Assets/UMA/OverlayPainter/Samples'; Dependencies=@('core','overlay-painter','uma3','srp'); Required=@('Documents/Overlay Painter Document.asset') },
+    @{ Id='overlay-painter-tests'; Name='OverlayPainterTests'; Root='Assets/UMA/OverlayPainter/Tests'; Dependencies=@('core','overlay-painter','test-framework'); Required=@('UMA.TexturePaint.Editor.Tests.asmdef') },
     @{ Id='clothes-designer'; Name='ClothesDesigner'; Root='Assets/UMA/ClothesDesigner'; Dependencies=@('core'); Required=@('Editor/UMA.ClothesDesigner.Editor.asmdef','Editor/ClothesDesignerPluginActions.cs','Editor/ClothesDesignerWorkflow.cs','Shaders/ClothesDesignerClothSolver.compute','UMAPluginDocumentation.json') },
-    @{ Id='clothes-designer-examples'; Name='ClothesDesignerExamples'; Root='Assets/UMA/ClothesDesignerExamples'; Dependencies=@('core','clothes-designer','uma3','srp'); Required=@('README.md','Patterns/Sleeveless Vest.asset') },
-    @{ Id='clothes-designer-tests'; Name='ClothesDesignerTests'; Root='Assets/UMA/ClothesDesignerTests'; Dependencies=@('core','clothes-designer','test-framework'); Required=@('UMA.ClothesDesigner.Editor.Tests.asmdef') }
+    @{ Id='clothes-designer-examples'; Name='ClothesDesignerExamples'; Root='Assets/UMA/ClothesDesigner/Samples'; Dependencies=@('core','clothes-designer','uma3','srp'); Required=@('README.md','Patterns/Sleeveless Vest.asset','Patterns/T-Shirt.asset','Patterns/Jeans.asset') },
+    @{ Id='clothes-designer-tests'; Name='ClothesDesignerTests'; Root='Assets/UMA/ClothesDesigner/Tests'; Dependencies=@('core','clothes-designer','test-framework'); Required=@('UMA.ClothesDesigner.Editor.Tests.asmdef') }
 )
+# Determine ownership against the entire catalog, including unselected companions.
+foreach ($definition in $definitions) {
+    $prefix = $definition.Root + '/'
+    $definition.Exclude = @($definitions | Where-Object {
+        $_.Root.StartsWith($prefix, [StringComparison]::Ordinal)
+    } | ForEach-Object { $_.Root.Substring($prefix.Length) })
+    if ($definition.Id -eq 'hair-cards') { $definition.Exclude += 'Editor/Tests' }
+}
 if ($PluginIds.Count -gt 0) {
     $unknown = @($PluginIds | Where-Object { $_ -notin $definitions.Id })
     if ($unknown.Count -gt 0) { throw "Unknown plugin IDs: $($unknown -join ', ')" }
@@ -55,8 +64,9 @@ $reports = @()
 try {
     foreach ($definition in $definitions) {
         $source = Resolve-ProjectPath $definition.Root
-        if (-not (Test-Path -LiteralPath $source -PathType Container)) { continue }
-        if (-not @($definition.Required | Where-Object { Test-Path -LiteralPath (Join-Path $source $_) -PathType Leaf }).Count) { continue }
+        $missing = @($definition.Required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $source $_) -PathType Leaf) })
+        if ($missing.Count -eq $definition.Required.Count -and $PluginIds.Count -eq 0) { continue }
+        if ($missing.Count) { throw "Missing required files under $source : $($missing -join ', ')" }
         $records = Get-SourceRecords $source $definition.Root $definition.Exclude
         foreach ($record in $records) {
             if ($ownedGuids.ContainsKey($record.Guid)) { throw "Shared plugin GUID: $($record.Guid)" }
@@ -73,7 +83,7 @@ try {
         $guid = Get-MetaGuid $file.FullName
         if ($ownedGuids.ContainsKey($guid)) { throw "Core and plugin both own $guid : $($file.FullName)" }
     }
-    if (-not $SkipCore) { [void](Stage-Core $coreSource 'Build/CorePackage') }
+    if (-not $SkipCore) { [void](Stage-Core $coreSource $StageDirectory) }
     $reportName = if ($PluginIds.Count -gt 0) { 'packages-selected.json' } else { 'packages.json' }
     $reports | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $output $reportName) -Encoding UTF8
     $reports | ConvertTo-Json -Depth 5

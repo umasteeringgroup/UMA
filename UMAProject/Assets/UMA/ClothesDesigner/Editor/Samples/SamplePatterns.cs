@@ -86,7 +86,7 @@ namespace UMA.ClothesDesigner.Editor
 
         /// <summary>
         /// Writes every sample as a pattern asset in a folder (Clothes Designer Examples ships them in
-        /// Assets/UMA/ClothesDesignerExamples/Patterns). An existing asset is updated in place and keeps its
+        /// Assets/UMA/ClothesDesigner/Samples/Patterns). An existing asset is updated in place and keeps its
         /// GUID. Saves only the samples. Returns the paths written.
         /// </summary>
         /// <param name="only">The samples to write, by name; null for all of them.</param>

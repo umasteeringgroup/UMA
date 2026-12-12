@@ -59,7 +59,7 @@ The generated lace is material detail on an existing surface, not floating geome
 
 ## Presets, saved settings and validation
 
-Install the Examples companion, then use **UMA → Overlay Painter → Examples → Create Surface Detail Presets** to recreate missing presets without replacing edited assets. Assets are under `Assets/UMA/OverlayPainterExamples/Surface Details`.
+Install the Examples companion, then use **UMA → Overlay Painter → Examples → Create Surface Detail Presets** to recreate missing presets without replacing edited assets. Assets are under `Assets/UMA/OverlayPainter/Samples/Surface Details`.
 
 Material presets retain plugin IDs and typed parameter payloads. Native path/projection presets retain construction settings and use the existing document, history and symmetry code. Generators use local deterministic streams, never Unity's global random state. CPU material work runs on workers; native path constructions run in the existing GPU shaders. Outputs share geometry and coverage. Normal Control uses full-precision queued pixels for subtle film relief.
 

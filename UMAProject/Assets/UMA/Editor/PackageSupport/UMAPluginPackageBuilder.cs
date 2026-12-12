@@ -53,6 +53,23 @@ namespace UMA.Editors.PackageSupport
         [MenuItem("UMA/Build/Open plugin folder", true)]
         private static bool CanOpenPluginFolder() => Directory.Exists(UMAPluginPackageFiles.DefaultDirectory);
 
+        /// <summary>Batch entry for comparing the menu builder with the PowerShell archives.</summary>
+        public static void BuildForValidation()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "-umaBuildDirectory");
+            if (!Application.isBatchMode || index < 0 || index + 1 >= args.Length)
+                throw new ArgumentException("Specify -umaBuildDirectory under the project's tmp directory.");
+            string output = Path.GetFullPath(args[index + 1]);
+            if (!output.StartsWith(Path.GetFullPath("tmp") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Validation output must be under tmp.");
+            var all = BuildAll(output);
+            if (all.Length != UMAContentCatalog.Plugins.Count())
+                throw new InvalidDataException("Expected the complete plugin catalog, built " + all.Length);
+            Build(UMAContentKind.OverlayPainter, Path.Combine(output, "parent-only"));
+            Debug.Log("[UMA Plugins] Validated " + all.Length + " archives and a parent-only build.");
+        }
+
         public static string[] BuildAll(string destination)
         {
             var results = BuildAllWithResults(destination);
@@ -77,11 +94,11 @@ namespace UMA.Editors.PackageSupport
         public static event Action InstalledManifestsChanged;
 
         /// <summary>
-        /// Builds every plugin whose sources are present. Unless <paramref name="updateInstalledManifests"/> is false,
+        /// Builds every plugin whose sources are present. When <paramref name="updateInstalledManifests"/> is explicitly enabled,
         /// each built package's manifest also becomes that plugin's installed manifest, so the project reports the
         /// built version and removal sees the packaged files as unchanged.
         /// </summary>
-        public static PackageBuildResult[] BuildAllWithResults(string destination, bool updateInstalledManifests = true)
+        public static PackageBuildResult[] BuildAllWithResults(string destination, bool updateInstalledManifests = false)
         {
             if (!CanBuild()) throw new InvalidOperationException("Wait for the current import or package operation to finish.");
             var kinds = UMAContentCatalog.PluginDisplayOrder.Where(k => UMAContentCatalog.PluginRequiredPaths(k).Any(File.Exists)).ToArray();
@@ -92,7 +109,7 @@ namespace UMA.Editors.PackageSupport
                 var results = BuildBatch(kinds, kind =>
                 {
                     string package = Build(kind, destination, out string manifestJson);
-                    UMAPluginPackageFiles.Remember(kind, package);
+                    if (!Application.isBatchMode) UMAPluginPackageFiles.Remember(kind, package);
                     if (updateInstalledManifests)
                     {
                         // The package is already published; a manifest that cannot be written is reported, not a failed build.
@@ -100,7 +117,7 @@ namespace UMA.Editors.PackageSupport
                         catch (Exception exception) { manifestErrors[kind] = exception.Message; }
                     }
                     return package;
-                }, i => EditorUtility.DisplayCancelableProgressBar("Build UMA plugins",
+                }, i => !Application.isBatchMode && EditorUtility.DisplayCancelableProgressBar("Build UMA plugins",
                     UMAContentCatalog.DisplayName(kinds[i]), (float)i / kinds.Length));
                 foreach (var result in results)
                     if (manifestErrors.TryGetValue(result.Kind, out string error)) result.InstalledManifestError = error;
@@ -210,7 +227,8 @@ namespace UMA.Editors.PackageSupport
             string version = UMAPackageVersionUtility.SyncFromInstalledSettings(out string umaVersion);
             if (!Version.TryParse(version.Split('-', '+')[0], out var numeric)) throw new InvalidDataException("Invalid UMA package version.");
             string[] files = EnumerateFiles(root).Where(p => UMAContentCatalog.OwnsPluginPath(kind, p) && !p.EndsWith(".meta", StringComparison.OrdinalIgnoreCase) &&
-                p != manifestPath && !p.EndsWith(".unitypackage", StringComparison.OrdinalIgnoreCase) &&
+                p != manifestPath && !p.EndsWith(".user", StringComparison.OrdinalIgnoreCase) &&
+                !p.EndsWith(".suo", StringComparison.OrdinalIgnoreCase) && !p.EndsWith(".unitypackage", StringComparison.OrdinalIgnoreCase) &&
                 !p.EndsWith("~", StringComparison.Ordinal) && !Path.GetFileName(p).StartsWith(".", StringComparison.Ordinal)).OrderBy(p => p, StringComparer.Ordinal).ToArray();
             var paths = new HashSet<string>(files, StringComparer.Ordinal);
             foreach (string file in files)
