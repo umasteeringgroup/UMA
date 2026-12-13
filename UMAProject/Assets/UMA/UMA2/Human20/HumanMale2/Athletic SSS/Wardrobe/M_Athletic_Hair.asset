@@ -17,7 +17,7 @@ MonoBehaviour:
   recipeType: Wardrobe
   DisplayValue: Male_Athletic_Hair
   compatibleRaces:
-  - HumanMale2 Athletic Race
+  - HumanMale2
   - HumanMale
   - M_Face 1
   - F_ Elf Race
@@ -42,7 +42,7 @@ MonoBehaviour:
   - M_Face 9
   - Human Male 3.0
   wardrobeRecipeThumbs:
-  - race: HumanMale2 Athletic Race
+  - race: HumanMale2
     filename: 
     thumb: {fileID: 0}
   - race: HumanMale

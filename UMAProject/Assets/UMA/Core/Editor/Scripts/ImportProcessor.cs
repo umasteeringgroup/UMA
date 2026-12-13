@@ -20,8 +20,13 @@ namespace UMA
             }
 
             string UMAVER = "UMA " + UmaAboutWindow.umaVersion;
-            if (BuildPipeline.isBuildingPlayer || UnityEditorInternal.InternalEditorUtility.inBatchMode || Application.isPlaying)
+            if (BuildPipeline.isBuildingPlayer || Application.isPlaying) return;
+            if (UnityEditorInternal.InternalEditorUtility.inBatchMode)
             {
+                // Let opted-in Test Runner fixtures exercise the real callback without
+                // initializing project settings, tags or other interactive import hooks.
+                if (UMAGlobalLibraryAutoRegistration.AllowDuringTestRuns)
+                    UMAGlobalLibraryAutoRegistration.OnPostprocessAllAssets(importedAssets, deletedAssets, movedAssets, movedFromAssetPaths);
                 return;
             }
 

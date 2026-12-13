@@ -17,6 +17,9 @@ namespace UMA
     /// The slot asset itself is never changed. Converted copies are made once per slot and race,
     /// kept for reuse, and destroyed when no recipe uses them any more.
     /// </remarks>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMALegacySlotConverter
     {
         /// <summary>Set false to turn automatic conversion off for every race.</summary>

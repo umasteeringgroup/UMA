@@ -10,6 +10,9 @@ namespace UMA.ClothesDesigner.Editor
     /// squares measured on the flat cloth, its outline, its grain arrow and its name. On the character it
     /// shows at once whether a print lands on the right piece, the right way up and unstretched.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UvCheckTexture
     {
         private static readonly Color[] PieceColors =

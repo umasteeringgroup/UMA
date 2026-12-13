@@ -17,6 +17,9 @@ namespace UMA.ClothesDesigner.Editor
     /// The tops, trousers and skirts follow the matching sample patterns' fabrics, ease and bands, which were measured
     /// to drape and stay up on Human Female 3.0.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class GarmentPresets
     {
         public const string Custom = "Custom";

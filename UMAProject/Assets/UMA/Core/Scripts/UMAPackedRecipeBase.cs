@@ -10,6 +10,9 @@ namespace UMA
 	/// <summary>
 	/// Base class for serializing recipes as "packed" int/byte based data.
 	/// </summary>
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public abstract class UMAPackedRecipeBase : UMARecipeBase
 	{
 #if UMA_UNPACK_OPTIMIZED

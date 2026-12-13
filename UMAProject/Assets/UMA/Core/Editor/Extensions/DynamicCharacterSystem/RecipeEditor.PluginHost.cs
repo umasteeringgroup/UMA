@@ -6,6 +6,9 @@ using Object = UnityEngine.Object;
 
 namespace UMA.Editors
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public partial class RecipeEditor : IUMAPluginHost, CharacterBaseEditor.IRecipeWorkingCopyOwner
     {
         // The slot and overlay controls write this inspector's working copy themselves (Add Overlay, Remove

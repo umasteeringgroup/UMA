@@ -18,26 +18,41 @@ MonoBehaviour:
   DisplayValue: Athletic Bra and Underwear
   compatibleRaces:
   - HumanFemale2 SSS
-  - Athletic Human Female 2 RaceData SSS
+  - HumanFemale2
   wardrobeRecipeThumbs:
   - race: HumanFemale2 SSS
     filename: 
     thumb: {fileID: 0}
-  - race: Athletic Human Female 2 RaceData SSS
+  - race: HumanFemale2
     filename: 
     thumb: {fileID: 0}
+  thumbnailFromTexture: 0
+  thumbnailRect:
+    serializedVersion: 2
+    x: 0.25
+    y: 0.25
+    width: 0.5
+    height: 0.5
   wardrobeSlot: Underwear
+  Appended: 0
   Hides: []
   HideTags: []
   suppressWardrobeSlots: []
   activeWardrobeSet: []
   MeshHideAssets: []
+  MeshHideAssetCollections: []
+  MeshModifiers: []
   OverrideDNA:
     PreloadValues: []
+  disabled: 0
   recipeString: '{"version":3,"packedSlotDataList":[],"slotsV2":[],"slotsV3":[{"id":"","scale":1,"copyIdx":-1,"overlays":[],"Tags":[],"Races":[]},{"id":"","scale":1,"copyIdx":-1,"overlays":[],"Tags":[],"Races":[]},{"id":"F_Base
     2.0_Athletic_Underwear","scale":100,"copyIdx":-1,"overlays":[{"id":"Fem Base
     2.0 Athletic underwear","colorIdx":0,"rect":[0.0,0.0,0.0,0.0],"isTransformed":false,"scale":{"x":1.0,"y":1.0,"z":1.0},"rotation":0.0}],"Tags":[],"Races":[]},{"id":"","scale":1,"copyIdx":-1,"overlays":[],"Tags":[],"Races":[]},{"id":"","scale":1,"copyIdx":-1,"overlays":[],"Tags":[],"Races":[]},{"id":"F_Base
     2.0_Athletic_Bra","scale":100,"copyIdx":2,"overlays":[],"Tags":[],"Races":[]}],"colors":[],"fColors":[{"name":"-","colors":[255,255,255,255,0,0,0,0,255,255,255,255,0,0,0,0,255,255,255,255,0,0,0,0],"ShaderParms":[],"alwaysUpdate":false}],"sharedColorCount":0,"race":"","packedDna":[]}'
+  forceKeep: 0
+  labelLocalFiles: 0
+  noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: Nothing

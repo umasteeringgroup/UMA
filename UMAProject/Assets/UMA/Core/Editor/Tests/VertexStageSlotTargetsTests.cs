@@ -8,6 +8,9 @@ namespace UMA.Tests
     /// <summary>
     /// The vertex editor stage's Slots panel: one Show/Edit list drives every tool.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class VertexStageSlotTargetsTests
     {
         private static SlotData Slot(string name) => SlotData.CreatePlaceholder(name, Array.Empty<string>());

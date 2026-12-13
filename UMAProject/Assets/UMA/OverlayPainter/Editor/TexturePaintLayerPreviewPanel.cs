@@ -132,6 +132,9 @@ namespace UMA.TexturePaint.Editor
     }
 
     [Overlay(typeof(SceneView), "Layer Preview", false, defaultDockZone = DockZone.Floating)]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintLayerPreviewOverlay : Overlay
     {
         private static readonly HashSet<TexturePaintLayerPreviewOverlay> Instances = new HashSet<TexturePaintLayerPreviewOverlay>();

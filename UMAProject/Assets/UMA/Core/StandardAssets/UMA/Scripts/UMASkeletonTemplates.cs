@@ -14,6 +14,9 @@ namespace UMA
     /// nothing but its root bone. Anything unusual (a missing parent, a duplicate bone, a copy that does not match)
     /// makes it step aside so the ordinary one-by-one path runs.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class UMASkeletonTemplates
     {
         internal struct Bone

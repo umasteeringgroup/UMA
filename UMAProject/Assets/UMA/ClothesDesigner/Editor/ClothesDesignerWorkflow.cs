@@ -13,7 +13,7 @@ namespace UMA.ClothesDesigner.Editor
     /// <see cref="DesignerSession"/>, one per open Vertex Editor.
     /// </summary>
     [InitializeOnLoad]
-    public sealed class ClothesDesignerWorkflow : VertexEditorWorkflow
+    public sealed partial class ClothesDesignerWorkflow : VertexEditorWorkflow
     {
         /// <summary>The workflow's name in code. Keep it stable: other tools start the designer by it.</summary>
         public const string WorkflowId = "uma.clothes-designer";
@@ -174,65 +174,86 @@ namespace UMA.ClothesDesigner.Editor
             DesignerSession session = GetSession(stage);
             GUILayout.Label(session.Mode == Mode.FitExistingSlot ? "Clothes Designer: Fit Existing Slot" : "Clothes Designer", titleStyle);
             DrawBodyLine(stage, session);
+            DrawShowSection(stage, session);
             if (session.Mode == Mode.FitExistingSlot)
             {
                 DrawRefitPanel(stage, session);
+                DrawViewSection(stage);
                 return;
             }
+            // In working order: what the body wears underneath, the pattern, its fit on this body, the tools for the
+            // draped cloth, publishing.
+            DrawWornSection(session);
             DrawPatternSection(session);
-            if (!session.HasPattern) return;
-            DrawFitSection(session);
-            if (session.ClothReady)
+            if (session.HasPattern)
             {
-                DrawToolsSection(session);
-                DrawReportSection(session);
-                DrawPublishSection(session);
+                DrawFitSection(session);
+                if (session.ClothReady)
+                {
+                    DrawToolsSection(session);
+                    DrawPublishSection(session);
+                }
             }
-            DrawFilesSection(session);
+            DrawViewSection(stage);
         }
 
+        /// <summary>One line: the race and what its body measures. The pose only when it is not the race's own.</summary>
         private void DrawBodyLine(VertexEditorStage stage, DesignerSession session)
         {
             RaceData race = stage.CharacterRace;
-            EditorGUILayout.LabelField("Race", race != null ? race.raceName : "(none)");
-            EditorGUILayout.LabelField(
-                new GUIContent("Pose", "Clothes are fitted and weighted in the pose the race's meshes were modelled in."),
-                new GUIContent(stage.OwnsTemporaryCharacter ? "Race Default" : "Scene character's pose"));
-            if (!stage.OwnsTemporaryCharacter)
-            {
-                EditorGUILayout.HelpBox("This is a character from your scene, in its own pose and shape. To fit clothes on the race's default body, use UMA > Clothes Designer > Create Clothes on Race.", MessageType.Warning);
-            }
+            string raceName = race != null ? race.raceName : "(no race)";
             if (session.Body == null)
             {
+                GUILayout.Label(raceName, wrapStyle, GUILayout.MaxWidth(panelWidth));
                 EditorGUILayout.HelpBox("The body could not be read" + (string.IsNullOrEmpty(session.BodyProblem) ? "." : ": " + session.BodyProblem), MessageType.Error);
                 if (GUILayout.Button("Capture Body Again")) session.CaptureBody();
                 return;
             }
             BodyLandmarks m = session.Body.Landmarks;
-            var bodyLabel = new GUIContent("Body", "Measured round the chest, waist and hips, arms left out.");
-            var measured = new GUIContent("chest " + m.chestCm.ToString("0") + ", waist " + m.waistCm.ToString("0") + ", hip " + m.hipCm.ToString("0") + " cm");
-            // On a narrow panel the measurements go on a line of their own rather than being cut off.
-            if (EditorGUIUtility.labelWidth + EditorStyles.label.CalcSize(measured).x <= panelWidth) EditorGUILayout.LabelField(bodyLabel, measured);
-            else
+            GUILayout.Label(new GUIContent(raceName + ": chest " + m.chestCm.ToString("0") + ", waist " + m.waistCm.ToString("0") + ", hip " + m.hipCm.ToString("0") + " cm",
+                "The race, and its body measured round the chest, waist and hips, arms left out. Clothes are fitted and weighted in the pose the race's meshes were modelled in. More measurements are under Body in the Vertex Editor window."),
+                wrapStyle, GUILayout.MaxWidth(panelWidth));
+            if (!stage.OwnsTemporaryCharacter)
             {
-                EditorGUILayout.LabelField(bodyLabel, GUIContent.none);
-                EditorGUI.indentLevel++;
-                EditorGUILayout.LabelField(measured, wrapStyle);
-                EditorGUI.indentLevel--;
+                EditorGUILayout.LabelField(
+                    new GUIContent("Pose", "Clothes are fitted and weighted in the pose the body stands in. This body is a character from your scene, in its own pose."),
+                    new GUIContent("Scene character's pose"));
+                EditorGUILayout.HelpBox("This is a character from your scene, in its own pose and shape. To fit clothes on the race's default body, use UMA > Clothes Designer > Create Clothes on Race.", MessageType.Warning);
             }
         }
 
         private void DrawPatternSection(DesignerSession session)
         {
-            if (!Section("Pattern", "Pattern")) return;
+            // The fold carries the name, so a closed Pattern section still says which pattern is open.
+            string patternTitle = session.Pattern != null ? "Pattern: " + session.Pattern.name + (session.PatternDirty ? " *" : "") : "Pattern";
+            if (!Section("Pattern", patternTitle)) return;
+            EditorGUILayout.BeginHorizontal();
             EditorGUI.BeginChangeCheck();
             var picked = (ClothesPattern)EditorGUILayout.ObjectField(new GUIContent("Pattern" + (session.PatternDirty ? " *" : ""), "The sewing pattern being fitted. * means it has changes that are not saved."),
                 session.PatternAsset, typeof(ClothesPattern), false);
             if (EditorGUI.EndChangeCheck() && ConfirmLosingWork(session)) { session.OpenPattern(picked); session.FrameCloth(); }
+            DrawSaveButtons(session.HasPattern, "Pattern", "Save the pattern. The first time, choose where.",
+                "Save Pattern As: an independent copy with a new asset. Fits keep pointing at the original.", saveAs => session.SavePattern(saveAs));
+            EditorGUILayout.EndHorizontal();
             if (session.Pattern != null && session.PatternAsset == null)
             {
                 EditorGUILayout.LabelField(" ", "'" + session.Pattern.name + "' (not saved yet)", EditorStyles.miniLabel);
             }
+            // A saved fit opens with its pattern: no pattern has to be open first.
+            EditorGUILayout.BeginHorizontal();
+            EditorGUI.BeginChangeCheck();
+            var pickedFit = (ClothesFit)EditorGUILayout.ObjectField(new GUIContent("Fit" + (session.FitDirty ? " *" : ""), "Open a saved fit: its pattern, where the pieces are placed, its pins and the drape saved with it. * means the fit has changes that are not saved."),
+                session.FitAsset, typeof(ClothesFit), false);
+            if (EditorGUI.EndChangeCheck() && pickedFit != null && pickedFit != session.FitAsset && ConfirmLosingWork(session))
+            {
+                session.OpenFit(pickedFit);
+                session.FrameCloth();
+                GUIUtility.ExitGUI();
+            }
+            DrawSaveButtons(session.HasPattern, "Fit", "Save the fit: race, placement, pins, publish settings and the drape as it is now (once the cloth is sewn), so opening the fit shows it as saved.",
+                "Save Fit As: a copy of the fit with a new asset.", saveAs => session.SaveFit(saveAs));
+            EditorGUILayout.EndHorizontal();
+            if (!string.IsNullOrEmpty(session.SaveFitNote)) GUILayout.Label(session.SaveFitNote, EditorStyles.wordWrappedMiniLabel);
             // Pattern Canvas goes on a row of its own when the four buttons do not fit the panel.
             bool oneRow = RowWidth("New", "Samples", "Generator", "Pattern Canvas") <= panelWidth;
             EditorGUILayout.BeginHorizontal();
@@ -257,11 +278,69 @@ namespace UMA.ClothesDesigner.Editor
             EditorGUILayout.EndHorizontal();
             if (!session.HasPattern)
             {
-                EditorGUILayout.HelpBox("Start from the Generator (pick a garment and its style), one of the Samples, a new pattern, or pick a saved one above.", MessageType.Info);
+                EditorGUILayout.HelpBox("Start from the Generator (pick a garment and its style), one of the Samples, a new pattern, or pick a saved pattern or fit above.", MessageType.Info);
             }
             DrawConvertRow(session);
+            if (session.HasPattern) DrawScaleSection(session);
         }
 
+        /// <summary>The scale the pattern is cut at on this body, and the ways to change it: a fold inside Pattern.</summary>
+        private void DrawScaleSection(DesignerSession session)
+        {
+            if (!SubSection("Scale", "Scale: cut at " + BodyScale.Percent(session.PatternScale))) return;
+            if (DrawScaleControls(session)) { session.FrameCloth(); GUIUtility.ExitGUI(); }
+        }
+
+        private static float overallScalePercent = 100f;
+
+        /// <summary>
+        /// The scale rows, for the designer's panel and the Pattern Canvas: the height the pattern is drawn for, what
+        /// it is cut at on this body, a scale of the fit's own, and Overall Scale (<see cref="BodyScale"/>,
+        /// <see cref="PatternScaling"/>). True when Overall Scale was applied: the caller frames its view again.
+        /// </summary>
+        public static bool DrawScaleControls(DesignerSession session)
+        {
+            ClothesPattern pattern = session.Pattern;
+            if (pattern == null) return false;
+            BodyLandmarks body = session.Body != null ? session.Body.Landmarks : null;
+            float bodyHeight = BodyScale.HeightOf(body);
+            GUILayout.Label(BodyScale.Describe(pattern, body, session.FitData), EditorStyles.wordWrappedMiniLabel);
+            float drawnFor = EditorGUILayout.DelayedFloatField(new GUIContent("Drawn For (cm)", "The height of the body this pattern is drawn for. On a body of another height the whole pattern is cut in proportion, so one pattern fits races of different heights. The standard is "
+                + BodyScale.StandardHeightCm.ToString("0") + ". 0 cuts the pattern as drawn on every body."), pattern.drawnForHeightCm);
+            if (!Mathf.Approximately(drawnFor, pattern.drawnForHeightCm)) { session.SetDrawnForHeight(drawnFor); GUIUtility.ExitGUI(); }
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button(new GUIContent("Standard", "Drawn for the standard " + BodyScale.Metres(BodyScale.StandardHeightCm) + " m body, as the samples are."), EditorStyles.miniButton, Shrinkable)) { session.SetDrawnForHeight(BodyScale.StandardHeightCm); GUIUtility.ExitGUI(); }
+            using (new EditorGUI.DisabledScope(bodyHeight <= 1f))
+            {
+                if (GUILayout.Button(new GUIContent("This Body", "Drawn at this body's own size: cut here exactly as drawn, and in proportion on other bodies. For a pattern drawn in this body's real centimetres."), EditorStyles.miniButton, Shrinkable)) { session.SetDrawnForHeight(bodyHeight); GUIUtility.ExitGUI(); }
+            }
+            EditorGUILayout.EndHorizontal();
+            if (session.FitData != null && bodyHeight > 1f)
+            {
+                bool own = session.FitData.patternHeightCm > 0f;
+                bool ownNow = EditorGUILayout.Toggle(new GUIContent("Fit's Own Scale", "Cut the pattern at a scale of this fit's own instead of the one its Drawn For height gives: for one body that needs the clothes a little larger or smaller. Saved with the fit; other fits of the pattern are not changed."), own);
+                if (ownNow != own) { session.SetFitScale(ownNow ? session.PatternScale : 0f); GUIUtility.ExitGUI(); }
+                if (own)
+                {
+                    float shown = Mathf.Round(session.PatternScale * 1000f) / 10f;
+                    float typed = EditorGUILayout.DelayedFloatField(new GUIContent("  Cut At (%)", "How large the pattern is cut on this body, in percent of the size drawn."), shown);
+                    if (typed > 0f && !Mathf.Approximately(typed, shown)) { session.SetFitScale(typed / 100f); GUIUtility.ExitGUI(); }
+                }
+            }
+            bool applied = false;
+            EditorGUILayout.BeginHorizontal();
+            overallScalePercent = EditorGUILayout.FloatField(new GUIContent("Overall Scale (%)", "Makes the whole pattern this much larger or smaller as drawn, on every body: every piece, dart, pleat, size, placement, button and trim together, so it stays the same pattern. For a pattern drawn at the wrong size, or wanted a little larger or smaller everywhere. One Undo step."), overallScalePercent);
+            using (new EditorGUI.DisabledScope(!(overallScalePercent >= PatternScaling.MinFactor * 100f) || overallScalePercent > PatternScaling.MaxFactor * 100f || Mathf.Approximately(overallScalePercent, 100f)))
+            {
+                if (GUILayout.Button(new GUIContent("Apply", "Scale the pattern by this much."), GUILayout.Width(48f)) && session.ScalePattern(overallScalePercent / 100f))
+                {
+                    overallScalePercent = 100f;
+                    applied = true;
+                }
+            }
+            EditorGUILayout.EndHorizontal();
+            return applied;
+        }
         private static UMA.CharacterSystem.UMAWardrobeRecipe convertRecipe;
         private static readonly List<string> convertMessages = new List<string>();
 
@@ -340,6 +419,7 @@ namespace UMA.ClothesDesigner.Editor
             if (GUILayout.Button(new GUIContent("Reset", ClothFitButtons.ResetTip), Shrinkable)) session.ResetToArrangement();
             if (GUILayout.Button(new GUIContent("Keep Drape", ClothFitButtons.KeepDrapeTip), Shrinkable)) session.KeepDrape();
             EditorGUILayout.EndHorizontal();
+            DrawReportSection(session);
 
             bool gpuOk = ClothSolverGpu.Supported;
             EditorGUILayout.LabelField(new GUIContent("Solver", "The GPU runs the drape; the CPU solver does the same where compute shaders are not available."),
@@ -358,7 +438,6 @@ namespace UMA.ClothesDesigner.Editor
             else if (view == ClothView.BodyDistance) GUILayout.Label("Red in the body, orange closer than the clearance, green at the clearance, blue 3 cm and more.", EditorStyles.wordWrappedMiniLabel);
             bool within = EditorGUILayout.Toggle(new GUIContent("Fold onto Itself", "Keep cloth of one piece apart from itself too, where it folds onto itself (deep folds, gathers, a long skirt), not only from other pieces. Needs a Cloth Thickness above 0."), session.FitData.selfCollideWithinPieces);
             if (within != session.FitData.selfCollideWithinPieces) { Undo.RecordObject(session.FitData, "Fold onto Itself"); session.FitData.selfCollideWithinPieces = within; session.ApplyFabric(); }
-            DrawWornUnder(session);
             bool backFaces = EditorGUILayout.Toggle(new GUIContent("Show Back Faces", "Draw the cloth from both sides, so the inside of the clothes shows through openings. Only the Scene view's preview: the baked slot is one-sided unless its material draws both faces (see Inside Facing in Publish)."), DesignerSession.ShowBackFaces);
             if (backFaces != DesignerSession.ShowBackFaces) { DesignerSession.ShowBackFaces = backFaces; session.RefreshPreview(); }
 
@@ -392,53 +471,124 @@ namespace UMA.ClothesDesigner.Editor
             }
         }
 
-        /// <summary>Clothes the body wears under these: the cloth drapes over them.</summary>
+        /// <summary>A wardrobe recipe dropped on the panel, waiting for Wear.</summary>
         private static UMAWardrobeRecipe wornToAdd;
 
-        private void DrawWornUnder(DesignerSession session)
+        /// <summary>
+        /// Worn Underneath: wardrobe recipes put on the body, so the clothes being made drape over them (a jacket over
+        /// a shirt). Open from the start: clothes can be put on before there is a pattern. Kept with the fit.
+        /// </summary>
+        private void DrawWornSection(DesignerSession session)
         {
-            List<UMAWardrobeRecipe> worn = session.FitData.wornUnder;
-            EditorGUILayout.LabelField(new GUIContent("Worn Underneath", "Clothes the body wears under the clothes being made. The cloth drapes over them; the sizes still follow the body itself."), new GUIContent(worn.Count == 0 ? "nothing" : worn.Count + " recipes"));
-            for (int i = 0; i < worn.Count; i++)
+            List<UMAWardrobeRecipe> worn = session.FitData != null ? session.FitData.wornUnder : null;
+            int count = 0;
+            if (worn != null) foreach (UMAWardrobeRecipe r in worn) if (r != null) count++;
+            if (!Section("Worn", count == 0 ? "Worn Underneath" : "Worn Underneath (" + count + ")", false)) return;
+            if (!session.CanWearClothes)
             {
-                EditorGUILayout.BeginHorizontal();
-                GUILayout.Space(16f);
-                GUILayout.Label(worn[i] != null ? worn[i].name : "(missing)", EditorStyles.miniLabel);
-                if (GUILayout.Button("Remove", EditorStyles.miniButton, GUILayout.Width(60f)))
-                {
-                    var list = new List<UMAWardrobeRecipe>(worn);
-                    list.RemoveAt(i);
-                    session.SetWornUnder(list);
-                    GUIUtility.ExitGUI();
-                }
-                EditorGUILayout.EndHorizontal();
+                EditorGUILayout.HelpBox(session.WornNote ?? "Clothes can be worn underneath only on the designer's own body: open it with UMA > Clothes Designer > Create Clothes on Race.", MessageType.Info);
+                return;
             }
-            EditorGUILayout.BeginHorizontal();
-            GUILayout.Space(16f);
-            wornToAdd = (UMAWardrobeRecipe)EditorGUILayout.ObjectField(wornToAdd, typeof(UMAWardrobeRecipe), false);
-            using (new EditorGUI.DisabledScope(wornToAdd == null))
+            if (count == 0)
             {
-                if (GUILayout.Button("Wear", EditorStyles.miniButton, GUILayout.Width(60f)))
+                GUILayout.Label("Put clothes from the wardrobe on the body to make new clothes over them, a jacket over a shirt. The cloth drapes over them; they are not baked into the new clothes.", EditorStyles.wordWrappedMiniLabel);
+            }
+            UMAWardrobeRecipe takeOff = null;
+            bool takeOffClicked = false;
+            if (worn != null)
+            {
+                foreach (UMAWardrobeRecipe recipe in worn)
                 {
-                    var list = new List<UMAWardrobeRecipe>(worn) { wornToAdd };
-                    wornToAdd = null;
-                    session.SetWornUnder(list);
+                    EditorGUILayout.BeginHorizontal();
+                    GUILayout.Space(8f);
+                    var label = recipe != null
+                        ? new GUIContent(recipe.wardrobeSlot + ": " + recipe.name, AssetDatabase.GetAssetPath(recipe))
+                        : new GUIContent("(missing recipe)", "The recipe was deleted or moved without its .meta file. Take it off and put on another.");
+                    GUILayout.Label(label, EditorStyles.miniLabel, GUILayout.MaxWidth(Mathf.Max(60f, panelWidth - 80f)));
+                    GUILayout.FlexibleSpace();
+                    if (GUILayout.Button(new GUIContent("Take Off", "Take these clothes off the body."), EditorStyles.miniButton, GUILayout.Width(60f))) { takeOff = recipe; takeOffClicked = true; }
+                    EditorGUILayout.EndHorizontal();
+                }
+            }
+            if (takeOffClicked)
+            {
+                session.TakeOff(takeOff);
+                GUIUtility.ExitGUI();
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            if (EditorGUILayout.DropdownButton(new GUIContent("Add Clothes", "Clothes from the Global Library that this race can wear, by wardrobe slot. One already worn in the same slot is taken off; a ticked one is taken off again."), FocusType.Passive, EditorStyles.miniPullDown, Shrinkable))
+            {
+                ShowWearMenu(session);
+            }
+            using (new EditorGUI.DisabledScope(count == 0))
+            {
+                if (GUILayout.Button(new GUIContent("Take All Off", "Take every piece of clothing worn underneath off the body."), EditorStyles.miniButton, Shrinkable))
+                {
+                    session.SetWornUnder(new List<UMAWardrobeRecipe>());
                     GUIUtility.ExitGUI();
                 }
             }
             EditorGUILayout.EndHorizontal();
-            if (worn.Count > 0)
+
+            // A recipe from the Project window, for clothes the Global Library does not list.
+            EditorGUILayout.BeginHorizontal();
+            wornToAdd = (UMAWardrobeRecipe)EditorGUILayout.ObjectField(wornToAdd, typeof(UMAWardrobeRecipe), false);
+            RaceData race = session.Stage != null ? session.Stage.CharacterRace : null;
+            bool wearable = wornToAdd != null && WornClothes.IsCompatible(wornToAdd, race);
+            using (new EditorGUI.DisabledScope(!wearable))
             {
-                bool over = EditorGUILayout.Toggle(new GUIContent("  Size over Them", "Measure the chest, waist and hips round the clothes worn underneath, so the sizes fit over them (a jacket over a shirt). Off: the sizes follow the body itself."), session.FitData.sizeOverWorn);
+                if (GUILayout.Button(new GUIContent("Wear", wornToAdd != null && !wearable ? "This race cannot wear '" + wornToAdd.name + "' (see its Compatible Races)." : "Put the recipe on the body."), EditorStyles.miniButton, GUILayout.Width(50f)))
+                {
+                    UMAWardrobeRecipe recipe = wornToAdd;
+                    wornToAdd = null;
+                    session.Wear(recipe);
+                    GUIUtility.ExitGUI();
+                }
+            }
+            EditorGUILayout.EndHorizontal();
+            if (wornToAdd != null && !wearable) GUILayout.Label((race != null ? race.raceName : "This race") + " cannot wear '" + wornToAdd.name + "'.", EditorStyles.wordWrappedMiniLabel);
+
+            if (count > 0)
+            {
+                bool over = EditorGUILayout.Toggle(new GUIContent("Size over Them", "Measure the chest, waist and hips round the clothes worn underneath, so the sizes fit over them (a jacket over a shirt). Off: the sizes follow the body itself."), session.FitData.sizeOverWorn);
                 if (over != session.FitData.sizeOverWorn)
                 {
                     Undo.RecordObject(session.FitData, "Size over Worn Clothes");
                     session.FitData.sizeOverWorn = over;
                     session.CaptureBody();
-                    session.RebuildCloth(false);
+                    if (session.ClothReady) session.RebuildCloth(false);
                     GUIUtility.ExitGUI();
                 }
             }
+            if (!string.IsNullOrEmpty(session.WornNote)) EditorGUILayout.HelpBox(session.WornNote, MessageType.Warning);
+        }
+
+        /// <summary>The race's wardrobe recipes from the Global Library, by wardrobe slot; read when the menu opens.</summary>
+        private static void ShowWearMenu(DesignerSession session)
+        {
+            RaceData race = session.Stage != null ? session.Stage.CharacterRace : null;
+            List<UMAWardrobeRecipe> recipes = WornClothes.CompatibleRecipes(race);
+            var menu = new GenericMenu();
+            if (recipes.Count == 0)
+            {
+                menu.AddDisabledItem(new GUIContent("No clothes in the Global Library for " + (race != null ? race.raceName : "this race")));
+            }
+            List<UMAWardrobeRecipe> worn = session.FitData != null ? session.FitData.wornUnder : null;
+            foreach (UMAWardrobeRecipe recipe in recipes)
+            {
+                bool on = worn != null && worn.Contains(recipe);
+                // A '/' in a name would open a submenu.
+                var item = new GUIContent(recipe.wardrobeSlot + "/" + recipe.name.Replace('/', '\u2215'));
+                UMAWardrobeRecipe picked = recipe;
+                menu.AddItem(item, on, () =>
+                {
+                    if (on) session.TakeOff(picked);
+                    else session.Wear(picked);
+                    SceneView.RepaintAll();
+                });
+            }
+            menu.ShowAsContext();
         }
 
         private void DrawToolsSection(DesignerSession session)
@@ -684,12 +834,16 @@ namespace UMA.ClothesDesigner.Editor
             float angle = EditorGUILayout.DelayedFloatField(new GUIContent("Faces (deg)", arm
                 ? "Where the piece is laid round the arm: 0 the top of the arm, 90 its front, 180 underneath."
                 : "Where the piece is laid round the " + (part == BodyPart.Torso ? "body" : PiecePlacement.IsLeg(part) ? "leg" : "head") + ": 0 front, 180 back, 90 the body's left."), current.angle);
+            // The placement keeps its distances in the pattern's lengths; the fields show and take them as they are on this body.
+            float scale = session.PatternScale;
+            float Shown(float stored) => Mathf.Round(stored * scale * 100f) / 100f;
+            float Stored(float typed, float stored) => Mathf.Approximately(typed, Shown(stored)) ? stored : typed / scale;
             string topLabel = PiecePlacement.TopLabel(part);
-            float top = EditorGUILayout.DelayedFloatField(new GUIContent(topLabel + " (cm)", arm
+            float top = Stored(EditorGUILayout.DelayedFloatField(new GUIContent(topLabel + " (cm)", arm
                 ? "How far the piece's top starts above the shoulder joint, along the arm. Negative starts it down the arm."
-                : "How far the piece's top starts " + topLabel.ToLowerInvariant() + ". Negative starts it lower."), current.topAboveShoulderCm);
-            float distance = EditorGUILayout.DelayedFloatField(new GUIContent("Distance (cm)", "How much farther from the body than the other pieces it starts. Use it for a piece that goes over another, like a pocket or a band."), current.distanceCm);
-            float across = EditorGUILayout.DelayedFloatField(new GUIContent("Across (cm)", "Moves the piece sideways round its part (across it, when laid flat), towards its right as drawn. A piece is otherwise centred by its outline's middle."), current.acrossCm);
+                : "How far the piece's top starts " + topLabel.ToLowerInvariant() + ". Negative starts it lower."), Shown(current.topAboveShoulderCm)), current.topAboveShoulderCm);
+            float distance = Stored(EditorGUILayout.DelayedFloatField(new GUIContent("Distance (cm)", "How much farther from the body than the other pieces it starts. Use it for a piece that goes over another, like a pocket or a band."), Shown(current.distanceCm)), current.distanceCm);
+            float across = Stored(EditorGUILayout.DelayedFloatField(new GUIContent("Across (cm)", "Moves the piece sideways round its part (across it, when laid flat), towards its right as drawn. A piece is otherwise centred by its outline's middle."), Shown(current.acrossCm)), current.acrossCm);
             bool flat = EditorGUILayout.Toggle(new GUIContent("Lay Flat", "Lay the piece flat beside its part, facing out, instead of wrapped round it. For pieces that wrap poorly, like the two halves of a sock."), current.flat);
             float tilt = current.tiltDeg, endDistance = current.endDistanceCm;
             if (PiecePlacement.IsLimb(part))
@@ -698,8 +852,8 @@ namespace UMA.ClothesDesigner.Editor
                     ? "Turns the tube the piece is wrapped on about the shoulder joint: positive lowers the cuff end below the arm, negative raises it. It moves only as far as the arm still fits inside, so a close sleeve barely moves; give its end more room with End Distance first. Ctrl-drag the piece up or down to tilt it."
                     : "Turns the tube the piece is wrapped on about its top: positive moves the hem end out from the other leg, negative in. It moves only as far as the leg still fits inside. Ctrl-drag the piece up or down to tilt it."), current.tiltDeg),
                     -Arrangement.MaxTiltDeg, Arrangement.MaxTiltDeg);
-                endDistance = EditorGUILayout.DelayedFloatField(new GUIContent("End Distance (cm)", (arm ? "How much farther out the cuff end starts than the top; negative brings it in towards the wrist. " : "How much farther out the hem end starts than the top; negative brings it in towards the ankle. ")
-                    + "It changes evenly along the piece. A piece is never laid " + (arm ? "inside the clearance from the arm, or narrower than it is cut." : "closer than half a centimetre to the leg.") + " Ctrl+Shift-drag the piece up or down to change it."), current.endDistanceCm);
+                endDistance = Stored(EditorGUILayout.DelayedFloatField(new GUIContent("End Distance (cm)", (arm ? "How much farther out the cuff end starts than the top; negative brings it in towards the wrist. " : "How much farther out the hem end starts than the top; negative brings it in towards the ankle. ")
+                    + "It changes evenly along the piece. A piece is never laid " + (arm ? "inside the clearance from the arm, or narrower than it is cut." : "closer than half a centimetre to the leg.") + " Ctrl+Shift-drag the piece up or down to change it."), Shown(current.endDistanceCm)), current.endDistanceCm);
             }
             if (session.ClothReady)
             {
@@ -726,7 +880,14 @@ namespace UMA.ClothesDesigner.Editor
 
         private void DrawReportSection(DesignerSession session)
         {
-            if (!Section("Report", "Fit Report", false)) return;
+            // The fold says the two things looked at first; the rest is inside.
+            string reportTitle = "Fit Report";
+            if (session.HasMetrics)
+            {
+                FitMetrics summary = session.Metrics;
+                reportTitle += ": seams " + summary.maxStitchGapMm.ToString("0.0") + " mm, " + (summary.particlesInBody == 0 ? "none in the body" : summary.particlesInBody + " in the body");
+            }
+            if (!SubSection("Report", reportTitle)) return;
             if (!session.HasMetrics)
             {
                 GUILayout.Label("Simulate to measure the fit.", EditorStyles.miniLabel);
@@ -824,6 +985,20 @@ namespace UMA.ClothesDesigner.Editor
                     GUIUtility.ExitGUI();
                 }
             }
+            if (session.WornSlotNames.Count > 0)
+            {
+                string underProblem = problems.Count > 0 ? string.Join(" ", problems) : session.SculptUnderLayerProblem;
+                using (new EditorGUI.DisabledScope(underProblem != null))
+                {
+                    if (GUILayout.Button(new GUIContent("Publish and Sculpt Under Layer",
+                        underProblem ?? "Bake with a wardrobe recipe, save the pattern and fit, close the Clothes Designer and open Sculpt on a character wearing the clothes over what is worn under them, with only the clothes underneath editable: push them in where the new clothes cover them. Save as Mesh Modifier adds the changes to the new clothes' recipe, so they apply only on characters that wear both.")))
+                    {
+                        session.PublishAndSculptUnderLayer();
+                        GUIUtility.ExitGUI();
+                    }
+                }
+                if (problems.Count == 0 && underProblem != null) GUILayout.Label("• " + underProblem, EditorStyles.wordWrappedMiniLabel);
+            }
             // Painting is in the Publish window: Publish and Open in Overlay Painter, shown when it is installed.
             foreach (string problem in problems) GUILayout.Label("• " + problem, EditorStyles.wordWrappedMiniLabel);
             if (!string.IsNullOrEmpty(session.LastBakeError)) EditorGUILayout.HelpBox(session.LastBakeError, MessageType.Error);
@@ -911,7 +1086,7 @@ namespace UMA.ClothesDesigner.Editor
                 p.writeQuadObj = EditorGUILayout.Toggle(new GUIContent("  Quad OBJ for Other Tools", "Also write the quads, as draped, to <Name>_Quads.obj beside the slot: one object per piece, sewn points joined, UVs from the pattern, X negated for right-handed tools such as Blender."), p.writeQuadObj);
             }
             float drapeEdge = session.Fit.Mesh != null ? session.Fit.Mesh.edgeLengthCm : 0f;
-            float slotEdge = p.BakeEdgeLengthCm(drapeEdge);
+            float slotEdge = p.BakeEdgeLengthCm(drapeEdge, session.Fit.Mesh != null ? session.Fit.Mesh.bodyScale : 1f);
             bool coarser = p.bakeAtOwnLevel && slotEdge > drapeEdge + 1e-3f;
             using (new EditorGUI.DisabledScope(!coarser))
             {
@@ -930,28 +1105,6 @@ namespace UMA.ClothesDesigner.Editor
                     : "The slot is not coarser than the drape (" + drapeEdge.ToString("0.##") + " cm). For a normal map, simulate at a finer Mesh Level.";
                 GUILayout.Label(note, EditorStyles.wordWrappedMiniLabel);
             }
-        }
-
-        private void DrawFilesSection(DesignerSession session)
-        {
-            if (!Section("Files", "Save and Open")) return;
-            EditorGUILayout.BeginHorizontal();
-            using (new EditorGUI.DisabledScope(!session.HasPattern))
-            {
-                if (GUILayout.Button(new GUIContent("Save Pattern" + (session.PatternDirty ? " *" : ""), "Save the pattern. The first time, choose where."), Shrinkable)) session.SavePattern(false);
-                if (GUILayout.Button(new GUIContent("Save Pattern As", "Save an independent copy with a new asset. Fits keep pointing at the original."), Shrinkable)) session.SavePattern(true);
-            }
-            EditorGUILayout.EndHorizontal();
-            EditorGUILayout.BeginHorizontal();
-            using (new EditorGUI.DisabledScope(!session.HasPattern))
-            {
-                if (GUILayout.Button(new GUIContent("Save Fit" + (session.FitDirty ? " *" : ""), "Save the fit: race, placement, pins, kept drape and publish settings."), Shrinkable)) session.SaveFit(false);
-                if (GUILayout.Button("Save Fit As", Shrinkable)) session.SaveFit(true);
-            }
-            EditorGUILayout.EndHorizontal();
-            EditorGUI.BeginChangeCheck();
-            var openFit = (ClothesFit)EditorGUILayout.ObjectField(new GUIContent("Open Fit", "Open a saved fit with its pattern, pins and kept drape."), session.FitAsset, typeof(ClothesFit), false);
-            if (EditorGUI.EndChangeCheck() && openFit != null && openFit != session.FitAsset && ConfirmLosingWork(session)) { session.OpenFit(openFit); session.FrameCloth(); }
         }
 
         // ---- Fit Existing Slot --------------------------------------------------------------------
@@ -987,7 +1140,13 @@ namespace UMA.ClothesDesigner.Editor
                     EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<SlotDataAsset>(path));
                 }
                 EditorGUILayout.EndHorizontal();
+                if (GUILayout.Button(new GUIContent("Save and Sculpt", "Save the refit as a new slot, close Fit Existing Slot and open Sculpt on a character wearing the new slot, to touch it up by hand. The original slot is not changed.")))
+                {
+                    session.SaveRefitAndSculpt(slot);
+                    GUIUtility.ExitGUI();
+                }
             }
+            if (!string.IsNullOrEmpty(session.LastBakeError)) EditorGUILayout.HelpBox(session.LastBakeError, MessageType.Error);
             foreach (string m in refit.Messages) EditorGUILayout.HelpBox(m, MessageType.Info);
         }
 
@@ -1025,18 +1184,35 @@ namespace UMA.ClothesDesigner.Editor
             if (!Section("BodyDetails", "Body")) return;
             if (session.Body == null) { EditorGUILayout.HelpBox("The body could not be read.", MessageType.Error); return; }
             BodyLandmarks m = session.Body.Landmarks;
-            EditorGUILayout.LabelField("Height", m.heightCm.ToString("0.0") + " cm");
+            float scaledBy = BodyScale.HeightOf(m);
+            EditorGUILayout.LabelField(new GUIContent("Height", "From the lowest point to the highest. Patterns are cut in proportion to it (see Scale); clothes worn underneath are left out of that."),
+                new GUIContent(m.heightCm.ToString("0.0") + " cm" + (Mathf.Abs(scaledBy - m.heightCm) > 0.05f ? " (" + scaledBy.ToString("0.0") + " without the clothes worn underneath)" : "")));
             EditorGUILayout.LabelField("Chest", m.chestCm.ToString("0.0") + " cm at " + (m.chestY * 100f).ToString("0") + " cm");
             EditorGUILayout.LabelField("Waist", m.waistCm.ToString("0.0") + " cm at " + (m.waistY * 100f).ToString("0") + " cm");
             EditorGUILayout.LabelField("Hip", m.hipCm.ToString("0.0") + " cm at " + (m.hipY * 100f).ToString("0") + " cm");
             EditorGUILayout.LabelField("Top of the shoulders", (m.shoulderTopY * 100f).ToString("0") + " cm");
             EditorGUILayout.LabelField("Body", session.Body.SlotCount + " slots, " + session.Body.Surface.Triangles.Length.ToString("N0") + " triangles, read in " + session.Body.CaptureMilliseconds.ToString("0") + " ms");
-            RaceData race = stage.CharacterRace;
-            if (race != null && Mathf.Abs(m.heightCm / 100f - race.raceHeight) > 0.25f)
-            {
-                EditorGUILayout.HelpBox("The body's height differs from the race's Race Height by more than 25 cm. If the race is built at an unusual scale, pattern sizes will be off by the same amount.", MessageType.Warning);
-            }
+            string scale = BodyScaleWarning(m.heightCm);
+            if (scale != null) EditorGUILayout.HelpBox(scale, MessageType.Warning);
             if (GUILayout.Button("Capture Body Again")) session.CaptureBody();
+        }
+
+        /// <summary>The shortest and the tallest body, in cm, the designer takes without a warning.</summary>
+        public const float BodyHeightMinCm = 50f, BodyHeightMaxCm = 350f;
+
+        /// <summary>
+        /// A warning for a body far from human size, or null. Patterns are cut in proportion to the body's height
+        /// (<see cref="BodyScale"/>), so a body of any height takes them; but fabric, the clearance from the body and the
+        /// cloth's thickness are real, so on a body modelled in other units (a hundred times too big or small) the cloth
+        /// does not hang like cloth. The race's Race Height is not compared: nothing in UMA sets or reads
+        /// it, every race holds the default of 2 m, and the old check against it (within 25 cm) warned for any body under
+        /// 175 cm (measured 2026-12-07: Human Male 3.0 at 173 cm, all 22 races in the library at 2 m).
+        /// </summary>
+        public static string BodyScaleWarning(float heightCm)
+        {
+            if (heightCm >= BodyHeightMinCm && heightCm <= BodyHeightMaxCm) return null;
+            return "The body measures " + (heightCm / 100f).ToString("0.00") + " m from top to bottom. Patterns are scaled to the body, but fabric, clearance and cloth thickness are real, made for bodies between "
+                + (BodyHeightMinCm / 100f).ToString("0.0") + " and " + (BodyHeightMaxCm / 100f).ToString("0.0") + " m: on this one the cloth will not hang like cloth. The race's meshes may be modelled in other units.";
         }
 
         private void DrawDna(VertexEditorStage stage, DesignerSession session)
@@ -1085,13 +1261,15 @@ namespace UMA.ClothesDesigner.Editor
                     ? d.measuredCm.ToString("0.0") + " + allowance = " + d.targetCm.ToString("0.0") + " cm" + (d.dimension.kind == DimensionKind.Width ? " per piece" : "")
                     : d.targetCm.ToString("0.0") + " cm (fixed)");
                 float? current = session.FitData.AllowanceFor(d.dimension.id);
-                float allowance = current ?? d.dimension.allowanceCm;
+                // The allowance is kept in the pattern's lengths; here it is shown and typed as it is on this body.
+                float scale = d.bodyScale > 0f ? d.bodyScale : 1f;
+                float allowance = Mathf.Round((current ?? d.dimension.allowanceCm) * scale * 100f) / 100f;
                 float now = EditorGUILayout.DelayedFloatField("  Allowance (cm)", allowance);
                 if (!Mathf.Approximately(now, allowance))
                 {
                     Undo.RecordObject(session.FitData, "Allowance");
                     session.FitData.allowances.RemoveAll(a => a.dimensionId == d.dimension.id);
-                    session.FitData.allowances.Add(new AllowanceOverride { dimensionId = d.dimension.id, allowanceCm = now });
+                    session.FitData.allowances.Add(new AllowanceOverride { dimensionId = d.dimension.id, allowanceCm = now / scale });
                     session.RebuildCloth(false);
                     GUIUtility.ExitGUI();
                 }

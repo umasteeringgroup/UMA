@@ -6,6 +6,9 @@ using UMA.PoseTools;
 
 namespace UMA
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class BonePoseUtilities : EditorWindow
 	{
 		public static string[] raceNames;

@@ -11,6 +11,9 @@ namespace UMA
     /// can be edited in place; invalidate source fingerprints after such edits.
     /// The lookup table owns neither the source nor its snapshot; live keys own snapshots.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal sealed class UMAMeshInputSnapshot
     {
         private sealed class Latest

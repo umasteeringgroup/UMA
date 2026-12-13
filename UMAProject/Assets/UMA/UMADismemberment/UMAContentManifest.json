@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "dismemberment",
-    "contentVersion": "3.1.7",
-    "umaVersion": "3.1.7",
-    "requiredCoreVersion": "3.1.7",
-    "minimumCoreVersion": "3.1.7",
+    "contentVersion": "3.1.8",
+    "umaVersion": "3.1.8",
+    "requiredCoreVersion": "3.1.8",
+    "minimumCoreVersion": "3.1.8",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/UMADismemberment",
     "dependencies": [
@@ -274,8 +274,8 @@
         {
             "path": "Assets/UMA/UMADismemberment/Runtime/UMARuntimeSurfaceDecalController.cs",
             "guid": "9598db2b5340493b96fcb554ef6fb741",
-            "bytes": 142640,
-            "sha256": "9afccc41df079d80dd6f229825117a2bd4df3f703572a97cca9c6a58e23e47a0",
+            "bytes": 142755,
+            "sha256": "d95761cb15e27360deead0dd3b8a4af3bd8d44e1246d1671e49e9ecaa7636bd7",
             "metaBytes": 62,
             "metaSha256": "76821b4c37b1a112882a62970b8e28eba70b58f17ea7b3bb805524bf67976416"
         },
@@ -314,8 +314,8 @@
         {
             "path": "Assets/UMA/UMADismemberment/Runtime/UmaDismemberment.cs",
             "guid": "72c61065c290a1d4cac4cc1c26739a17",
-            "bytes": 101482,
-            "sha256": "83a154a3361bb47a3286dd5b8e4339cd2217ce539135f2756523048a15a06193",
+            "bytes": 101543,
+            "sha256": "a2714b1dc9a99753d1bbaf6eacdec48a0d23d9517b6b31fa8b22d4074d778f75",
             "metaBytes": 275,
             "metaSha256": "98bbc2fb8a4063cf63f25fbe35d11d09ef493e2b2fefa290fe301d6d37b99856"
         },

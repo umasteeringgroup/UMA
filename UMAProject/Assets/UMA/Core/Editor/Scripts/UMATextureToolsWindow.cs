@@ -12,6 +12,9 @@ namespace UMA.Editors
     /// UMA Material keyword), filters by that keyword and by file type, and changes import settings,
     /// checks them against the UMA Material, lowers sizes, converts to PNG and recompresses PNGs with Oxipng.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMATextureToolsWindow : EditorWindow
     {
         public const string Title = "UMA Texture Tools";

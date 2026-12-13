@@ -9,6 +9,9 @@ using UnityEngine;
 namespace UMA.TexturePaint
 {
     /// <summary>Deterministic hair geometry in base-path-width units. Geometry never depends on pixels.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class EyebrowPathGenerator : ITexturePaintContextualPathGenerator
     {
         public const string GeneratorId="com.uma.path.eyebrow";

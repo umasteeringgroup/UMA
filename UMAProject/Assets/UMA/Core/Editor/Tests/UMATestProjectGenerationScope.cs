@@ -7,6 +7,9 @@ namespace UMA.Tests
     // Importing/deleting temporary test shaders asks IDE integrations to rewrite
     // the user's projects. Keep those files unchanged while these fixtures run,
     // including when an IDE holds a read lock. Do not suppress import errors.
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal sealed class UMATestProjectGenerationScope : IDisposable
     {
         private static int activeScopes;

@@ -9,6 +9,9 @@ namespace UMA
     /// Addressables-neutral facade used by UMA's general editor assembly. The optional
     /// Addressables assembly registers a provider when UMA_ADDRESSABLES is enabled.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAAddressablesEditorBridge
     {
         public sealed class Provider

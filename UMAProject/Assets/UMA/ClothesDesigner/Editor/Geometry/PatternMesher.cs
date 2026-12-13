@@ -37,6 +37,8 @@ namespace UMA.ClothesDesigner.Editor
         public int[] pieceStart;
         public int[] pieceCount;
         public PieceScale[] scales;
+        /// <summary>How much larger than drawn the pattern was cut for the body (<see cref="BodyScale"/>); 1 with no body.</summary>
+        public float bodyScale = 1f;
         public float edgeLengthCm;
         /// <summary>Each piece's own edge length (cm): the Mesh Level's, divided by the piece's mesh detail.</summary>
         public float[] pieceEdgeCm;
@@ -114,11 +116,15 @@ namespace UMA.ClothesDesigner.Editor
             }
             mesh.edgeLengthCm = h;
             mesh.scales = scales;
-            mesh.revision = pattern.ComputeRevision() + "/" + h.ToString("0.###");
+            mesh.bodyScale = BodyScaleOf(scales);
+            // The body's scale is part of the cloth's shape. Only added when there is one, so drapes kept before still match.
+            mesh.revision = pattern.ComputeRevision() + "/" + h.ToString("0.###") + (Mathf.Approximately(mesh.bodyScale, 1f) ? "" : "/s" + mesh.bodyScale.ToString("0.####"));
             UvLayout.ApplyUVs(pattern, mesh);
             return mesh;
         }
 
+        /// <summary>The body's scale the pieces were sized with (see <see cref="PieceScale.body"/>).</summary>
+        private static float BodyScaleOf(PieceScale[] scales) => scales != null && scales.Length > 0 ? scales[0].Body : 1f;
         private sealed class SeamPlan
         {
             public int seam, pa, ea, pb, eb;
@@ -143,7 +149,7 @@ namespace UMA.ClothesDesigner.Editor
             // Each piece's spacing: the Mesh Level's, finer for pieces with more detail, and fine enough for its
             // pleats (see PleatEdgeCm).
             var pieceH = new float[pieceTotal];
-            for (int p = 0; p < pieceTotal; p++) pieceH[p] = Mathf.Min(hBase / PatternPiece.DetailOf(pattern.pieces[p]), PleatEdgeCm(pattern.pieces[p]) * Mathf.Max(1f, pleatSpacingScale));
+            for (int p = 0; p < pieceTotal; p++) pieceH[p] = Mathf.Min(hBase / PatternPiece.DetailOf(pattern.pieces[p]), PleatEdgeCm(pattern.pieces[p]) * BodyScaleOf(scales) * Mathf.Max(1f, pleatSpacingScale));
             mesh.pieceEdgeCm = (float[])pieceH.Clone();
 
             // Curves, darts, pleats and what they take out of each edge.

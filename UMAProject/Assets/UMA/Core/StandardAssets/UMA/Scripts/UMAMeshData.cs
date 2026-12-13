@@ -43,6 +43,9 @@ namespace UMA
 	/// UMA version of Unity mesh triangle data.
 	/// </summary>
 	[StructLayout(LayoutKind.Sequential, Pack = 1)]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public class SubMeshTriangles {
     public static int smtNumber;
     public int smtID;
@@ -321,6 +324,9 @@ namespace UMA
 	/// UMA version of Unity transform data.
 	/// </summary>
 	[Serializable]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public class UMATransform
 	{
 		public Vector3 position;
@@ -662,6 +668,9 @@ namespace UMA
 	/// </summary>
 	[Serializable]
 	//[StructLayout(LayoutKind.Sequential, Pack =1)]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public partial class UMAMeshData : MeshDetails
 	{
 #if UNITY_EDITOR

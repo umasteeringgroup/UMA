@@ -5,6 +5,9 @@ using UnityEngine.UIElements;
 
 namespace UMA.HairCards.Editor
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed partial class HairGroomNodeWindow
     {
         private string dragKey;

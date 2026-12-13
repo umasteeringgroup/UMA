@@ -486,6 +486,7 @@ namespace UMA.TexturePaint.Editor
                 ActiveStage = this;
                 TexturePaintWorkspaceLayout.OpenForActiveStage();
                 TexturePaintGettingStartedWindow.ScheduleFor(this);
+                ImportStoredTrims();
                 TexturePaintOpenProgress.End();
                 return true;
             }
@@ -6006,6 +6007,9 @@ namespace UMA.TexturePaint.Editor
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintDockWindow : EditorWindow
     {
         internal const string WindowTitle = "Overlay Painter Layers";
@@ -6166,6 +6170,9 @@ namespace UMA.TexturePaint.Editor
     /// Dockable host for the stage-owned 2D texture canvas. All selection, painting,
     /// history, and texture state remains on the active TexturePaintStageWindow.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintUVWindow : EditorWindow
     {
         private static readonly HashSet<TexturePaintUVWindow> openWindows = new HashSet<TexturePaintUVWindow>();
@@ -6305,6 +6312,9 @@ namespace UMA.TexturePaint.Editor
     /// TexturePaintStageWindow lets this panel move independently without creating a second brush
     /// model or a separate undo path.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintBrushWindow : EditorWindow
     {
         private static readonly HashSet<TexturePaintBrushWindow> openWindows =
@@ -6370,6 +6380,9 @@ namespace UMA.TexturePaint.Editor
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintPropertiesWindow : EditorWindow
     {
         private static readonly HashSet<TexturePaintPropertiesWindow> openWindows =
@@ -6633,8 +6646,8 @@ namespace UMA.TexturePaint.Editor
             Type layoutType = typeof(EditorWindow).Assembly.GetType("UnityEditor.WindowLayout");
             if (layoutType == null)
             {
-                System.Reflection.Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
-                for (int i = 0; i < assemblies.Length && layoutType == null; i++)
+                var assemblies = global::UMA.UMAUnityCompat.GetLoadedAssemblies();
+                for (int i = 0; i < assemblies.Count && layoutType == null; i++)
                     layoutType = assemblies[i].GetType("UnityEditor.WindowLayout", false);
             }
             return layoutType?.GetMethod("ShowWindowWithDynamicLayout",

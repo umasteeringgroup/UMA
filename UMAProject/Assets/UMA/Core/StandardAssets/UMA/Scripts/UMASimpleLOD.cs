@@ -8,6 +8,9 @@ using System.Collections.Generic;
 using System.Collections; // added for BitArray
 namespace UMA.Examples
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMASimpleLOD : MonoBehaviour
     {
 #if UNITY_EDITOR && UMA_INTERNALLOD_DIAGNOSTICS
@@ -58,6 +61,18 @@ namespace UMA.Examples
         [Tooltip("LOD zone at which the UMA Hair Control components on this character (or below it) are disabled. The hair stops swaying, and the hair shader's volume shading goes back to the renderer bounds. -1 leaves them unmanaged.")]
         [Min(-1)]
         public int disableHairControlAtLOD = -1;
+
+        [Tooltip("LOD zone at which UMA's per-frame property blocks come off this character's renderers, which gives them back to the SRP Batcher: Expression Wrinkles pause (the face shows no wrinkles, its material stays, nothing is rebuilt) and Hair Control is disabled, as with Disable Hair Control at LOD. Property blocks written by anything else are left alone. -1 leaves them unmanaged.")]
+        [Min(-1)]
+        public int clearPropertyBlocksAtLOD = -1;
+
+        [Tooltip("LOD zone at which materials with a second pass (hair, for example) draw their first pass only. The second pass's submesh is emptied, so it costs no draw; coming closer puts it back. -1 leaves it unmanaged.")]
+        [Min(-1)]
+        public int dropSecondPassAtLOD = -1;
+
+        [Tooltip("LOD zone at which this character's renderers stop casting shadows. Coming closer puts back the mode each renderer had. Renderers set to Shadows Only are left alone. -1 leaves shadow casting unmanaged.")]
+        [Min(-1)]
+        public int disableShadowsAtLOD = -1;
 
         [Tooltip("Components that implement ILODTuning. Each receives OnLODChanged when the distance-zone level changes, whether or not a matching slot or internal mesh LOD exists.")]
         public MonoBehaviour[] lodTunings = Array.Empty<MonoBehaviour>();
@@ -538,17 +553,142 @@ namespace UMA.Examples
                 }
             }
 
-            if (disableHairControlAtLOD >= 0)
+            // Clear Property Blocks covers Hair Control too; the lower of the two levels wins.
+            int hairLevel = LowestManagedLevel(disableHairControlAtLOD, clearPropertyBlocksAtLOD);
+            if (hairLevel >= 0)
             {
                 // A Hair Control can sit on the character or on any object above its hair renderers. Disabling it
                 // takes its property blocks off the hair, which gives those renderers back to the SRP Batcher;
                 // enabling it again starts the sway at rest.
-                bool enabled = lodLevel < disableHairControlAtLOD;
+                bool enabled = lodLevel < hairLevel;
                 UMAHairControl[] controls =
                     GetComponentsInChildren<UMAHairControl>(true);
                 for (int i = 0; i < controls.Length; i++)
                 {
                     controls[i].enabled = enabled;
+                }
+            }
+
+            if (clearPropertyBlocksAtLOD >= 0)
+            {
+                // Paused, not disabled: disabling Expression Wrinkles takes its overlay off the recipe, and enabling
+                // it again rebuilds the character.
+                bool paused = lodLevel >= clearPropertyBlocksAtLOD;
+                UMAExpressionWrinkles[] wrinkles = GetComponents<UMAExpressionWrinkles>();
+                for (int i = 0; i < wrinkles.Length; i++)
+                {
+                    wrinkles[i].PausedByLOD = paused;
+                }
+            }
+
+            if (dropSecondPassAtLOD >= 0)
+            {
+                SetSecondPassDrawn(lodLevel < dropSecondPassAtLOD);
+            }
+
+            if (disableShadowsAtLOD >= 0)
+            {
+                SetShadowsCast(lodLevel < disableShadowsAtLOD);
+            }
+        }
+
+        // The character's UMAData: the one the build events gave, else the one on this object (a zone can be
+        // applied before the first build event, and Edit mode never runs OnEnable for this component).
+        private UMAData CharacterData()
+        {
+            if (_umaData == null)
+            {
+                _umaData = GetComponent<UMAData>();
+            }
+            return _umaData;
+        }
+
+        private static int LowestManagedLevel(int a, int b)
+        {
+            if (a < 0) return b;
+            if (b < 0) return a;
+            return Mathf.Min(a, b);
+        }
+
+        // True when the zone this component last applied drops the second passes.
+        private bool SecondPassDropped => dropSecondPassAtLOD >= 0 && _lastTuningLOD >= dropSecondPassAtLOD;
+
+        // The mode each renderer had before this component switched its shadows off. A build puts the renderer
+        // asset's mode back, and the refresh after it switches them off again and records that mode.
+        private readonly Dictionary<SkinnedMeshRenderer, UnityEngine.Rendering.ShadowCastingMode> _shadowModes =
+            new Dictionary<SkinnedMeshRenderer, UnityEngine.Rendering.ShadowCastingMode>();
+
+        private void SetShadowsCast(bool cast)
+        {
+            UMAData data = CharacterData();
+            SkinnedMeshRenderer[] renderers = data != null ? data.GetRenderers() : null;
+            if (!cast)
+            {
+                if (renderers == null) return;
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    SkinnedMeshRenderer renderer = renderers[i];
+                    if (renderer == null) continue;
+                    var mode = renderer.shadowCastingMode;
+                    // Off already, or Shadows Only: Off would show a renderer that only casts shadows.
+                    if (mode == UnityEngine.Rendering.ShadowCastingMode.Off ||
+                        mode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly)
+                        continue;
+                    _shadowModes[renderer] = mode;
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                return;
+            }
+
+            foreach (var pair in _shadowModes)
+            {
+                // A renderer someone else has changed since is left as it is.
+                if (pair.Key != null && pair.Key.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off)
+                    pair.Key.shadowCastingMode = pair.Value;
+            }
+            _shadowModes.Clear();
+        }
+
+        /// <summary>
+        /// Empties or refills the submeshes of the generated second-pass materials. A second pass always draws
+        /// the triangles of its first pass (see CopySecondPassSubmeshIndices), so putting it back copies the first
+        /// pass's range. Only submesh ranges change; the index buffer is left as it is.
+        /// </summary>
+        private void SetSecondPassDrawn(bool drawn)
+        {
+            UMAData data = CharacterData();
+            SkinnedMeshRenderer[] renderers = data != null ? data.GetRenderers() : null;
+            if (renderers == null) return;
+            var pairs = new List<Vector2Int>();
+            for (int r = 0; r < renderers.Length; r++)
+            {
+                SkinnedMeshRenderer renderer = renderers[r];
+                if (renderer == null || renderer.sharedMesh == null) continue;
+                GetSecondPassSubmeshes(r, pairs);
+                Mesh mesh = null;
+                for (int p = 0; p < pairs.Count; p++)
+                {
+                    int first = pairs[p].x, second = pairs[p].y;
+                    Mesh current = mesh != null ? mesh : renderer.sharedMesh;
+                    if (second >= current.subMeshCount) continue;
+                    var secondDescriptor = current.GetSubMesh(second);
+                    UnityEngine.Rendering.SubMeshDescriptor wanted;
+                    if (drawn)
+                    {
+                        var firstDescriptor = current.GetSubMesh(first);
+                        if (secondDescriptor.indexCount != 0 || firstDescriptor.indexCount == 0) continue;
+                        wanted = firstDescriptor;
+                    }
+                    else
+                    {
+                        if (secondDescriptor.indexCount == 0) continue;
+                        wanted = new UnityEngine.Rendering.SubMeshDescriptor(secondDescriptor.indexStart, 0, secondDescriptor.topology);
+                    }
+                    if (mesh == null) mesh = UMAResourceLeaseOwner.MakeMeshUnique(renderer);
+                    if (mesh == null) break;
+                    mesh.SetSubMesh(second, wanted,
+                        UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds |
+                        UnityEngine.Rendering.MeshUpdateFlags.DontValidateIndices);
                 }
             }
         }
@@ -993,11 +1133,38 @@ namespace UMA.Examples
 
         private void CopySecondPassSubmeshIndices(int rendererIndex, List<int>[] submeshIndices)
         {
-            if (_umaData == null || _umaData.generatedMaterials == null || _umaData.generatedMaterials.materials == null || submeshIndices == null)
+            if (submeshIndices == null)
                 return;
 
-            var rendererAsset = _umaData.GetRendererAsset(rendererIndex);
-            var materials = _umaData.generatedMaterials.materials;
+            var pairs = new List<Vector2Int>();
+            GetSecondPassSubmeshes(rendererIndex, pairs);
+            bool dropped = SecondPassDropped;
+            for (int p = 0; p < pairs.Count; p++)
+            {
+                int firstPassIndex = pairs[p].x, secondPassIndex = pairs[p].y;
+                if (firstPassIndex >= submeshIndices.Length || secondPassIndex >= submeshIndices.Length)
+                    continue;
+
+                submeshIndices[secondPassIndex].Clear();
+                // Drop Second Pass at LOD: the pass stays empty until the character comes closer.
+                if (!dropped)
+                    submeshIndices[secondPassIndex].AddRange(submeshIndices[firstPassIndex]);
+            }
+        }
+
+        /// <summary>
+        /// Lists (first pass, second pass) submesh pairs of one renderer, in the order the combiner lays out the
+        /// generated materials: each material takes one submesh, and the next one too when it has a second pass.
+        /// </summary>
+        private void GetSecondPassSubmeshes(int rendererIndex, List<Vector2Int> pairs)
+        {
+            pairs.Clear();
+            UMAData data = CharacterData();
+            if (data == null || data.generatedMaterials == null || data.generatedMaterials.materials == null)
+                return;
+
+            var rendererAsset = data.GetRendererAsset(rendererIndex);
+            var materials = data.generatedMaterials.materials;
             int finalSubmeshIndex = 0;
 
             for (int i = 0; i < materials.Count; i++)
@@ -1010,12 +1177,7 @@ namespace UMA.Examples
                 if (generatedMaterial.umaMaterial == null || generatedMaterial.umaMaterial.secondPass == null)
                     continue;
 
-                int secondPassIndex = finalSubmeshIndex++;
-                if (firstPassIndex < 0 || firstPassIndex >= submeshIndices.Length || secondPassIndex < 0 || secondPassIndex >= submeshIndices.Length)
-                    continue;
-
-                submeshIndices[secondPassIndex].Clear();
-                submeshIndices[secondPassIndex].AddRange(submeshIndices[firstPassIndex]);
+                pairs.Add(new Vector2Int(firstPassIndex, finalSubmeshIndex++));
             }
         }
 

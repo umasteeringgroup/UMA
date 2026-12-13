@@ -6,6 +6,9 @@ namespace UMA.Editors
     /// <summary>
     /// Dependency-neutral facade for the optional Unity FBX Exporter package.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAFbxExporterBridge
     {
         public sealed class Provider

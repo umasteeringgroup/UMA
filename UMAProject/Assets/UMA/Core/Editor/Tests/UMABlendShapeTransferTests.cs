@@ -8,6 +8,9 @@ namespace UMA.Editors.Tests
     /// Blend shape transfer on hand-made geometry: binding, falloff, following a turning surface,
     /// seams, clearance, rigid parts, mesh-space mapping, normals, and writing to a slot.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMABlendShapeTransferTests
     {
         private readonly List<Object> created = new List<Object>();

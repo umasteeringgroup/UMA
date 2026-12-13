@@ -97,7 +97,7 @@ so those restrictions apply to the whole union. White reveals; black hides.
 
 The optional **OverlayPainter Examples** companion contains Standard Anatomical Regions,
 Loose Garment Regions and one smart-mask recipe for each named region under
-`Assets/UMA/OverlayPainterExamples/Region Masks`. Select a recipe in the mask's
+`Assets/UMA/OverlayPainter/Samples/Region Masks`. Select a recipe in the mask's
 **Recipe Asset** field and use Replace Effects or Append Effects. The main plugin
 works without installing these examples. Regression tests are in the separate
 OverlayPainter Tests companion.

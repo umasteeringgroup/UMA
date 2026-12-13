@@ -43,6 +43,8 @@ namespace UMA.Editors.Tests
             public override string Id => IdB;
             public override GUIContent ToolbarContent { get; } = new GUIContent("Hides Bars");
             public override bool HidesWorkflowBars => fails ? throw new InvalidOperationException("bar check failed") : true;
+            public override bool HidesSlotsPanel => fails ? throw new InvalidOperationException("slots check failed") : true;
+            public override bool DrawsViewOptions => fails ? throw new InvalidOperationException("view check failed") : true;
         }
 
         private const string IdA = "uma.tests.workflow-a";
@@ -93,6 +95,28 @@ namespace UMA.Editors.Tests
             Assert.That(VertexEditorWorkflows.HidesBars(new TestWorkflow(IdA)), Is.False);
             Assert.That(VertexEditorWorkflows.HidesBars(null), Is.False, "no plugin workflow is active");
             Assert.That(VertexEditorWorkflows.HidesBars(new BarHidingWorkflow(false)), Is.True);
+        }
+
+        [Test]
+        public void SlotsPanelAndViewOptions_AreTheStagesUnlessTheWorkflowTakesThem()
+        {
+            Assert.That(new TestWorkflow(IdA).HidesSlotsPanel, Is.False, "a workflow keeps the Slots panel unless it asks");
+            Assert.That(new TestWorkflow(IdA).DrawsViewOptions, Is.False, "the stage draws the view options unless the workflow asks");
+            Assert.That(VertexEditorWorkflows.HidesSlots(null), Is.False);
+            Assert.That(VertexEditorWorkflows.DrawsViewOptions(null), Is.False);
+            Assert.That(VertexEditorWorkflows.HidesSlots(new TestWorkflow(IdA)), Is.False);
+            Assert.That(VertexEditorWorkflows.DrawsViewOptions(new TestWorkflow(IdA)), Is.False);
+            Assert.That(VertexEditorWorkflows.HidesSlots(new BarHidingWorkflow(false)), Is.True);
+            Assert.That(VertexEditorWorkflows.DrawsViewOptions(new BarHidingWorkflow(false)), Is.True);
+        }
+
+        [Test]
+        public void SlotsPanelAndViewOptions_StayTheStages_WhenTheWorkflowFailsToSay()
+        {
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("slots check failed"));
+            Assert.That(VertexEditorWorkflows.HidesSlots(new BarHidingWorkflow(true)), Is.False);
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("view check failed"));
+            Assert.That(VertexEditorWorkflows.DrawsViewOptions(new BarHidingWorkflow(true)), Is.False);
         }
 
         [Test]

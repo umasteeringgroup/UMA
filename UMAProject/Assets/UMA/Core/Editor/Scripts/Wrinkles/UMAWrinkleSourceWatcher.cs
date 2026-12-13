@@ -12,6 +12,9 @@ namespace UMA.Editors
     /// head updates when Unity next has focus.
     /// </summary>
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAWrinkleSourceWatcher
     {
         const string MenuPath = "UMA/Skin/Auto-Import Wrinkle Map Sources (UMA 3 Head)";

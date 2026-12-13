@@ -9,6 +9,9 @@ using UnityEngine.UIElements;
 namespace UMA.TexturePaint.Editor
 {
     [Overlay(typeof(SceneView), "Overlay Painter Scene", TexturePaintSceneOverlayVisibility.DefaultDisplay)]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintSceneViewToolbarOverlay : ToolbarOverlay
     {
         private static readonly HashSet<TexturePaintSceneViewToolbarOverlay> Instances = new();

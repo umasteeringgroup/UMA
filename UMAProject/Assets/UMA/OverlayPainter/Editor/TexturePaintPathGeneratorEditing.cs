@@ -6,6 +6,9 @@ using UnityEngine;
 namespace UMA.TexturePaint.Editor
 {
     /// <summary>Optional editor UI for registered path generators. Edit the supplied working copy.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class TexturePaintPathGeneratorEditors
     {
         public static readonly Dictionary<string, Action<TexturePaintPathGeneratorSettings>> Inspectors = new();

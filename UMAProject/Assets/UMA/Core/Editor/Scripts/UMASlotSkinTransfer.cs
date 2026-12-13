@@ -163,7 +163,8 @@ namespace UMA.Editors
                 try
                 {
                     bakedMesh = new Mesh { name = sourceMesh.name + "_BakedForSceneSlot" };
-                    renderer.BakeMesh(bakedMesh);
+                    // useScale: renderer space with its scale, to match localToWorldMatrix below.
+                    renderer.BakeMesh(bakedMesh, true);
                     if (bakedMesh.vertexCount != sourceMesh.vertexCount)
                     {
                         throw new InvalidOperationException($"BakeMesh changed the target renderer '{renderer.name}' vertex count. The slot builder requires stable target vertex order.");

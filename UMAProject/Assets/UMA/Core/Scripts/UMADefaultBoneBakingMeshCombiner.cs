@@ -10,6 +10,9 @@ namespace UMA
     /// Bone matrices are read from <see cref="UMAImprovedSkeleton"/>'s post-DNA cache;
     /// mesh-only builds never copy that rest pose over the live animated hierarchy.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMADefaultBoneBakingMeshCombiner : UMADefaultMeshCombiner
     {
         private readonly Dictionary<int, int> mergedBones = new Dictionary<int, int>(128);

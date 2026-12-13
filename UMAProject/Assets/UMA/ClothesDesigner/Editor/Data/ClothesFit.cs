@@ -12,8 +12,12 @@ namespace UMA.ClothesDesigner.Editor
     /// </summary>
     public sealed class ClothesFit : ScriptableObject
     {
-        /// <summary>2: the fabric moved to the pattern's pieces; the fit keeps the damping.</summary>
-        public const int CurrentSchemaVersion = 2;
+        /// <summary>
+        /// 2: the fabric moved to the pattern's pieces; the fit keeps the damping.
+        /// 3: patterns are cut in proportion to the body's height (<see cref="BodyScale"/>). A fit saved before that
+        /// was fitted with its pattern at the drawn size, and keeps that as a scale of its own (<see cref="patternHeightCm"/>).
+        /// </summary>
+        public const int CurrentSchemaVersion = 3;
 
         public int schemaVersion = CurrentSchemaVersion;
         public ClothesPattern pattern;
@@ -25,6 +29,11 @@ namespace UMA.ClothesDesigner.Editor
         public BodyLandmarks landmarks = new BodyLandmarks();
         public List<PlacementOverride> placements = new List<PlacementOverride>();
         public List<AllowanceOverride> allowances = new List<AllowanceOverride>();
+        /// <summary>
+        /// A scale of this fit's own: the body height the fit takes its pattern to be drawn for (cm), instead of the
+        /// pattern's (<see cref="ClothesPattern.drawnForHeightCm"/>). 0 uses the pattern's. See <see cref="BodyScale"/>.
+        /// </summary>
+        [Min(0f)] public float patternHeightCm;
         /// <summary>How quickly the cloth's movement dies down, per second. Only changes how fast it settles, not where.</summary>
         [Min(0f)] public float damping = 1.5f;
         [Min(0f)] public float clearanceCm = 0.6f;
@@ -123,6 +132,11 @@ namespace UMA.ClothesDesigner.Editor
         public float hipCm;
         /// <summary>The body's height, from the lowest to the highest point.</summary>
         public float heightCm;
+        /// <summary>
+        /// The body's height without the clothes worn underneath (cm): what patterns are scaled by (<see cref="BodyScale"/>).
+        /// 0 for a body measured before it was kept; <see cref="heightCm"/> stands in then.
+        /// </summary>
+        public float bareHeightCm;
         public Vector2 torsoCenter;
 
         /// <summary>True when the skeleton gave the arms, legs and head (a humanoid race).</summary>
@@ -344,7 +358,7 @@ namespace UMA.ClothesDesigner.Editor
         [Min(0f)] public float motionMaxCm = 10f;
 
         /// <summary>The edge length the slot is baked at (cm), given the drape's.</summary>
-        public float BakeEdgeLengthCm(float drapeEdgeCm) => bakeAtOwnLevel ? ClothesPattern.EdgeLengthCm(bakeMeshLevel, bakeCustomEdgeLengthCm) : drapeEdgeCm;
+        public float BakeEdgeLengthCm(float drapeEdgeCm, float bodyScale = 1f) => bakeAtOwnLevel ? ClothesPattern.EdgeLengthCm(bakeMeshLevel, bakeCustomEdgeLengthCm) * (bodyScale > 0f ? bodyScale : 1f) : drapeEdgeCm;
     }
 
     [Serializable]

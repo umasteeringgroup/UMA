@@ -93,16 +93,16 @@ namespace UMA
         private readonly List<int> _randomActiveIndices = new List<int>(4);
         private readonly HashSet<UMAExpressionDefinition> _randomDefinitions =
             new HashSet<UMAExpressionDefinition>();
-        private int _randomEntryIndex = -1;
-        private int _randomLastEntryIndex = -1;
-        private float _randomElapsed;
-        private float _randomHoldSeconds;
-        private float _randomStrength;
-        private float _randomEaseInSeconds;
-        private float _randomEaseOutSeconds;
-        private float _randomEaseOutFrom = -1f;
-        private float _randomWeight;
-        private float _randomCountdown = -1f;
+        [NonSerialized] private int _randomEntryIndex = -1;
+        [NonSerialized] private int _randomLastEntryIndex = -1;
+        [NonSerialized] private float _randomElapsed;
+        [NonSerialized] private float _randomHoldSeconds;
+        [NonSerialized] private float _randomStrength;
+        [NonSerialized] private float _randomEaseInSeconds;
+        [NonSerialized] private float _randomEaseOutSeconds;
+        [NonSerialized] private float _randomEaseOutFrom = -1f;
+        [NonSerialized] private float _randomWeight;
+        [NonSerialized] private float _randomCountdown = -1f;
 
         /// <summary>Index of the random expression entry playing now, or -1.</summary>
         public int ActiveRandomExpressionIndex => _randomEntryIndex;

@@ -9,6 +9,9 @@ namespace UMA.TexturePaint.Examples
     /// A production-style weathering generator used to exercise Plugin API v2 mesh maps,
     /// multi-channel output, immutable texture parameters, cancellation, and persistence.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class AgifyGeneratorPlugin : ScriptableObject, ITexturePaintGeneratorV2
     {
         private const string DirtTexture = "dirtTexture";

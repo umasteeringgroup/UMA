@@ -538,6 +538,8 @@ namespace UMA
     }
 
     [Serializable]
+    [Obsolete("BinaryFormatter is deprecated by .NET and Unity 6.7. Use AvatarDefinition.ToASCIIString / FromASCIIString or ToCompressedString / FromCompressedString instead.")]
+#pragma warning disable UAC0023 // kept only so existing callers still compile
     public class BinaryDefinition
     {
         public AvatarDefinition adf;
@@ -572,5 +574,6 @@ namespace UMA
             }
         }
     }
+#pragma warning restore UAC0023
 }
 

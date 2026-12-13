@@ -10,6 +10,9 @@ namespace UMA.Editors
 	/// <summary>
 	/// A reorderable list for use in property drawers and other places where you dont want to initialize it in OnGUI every frame. Call CachedReorderableList.GetListDrawer to use
 	/// </summary>
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public sealed class CachedReorderableList : ReorderableList
 	{
 

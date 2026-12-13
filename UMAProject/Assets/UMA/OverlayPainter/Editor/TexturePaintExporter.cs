@@ -1213,7 +1213,7 @@ namespace UMA.TexturePaint.Editor
                     if (overlay != null) AssetDatabase.SaveAssetIfDirty(overlay);
                 }
                 EditorUtility.SetDirty(indexer);
-                AssetDatabase.SaveAssetIfDirty(indexer);
+                indexer.WriteWithoutInMemoryBakedCopies(() => AssetDatabase.SaveAssetIfDirty(indexer));
                 Report(operation, detailedProgress, "Verifying exported assets", 0.94f);
                 VerifyResults(indexer, plan, result);
                 Report(operation, detailedProgress, "Texture export complete", 1f);
@@ -1377,7 +1377,7 @@ namespace UMA.TexturePaint.Editor
             for (int i = 0; i < objectSnapshots.Count; i++)
                 if (objectSnapshots[i].target != null)
                     AssetDatabase.SaveAssetIfDirty(objectSnapshots[i].target);
-            if (indexer != null) AssetDatabase.SaveAssetIfDirty(indexer);
+            if (indexer != null) indexer.WriteWithoutInMemoryBakedCopies(() => AssetDatabase.SaveAssetIfDirty(indexer));
             if (!outputFolderExisted && AssetDatabase.IsValidFolder(outputFolder))
                 AssetDatabase.DeleteAsset(outputFolder);
         }

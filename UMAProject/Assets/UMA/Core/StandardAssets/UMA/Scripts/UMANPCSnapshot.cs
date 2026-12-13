@@ -307,6 +307,9 @@ namespace UMA
             scaffold = null; avatar = null; recipe = null; applyInputs = null;
         }
     }
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal sealed class NPCReferenceComparer<T> : IEqualityComparer<T> where T : class
     {
         internal static readonly NPCReferenceComparer<T> Instance = new NPCReferenceComparer<T>();

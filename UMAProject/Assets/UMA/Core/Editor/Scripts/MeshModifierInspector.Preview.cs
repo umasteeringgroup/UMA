@@ -13,6 +13,9 @@ namespace UMA
     /// slots the runtime modifiers name, in white at their rest pose, with the modifiers applied at the
     /// preview's Amount (0 = not applied, 1 = applied at each stack's own Scale).
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public partial class MeshModifierInspector
     {
         private static readonly Color PreviewSurfaceColor = new Color(0.92f, 0.92f, 0.92f, 1f);

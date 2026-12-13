@@ -11,6 +11,9 @@ using UnityEngine.Rendering;
 
 namespace UMA.Editors.PackageSupport
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMASrpPackageBuilder
     {
         private const string Root = UMASrpPackageArchiveValidator.SrpRoot;

@@ -23,6 +23,9 @@ namespace UMA.Editors
     /// rebuild, and combiner logic here also makes the individual toolbar elements
     /// small and keeps their behavior consistent.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class UMAToolbarActions
     {
         private sealed class BuildTiming

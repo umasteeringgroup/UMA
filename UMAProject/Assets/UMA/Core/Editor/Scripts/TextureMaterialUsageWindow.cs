@@ -13,10 +13,22 @@ namespace UMA.Editors
     {
         private const string MenuPath = "Assets/Find Usage in Material";
         private const float WindowWidth = 720f;
-        private const float RowHeight = 42f;
+        private const float RowHeight = 58f;
+        private const string SavedTexturePrefix = "m_SavedProperties.m_TexEnvs.Array.data[";
+        private const string SavedTextureSuffix = ".second.m_Texture";
+
+        /// <summary>
+        /// One matching material and the shader properties it assigns the texture to.
+        /// </summary>
+        [Serializable]
+        private sealed class MaterialUsage
+        {
+            public Material material;
+            public List<string> properties = new List<string>();
+        }
 
         [SerializeField] private Texture2D texture;
-        [SerializeField] private List<Material> materials = new List<Material>();
+        [SerializeField] private List<MaterialUsage> usages = new List<MaterialUsage>();
         [SerializeField] private bool searchCompleted;
         [SerializeField] private bool searchCanceled;
 
@@ -113,9 +125,9 @@ namespace UMA.Editors
 
                 if (searchCompleted)
                 {
-                    string suffix = materials.Count == 1 ? "material" : "materials";
+                    string suffix = usages.Count == 1 ? "material" : "materials";
                     EditorGUILayout.LabelField(
-                        $"Found {materials.Count} {suffix} using this texture.",
+                        $"Found {usages.Count} {suffix} using this texture.",
                         EditorStyles.boldLabel);
                 }
             }
@@ -129,7 +141,7 @@ namespace UMA.Editors
                 return;
             }
 
-            if (materials.Count == 0)
+            if (usages.Count == 0)
             {
                 EditorGUILayout.HelpBox(
                     searchCanceled
@@ -140,9 +152,9 @@ namespace UMA.Editors
             }
 
             scrollPosition = EditorGUILayout.BeginScrollView(scrollPosition);
-            for (int index = 0; index < materials.Count; index++)
+            for (int index = 0; index < usages.Count; index++)
             {
-                DrawMaterialRow(materials[index]);
+                DrawMaterialRow(usages[index]);
             }
             EditorGUILayout.EndScrollView();
 
@@ -154,8 +166,9 @@ namespace UMA.Editors
             }
         }
 
-        private static void DrawMaterialRow(Material material)
+        private static void DrawMaterialRow(MaterialUsage usage)
         {
+            Material material = usage?.material;
             using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox, GUILayout.Height(RowHeight)))
             {
                 if (material == null)
@@ -172,6 +185,12 @@ namespace UMA.Editors
                 {
                     GUILayout.Label(new GUIContent(material.name, path), EditorStyles.boldLabel);
                     GUILayout.Label(new GUIContent(path, path), EditorStyles.miniLabel);
+                    string properties = usage.properties == null || usage.properties.Count == 0
+                        ? "(unknown)"
+                        : string.Join(", ", usage.properties);
+                    GUILayout.Label(
+                        new GUIContent("Assigned to: " + properties, properties),
+                        EditorStyles.miniBoldLabel);
                 }
 
                 if (GUILayout.Button("Ping", GUILayout.Width(54f), GUILayout.Height(24f)))
@@ -202,7 +221,7 @@ namespace UMA.Editors
 
         private void RunSearch(bool showProgress)
         {
-            materials = FindMaterialsUsingTexture(texture, showProgress, out searchCanceled);
+            usages = FindUsages(texture, showProgress, out searchCanceled);
             searchCompleted = true;
             scrollPosition = Vector2.zero;
             Repaint();
@@ -216,15 +235,21 @@ namespace UMA.Editors
         /// </summary>
         public static List<Material> FindMaterialsUsingTexture(Texture2D targetTexture)
         {
-            return FindMaterialsUsingTexture(targetTexture, false, out _);
+            List<MaterialUsage> found = FindUsages(targetTexture, false, out _);
+            List<Material> result = new List<Material>(found.Count);
+            for (int index = 0; index < found.Count; index++)
+            {
+                result.Add(found[index].material);
+            }
+            return result;
         }
 
-        private static List<Material> FindMaterialsUsingTexture(
+        private static List<MaterialUsage> FindUsages(
             Texture2D targetTexture,
             bool showProgress,
             out bool canceled)
         {
-            List<Material> matches = new List<Material>();
+            List<MaterialUsage> matches = new List<MaterialUsage>();
             canceled = false;
             if (targetTexture == null)
             {
@@ -263,9 +288,15 @@ namespace UMA.Editors
                     for (int assetIndex = 0; assetIndex < assets.Length; assetIndex++)
                     {
                         Material material = assets[assetIndex] as Material;
-                        if (material != null && MaterialUsesTexture(material, targetTexture))
+                        if (material == null)
                         {
-                            matches.Add(material);
+                            continue;
+                        }
+
+                        List<string> properties = new List<string>();
+                        if (CollectTextureUsage(material, targetTexture, properties))
+                        {
+                            matches.Add(new MaterialUsage { material = material, properties = properties });
                         }
                     }
                 }
@@ -278,7 +309,7 @@ namespace UMA.Editors
                 }
             }
 
-            matches.Sort(CompareMaterials);
+            matches.Sort(CompareUsages);
             return matches;
         }
 
@@ -287,17 +318,50 @@ namespace UMA.Editors
         /// </summary>
         public static bool MaterialUsesTexture(Material material, Texture2D targetTexture)
         {
+            return CollectTextureUsage(material, targetTexture, null);
+        }
+
+        /// <summary>
+        /// Returns the shader properties of the material that hold the texture, as
+        /// "_Name (Display Name)". A saved texture slot the shader no longer declares
+        /// is marked "(not in shader)"; any other reference is given by its path.
+        /// </summary>
+        public static List<string> GetTexturePropertiesUsingTexture(Material material, Texture2D targetTexture)
+        {
+            List<string> properties = new List<string>();
+            CollectTextureUsage(material, targetTexture, properties);
+            return properties;
+        }
+
+        // With a list, adds a label for every place the material holds the
+        // texture; without one, stops at the first match.
+        private static bool CollectTextureUsage(Material material, Texture2D targetTexture, List<string> labels)
+        {
             if (material == null || targetTexture == null)
             {
                 return false;
             }
 
+            bool found = false;
+            Shader shader = material.shader;
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+
             string[] texturePropertyNames = material.GetTexturePropertyNames();
             for (int index = 0; index < texturePropertyNames.Length; index++)
             {
-                if (material.GetTexture(texturePropertyNames[index]) == targetTexture)
+                string name = texturePropertyNames[index];
+                if (material.GetTexture(name) != targetTexture)
+                {
+                    continue;
+                }
+                if (labels == null)
                 {
                     return true;
+                }
+                found = true;
+                if (seen.Add(name))
+                {
+                    labels.Add(DescribeTextureProperty(shader, name));
                 }
             }
 
@@ -306,15 +370,63 @@ namespace UMA.Editors
                 SerializedProperty property = serializedMaterial.GetIterator();
                 while (property.Next(true))
                 {
-                    if (property.propertyType == SerializedPropertyType.ObjectReference &&
-                        property.objectReferenceValue == targetTexture)
+                    if (property.propertyType != SerializedPropertyType.ObjectReference ||
+                        property.objectReferenceValue != targetTexture)
+                    {
+                        continue;
+                    }
+                    if (labels == null)
                     {
                         return true;
+                    }
+                    found = true;
+
+                    string name = GetSavedTexturePropertyName(serializedMaterial, property.propertyPath);
+                    string key = name ?? property.propertyPath;
+                    if (seen.Add(key))
+                    {
+                        labels.Add(name != null ? DescribeTextureProperty(shader, name) : property.propertyPath);
                     }
                 }
             }
 
-            return false;
+            return found;
+        }
+
+        private static string DescribeTextureProperty(Shader shader, string name)
+        {
+            int index = shader != null ? shader.FindPropertyIndex(name) : -1;
+            if (index < 0)
+            {
+                return name + " (not in shader)";
+            }
+
+            string description = shader.GetPropertyDescription(index);
+            return string.IsNullOrEmpty(description) || description == name
+                ? name
+                : $"{name} ({description})";
+        }
+
+        // Saved texture slots are serialized as name/texture pairs:
+        // m_SavedProperties.m_TexEnvs.Array.data[i].first / .second.m_Texture.
+        private static string GetSavedTexturePropertyName(SerializedObject serializedMaterial, string propertyPath)
+        {
+            if (!propertyPath.StartsWith(SavedTexturePrefix, StringComparison.Ordinal) ||
+                !propertyPath.EndsWith(SavedTextureSuffix, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            string entryPath = propertyPath.Substring(0, propertyPath.Length - SavedTextureSuffix.Length);
+            SerializedProperty nameProperty = serializedMaterial.FindProperty(entryPath + ".first");
+            return nameProperty != null && nameProperty.propertyType == SerializedPropertyType.String
+                ? nameProperty.stringValue
+                : null;
+        }
+
+        private static int CompareUsages(MaterialUsage left, MaterialUsage right)
+        {
+            return CompareMaterials(left?.material, right?.material);
         }
 
         private static int CompareMaterials(Material left, Material right)
@@ -343,7 +455,7 @@ namespace UMA.Editors
 
         private void CenterOverMainWindow()
         {
-            float requestedHeight = Mathf.Clamp(150f + materials.Count * (RowHeight + 4f), 220f, 680f);
+            float requestedHeight = Mathf.Clamp(150f + usages.Count * (RowHeight + 4f), 220f, 680f);
             Rect mainWindow = EditorGUIUtility.GetMainWindowPosition();
             position = new Rect(
                 mainWindow.center.x - WindowWidth * 0.5f,

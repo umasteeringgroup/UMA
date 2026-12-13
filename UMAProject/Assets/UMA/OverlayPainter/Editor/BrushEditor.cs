@@ -179,6 +179,9 @@ namespace UMA.TexturePaint.Editor
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class BrushLibrarySpriteSheetUtility
     {
         private const float DropPadHeight = 58f;

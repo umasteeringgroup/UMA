@@ -31,6 +31,11 @@ namespace UMA.ClothesDesigner.Editor
         /// Overlay Painter opens on the slot and its overlay, with the pattern's trims as editable path layers.
         /// </summary>
         public bool openInPainter;
+        /// <summary>
+        /// Set by the window's Publish and Sculpt: once published, the Clothes Designer closes and Sculpt opens on a
+        /// character wearing the slot, to touch it up by hand.
+        /// </summary>
+        public bool openInSculpt;
         /// <summary>How many trims the pattern has (zippers, stitching, piping): they go to the Overlay Painter as path layers.</summary>
         public int trims;
 
@@ -110,11 +115,14 @@ namespace UMA.ClothesDesigner.Editor
     /// </summary>
     public sealed class PublishClothesWindow : EditorWindow
     {
-        public const string Tip = "Publish: save the clothes as a slot, an overlay and a wardrobe recipe, add them to the Global Library and make the recipe compatible with this character's race. Asks for the name and the wardrobe region first; also saves the pattern and fit. With the Overlay Painter installed, the window can also open the published clothes there to texture them, with the pattern's trims as path layers.";
+        public const string Tip = "Publish: save the clothes as a slot, an overlay and a wardrobe recipe, add them to the Global Library and make the recipe compatible with this character's race. Asks for the name and the wardrobe region first; also saves the pattern and fit. The window can also open Sculpt on the published clothes, to touch them up by hand. With the Overlay Painter installed, the window can also open the published clothes there to texture them, with the pattern's trims as path layers.";
 
         private PublishChoice choice;
         private List<string> regions;
         private string[] regionLabels;
+
+        /// <summary>Wide enough for the buttons along the bottom: Cancel, Publish, Publish and Sculpt, and the Overlay Painter's when installed.</summary>
+        private static float MinWidth => PublishChoice.PainterInstalled ? 590f : 480f;
 
         /// <summary>
         /// Asks, then publishes the session's clothes. False when the artist cancelled, or publishing failed (then a
@@ -135,7 +143,7 @@ namespace UMA.ClothesDesigner.Editor
             var window = CreateInstance<PublishClothesWindow>();
             window.titleContent = new GUIContent("Publish Clothes");
             window.Bind(choice);
-            window.minSize = new Vector2(480f, 310f);
+            window.minSize = new Vector2(MinWidth, 310f);
             window.maxSize = new Vector2(700f, 310f);
             window.ShowModalUtility();
             if (!choice.accepted) return false;
@@ -145,6 +153,10 @@ namespace UMA.ClothesDesigner.Editor
                 if (choice.openInPainter && !session.OpenInOverlayPainter())
                 {
                     EditorUtility.DisplayDialog("Publish Clothes", "Published, but the Overlay Painter was not opened: " + session.LastBakeError, "OK");
+                }
+                else if (choice.openInSculpt && !session.OpenSculptAfterPublish())
+                {
+                    EditorUtility.DisplayDialog("Publish Clothes", "Published, but Sculpt was not opened: " + session.LastBakeError, "OK");
                 }
                 return true;
             }
@@ -199,6 +211,7 @@ namespace UMA.ClothesDesigner.Editor
             EditorGUILayout.Space(4f);
             string note = "Saved in the folder and added to the Global Library. The pattern and fit are saved too (you choose where the first time).";
             if (choice.UpdatesEarlierPublish) note += "\n\n'" + choice.publishedName + "' was published before: the same assets are updated and keep their GUIDs, overlay textures and anything added to the recipe. The slot's mesh is replaced, so edits made to it directly are lost.";
+            note += "\n\nPublish and Sculpt then closes the Clothes Designer and opens Sculpt on a character wearing the slot, to touch it up by hand.";
             if (PublishChoice.PainterInstalled) note += "\n\nPublish and Open in Overlay Painter then closes the Clothes Designer and opens the slot in the Overlay Painter to texture it" + (choice.trims > 0 ? ", with the pattern's " + choice.trims + (choice.trims == 1 ? " trim" : " trims") + " as editable path layers." : ".");
             EditorGUILayout.HelpBox(note, MessageType.Info);
             List<string> problems = choice.Problems();
@@ -213,6 +226,14 @@ namespace UMA.ClothesDesigner.Editor
                 if (GUILayout.Button("Publish", GUILayout.Width(90f)))
                 {
                     choice.accepted = true;
+                    Close();
+                    GUIUtility.ExitGUI();
+                }
+                if (GUILayout.Button(new GUIContent("Publish and Sculpt",
+                    "Publish, then close the Clothes Designer and open Sculpt on a character wearing the slot, to touch it up by hand. Sculpting edits the published slot; publishing again from the Clothes Designer replaces its mesh, so sculpted changes would be lost."), GUILayout.Width(130f)))
+                {
+                    choice.accepted = true;
+                    choice.openInSculpt = true;
                     Close();
                     GUIUtility.ExitGUI();
                 }

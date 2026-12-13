@@ -90,7 +90,8 @@ namespace UMA.ClothesDesigner.Editor
             if (problems.Count > 0) { Messages.AddRange(problems); yield break; }
             Dimensions.Clear();
             PieceScale[] scales = PatternGeometry.Evaluate(Pattern, Body.Landmarks, Fit, Dimensions);
-            Mesh = PatternMesher.Build(Pattern, scales, Fit.EdgeLengthCm());
+            // The mesh level's edge length is cut at the body's scale like the rest of the pattern: as many vertices on every body.
+            Mesh = PatternMesher.Build(Pattern, scales, Fit.EdgeLengthCm() * BodyScale.Factor(Pattern, Body.Landmarks, Fit));
             Messages.AddRange(Mesh.warnings);
             yield return true;
             Arranged = Arrangement.Arrange(Pattern, Fit, Mesh, Body);
@@ -122,7 +123,7 @@ namespace UMA.ClothesDesigner.Editor
             }
             else if (Fit.drape != null && Fit.drape.vertexCount > 0)
             {
-                Messages.Add("The kept drape belongs to an older version of the pattern or another mesh level; drape again and keep the new one.");
+                Messages.Add("The kept drape belongs to an older version of the pattern, another scale or another mesh level; drape again and keep the new one.");
             }
             CreateSolver();
             RefreshPins();

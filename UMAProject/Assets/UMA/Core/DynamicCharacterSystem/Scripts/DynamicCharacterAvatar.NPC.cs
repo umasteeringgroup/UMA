@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace UMA.CharacterSystem
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public partial class DynamicCharacterAvatar
     {
         [Tooltip("Opt in to completed-build templates in NPC-aware spawners. BuildCharacter remains the normal editable build path.")]

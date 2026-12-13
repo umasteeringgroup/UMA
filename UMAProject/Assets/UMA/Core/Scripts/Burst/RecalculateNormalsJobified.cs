@@ -94,11 +94,16 @@ namespace UMA
         /// </summary>
         public static JobHandle RecalculateNormalsTangentsJobified(NativeArray<Vector3> vertices, NativeArray<Vector3> normals, NativeArray<Vector2> uvs, NativeArray<Vector4> tangents, NativeArray<int> triangles, float angle, JobHandle dependsOn = default)
         {
+            return ScheduleNormalsAndTangents(vertices, normals, uvs, tangents, triangles, angle, dependsOn, default);
+        }
+
+        internal static JobHandle ScheduleNormalsAndTangents(NativeArray<Vector3> vertices, NativeArray<Vector3> normals,
+            NativeArray<Vector2> uvs, NativeArray<Vector4> tangents, NativeArray<int> triangles, float angle,
+            JobHandle dependsOn, NativeArray<int> vertexTriangles)
+        {
             int triangleCount = triangles.Length / 3;
             int cornerCount = triangleCount * 3;
 
-            NativeArray<Vector3> tan1 = new NativeArray<Vector3>(vertices.Length, Allocator.TempJob);
-            NativeArray<Vector3> tan2 = new NativeArray<Vector3>(vertices.Length, Allocator.TempJob);
             NativeArray<float3> triNormals = new NativeArray<float3>(triangleCount, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
             // One entry per triangle corner; see RecalculateNormalsFirstJob.
             NativeArray<ulong> corners = new NativeArray<ulong>(cornerCount, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
@@ -130,17 +135,16 @@ namespace UMA
             };
             var normalsLastHandle = normalsLastJob.Schedule(cornerCount, 256, normalsSecondHandle);
 
-            // Does not read the normals, so it runs alongside the normal jobs.
-            var tangentsFirstJob = new RecalculateTangentsFirstJob
+            if (!tangents.IsCreated)
             {
-                triangles = triangles,
-                vertices = vertices,
-                uvs = uvs,
-                tan1 = tan1,
-                tan2 = tan2
-            };
-            var tangentsFirstHandle = tangentsFirstJob.Schedule(dependsOn);
+                if (vertexTriangles.IsCreated) vertexTriangles.Dispose();
+                return normalsLastHandle;
+            }
 
+            // Gather tangent sums alongside the normal sort and smoothing. The last pass needs both.
+            var tan1 = new NativeArray<Vector3>(vertices.Length, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
+            var tan2 = new NativeArray<Vector3>(vertices.Length, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
+            var tangentSums = ScheduleTangentSums(vertices, uvs, triangles, tan1, tan2, vertexTriangles, dependsOn);
             var tangentsLastJob = new RecalculateTangentsLastJob
             {
                 normals = normals,
@@ -149,7 +153,7 @@ namespace UMA
                 tangents = tangents
             };
 
-            return tangentsLastJob.Schedule(uvs.Length, 32, JobHandle.CombineDependencies(normalsLastHandle, tangentsFirstHandle));
+            return tangentsLastJob.Schedule(uvs.Length, 32, JobHandle.CombineDependencies(normalsLastHandle, tangentSums));
         }
 
         // Change this if you require a different precision.
@@ -331,8 +335,136 @@ namespace UMA
             }
         }
 
-        // Adds each triangle's tangent directions to its three vertices. On one thread: triangles that share a
-        // vertex add into the same element, and doing that from several threads loses additions.
+        // The first vertexCount + 1 entries delimit ranges in the same array. Each range lists
+        // one triangle per incident corner of that vertex, in source triangle order.
+        [BurstCompile(CompileSynchronously = true)]
+        private struct BuildVertexTrianglesJob : IJob
+        {
+            [ReadOnly] public NativeArray<int> triangles;
+            public int vertexCount;
+            public NativeArray<int> vertexTriangles;
+
+            public void Execute()
+            {
+                int cornerCount = triangles.Length / 3 * 3;
+                for (int corner = 0; corner < cornerCount; corner++)
+                    vertexTriangles[triangles[corner]]++;
+
+                int end = vertexCount + 1;
+                for (int vertex = 0; vertex < vertexCount; vertex++)
+                {
+                    end += vertexTriangles[vertex];
+                    vertexTriangles[vertex] = end;
+                }
+                vertexTriangles[vertexCount] = end;
+                // Filling backwards turns the end offsets into start offsets and preserves addition order.
+                for (int corner = cornerCount - 1; corner >= 0; corner--)
+                {
+                    int vertex = triangles[corner];
+                    int slot = vertexTriangles[vertex] - 1;
+                    vertexTriangles[vertex] = slot;
+                    vertexTriangles[slot] = corner / 3;
+                }
+            }
+        }
+
+        internal static int[] BuildVertexTriangles(NativeArray<int> triangles, int vertexCount)
+        {
+            using var lookup = new NativeArray<int>(vertexCount + 1 + triangles.Length, Allocator.TempJob);
+            new BuildVertexTrianglesJob { triangles = triangles, vertexCount = vertexCount, vertexTriangles = lookup }.Run();
+            return lookup.ToArray();
+        }
+
+        private struct TriangleDirections
+        {
+            public Vector3 tangent;
+            public Vector3 bitangent;
+
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+            public static TriangleDirections Calculate(Vector3 a, Vector3 b, Vector3 c, Vector2 uvA, Vector2 uvB, Vector2 uvC)
+            {
+                Vector3 edge1 = b - a, edge2 = c - a;
+                Vector2 uv1 = uvB - uvA, uv2 = uvC - uvA;
+                float determinant = uv1.x * uv2.y - uv2.x * uv1.y;
+                float r = determinant == 0f ? 0f : 1f / determinant;
+                return new TriangleDirections
+                {
+                    tangent = (uv2.y * edge1 - uv1.y * edge2) * r,
+                    bitangent = (uv1.x * edge2 - uv2.x * edge1) * r
+                };
+            }
+        }
+
+        [BurstCompile(CompileSynchronously = true)]
+        private struct CalculateTriangleDirectionsJob : IJobParallelFor
+        {
+            [ReadOnly] public NativeArray<int> triangles;
+            [ReadOnly] public NativeArray<Vector3> vertices;
+            [ReadOnly] public NativeArray<Vector2> uvs;
+            [WriteOnly] public NativeArray<TriangleDirections> directions;
+
+            public void Execute(int triangle)
+            {
+                int corner = triangle * 3;
+                int a = triangles[corner], b = triangles[corner + 1], c = triangles[corner + 2];
+                directions[triangle] = TriangleDirections.Calculate(vertices[a], vertices[b], vertices[c], uvs[a], uvs[b], uvs[c]);
+            }
+        }
+
+        [BurstCompile(CompileSynchronously = true)]
+        private struct GatherVertexTangentsJob : IJobParallelFor
+        {
+            [ReadOnly][DeallocateOnJobCompletion] public NativeArray<int> vertexTriangles;
+            [ReadOnly][DeallocateOnJobCompletion] public NativeArray<TriangleDirections> directions;
+            [WriteOnly] public NativeArray<Vector3> tan1;
+            [WriteOnly] public NativeArray<Vector3> tan2;
+
+            public void Execute(int vertex)
+            {
+                Vector3 tangent = Vector3.zero, bitangent = Vector3.zero;
+                int end = vertexTriangles[vertex + 1];
+                for (int i = vertexTriangles[vertex]; i < end; i++)
+                {
+                    var face = directions[vertexTriangles[i]];
+                    tangent += face.tangent;
+                    bitangent += face.bitangent;
+                }
+                tan1[vertex] = tangent;
+                tan2[vertex] = bitangent;
+            }
+        }
+
+        private static JobHandle ScheduleTangentSums(NativeArray<Vector3> vertices, NativeArray<Vector2> uvs,
+            NativeArray<int> triangles, NativeArray<Vector3> tan1, NativeArray<Vector3> tan2,
+            NativeArray<int> vertexTriangles, JobHandle dependsOn)
+        {
+            int triangleCount = triangles.Length / 3;
+            var directions = new NativeArray<TriangleDirections>(triangleCount, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
+            var ready = new CalculateTriangleDirectionsJob
+            {
+                triangles = triangles, vertices = vertices, uvs = uvs, directions = directions
+            }.Schedule(triangleCount, 64, dependsOn);
+
+            // A lookup handed in (see BuildVertexTriangles) is freed by the gather job, like one built here.
+            NativeArray<int> lookup = vertexTriangles;
+            if (!lookup.IsCreated)
+            {
+                // Raw-array callers can supply indices produced by their incoming job.
+                lookup = new NativeArray<int>(vertices.Length + 1 + triangles.Length, Allocator.TempJob);
+                var built = new BuildVertexTrianglesJob
+                {
+                    triangles = triangles, vertexCount = vertices.Length, vertexTriangles = lookup
+                }.Schedule(dependsOn);
+                ready = JobHandle.CombineDependencies(ready, built);
+            }
+
+            return new GatherVertexTangentsJob
+            {
+                vertexTriangles = lookup, directions = directions, tan1 = tan1, tan2 = tan2
+            }.Schedule(vertices.Length, 64, ready);
+        }
+
+        // Public single-job API for callers that accumulate into existing sums.
         [BurstCompile(CompileSynchronously = true)]
         public struct RecalculateTangentsFirstJob : IJob
         {
@@ -344,46 +476,17 @@ namespace UMA
 
             public void Execute()
             {
-                int triangleCount = triangles.Length / 3;
-                for (int index = 0; index < triangleCount; index++)
+                for (int triangle = 0; triangle < triangles.Length / 3; triangle++)
                 {
-                    int i1 = triangles[index * 3];
-                    int i2 = triangles[index * 3 + 1];
-                    int i3 = triangles[index * 3 + 2];
-
-                    Vector3 v1 = vertices[i1];
-                    Vector3 v2 = vertices[i2];
-                    Vector3 v3 = vertices[i3];
-
-                    Vector2 w1 = uvs[i1];
-                    Vector2 w2 = uvs[i2];
-                    Vector2 w3 = uvs[i3];
-
-                    float x1 = v2.x - v1.x;
-                    float x2 = v3.x - v1.x;
-                    float y1 = v2.y - v1.y;
-                    float y2 = v3.y - v1.y;
-                    float z1 = v2.z - v1.z;
-                    float z2 = v3.z - v1.z;
-
-                    float s1 = w2.x - w1.x;
-                    float s2 = w3.x - w1.x;
-                    float t1 = w2.y - w1.y;
-                    float t2 = w3.y - w1.y;
-
-                    float div = s1 * t2 - s2 * t1;
-                    float r = div == 0.0f ? 0.0f : 1.0f / div;
-
-                    Vector3 sDir = new Vector3((t2 * x1 - t1 * x2) * r, (t2 * y1 - t1 * y2) * r, (t2 * z1 - t1 * z2) * r);
-                    Vector3 tDir = new Vector3((s1 * x2 - s2 * x1) * r, (s1 * y2 - s2 * y1) * r, (s1 * z2 - s2 * z1) * r);
-
-                    tan1[i1] += sDir;
-                    tan1[i2] += sDir;
-                    tan1[i3] += sDir;
-
-                    tan2[i1] += tDir;
-                    tan2[i2] += tDir;
-                    tan2[i3] += tDir;
+                    int corner = triangle * 3;
+                    int i1 = triangles[corner], i2 = triangles[corner + 1], i3 = triangles[corner + 2];
+                    var face = TriangleDirections.Calculate(vertices[i1], vertices[i2], vertices[i3], uvs[i1], uvs[i2], uvs[i3]);
+                    tan1[i1] += face.tangent;
+                    tan1[i2] += face.tangent;
+                    tan1[i3] += face.tangent;
+                    tan2[i1] += face.bitangent;
+                    tan2[i2] += face.bitangent;
+                    tan2[i3] += face.bitangent;
                 }
             }
         }

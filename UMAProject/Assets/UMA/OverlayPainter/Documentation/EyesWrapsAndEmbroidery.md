@@ -50,6 +50,6 @@ The contour preparation is bounded to a maximum 1024-square motif field, reused 
 
 With the Examples companion installed, use **UMA → Overlay Painter → Examples → Create Eye, Wrap and Embroidery Presets**. This adds missing examples without replacing edited assets. **Create UMA Eye Projects** creates Blue and Hazel projects for the supplied UMA eye slot. Material presets can be applied with the existing material-preset workflow; garment presets can be assigned in the path/projection construction controls.
 
-Examples are stored in `Assets/UMA/OverlayPainterExamples/Artist Generators`. The crest artwork and masks are original procedural examples. ArtStation products informed the feature comparison; no commercial product files are required or included.
+Examples are stored in `Assets/UMA/OverlayPainter/Samples/Artist Generators`. The crest artwork and masks are original procedural examples. ArtStation products informed the feature comparison; no commercial product files are required or included.
 
 The focused test category is **ArtistGenerators**. It exercises seed determinism, color/geometry independence, shared versus separate eye UV semantics, neutral sclera relief, transparency, save/clone behavior, cancellation, host undo, and native path/projection output alignment. Validation reports and captures from development are under `Build/Validation/ArtistGenerators` in the development checkout.

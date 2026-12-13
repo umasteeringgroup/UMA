@@ -10,6 +10,9 @@ namespace UMA.Editors.RecipeBuilder
     /// whose alpha marks the tintable cloth; for a piece with nothing tintable that alpha is empty over the
     /// whole mesh. The measure samples the alpha at the UV of every vertex of the slot.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMARecipeBuilderCoverage
     {
         private const int Size = 256;

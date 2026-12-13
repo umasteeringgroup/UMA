@@ -22,6 +22,8 @@ namespace UMA
             public DNA dna;
             public ExpressionEffectPhase phases;
             public bool extra;
+            /// <summary>Value the channel rests at (the DNA default).</summary>
+            public float rest = 0.5f;
         }
 
         public readonly List<Channel> Channels = new List<Channel>();
@@ -37,6 +39,17 @@ namespace UMA
             RandomExpressionCatalog catalog = new RandomExpressionCatalog();
             UMAExpressionGroup group = player.ResolvedGroup != null
                 ? player.ResolvedGroup : player.expressionGroupOverride;
+            if (group == null && player.ExpressionCount == 0 &&
+                !player.UsingTransientLegacyExpressionSet)
+            {
+                // Not bound yet (edit time, before a build): list the group
+                // the active race will bind.
+                UMA.CharacterSystem.DynamicCharacterAvatar avatar = player
+                    .GetComponentInParent<UMA.CharacterSystem.DynamicCharacterAvatar>(true);
+                RaceData race = avatar != null && avatar.activeRace != null
+                    ? avatar.activeRace.data : null;
+                if (race != null) group = race.expressionGroup;
+            }
             if (group != null) catalog.GroupName = group.name;
             else if (player.UsingTransientLegacyExpressionSet)
                 catalog.GroupName = "legacy Expression Set";
@@ -52,7 +65,8 @@ namespace UMA
                         roles = player.GetExpressionRoles(i),
                         dna = player.GetExpressionDNA(i),
                         phases = player.GetExpressionPhases(i),
-                        extra = player.IsRandomExpressionExtraChannel(i)
+                        extra = player.IsRandomExpressionExtraChannel(i),
+                        rest = player.GetExpressionDefaultValue(i)
                     });
             }
             else if (group != null && group.expressions != null)
@@ -69,7 +83,8 @@ namespace UMA
                         roles = definition.roles,
                         dna = definition.dna,
                         phases = DynamicExpressionPlayer
-                            .GetDNAExpressionPhases(definition.dna)
+                            .GetDNAExpressionPhases(definition.dna),
+                        rest = definition.DefaultValue
                     });
                 }
             }
@@ -111,6 +126,9 @@ namespace UMA
     /// with a flat list of the items that match. Arrow keys move the
     /// selection, Enter picks it, Escape closes.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal sealed class RandomExpressionPicker : PopupWindowContent
     {
         internal sealed class Item

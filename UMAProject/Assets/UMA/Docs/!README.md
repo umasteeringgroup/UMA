@@ -61,7 +61,7 @@ You can open these guides inside Unity from `UMA > View Documentation`.
 - [Bone Pose Editor: An Artist's Guide](BonePoseEditor.md) - shape poses on a built character with direct controls, symmetry, groups, and IK.
 - [Creating a New Race](CreatingANewRace.md)
 - [Model to UMA: Guided Race and Clothing Creation](ModelToRace.md)
-- [Recipe Builder](RecipeBuilder.md) - wardrobe recipes for a folder of slots and overlays that came without any.
+- [Content Doctor](ContentDoctor.md) - wardrobe recipes for a folder of slots and overlays that came without any.
 - [RaceData](RaceData.md)
 - [SlotDataAsset](SlotDataAsset.md)
 - [OverlayDataAsset](OverlayDataAsset.md)

@@ -22,6 +22,9 @@ namespace UMA
 
     #region vertexAdjustments
     [Serializable]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public abstract class VertexAdjustment
     {
         public int vertexIndex;
@@ -89,7 +92,7 @@ namespace UMA
         public static List<Type> GetVertexAdjustmentTypes()
         {
             List<Type> types = new List<Type>();
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var assembly in global::UMA.UMAUnityCompat.GetLoadedAssemblies())
             {
                 foreach (var type in assembly.GetTypes())
                 {

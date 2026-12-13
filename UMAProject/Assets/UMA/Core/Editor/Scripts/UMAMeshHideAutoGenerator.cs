@@ -519,8 +519,9 @@ namespace UMA.Editors
         /// second run updates them in place. The hides and the recipe are saved as they are changed.
         /// </summary>
         /// <param name="bodySlots">From <see cref="CollectBodySlots"/>; pass the same list for every recipe of a race.</param>
+        /// <param name="besideRecipe">True to save new hides in the recipe's own folder instead of the "MeshHides" folder in it. A hide that exists already stays where it is.</param>
         public static RecipeResult Generate(UMATextRecipe recipe, RaceData race, UMARigRestPose rig, List<BodySlot> bodySlots,
-            UMASlotRigConversionProfile profile, UMAMeshHideOcclusionSettings settings)
+            UMASlotRigConversionProfile profile, UMAMeshHideOcclusionSettings settings, bool besideRecipe = false)
         {
             var result = new RecipeResult { Recipe = recipe };
             if (recipe == null || race == null || rig == null || bodySlots == null)
@@ -549,7 +550,6 @@ namespace UMA.Editors
                 result.Messages.Add($"'{recipe.name}' adds no clothing geometry.");
             }
 
-            string folder = Path.GetDirectoryName(recipePath).Replace('\\', '/') + "/" + FolderName;
             var generated = new List<MeshHideAsset>();
             var emptied = new List<MeshHideAsset>();
             for (int b = 0; b < bodySlots.Count; b++)
@@ -568,6 +568,11 @@ namespace UMA.Editors
 
                 string path = GetHidePath(recipe, body.BaseSlot);
                 var asset = AssetDatabase.LoadAssetAtPath<MeshHideAsset>(path);
+                if (asset == null && besideRecipe)
+                {
+                    path = GetHidePath(recipe, body.BaseSlot, true);
+                }
+                string folder = Path.GetDirectoryName(path).Replace('\\', '/');
                 if (asset != null && asset.autoGenerationLocked)
                 {
                     // Finished by hand: not recomputed, not emptied, not taken off the recipe.
@@ -710,16 +715,97 @@ namespace UMA.Editors
             return surface;
         }
 
-        /// <summary>Where the generator keeps a recipe's hide for one body slot.</summary>
+        /// <summary>
+        /// A short, readable name for a slot: its Slot Group ("Arms", "Legs"), else its first tag ("Torso"), else
+        /// the slot's name. Used to name a recipe's own hides, as "UMA30_Body_UDIM1005" says little.
+        /// </summary>
+        public static string SlotLabel(SlotDataAsset slot)
+        {
+            if (slot == null)
+            {
+                return string.Empty;
+            }
+            if (!string.IsNullOrEmpty(slot.slotGroup))
+            {
+                return slot.slotGroup;
+            }
+            if (slot.tags != null)
+            {
+                for (int i = 0; i < slot.tags.Length; i++)
+                {
+                    if (!string.IsNullOrEmpty(slot.tags[i])) return slot.tags[i];
+                }
+            }
+            return slot.slotName;
+        }
+
+        /// <summary>A slot name without the "_baked_&lt;race&gt;" ending of a baked copy.</summary>
+        public static string BaseSlotName(string slotName)
+        {
+            if (string.IsNullOrEmpty(slotName))
+            {
+                return slotName;
+            }
+            int at = slotName.IndexOf("_baked_", StringComparison.Ordinal);
+            return at > 0 ? slotName.Substring(0, at) : slotName;
+        }
+
+        /// <summary>The base slot a hide acts on, from the Global Library when the hide only names it. Null when it is not found.</summary>
+        public static SlotDataAsset SlotOf(MeshHideAsset hide)
+        {
+            if (hide == null)
+            {
+                return null;
+            }
+            string name = BaseSlotName(hide.AssetSlotName);
+            SlotDataAsset slot = string.IsNullOrEmpty(name) || UMAAssetIndexer.Instance == null ? null : UMAAssetIndexer.Instance.GetAsset<SlotDataAsset>(name);
+            return slot != null ? slot : hide.asset;
+        }
+
+        /// <summary>
+        /// Where the generator keeps a recipe's hide for one body slot: the file in the recipe's own folder
+        /// when there is one (hides made with "beside the recipe"), otherwise in the "MeshHides" folder in it.
+        /// </summary>
         public static string GetHidePath(UMATextRecipe recipe, SlotDataAsset baseSlot)
+        {
+            string beside = GetHidePath(recipe, baseSlot, true);
+            if (beside != null && AssetDatabase.LoadAssetAtPath<MeshHideAsset>(beside) != null)
+            {
+                return beside;
+            }
+            return GetHidePath(recipe, baseSlot, false);
+        }
+
+        /// <summary>
+        /// The path of a recipe's hide for one body slot. In the "MeshHides" folder it is "&lt;recipe&gt;_&lt;slot&gt;".
+        /// In the recipe's own folder it is the short "&lt;recipe&gt;_&lt;slot label&gt;" (<see cref="SlotLabel"/>:
+        /// "FighterShirtM_Arms"), unless a file of that name is another slot's, then it has the slot's name too.
+        /// </summary>
+        public static string GetHidePath(UMATextRecipe recipe, SlotDataAsset baseSlot, bool besideRecipe)
         {
             string recipePath = recipe != null ? AssetDatabase.GetAssetPath(recipe) : null;
             if (string.IsNullOrEmpty(recipePath) || baseSlot == null)
             {
                 return null;
             }
-            string folder = Path.GetDirectoryName(recipePath).Replace('\\', '/') + "/" + FolderName;
-            return folder + "/" + SafeFileName(recipe.name + "_" + baseSlot.slotName) + ".asset";
+            string folder = Path.GetDirectoryName(recipePath).Replace('\\', '/');
+            string longName = SafeFileName(recipe.name + "_" + baseSlot.slotName) + ".asset";
+            if (!besideRecipe)
+            {
+                return folder + "/" + FolderName + "/" + longName;
+            }
+            string label = SlotLabel(baseSlot);
+            string shortPath = folder + "/" + SafeFileName(recipe.name + "_" + label) + ".asset";
+            if (AssetDatabase.LoadMainAssetAtPath(shortPath) == null)
+            {
+                return shortPath;
+            }
+            var taken = AssetDatabase.LoadAssetAtPath<MeshHideAsset>(shortPath);
+            if (taken != null && string.Equals(BaseSlotName(taken.AssetSlotName), baseSlot.slotName, StringComparison.Ordinal))
+            {
+                return shortPath;
+            }
+            return folder + "/" + SafeFileName(recipe.name + "_" + label + "_" + baseSlot.slotName) + ".asset";
         }
 
         /// <summary>
@@ -728,7 +814,8 @@ namespace UMA.Editors
         /// nothing to hide on. Returns null when the recipe is not an asset.
         /// </summary>
         /// <param name="triangleCounts">Triangles in each submesh of the slot, to size a new hide.</param>
-        public static MeshHideAsset GetOrCreateHide(UMATextRecipe recipe, SlotDataAsset baseSlot, int[] triangleCounts)
+        /// <param name="besideRecipe">True to save a new hide in the recipe's own folder instead of the "MeshHides" folder in it.</param>
+        public static MeshHideAsset GetOrCreateHide(UMATextRecipe recipe, SlotDataAsset baseSlot, int[] triangleCounts, bool besideRecipe = false)
         {
             string path = GetHidePath(recipe, baseSlot);
             if (path == null || triangleCounts == null)
@@ -736,6 +823,10 @@ namespace UMA.Editors
                 return null;
             }
             var asset = AssetDatabase.LoadAssetAtPath<MeshHideAsset>(path);
+            if (asset == null && besideRecipe)
+            {
+                path = GetHidePath(recipe, baseSlot, true);
+            }
             if (asset == null)
             {
                 asset = ScriptableObject.CreateInstance<MeshHideAsset>();

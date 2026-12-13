@@ -214,63 +214,63 @@ namespace UMA
         private readonly List<UnityEngine.Object> _legacyRuntimeObjects =
             new List<UnityEngine.Object>();
 
-        private DynamicCharacterAvatar _avatar;
-        private UMAData _umaData;
-        private Animator _animator;
-        private Camera _mainCamera;
-        private UMAExpressionGroup _resolvedGroup;
-        private UMAExpressionSet _resolvedLegacyExpressionSet;
-        private bool _subscribed;
-        private bool _initialized;
-        private bool _bindingsValid;
-        private bool _wasProcessing;
-        private bool _isBuilding;
-        private bool _buildChangedWhileBuilding;
-        private bool _buildPending;
-        private bool _immediateDirty;
-        private int _batchDepth;
-        private bool _batchChanged;
-        private float _buildRequestTime;
-        private float _lastMeshBuildTime = float.NegativeInfinity;
-        private DNAInstanceCollection.DNABuildType _pendingBuildType;
+        [NonSerialized] private DynamicCharacterAvatar _avatar;
+        [NonSerialized] private UMAData _umaData;
+        [NonSerialized] private Animator _animator;
+        [NonSerialized] private Camera _mainCamera;
+        [NonSerialized] private UMAExpressionGroup _resolvedGroup;
+        [NonSerialized] private UMAExpressionSet _resolvedLegacyExpressionSet;
+        [NonSerialized] private bool _subscribed;
+        [NonSerialized] private bool _initialized;
+        [NonSerialized] private bool _bindingsValid;
+        [NonSerialized] private bool _wasProcessing;
+        [NonSerialized] private bool _isBuilding;
+        [NonSerialized] private bool _buildChangedWhileBuilding;
+        [NonSerialized] private bool _buildPending;
+        [NonSerialized] private bool _immediateDirty;
+        [NonSerialized] private int _batchDepth;
+        [NonSerialized] private bool _batchChanged;
+        [NonSerialized] private float _buildRequestTime;
+        [NonSerialized] private float _lastMeshBuildTime = float.NegativeInfinity;
+        [NonSerialized] private DNAInstanceCollection.DNABuildType _pendingBuildType;
 
-        private int _blinkLeftIndex = -1;
-        private int _blinkRightIndex = -1;
-        private int _eyeHorizontalIndex = -1;
-        private int _eyeVerticalIndex = -1;
-        private int _eyeHorizontalLeftIndex = -1;
-        private int _eyeHorizontalRightIndex = -1;
-        private int _eyeVerticalLeftIndex = -1;
-        private int _eyeVerticalRightIndex = -1;
-        private float _nextBlinkTime;
-        private float _blinkStartTime;
-        private bool _isBlinking;
-        private float _nextSaccadeTime;
-        private float _saccadeStartTime;
-        private float _saccadeDuration;
-        private Vector2 _saccade;
-        private Vector2 _saccadeFrom;
-        private Vector2 _saccadeTo;
-        private Vector3 _ikLookPosition;
-        private float _ikHeadWeight;
-        private float _ikBodyWeight;
-        private float _ikEyesWeight;
-        private bool _ikActive;
+        [NonSerialized] private int _blinkLeftIndex = -1;
+        [NonSerialized] private int _blinkRightIndex = -1;
+        [NonSerialized] private int _eyeHorizontalIndex = -1;
+        [NonSerialized] private int _eyeVerticalIndex = -1;
+        [NonSerialized] private int _eyeHorizontalLeftIndex = -1;
+        [NonSerialized] private int _eyeHorizontalRightIndex = -1;
+        [NonSerialized] private int _eyeVerticalLeftIndex = -1;
+        [NonSerialized] private int _eyeVerticalRightIndex = -1;
+        [NonSerialized] private float _nextBlinkTime;
+        [NonSerialized] private float _blinkStartTime;
+        [NonSerialized] private bool _isBlinking;
+        [NonSerialized] private float _nextSaccadeTime;
+        [NonSerialized] private float _saccadeStartTime;
+        [NonSerialized] private float _saccadeDuration;
+        [NonSerialized] private Vector2 _saccade;
+        [NonSerialized] private Vector2 _saccadeFrom;
+        [NonSerialized] private Vector2 _saccadeTo;
+        [NonSerialized] private Vector3 _ikLookPosition;
+        [NonSerialized] private float _ikHeadWeight;
+        [NonSerialized] private float _ikBodyWeight;
+        [NonSerialized] private float _ikEyesWeight;
+        [NonSerialized] private bool _ikActive;
 
-        private Transform _naturalHeadTransform;
-        private int _naturalHeadHash;
-        private bool _naturalHeadSeeded;
-        private Vector3 _naturalHeadNoiseOffset;
-        private Vector3 _naturalHeadOffset;
-        private Vector3 _naturalHeadOffsetVelocity;
-        private float _naturalHeadSpeechEnergy;
-        private float _naturalHeadSpeechVelocity;
-        private float _naturalHeadExpressionEnergy;
-        private float _naturalHeadExpressionVelocity;
-        private float _naturalHeadSpeechPhase;
-        private Quaternion _naturalHeadAppliedDelta = Quaternion.identity;
-        private Quaternion _naturalHeadAppliedRotation = Quaternion.identity;
-        private bool _naturalHeadApplied;
+        [NonSerialized] private Transform _naturalHeadTransform;
+        [NonSerialized] private int _naturalHeadHash;
+        [NonSerialized] private bool _naturalHeadSeeded;
+        [NonSerialized] private Vector3 _naturalHeadNoiseOffset;
+        [NonSerialized] private Vector3 _naturalHeadOffset;
+        [NonSerialized] private Vector3 _naturalHeadOffsetVelocity;
+        [NonSerialized] private float _naturalHeadSpeechEnergy;
+        [NonSerialized] private float _naturalHeadSpeechVelocity;
+        [NonSerialized] private float _naturalHeadExpressionEnergy;
+        [NonSerialized] private float _naturalHeadExpressionVelocity;
+        [NonSerialized] private float _naturalHeadSpeechPhase;
+        [NonSerialized] private Quaternion _naturalHeadAppliedDelta = Quaternion.identity;
+        [NonSerialized] private Quaternion _naturalHeadAppliedRotation = Quaternion.identity;
+        [NonSerialized] private bool _naturalHeadApplied;
 
         public UMAExpressionGroup ResolvedGroup => _resolvedGroup;
         public bool UsingTransientLegacyExpressionSet =>
@@ -587,6 +587,14 @@ namespace UMA
             => index >= 0 && index < _runtimeExpressions.Count
                 ? _runtimeExpressions[index].buildType
                 : DNAInstanceCollection.DNABuildType.None;
+
+        /// <summary>
+        /// Neutral value (the DNA default, 0 to 1) the expression returns to
+        /// when no source drives it. 0.5 for an unknown index.
+        /// </summary>
+        public float GetExpressionDefaultValue(int index) =>
+            index >= 0 && index < _runtimeExpressions.Count
+                ? _runtimeExpressions[index].definition.DefaultValue : 0.5f;
 
         private void Update()
         {
@@ -2034,7 +2042,15 @@ namespace UMA
 
         private void Subscribe()
         {
-            if (_subscribed || _umaData == null) return;
+            if (_umaData == null) return;
+            // Take the handlers off first rather than trust _subscribed: event
+            // listeners and the provider registration do not survive a script
+            // reload, and Enter Play Mode without a domain or scene reload keeps
+            // this object. Removing first also prevents double subscription.
+            _umaData.OnCharacterBegun -= OnCharacterBegun;
+            _umaData.OnCharacterUpdated -= OnCharacterUpdated;
+            if (_avatar != null)
+                _avatar.BuildCharacterBegun.RemoveListener(OnBuildCharacterBegun);
             _umaData.RegisterRuntimeDNAProvider(this);
             _umaData.OnCharacterBegun += OnCharacterBegun;
             _umaData.OnCharacterUpdated += OnCharacterUpdated;

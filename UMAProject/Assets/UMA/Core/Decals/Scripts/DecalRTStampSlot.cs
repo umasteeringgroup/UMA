@@ -13,6 +13,9 @@ namespace UMA
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class DecalRTStampSlot : MonoBehaviour, IUMAEventHookup
     {
         [Serializable]

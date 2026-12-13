@@ -59,6 +59,21 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void AStageThatNamesARecipeSavesEveryEditAsOneModifierForIt()
+        {
+            // The Clothes Designer's Publish and Sculpt Under Layer: a hoodie's recipe carries the push-in of the shirt under it.
+            UMAWardrobeRecipe hoodie = Recipe("Hoodie");
+            var mods = new List<MeshModifier.Modifier> { Modifier("ShirtSlot"), null, Modifier("Body"), Modifier("ShirtSleeves") };
+
+            List<MeshModifierRecipeSavePlanner.Plan> plans = MeshModifierRecipeSavePlanner.PlanForRecipe(mods, hoodie, "Assets/Edits/Hoodie_UnderLayer.asset");
+
+            Assert.AreEqual(1, plans.Count, "one asset, whichever recipes own the slots");
+            Assert.AreSame(hoodie, plans[0].recipe);
+            Assert.AreEqual("Assets/Edits/Hoodie_UnderLayer.asset", plans[0].path);
+            CollectionAssert.AreEqual(new[] { mods[0], mods[2], mods[3] }, plans[0].modifiers, "every edit, in session order");
+        }
+
+        [Test]
         public void ASlotIsFoundInTheWardrobeRecipeThatHoldsIt()
         {
             UMAAssetIndexer indexer = UMAAssetIndexer.Instance;

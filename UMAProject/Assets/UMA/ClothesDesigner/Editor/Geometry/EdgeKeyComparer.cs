@@ -7,6 +7,9 @@ namespace UMA.ClothesDesigner.Editor
     /// halves, so the edges (a, b) and (c, d) collide whenever a ^ b == c ^ d, which on a fine mesh is
     /// thousands at a time: a 23,000-vertex cloth took 3.5 s to list its edges. This mixes the bits first.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class EdgeKeyComparer : IEqualityComparer<long>
     {
         public static readonly EdgeKeyComparer Instance = new EdgeKeyComparer();

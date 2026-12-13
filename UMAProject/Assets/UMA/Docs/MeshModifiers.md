@@ -65,6 +65,32 @@ Use `Only Active Vertex-Set Modifier` when isolating one correction. Disable `Re
 
 `Recalculate Normals` works out the normals of the editable slots again from their current shape, the same as **Recalculate** in Sculpt's Normals section. It is an edit like a sculpt: **Save as Mesh Modifier** keeps it, and with one slot soloed so do **Save to Base Slot** and **Save as New Slot**. Slots that are not editable are left alone. See [battle buddies](MeshModifierSculpting.md#battle-buddies) for how vertices at one position are handled.
 
+## Pose the Character
+
+A sculpt or a paint job is easiest to judge where the mesh bends. The **Pose** section of the tools panel, under the display options, turns the character's bones without leaving the Vertex Editor. It works in **Sculpt**, **Vertex Paint**, **Advanced** and while a blendshape is loaded for editing.
+
+1. Open the **Pose** section and click **Pose Bones**. The skeleton is drawn over the character, and the brushes and selection tools wait.
+2. Click a bone in the Scene view. It turns orange, and rotation rings appear at its joint.
+3. Drag a ring, or use the **Turn X**, **Turn Y** and **Turn Z** sliders. They show how far the bone is turned from the pose the character was opened in, about the bone's own axes.
+4. Press **Esc**, click the button again, or choose a tool on the toolbar. The pose stays, and the brushes work on the posed character.
+
+- **Mirror Left/Right** turns the bone of the same name on the other side by the mirrored amount, for example both arms at once.
+- **Reset Bone** gives the chosen bone its own rotation back. **Reset Pose** does that for every turned bone. The section's title says how many bones are turned, also when it is folded away.
+- **Show Bones** draws the skeleton while the Pose tool is off.
+
+What you have sculpted follows the pose. A vertex you moved keeps its movement, turned as the skin under it turned, and a vertex you did not move sits where the posed character has it. Going back to the first pose gives back exactly what you sculpted there. You can sculpt in one pose, turn a bone, sculpt more, and undo strokes made in an earlier pose.
+
+What you save is always for the pose the character was opened in. Every way of saving (Mesh Modifier, base slot, new slot, blendshape, **Publish and Paint**) puts the pose aside while it reads the mesh and puts it back afterwards, so a pose never ends up in a slot or a modifier.
+
+Keep in mind:
+
+- The pose is a working aid. It is not saved and it is not a step of Undo. The character gets its own pose back when the Vertex Editor closes or scripts reload. A rebuild of the character keeps the pose.
+- **X Symmetry** and the Advanced move, rotate and scale gizmos work on the mesh as it is posed. Symmetry mirrors across the character's middle, so it only matches both sides in a pose that is itself symmetric: pose both sides with **Mirror Left/Right**, or reset the pose before a symmetric stroke.
+- Plugin workflows (the Clothes Designer and others) work on the character as it was opened. Starting one resets the pose.
+- **Extract Blendshapes** has no Pose section.
+
+Touchup Weights has the same tool as its **Pose** mode, where the mesh is skinned with the weights being edited. See [Weight Touchup](WeightTouchup.md#pose-mode-and-the-skeleton).
+
 ## Sculpt
 
 Sculpt is the preferred workflow for organic position changes.

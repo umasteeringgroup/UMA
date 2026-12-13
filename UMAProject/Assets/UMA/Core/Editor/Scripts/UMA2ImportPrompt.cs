@@ -18,6 +18,9 @@ namespace UMA.Editors
     /// once per import, and not again in this Editor session after "Not Now".</para>
     /// </summary>
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMA2ImportPrompt
     {
         /// <summary>
@@ -28,7 +31,7 @@ namespace UMA.Editors
         public static readonly string[] Uma2RaceNames =
         {
             "HumanMale", "HumanFemale", "HumanMaleHighPoly", "HumanFemaleHighPoly", "HumanBoy", "HumanGirl",
-            "Elf Male", "Elf Female", "HumanMale2 Athletic Race", "Athletic Human Female 2 RaceData SSS"
+            "Elf Male", "Elf Female", "HumanMale2", "HumanFemale2"
         };
 
         const string PendingKey = "UMA.UMA2ImportPrompt.Pending";
@@ -182,7 +185,7 @@ namespace UMA.Editors
             if (DeclinedThisSession) return false;
             if (Application.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode) return false;
             if (BuildPipeline.isBuildingPlayer) return false;
-            if (UnityEditorInternal.InternalEditorUtility.inBatchMode) return false;
+            if (UMAGlobalLibraryAutoRegistration.SuppressBatchImport(AllowDuringTestRuns)) return false;
             if (!AllowDuringTestRuns && UMAGlobalLibraryAutoRegistration.IsTestRunActive()) return false;
             return IsPluginMissing();
         }

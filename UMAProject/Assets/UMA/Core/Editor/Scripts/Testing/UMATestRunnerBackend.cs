@@ -7,6 +7,9 @@ namespace UMA.Editors
         void RunEditModeCategory(string categoryName);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMATestRunnerBackend
     {
         private static IUMATestRunnerBackend backend;

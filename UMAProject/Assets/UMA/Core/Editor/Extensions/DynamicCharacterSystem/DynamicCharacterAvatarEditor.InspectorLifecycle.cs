@@ -6,6 +6,9 @@ namespace UMA.CharacterSystem.Editors
 {
     // Drawers have no reliable OnDisable. One shared subscription avoids retaining drawer targets.
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class AvatarInspectorCacheEpoch
     {
         internal static uint Revision { get; private set; }

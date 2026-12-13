@@ -2497,8 +2497,10 @@ namespace UMA.TexturePaint
         /// </summary>
         bool TryBuildSlopeFrame(TextureSet set, int width, int height, out Texture2D frame, out Texture2D coverage, out string error);
 
+#if UNITY_EDITOR // TexturePaintMaterialChannelCapability is editor-only; all callers are editor code
         /// <summary>The wrinkle height (gray in red, mid gray flat) the surface's wrinkle map was made from, or null for flat.</summary>
         Texture ResolveHeightSource(TextureSet set, TexturePaintMaterialChannelCapability wrinkleChannel);
+#endif
 
         /// <summary>
         /// A lossless copy of a wrinkle texture source read from its file (the imported texture is block compressed),
@@ -2507,6 +2509,9 @@ namespace UMA.TexturePaint
         Texture ResolveLosslessSource(ReconstructedSurface surface, int channelIndex, Texture current);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class TexturePaintWrinkles
     {
         /// <summary>Height of full white above mid gray in Wrinkle Height, mm (UMAWrinkleSourceMaps.HeightRangeMM).</summary>

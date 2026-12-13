@@ -327,7 +327,7 @@ namespace UMA
                 return true;
             }
             LegacyCrowdGenerator = null;
-            foreach (var candidate in FindObjectsByType<UMARandomAvatar>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var candidate in global::UMA.UMAObjectUtility.FindObjectsByType<UMARandomAvatar>(FindObjectsInactive.Exclude))
                 if (candidate.isActiveAndEnabled && candidate.mode == UMARandomAvatar.Mode.Generate && candidate.gameObject.scene == gameObject.scene)
                 {
                     LegacyCrowdGenerator = candidate;
@@ -336,7 +336,7 @@ namespace UMA
                 }
             if (CrowdGenerator != null && CrowdGenerator.mode == UMARandomAvatarV2.Mode.Generate) return true;
             CrowdGenerator = null;
-            foreach (var candidate in FindObjectsByType<UMARandomAvatarV2>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var candidate in global::UMA.UMAObjectUtility.FindObjectsByType<UMARandomAvatarV2>(FindObjectsInactive.Exclude))
                 if (candidate.isActiveAndEnabled && candidate.mode == UMARandomAvatarV2.Mode.Generate && candidate.gameObject.scene == gameObject.scene)
                 { CrowdGenerator = candidate; return true; }
             return false;

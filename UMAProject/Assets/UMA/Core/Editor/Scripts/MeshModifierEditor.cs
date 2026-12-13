@@ -1028,6 +1028,10 @@ namespace UMA
         {
             // Get the last used folder for this project, default to "Assets"
             string lastFolder = EditorPrefs.GetString(MeshModifierSaveFolderKey, "Assets");
+            if (vertexEditorStage != null && !string.IsNullOrEmpty(vertexEditorStage.ModifierFolder) && AssetDatabase.IsValidFolder(vertexEditorStage.ModifierFolder))
+            {
+                lastFolder = vertexEditorStage.ModifierFolder;
+            }
 
             // Ensure the folder still exists, otherwise fall back to Assets
             if (!AssetDatabase.IsValidFolder(lastFolder))
@@ -1061,6 +1065,11 @@ namespace UMA
                 var whole = new MeshModifierRecipeSavePlanner.Plan { path = path };
                 whole.modifiers.AddRange(editorSnapshot);
                 plans = new List<MeshModifierRecipeSavePlanner.Plan> { whole };
+            }
+            else if (vertexEditorStage != null && vertexEditorStage.ModifierRecipe != null)
+            {
+                // The stage names the recipe that carries the changes (clothes pushing in what is worn under them).
+                plans = MeshModifierRecipeSavePlanner.PlanForRecipe(editorSnapshot, vertexEditorStage.ModifierRecipe, path);
             }
             else
             {
@@ -1111,6 +1120,19 @@ namespace UMA
         {
             int recipeCount = plans.FindAll(p => p.recipe != null).Count;
             var text = new System.Text.StringBuilder();
+            UMAWardrobeRecipe carrier = vertexEditorStage != null ? vertexEditorStage.ModifierRecipe : null;
+            if (carrier != null && plans.Count == 1 && ReferenceEquals(plans[0].recipe, carrier))
+            {
+                text.Append("Save the Mesh Modifier and add it to '" + carrier.name + "'?\n\n");
+                text.Append("The recipe then carries these changes. They apply only on characters that wear it together with the slots you changed.\n");
+                text.Append("\n• ").Append(System.IO.Path.GetFileName(plans[0].path)).Append(" → ").Append(carrier.name);
+                if (AssetDatabase.LoadAssetAtPath<MeshModifier>(plans[0].path) != null)
+                {
+                    text.Append(" (replaces the existing file)");
+                }
+                text.Append("\n\nSave Only writes the file and changes no recipe.");
+                return text.ToString();
+            }
             text.Append(recipeCount == 1
                 ? "The changes are on slots of a wardrobe recipe the character wears. Save the Mesh Modifier and add it to that recipe?"
                 : "The changes are on slots of " + recipeCount + " wardrobe recipes the character wears. Save one Mesh Modifier for each, and add each to its recipe?");

@@ -16,6 +16,9 @@ namespace UMA.Editors
     /// </summary>
     // No FilePath: the connections hold scene avatars and belong to the Editor session. A ScriptableSingleton keeps
     // them through a script reload, so a table that is still open goes on updating its avatar.
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal sealed class SharedColorLiveUpdate : ScriptableSingleton<SharedColorLiveUpdate>
     {
         private const string EnabledPref = "UMA.SharedColors.LiveColorUpdates";

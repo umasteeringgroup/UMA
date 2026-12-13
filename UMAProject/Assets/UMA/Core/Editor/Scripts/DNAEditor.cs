@@ -14,6 +14,9 @@ namespace UMA
 {
 
     [CustomEditor(typeof(DNA))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class DNAEditor : Editor
     {
         private readonly UMAInspectorView inspectorView =
@@ -99,7 +102,7 @@ namespace UMA
 
             // Find all non-abstract, non-generic subclasses of DNAEffect
             var baseType = typeof(DNAEffect);
-            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            var assemblies = global::UMA.UMAUnityCompat.GetLoadedAssemblies();
             var typesList = new List<Type>();
             var namesList = new List<string>();
             foreach (var asm in assemblies)

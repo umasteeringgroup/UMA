@@ -12,6 +12,9 @@ namespace UMA
     /// <summary>
     /// This asset stores values to set on a skinned mesh renderer during uma generation.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMARendererAsset : ScriptableObject
     {
         #region Public Getter Properties
@@ -90,7 +93,7 @@ namespace UMA
             smr.skinnedMotionVectors = _SkinnedMotionVectors;
             smr.motionVectorGenerationMode = _MotionVectors;
 #if UNITY_2017_2_OR_NEWER
-            smr.allowOcclusionWhenDynamic = _DynamicOccluded;
+            global::UMA.UMAUnityCompat.SetAllowOcclusionWhenDynamic(smr, _DynamicOccluded);
 #endif
             smr.shadowCastingMode = _CastShadows;
             smr.receiveShadows = _ReceiveShadows;
@@ -208,7 +211,15 @@ namespace UMA
                 rendererAsset.Recalculate(renderer);
             }
 #endif
-            renderer.sharedMesh.UploadMeshData(data.markNotReadable);
+            UploadFinalMesh(renderer.sharedMesh, data.markNotReadable);
+        }
+
+        private static void UploadFinalMesh(Mesh mesh, bool markNotReadable)
+        {
+            mesh.UploadMeshData(markNotReadable);
+#if UMA_BURSTCOMPILE
+            if (markNotReadable) UMARendererNormals.Invalidate(mesh);
+#endif
         }
 
         /// <summary>
@@ -226,7 +237,7 @@ namespace UMA
             if (rendererAsset != null && rendererAsset._RecalculateNormals)
             {
                 rendererAsset.Recalculate(renderer);
-                renderer.sharedMesh.UploadMeshData(data.markNotReadable);
+                UploadFinalMesh(renderer.sharedMesh, data.markNotReadable);
             }
 #endif
         }
@@ -273,7 +284,7 @@ namespace UMA
                     renderer.sharedMesh == null || !renderer.sharedMesh.isReadable ||
                     UMAResourceLeaseOwner.IsSharedMesh(renderer)) continue;
                 asset.Recalculate(renderer);
-                renderer.sharedMesh.UploadMeshData(data.markNotReadable);
+                UploadFinalMesh(renderer.sharedMesh, data.markNotReadable);
             }
 #endif
         }
@@ -328,7 +339,7 @@ namespace UMA
             renderer.skinnedMotionVectors = true;
             renderer.motionVectorGenerationMode = MotionVectorGenerationMode.Object;
 #if UNITY_2017_2_OR_NEWER
-            renderer.allowOcclusionWhenDynamic = true;
+            global::UMA.UMAUnityCompat.SetAllowOcclusionWhenDynamic(renderer, true);
 #endif
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             renderer.receiveShadows = true;

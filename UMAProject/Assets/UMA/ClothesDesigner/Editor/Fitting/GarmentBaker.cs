@@ -116,7 +116,7 @@ namespace UMA.ClothesDesigner.Editor
             // through the flat pattern, and the drape's finer folds can go in a normal map (step 7).
             PatternMesh mesh = drapeMesh;
             Vector3[] positions = drape;
-            float slotEdge = settings.BakeEdgeLengthCm(drapeMesh.edgeLengthCm);
+            float slotEdge = settings.BakeEdgeLengthCm(drapeMesh.edgeLengthCm, drapeMesh.bodyScale);
             if (settings.slotTopology != SlotTopology.Triangles)
             {
                 // Quads made from the pattern (a grid along the grain, loops along the outlines), the drape carried onto them.
@@ -302,6 +302,9 @@ namespace UMA.ClothesDesigner.Editor
             }
 
             Mark("mesh hide");
+            // 8. The trims, in the slot's UVs, kept in the slot's .meta (editor-only), so the Overlay Painter gets them
+            // whenever the slot goes to it later (Publish and Paint in Sculpt). A bake without trims takes old ones away.
+            if (result.Published.Slot != null) UMATrimPainting.StoreTrims(result.Published.Slot, GarmentTrims.UvPaths(session.Pattern));
             fit.output.slot = result.Published.Slot;
             fit.output.overlay = result.Published.Overlay;
             fit.output.recipe = result.Published.Recipe;
@@ -486,7 +489,9 @@ namespace UMA.ClothesDesigner.Editor
             GameObject temporary = null;
             try
             {
-                slotMesh = UMASlotSkinTransfer.BuildSlotMesh(source, body.Skin, g.weights, new UMASlotSkinTransfer.SlotMeshOptions
+                // The body's skeleton without bones only clothes worn underneath bring (see BodyReference.BakeSkin).
+                UMASlotSkinTransfer.TargetData skin = body.BakeSkin;
+                slotMesh = UMASlotSkinTransfer.BuildSlotMesh(source, skin, body.ToBakeSkin(g.weights), new UMASlotSkinTransfer.SlotMeshOptions
                 {
                     SlotName = slotName,
                     RecalculateMissingNormals = true,
@@ -494,11 +499,11 @@ namespace UMA.ClothesDesigner.Editor
                 });
                 slotMesh.SetUVs(0, g.uv);
                 slotMesh.RecalculateTangents();
-                temporary = UMASlotSkinTransfer.CreateTemporaryRenderer(body.Skin.Renderer);
+                temporary = UMASlotSkinTransfer.CreateTemporaryRenderer(skin.Renderer);
                 var renderer = temporary.GetComponent<SkinnedMeshRenderer>();
                 renderer.sharedMesh = slotMesh;
-                renderer.bones = body.Skin.Bones;
-                renderer.rootBone = body.Skin.RootBone;
+                renderer.bones = skin.Bones;
+                renderer.rootBone = skin.RootBone;
 
                 EnsureFolder(settings.folder);
                 var request = new UMASlotPublisher.Request
@@ -515,7 +520,7 @@ namespace UMA.ClothesDesigner.Editor
                     ExistingOverlay = overlay,
                     OverlayMaterial = settings.material
                 };
-                UMASlotPublisher.Result published = UMASlotPublisher.Publish(request, renderer, body.Skin);
+                UMASlotPublisher.Result published = UMASlotPublisher.Publish(request, renderer, skin);
                 // The slot keeps its sharp edges, so normals worked out again later (Vertex Editor, body shapes) keep them.
                 if (published.Slot != null)
                 {

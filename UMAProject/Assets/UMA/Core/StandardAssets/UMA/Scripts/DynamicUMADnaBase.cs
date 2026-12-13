@@ -4,6 +4,9 @@ using System.Collections.Generic;
 namespace UMA
 {
 	[System.Serializable]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public abstract class DynamicUMADnaBase : UMADnaBase
 	{
 

@@ -18,6 +18,9 @@ namespace UMA {
 	/// - Optional dilation pass (bleedPixels >0) to reduce mip seam artifacts (applied per stamped RenderTexture).
 	/// - Returns DecalLayerResult with UV bounding rect and stats.
 	/// </summary>
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public sealed class DecalRenderTexture : ScriptableObject {
 		private DecalRenderTexture() { }
 

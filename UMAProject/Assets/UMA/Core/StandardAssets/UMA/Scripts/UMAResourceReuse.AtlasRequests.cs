@@ -4,10 +4,16 @@ using UnityEngine;
 
 namespace UMA
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static partial class UMAResourceReuse
     {
         // Scratch contains values/IDs only, never asset or avatar references. Resource
         // cache entries own a frozen copy on misses; warm signature lookups allocate nothing.
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         internal sealed class AtlasSignature
         {
             private byte[] buffer = new byte[4096];

@@ -10,6 +10,9 @@ namespace UMA.HairCards.Editor
     /// Properties drawing and context-menu items. Nodes remain a read-only view over the
     /// groom; every edit goes through Undo and <see cref="HairGroomCommands"/>.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal abstract class HairGroomNodeHandler
     {
         private static readonly Dictionary<HairGroomNodeKind, HairGroomNodeHandler> Handlers = CreateHandlers();

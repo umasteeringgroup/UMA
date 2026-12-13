@@ -6,6 +6,9 @@ using UnityEngine;
 namespace UMA.TexturePaint.Examples
 {
     /// <summary>Editable multi-channel text with block placement and Custom-channel ribbon warping.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TextGeneratorPlugin : ScriptableObject, ITexturePaintGeneratorV2,
         ITexturePaintDynamicChannelUsageV2
     {

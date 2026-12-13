@@ -304,6 +304,9 @@ namespace UMA
 
     // New event: UMATextureEvent following the pattern of UMASlotsEvent
     [Serializable]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMATextureEvent : UnityEvent<UMAData, TextureEventParms>
     {
         private static readonly Func<UnityEventBase, int> getCallCount = CreateCallCountReader();

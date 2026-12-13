@@ -800,6 +800,9 @@ namespace UMA
     }
 
     [Serializable]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAMaterialPropertyBlock :  ISerializationCallbackReceiver 
     {
         // If this is checked, the color will always update the 
@@ -889,9 +892,9 @@ namespace UMA
             }
 #else
 
-            var Assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            var Assemblies = global::UMA.UMAUnityCompat.GetLoadedAssemblies();
 
-            for (int i = 0; i < Assemblies.Length; i++)
+            for (int i = 0; i < Assemblies.Count; i++)
             {
                 System.Reflection.Assembly asm = Assemblies[i];
                 try

@@ -405,22 +405,30 @@ namespace UMA
                                 // do not null alphaMask reference here; only stripping overlay.textureList[]
                             }
                         }
-                        if (od.material != null)
+                        if (ClearMaterials)
                         {
-                            if (ClearMaterials)
+                            if (od.material != null)
                             {
                                 MakeAssetWritable(od); //VES added: overlay asset is Perforce read-only on the build server (idempotent with the strip-textures call above), so the strip can't persist without this
                                 od.materialName = od.material.name;
                                 od.material = null;
                                 MarkChanged(od);
                             }
+                        }
+                        else if (od.material == null && !string.IsNullOrEmpty(od.materialName))
+                        {
+                            // Put back a material an earlier build-time generation stripped. Nothing else writes it
+                            // back: at runtime the lookup by name only fills the reference in memory.
+                            UMAMaterial restored = Index.GetAsset<UMAMaterial>(od.materialName);
+                            if (restored != null)
+                            {
+                                MakeAssetWritable(od);
+                                od.material = restored;
+                                MarkChanged(od);
+                            }
                             else
                             {
-                                if (od.material == null)
-                                {
-                                    od.material = Index.GetAsset<UMAMaterial>(od.materialName);
-                                    MarkChanged(od);
-                                }
+                                Debug.LogWarning("Overlay '" + od.overlayName + "' has no UMA Material and '" + od.materialName + "' is not in the Global Library.", od);
                             }
                         }
                         // Clear out the shaders on the UMAMaterial

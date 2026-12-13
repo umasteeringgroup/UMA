@@ -195,7 +195,7 @@ namespace UMA
                 var indexer = UMAAssetIndexer.bareInstance;
                 if (indexer != null) Generator = indexer.bareGenerator;
                 if (Generator == null)
-                    foreach (var candidate in FindObjectsByType<UMAGeneratorBuiltin>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                    foreach (var candidate in global::UMA.UMAObjectUtility.FindObjectsByType<UMAGeneratorBuiltin>(FindObjectsInactive.Exclude))
                         if (candidate.gameObject.scene == gameObject.scene) { Generator = candidate; break; }
             }
             if (LegacyCrowdGenerator != null && LegacyCrowdGenerator.mode != UMARandomAvatar.Mode.Generate) LegacyCrowdGenerator = null;
@@ -205,9 +205,9 @@ namespace UMA
                 CrowdGenerator = null;
             }
             if (HasCrowd) return;
-            foreach (var candidate in FindObjectsByType<UMARandomAvatar>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var candidate in global::UMA.UMAObjectUtility.FindObjectsByType<UMARandomAvatar>(FindObjectsInactive.Exclude))
                 if (candidate.gameObject.scene == gameObject.scene && candidate.isActiveAndEnabled && candidate.mode == UMARandomAvatar.Mode.Generate) { LegacyCrowdGenerator = candidate; return; }
-            foreach (var candidate in FindObjectsByType<UMARandomAvatarV2>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var candidate in global::UMA.UMAObjectUtility.FindObjectsByType<UMARandomAvatarV2>(FindObjectsInactive.Exclude))
                 if (candidate.gameObject.scene == gameObject.scene && candidate.isActiveAndEnabled && candidate.mode == UMARandomAvatarV2.Mode.Generate)
                 { CrowdGenerator = candidate; return; }
         }
@@ -464,7 +464,7 @@ namespace UMA
             if (AvatarRoot != null) AvatarRoot.GetComponentsInChildren(true, memoryAvatars);
             else if (HasCrowd) memoryAvatars.AddRange(avatars);
             else
-                foreach (var data in FindObjectsByType<UMAData>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (var data in global::UMA.UMAObjectUtility.FindObjectsByType<UMAData>(FindObjectsInactive.Include))
                     if (data.gameObject.scene == gameObject.scene) memoryAvatars.Add(data);
             Current.Memory = UMAGeneratedResourceMemory.Capture(memoryAvatars);
             var notes = new Dictionary<string, int>();

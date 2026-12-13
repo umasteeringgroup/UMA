@@ -6,6 +6,9 @@ using UnityEngine;
 namespace UMA.TexturePaint.Examples
 {
     /// <summary>Quilting, embroidery, perforation and sprite-atlas scattering in one coordinated material generator.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TextileSurfaceGeneratorPlugin : ScriptableObject,
         ITexturePaintGeneratorV2, ITexturePaintDynamicChannelUsageV2
     {

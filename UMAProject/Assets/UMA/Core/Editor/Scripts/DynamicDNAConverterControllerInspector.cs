@@ -12,6 +12,9 @@ namespace UMA.Editors
 {
 
     [CustomEditor(typeof(DynamicDNAConverterController),true)]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public class DynamicDNAConverterControllerInspector : Editor
 	{
 		public static UnityEngine.Object folder = null;

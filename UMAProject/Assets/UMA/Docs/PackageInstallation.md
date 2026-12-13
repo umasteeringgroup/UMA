@@ -2,6 +2,14 @@
 
 UMA Core supports both a traditional source-tree import and a Unity Package Manager installation. Large character-content trees are separate editable asset packages so artists can change supplied materials, textures, recipes, races, and wardrobe directly in the project.
 
+## Optional plugins and existing projects
+
+Use **Welcome to UMA > Plugins** to install the main package first. The indented **Examples** and
+**Tests** rows install separately under **Samples/** and **Tests/** inside the plugin folder.
+When upgrading, reinstall the parent with the new archives. Approve the move from earlier paths,
+review any local changes and run **Validate** on the installed rows. Back up and reconcile conflicting
+trees before retrying. See [plugin folders, upgrade checks and recovery](UMAPlugins.md#plugin-folders-and-upgrades).
+
 ## Supported layouts
 
 - Source tree: `Assets/UMA`
@@ -43,7 +51,7 @@ The first package-based use creates project-owned copies of the shipped `UMASett
 
 ## Editable content packages
 
-Open **UMA > Welcome to UMA > Install SRP Package** (shown as **Render Pipeline Support** once a pipeline is installed) for the bundled **Install UMA URP Support** and **Install UMA HDRP Support** actions (**Switch to**, **Update** or **Reinstall** once one is installed) and **Install UMA 3 Content...**, which installs the `UMA3Content-<version>.unitypackage` archive. UMA3 imports to `Assets/UMA/UMA3`. For legacy content, use **Welcome > Plugins > UMA2Compatibility**, which locates `UMA2Compatibility-<version>.unitypackage` or asks you to select it. The main legacy content installs at `Assets/UMA/UMA2` and works without Examples. Legacy wearables and utility-slot samples install with the optional Examples companion at `Assets/UMA/UMA2CompatibilityExamples/Wearables`. Both content trees are ordinary editable project assets. Compatibility Examples and Tests are separate optional companions; see [official plugins](UMAPlugins.md).
+Open **UMA > Welcome to UMA > Install SRP Package** (shown as **Render Pipeline Support** once a pipeline is installed) for the bundled **Install UMA URP Support** and **Install UMA HDRP Support** actions (**Switch to**, **Update** or **Reinstall** once one is installed) and **Install UMA 3 Content...**, which installs the `UMA3Content-<version>.unitypackage` archive. UMA3 imports to `Assets/UMA/UMA3`. For legacy content, use **Welcome > Plugins > UMA2Compatibility**, which locates `UMA2Compatibility-<version>.unitypackage` or asks you to select it. The main legacy content installs at `Assets/UMA/UMA2` and works without Examples. Legacy wearables and utility-slot samples install with the optional Examples companion at `Assets/UMA/UMA2/Samples/Wearables`. Both content trees are ordinary editable project assets. Compatibility Examples and Tests are separate optional companions; see [official plugins](UMAPlugins.md).
 
 The installer validates archive identity, exact destination paths, GUID ownership, the declared Core compatibility range, exact package dependencies, and the owned-file manifest before importing. Existing matching source trees can be adopted without replacement. Updates classify every owned path as unchanged, locally modified/deleted/added, and upstream unchanged/changed/added/removed in `Library/UMA/ContentInstaller/<content>/LastChangeReport.txt`. A conflict defaults to cancellation; only the explicit **Back Up and Replace** action proceeds. The previous tree and its root `.meta` are retained below `Library/UMA/ContentInstaller`, and the live content-root GUID is preserved across successful updates and rollbacks.
 

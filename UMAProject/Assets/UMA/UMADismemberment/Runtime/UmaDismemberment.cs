@@ -1720,7 +1720,7 @@ namespace UMA.Dismemberment
             destination.probeAnchor = source.probeAnchor;
             destination.lightProbeProxyVolumeOverride = source.lightProbeProxyVolumeOverride;
             destination.motionVectorGenerationMode = source.motionVectorGenerationMode;
-            destination.allowOcclusionWhenDynamic = source.allowOcclusionWhenDynamic;
+            global::UMA.UMAUnityCompat.SetAllowOcclusionWhenDynamic(destination, global::UMA.UMAUnityCompat.GetAllowOcclusionWhenDynamic(source));
             destination.sortingLayerID = source.sortingLayerID;
             destination.sortingOrder = source.sortingOrder;
             destination.renderingLayerMask = source.renderingLayerMask;

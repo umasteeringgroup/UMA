@@ -10,6 +10,9 @@ namespace UMA.Editors
     /// <summary>
     /// Converts textures to 8-bit RGBA PNG from their full-resolution, uncompressed source pixels.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMATexturePngConverter
     {
         public enum Mode

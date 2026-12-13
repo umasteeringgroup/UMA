@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace UMA.Editors.Tests
@@ -282,6 +283,48 @@ namespace UMA.Editors.Tests
                     }
                 }
             }
+        }
+
+        private struct SupplyTriangleIndices : IJob
+        {
+            [ReadOnly] public NativeArray<int> source;
+            [WriteOnly] public NativeArray<int> destination;
+            public void Execute() => destination.CopyFrom(source);
+        }
+
+        [Test]
+        public void TangentsPreserveMirroredSeamsAndWaitForIncomingIndices()
+        {
+            var mesh = new Geometry();
+            mesh.Add(Vector3.zero, Vector2.zero);
+            mesh.Add(Vector3.right, Vector2.right);
+            mesh.Add(Vector3.up, Vector2.up);
+            mesh.Add(Vector3.zero, Vector2.right);
+            mesh.Add(Vector3.right, Vector2.zero);
+            mesh.Add(Vector3.up, Vector2.one);
+            mesh.Add(Vector3.right + Vector3.up, Vector2.zero);
+            mesh.Add(Vector3.back, Vector2.zero); // Unreferenced vertex.
+            mesh.Triangle(0, 1, 2);
+            mesh.Triangle(3, 4, 5);
+            mesh.Triangle(0, 1, 6); // Degenerate UV triangle.
+            mesh.Triangle(3, 3, 4); // Repeated vertex index.
+
+            using var vertices = new NativeArray<Vector3>(mesh.vertices.ToArray(), Allocator.TempJob);
+            using var uvs = new NativeArray<Vector2>(mesh.uvs.ToArray(), Allocator.TempJob);
+            using var source = new NativeArray<int>(mesh.triangles.ToArray(), Allocator.TempJob);
+            using var indices = new NativeArray<int>(source.Length, Allocator.TempJob);
+            var initialNormals = new Vector3[vertices.Length];
+            initialNormals[7] = Vector3.up;
+            using var normals = new NativeArray<Vector3>(initialNormals, Allocator.TempJob);
+            using var tangents = new NativeArray<Vector4>(vertices.Length, Allocator.TempJob);
+            var producer = new SupplyTriangleIndices { source = source, destination = indices }.Schedule();
+            MeshUtilities.RecalculateNormalsTangentsJobified(vertices, normals, uvs, tangents, indices, 60f, producer).Complete();
+
+            var expected = ReferenceTangents(mesh, normals.ToArray());
+            for (int i = 0; i < tangents.Length; i++) Assert.AreEqual(expected[i], tangents[i], "vertex " + i);
+            Assert.AreEqual(1f, tangents[0].w);
+            Assert.AreEqual(-1f, tangents[3].w);
+            Assert.AreEqual(Vector3.up, normals[7]);
         }
 
         [Test]

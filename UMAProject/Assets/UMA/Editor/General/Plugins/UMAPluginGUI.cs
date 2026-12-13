@@ -9,6 +9,9 @@ namespace UMA.Editors
 {
     /// <summary>Draws and dispatches optional editor actions for the actual inspected targets.</summary>
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAPluginGUI
     {
         private sealed class HostState

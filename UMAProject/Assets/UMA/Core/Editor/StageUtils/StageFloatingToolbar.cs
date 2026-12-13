@@ -15,6 +15,9 @@ namespace UMA
     /// Icons are PNGs named "{prefix}{name}.png", with an optional "{prefix}{name}@2x.png"
     /// used on high-DPI displays. They are white glyphs, tinted for the editor skin.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class StageFloatingToolbar
     {
         public const float ButtonSize = 28f;
@@ -137,9 +140,16 @@ namespace UMA
             Rect = new Rect(at.x, at.y, Width, height);
         }
 
+        /// <summary>
+        /// True when one of this toolbar's toggles was clicked since <see cref="BeginFrame"/>, also the
+        /// one that is on already.
+        /// </summary>
+        public bool ToggleClicked { get; private set; }
+
         /// <summary>Draws the background and grip and handles dragging. Returns the y of the first button.</summary>
         public float BeginFrame()
         {
+            ToggleClicked = false;
             EnsureStyles();
             Rect rect = Rect;
             Event e = Event.current;
@@ -246,6 +256,10 @@ namespace UMA
             GUI.contentColor = IconTint;
             bool now = GUI.Toggle(rect, on, Content(icon, label, tooltip), buttonStyle);
             GUI.contentColor = oldContent;
+            if (now != on)
+            {
+                ToggleClicked = true;
+            }
             return now != on;
         }
 

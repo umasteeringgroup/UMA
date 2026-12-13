@@ -18,6 +18,9 @@ namespace UMA.Editors.PackageSupport
     /// the work finishes. A minimized or fully covered Editor window may still not tick.
     /// </summary>
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class UMAEditorKeepTicking
     {
         internal const long TickIntervalMilliseconds = 16;

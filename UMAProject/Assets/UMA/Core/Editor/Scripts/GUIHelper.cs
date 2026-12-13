@@ -10,6 +10,9 @@ using System;
 
 namespace UMA.Editors
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class GUIHelper
 	{
 
@@ -118,6 +121,9 @@ namespace UMA.Editors
 			}
 		}
 
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         public static class Colors
         {
             private static Color grey = new Color(0.75f, 0.75f, 0.75f);
@@ -130,6 +136,9 @@ namespace UMA.Editors
         /// <summary>
         /// Common UMA Inspectors Styles
         /// </summary>
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         public static class Styles
         {
             private static GUIStyle toggleButtonNormal = null;

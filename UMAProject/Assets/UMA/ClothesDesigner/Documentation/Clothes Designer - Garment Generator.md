@@ -57,6 +57,8 @@ Bands (cuffs, hem bands, waistbands) are **Same Fabric** (the length of what the
 
 Every size is taken from the body: girths round the torso every 2 cm from the chest to the crotch, the arm's girth along its length, the thighs, the neck and the head, and the heights of the waist, hips, crotch, knee, ankle and floor. The pattern also gets sizes (chest, hips, arm length, inseam, shoulder to waist), set so its pieces keep the widths they were drafted at on this body and follow another body when the shape changes (Body Shape, other races, the bake's body shapes).
 
+The pattern is drafted at the standard size, for a 2 m body, and cut at the body's scale like every pattern (see Pattern Canvas, [Scale](Clothes%20Designer%20-%20Pattern%20Canvas.md#scale-one-pattern-for-bodies-of-every-height)); the line under the measurements says at what scale. So the sliders that are lengths (ease, band widths) are in the pattern's centimetres: 4 cm of ease is 3.5 cm on a 1.73 m body.
+
 ## Measured
 
 Every preset was drafted and draped on Human Female 3.0 and Human Male 3.0 (400 frames on the GPU, 2026-11-23):

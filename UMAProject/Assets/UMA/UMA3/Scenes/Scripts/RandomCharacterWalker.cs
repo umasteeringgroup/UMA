@@ -15,6 +15,9 @@ namespace UMA.Examples
     /// </summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("UMA/Examples/Random Character Walker")]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class RandomCharacterWalker : MonoBehaviour, IUMAShooterTarget
     {
         public enum LocomotionSource

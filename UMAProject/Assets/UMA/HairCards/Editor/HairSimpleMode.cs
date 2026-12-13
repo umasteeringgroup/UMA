@@ -74,6 +74,9 @@ namespace UMA.HairCards.Editor
     /// (modifiers, constraints, helpers) and the active tool are never hidden; Simple mode only
     /// removes the ability to add hidden types, the hidden tool buttons, and rarely used settings.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class HairSimpleMode
     {
         internal static bool Enabled => HairEditorPreferences.SimpleMode;

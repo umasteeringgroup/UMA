@@ -5,6 +5,9 @@ using UnityEngine.Rendering;
 namespace UMA
 {
     [CustomEditor(typeof(UMABoneVisualizer))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMABoneVisualizerEditor : Editor
     {
         static GUIContent Warning = new GUIContent("This is a helper component and should be removed before your final build. It has no runtime functionality.");

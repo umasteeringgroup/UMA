@@ -779,7 +779,7 @@ namespace UMA.TexturePaint
         public static IEnumerable<Type> GetTypesDerivedFrom<T>()
         {
             Type contract = typeof(T);
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var assembly in global::UMA.UMAUnityCompat.GetLoadedAssemblies())
             {
                 Type[] types;
                 try { types = assembly.GetTypes(); }

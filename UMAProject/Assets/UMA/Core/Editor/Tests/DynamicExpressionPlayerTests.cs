@@ -609,6 +609,58 @@ namespace UMA.Editors.Tests
         [Test]
         [Category("UMA")]
         [Category("DynamicExpression")]
+        public void JawClosePoseTurnsMandibleAgainstJawOpen()
+        {
+            const string folder =
+                "Assets/UMA/UMA3/Races/Expressions/BonePoses/";
+            UMABonePose open = AssetDatabase.LoadAssetAtPath<UMABonePose>(
+                folder + "JawOpen.asset");
+            UMABonePose close = AssetDatabase.LoadAssetAtPath<UMABonePose>(
+                folder + "JawClose.asset");
+            if (open == null || close == null)
+                Assert.Ignore("UMA 3 jaw poses are not installed.");
+
+            Quaternion openRotation = MandibleRotation(open);
+            Quaternion closeRotation = MandibleRotation(close);
+            openRotation.ToAngleAxis(out float openAngle, out Vector3 openAxis);
+            closeRotation.ToAngleAxis(out float closeAngle,
+                out Vector3 closeAxis);
+            if (openAngle > 180f)
+            {
+                openAngle = 360f - openAngle;
+                openAxis = -openAxis;
+            }
+            if (closeAngle > 180f)
+            {
+                closeAngle = 360f - closeAngle;
+                closeAxis = -closeAxis;
+            }
+
+            Assert.Greater(openAngle, 1f);
+            Assert.Greater(closeAngle, 0.5f);
+            Assert.Less(Vector3.Dot(openAxis, closeAxis), -0.9f,
+                "JawClose must turn the jaw the other way from JawOpen.");
+            foreach (UMABonePose.PoseBone bone in close.poses)
+            {
+                Assert.AreEqual("Mandible", bone.bone,
+                    "JawClose should only move the jaw.");
+            }
+        }
+
+        private static Quaternion MandibleRotation(UMABonePose pose)
+        {
+            foreach (UMABonePose.PoseBone bone in pose.poses)
+            {
+                if (bone.bone == "Mandible")
+                    return bone.rotation;
+            }
+            Assert.Fail(pose.name + " has no Mandible entry.");
+            return Quaternion.identity;
+        }
+
+        [Test]
+        [Category("UMA")]
+        [Category("DynamicExpression")]
         public void RandomExpressionEasesSyncedChannelsToTargetsAndBack()
         {
             UMAExpressionGroup group = NewGroup(

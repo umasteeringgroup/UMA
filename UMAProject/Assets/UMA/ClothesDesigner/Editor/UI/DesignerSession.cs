@@ -112,6 +112,13 @@ namespace UMA.ClothesDesigner.Editor
 
         private string savedPatternJson;
         private string savedFitJson;
+        /// <summary>
+        /// A fit that was never saved, as it was when its pattern was opened, and the blank pattern New starts: until
+        /// they differ from these there is nothing in them to lose, so nothing asks to save or discard them.
+        /// </summary>
+        private string untouchedFitJson, untouchedPatternJson;
+        /// <summary>What the last Save Fit did about the drape, for the panel; null when there is nothing to say.</summary>
+        public string SaveFitNote;
         private GameObject preview;
         private Mesh previewMesh;
         private Material previewMaterial;
@@ -164,14 +171,26 @@ namespace UMA.ClothesDesigner.Editor
 
         private readonly HashSet<string> wornSlotNames = new HashSet<string>();
         private readonly List<string> wornWardrobeSlots = new List<string>();
+        // The fit's list as last put on the character: Undo and Redo change the list, and the character follows.
+        private readonly List<UMAWardrobeRecipe> appliedWorn = new List<UMAWardrobeRecipe>();
 
         /// <summary>The slots of the clothes the body now wears underneath.</summary>
         public IReadOnlyCollection<string> WornSlotNames => wornSlotNames;
 
+        /// <summary>What happened when the clothes were last put on (a recipe left off, or none put on at all), or null.</summary>
+        public string WornNote { get; private set; }
+
+        /// <summary>
+        /// Whether clothes can be worn underneath here: only on the character the designer built for itself (Create
+        /// Clothes on Race). A character from the scene is never dressed or undressed by the designer, and Fit Existing
+        /// Slot works on its slot alone.
+        /// </summary>
+        public bool CanWearClothes => Stage != null && Stage.OwnsTemporaryCharacter && Mode == ClothesDesignerWorkflow.Mode.NewClothes;
+
         /// <summary>
         /// Puts the fit's Worn Underneath clothes on the stage's character (taking off what was put on
         /// before), and reads the body again: the cloth then collides with them, while the sizes still
-        /// follow the body's own measurements.
+        /// follow the body's own measurements. They go with the character when the designer closes.
         /// </summary>
         public void ApplyWornUnder()
         {
@@ -179,21 +198,22 @@ namespace UMA.ClothesDesigner.Editor
             if (dca == null || dca.umaData == null || FitData == null) return;
             bool any = wornWardrobeSlots.Count > 0;
             foreach (UMAWardrobeRecipe r in FitData.wornUnder) if (r != null) any = true;
+            appliedWorn.Clear();
+            appliedWorn.AddRange(FitData.wornUnder);
+            WornNote = null;
             if (!any) return;
-            foreach (string slot in wornWardrobeSlots) dca.ClearSlot(slot);
-            wornWardrobeSlots.Clear();
-            var before = new HashSet<string>();
-            dca.BuildCharacter(false, true);
-            foreach (SlotData s in dca.umaData.umaRecipe.slotDataList) if (s != null) before.Add(s.slotName);
-            foreach (UMAWardrobeRecipe r in FitData.wornUnder)
+            if (!CanWearClothes)
             {
-                if (r == null) continue;
-                dca.SetSlot(r);
-                wornWardrobeSlots.Add(r.wardrobeSlot);
+                WornNote = "The clothes this fit wears underneath were not put on: " + (Stage.OwnsTemporaryCharacter
+                    ? "Fit Existing Slot fits the slot alone."
+                    : "this is a character from your scene, which the designer does not dress. Open the designer with Create Clothes on Race to drape over them.");
+                return;
             }
-            dca.BuildCharacter(false, true);
+            var notes = new List<string>();
+            HashSet<string> worn = WornClothes.Dress(dca, FitData.wornUnder, wornWardrobeSlots, notes);
             wornSlotNames.Clear();
-            foreach (SlotData s in dca.umaData.umaRecipe.slotDataList) if (s != null && !before.Contains(s.slotName)) wornSlotNames.Add(s.slotName);
+            wornSlotNames.UnionWith(worn);
+            if (notes.Count > 0) WornNote = string.Join(" ", notes);
             // The stage keeps its modelled pose through its own rebuild; the body is read again after it.
             Stage.RebuildCharacter(false);
             CaptureBody();
@@ -207,6 +227,24 @@ namespace UMA.ClothesDesigner.Editor
             FitData.wornUnder = recipes;
             ApplyWornUnder();
             NotifyChanged();
+        }
+
+        /// <summary>
+        /// Puts a wardrobe recipe on the body, over or beside what it wears already; one in the same wardrobe slot is
+        /// taken off. No pattern is needed: the list is kept on the fit, which is started if there is none.
+        /// </summary>
+        public void Wear(UMAWardrobeRecipe recipe)
+        {
+            if (recipe == null || !CanWearClothes) return;
+            EnsureFit();
+            SetWornUnder(WornClothes.WithAdded(FitData.wornUnder, recipe));
+        }
+
+        /// <summary>Takes a recipe worn underneath off the body.</summary>
+        public void TakeOff(UMAWardrobeRecipe recipe)
+        {
+            if (FitData == null) return;
+            SetWornUnder(WornClothes.WithRemoved(FitData.wornUnder, recipe));
         }
 
         // ---- Frozen pieces ------------------------------------------------------------------------
@@ -607,6 +645,7 @@ namespace UMA.ClothesDesigner.Editor
             FitData.publish.material = DefaultMaterial();
             if (Body != null) FitData.landmarks = Body.Landmarks;
             savedFitJson = null;
+            untouchedFitJson = null;
         }
 
         public static UMAMaterial DefaultMaterial()
@@ -637,8 +676,10 @@ namespace UMA.ClothesDesigner.Editor
                 foreach (string note in migrated) Fit.Messages.Add(note);
             }
             savedPatternJson = Pattern != null ? JsonUtility.ToJson(Pattern) : null;
+            untouchedPatternJson = null;
             FitData.pattern = asset;
             RebuildCloth(false);
+            MarkFitUntouched();
             ReleaseWorkingCopy(previous, Pattern);
         }
 
@@ -655,8 +696,13 @@ namespace UMA.ClothesDesigner.Editor
                 Pattern.pieces.Add(PatternEditing.NewRectanglePiece("Piece 1", new Rect(-25f, 0f, 50f, 60f)));
             }
             savedPatternJson = null;
+            untouchedPatternJson = null;
             FitData.pattern = null;
             RebuildCloth(false);
+            // The blank pattern New starts has nothing in it to lose until it is changed. (Read after the cloth is
+            // built: building it gives the piece its place in the texture.)
+            if (startFrom == null) untouchedPatternJson = JsonUtility.ToJson(Pattern);
+            MarkFitUntouched();
             ReleaseWorkingCopy(previous, Pattern);
         }
 
@@ -677,6 +723,19 @@ namespace UMA.ClothesDesigner.Editor
             ReleaseWorkingCopy(previous, Pattern);
         }
 
+        /// <summary>
+        /// A fit that has never been saved starts again from here when a pattern is opened in it: what it held before
+        /// was for the pattern that was open (the artist was asked about that one), so there is nothing in it to lose
+        /// until it is changed. A saved fit is compared with its asset as before.
+        /// </summary>
+        private void MarkFitUntouched()
+        {
+            if (FitData == null || FitAsset != null) return;
+            savedFitJson = null;
+            untouchedFitJson = FitJson();
+        }
+
+        /// <summary>Opens a saved fit with its pattern, its pins and the drape saved with it. No pattern needs to be open first.</summary>
         public void OpenFit(ClothesFit asset)
         {
             if (asset == null) return;
@@ -686,15 +745,37 @@ namespace UMA.ClothesDesigner.Editor
             FitData = UnityEngine.Object.Instantiate(asset);
             FitData.name = asset.name;
             FitData.hideFlags = HideFlags.DontSave;
-            savedFitJson = JsonUtility.ToJson(FitData);
-            if (FitData.schemaVersion < ClothesFit.CurrentSchemaVersion)
+            // What the artist is told, once the cloth is built (building it clears the messages).
+            var notes = new List<string>();
+            bool beforeFabrics = FitData.schemaVersion < 2;
+            float fittedAtHeight = 0f;
+            if (FitData.schemaVersion < 3)
             {
-                Fit.Messages.Add("This fit was saved before each piece had its own fabric. Its fabric is now set per piece on the pattern (Cotton unless changed); check it under Fabric.");
+                // Saved before patterns were cut in proportion to the body's height: it was fitted with its pattern at the
+                // drawn size, on the body it was saved on. It keeps that as a scale of its own, so it comes out as saved
+                // there and in proportion if the body has changed height since.
+                float fittedOn = BodyScale.HeightOf(FitData.landmarks);
+                if (FitData.patternHeightCm <= 0f && fittedOn > 1f && FitData.pattern != null && FitData.pattern.drawnForHeightCm > 0f)
+                {
+                    FitData.patternHeightCm = fittedOn;
+                    fittedAtHeight = fittedOn;
+                    notes.Add("This fit was saved before patterns were scaled to the body's height. It keeps the size it was fitted at, as a scale of its own (see Scale).");
+                }
+                // The height without the clothes worn underneath was not measured then: the same, until the body is read again.
+                if (FitData.landmarks != null && FitData.landmarks.bareHeightCm <= 0f) FitData.landmarks.bareHeightCm = FitData.landmarks.heightCm;
+                if (!beforeFabrics) FitData.schemaVersion = ClothesFit.CurrentSchemaVersion;
+            }
+            savedFitJson = FitJson();
+            untouchedFitJson = null;
+            if (beforeFabrics)
+            {
+                notes.Add("This fit was saved before each piece had its own fabric. Its fabric is now set per piece on the pattern (Cotton unless changed); check it under Fabric.");
                 FitData.schemaVersion = ClothesFit.CurrentSchemaVersion;
             }
+            if (FitData.pattern == null) notes.Add("This fit's pattern is missing (deleted, or moved without its .meta file). Pick the pattern under Pattern, then save the fit.");
             if (FitData.race != null && Stage.CharacterRace != null && FitData.race != Stage.CharacterRace)
             {
-                Fit.Messages.Add("This fit was made for '" + FitData.race.raceName + "'; the body here is '" + Stage.CharacterRace.raceName + "'. Its kept drape will not match.");
+                notes.Add("This fit was made for '" + FitData.race.raceName + "'; the body here is '" + Stage.CharacterRace.raceName + "'. Its kept drape will not match.");
             }
             if (FitData.pattern != null)
             {
@@ -704,11 +785,21 @@ namespace UMA.ClothesDesigner.Editor
                 Pattern.hideFlags = HideFlags.DontSave;
                 Pattern.Migrate();
                 savedPatternJson = JsonUtility.ToJson(Pattern);
+                untouchedPatternJson = null;
             }
             // The body shape the fit was made on, and what it wears underneath.
             ApplyFitDna();
             ApplyWornUnder();
+            // The height an older fit was saved with has the clothes worn underneath in it (heels, a hat); patterns are
+            // scaled by the body's own height, so those are taken out in the proportion they add now.
+            BodyLandmarks marks = Body != null ? Body.Landmarks : null;
+            if (fittedAtHeight > 0f && marks != null && marks.valid && marks.bareHeightCm > 1f && Mathf.Abs(marks.heightCm - marks.bareHeightCm) > 0.01f)
+            {
+                FitData.patternHeightCm = fittedAtHeight * marks.bareHeightCm / marks.heightCm;
+            }
             RebuildCloth(false);
+            Fit.Messages.AddRange(notes);
+            SaveFitNote = null;
             ReleaseWorkingCopy(previousPattern, Pattern);
             ReleaseWorkingCopy(previousFit, FitData);
         }
@@ -725,8 +816,23 @@ namespace UMA.ClothesDesigner.Editor
             UnityEngine.Object.DestroyImmediate(copy);
         }
 
-        public bool PatternDirty => Pattern != null && (savedPatternJson == null || JsonUtility.ToJson(Pattern) != savedPatternJson);
-        public bool FitDirty => FitData != null && Pattern != null && (savedFitJson == null || JsonUtility.ToJson(FitData) != savedFitJson);
+        public bool PatternDirty => Pattern != null && JsonUtility.ToJson(Pattern) != (savedPatternJson ?? untouchedPatternJson);
+        public bool FitDirty => FitData != null && Pattern != null && FitJson() != (savedFitJson ?? untouchedFitJson);
+
+        /// <summary>
+        /// The fit as text, to tell whether the artist has changed it. The body's measurements are left out: they are
+        /// read from the body again whenever it is built, and come out a hair different after the race's meshes are
+        /// imported again, which is not a change to the fit. What the artist sets about the body (its shape, what it
+        /// wears underneath) is in the fit beside them and counts.
+        /// </summary>
+        private string FitJson()
+        {
+            if (FitData == null) return null;
+            BodyLandmarks measured = FitData.landmarks;
+            FitData.landmarks = null;
+            try { return JsonUtility.ToJson(FitData); }
+            finally { FitData.landmarks = measured; }
+        }
 
         /// <summary>Saves the pattern; the first time, asks where. Returns false when the artist cancelled or the write failed.</summary>
         public bool SavePattern(bool saveAs, string pathOverride = null)
@@ -775,6 +881,21 @@ namespace UMA.ClothesDesigner.Editor
             if (FitData == null) return false;
             if (PatternAsset == null && Pattern != null && !SavePattern(false, patternPathOverride)) return false;
             if (PatternDirty && !SavePattern(false, patternPathOverride)) return false;
+            // The fit is saved as it looks: the drape on screen goes with it, so opening the fit shows these folds
+            // instead of sewing the cloth again (which need not come out the same). Cloth still being sewn is no drape yet.
+            string note = null;
+            if (Fit.HasCloth && Fit.SimTime > 0f)
+            {
+                if (Fit.AllSewn) { Fit.KeepDrape(); note = "Saved with the drape as it is now."; }
+                else note = "The cloth was still being sewn, so its shape was not saved with the fit. Simulate until it has settled, then save again.";
+            }
+            else if (Fit.HasCloth)
+            {
+                note = FitData.drape != null && FitData.drape.Matches(Fit.Mesh.revision, Fit.Mesh.VertexCount)
+                    ? "Saved with the drape kept before."
+                    : "Saved without a drape: the cloth has not been simulated. Opening this fit lays the pieces out again.";
+            }
+            SaveFitNote = null;
             try
             {
                 FitData.pattern = PatternAsset;
@@ -801,7 +922,8 @@ namespace UMA.ClothesDesigner.Editor
                     EditorUtility.SetDirty(FitAsset);
                     AssetDatabase.SaveAssetIfDirty(FitAsset);
                 }
-                savedFitJson = JsonUtility.ToJson(FitData);
+                savedFitJson = FitJson();
+                SaveFitNote = note;
                 NotifyChanged();
                 return true;
             }
@@ -915,6 +1037,7 @@ namespace UMA.ClothesDesigner.Editor
         {
             public List<PlacementOverride> placements;
             public List<AllowanceOverride> allowances;
+            public float patternHeightCm;
             public bool overrideMeshLevel;
             public MeshLevel meshLevel;
             public float customEdgeLengthCm;
@@ -953,7 +1076,7 @@ namespace UMA.ClothesDesigner.Editor
         }
 
         private string FitPlacementKey() => FitData == null ? string.Empty
-            : JsonUtility.ToJson(new FitShapeKey { placements = FitData.placements, allowances = FitData.allowances });
+            : JsonUtility.ToJson(new FitShapeKey { placements = FitData.placements, allowances = FitData.allowances, patternHeightCm = FitData.patternHeightCm });
 
         private string FabricKey()
         {
@@ -1150,6 +1273,52 @@ namespace UMA.ClothesDesigner.Editor
             NotifyChanged();
         }
 
+        // ---- The body's scale (see BodyScale) --------------------------------------------------------
+
+        /// <summary>How much larger than drawn the pattern is cut for this body: 1 with no body.</summary>
+        public float PatternScale => BodyScale.Factor(Pattern, Body != null ? Body.Landmarks : null, FitData);
+
+        /// <summary>Sets the height of the body the pattern is drawn for (cm; 0 cuts it as drawn on every body) and lays the pieces out again. One Undo step.</summary>
+        public void SetDrawnForHeight(float heightCm)
+        {
+            if (Pattern == null) return;
+            heightCm = Mathf.Max(0f, heightCm);
+            if (Mathf.Approximately(heightCm, Pattern.drawnForHeightCm)) return;
+            Undo.RecordObject(Pattern, "Pattern Drawn For");
+            Pattern.drawnForHeightCm = heightCm;
+            RebuildCloth(false);
+        }
+
+        /// <summary>
+        /// Gives the fit a scale of its own: the pattern is cut at <paramref name="factor"/> on this body whatever
+        /// height the pattern is drawn for (kept as a height, so it still follows the body). 0 goes back to the
+        /// pattern's. One Undo step.
+        /// </summary>
+        public void SetFitScale(float factor)
+        {
+            if (FitData == null) return;
+            float height = BodyScale.HeightOf(Body != null ? Body.Landmarks : null);
+            float want = factor > 0f && height > 1f ? height / Mathf.Clamp(factor, BodyScale.Min, BodyScale.Max) : 0f;
+            if (Mathf.Approximately(want, FitData.patternHeightCm)) return;
+            Undo.RecordObject(FitData, "Fit's Own Scale");
+            FitData.patternHeightCm = want;
+            RebuildCloth(false);
+        }
+
+        /// <summary>
+        /// Overall Scale: makes the whole pattern <paramref name="factor"/> times as large as drawn, on every body
+        /// (<see cref="PatternScaling"/>), and lays the pieces out again. One Undo step. False when nothing was scaled.
+        /// </summary>
+        public bool ScalePattern(float factor)
+        {
+            if (Pattern == null || FitData == null) return false;
+            if (!(factor >= PatternScaling.MinFactor) || factor > PatternScaling.MaxFactor || Mathf.Approximately(factor, 1f)) return false;
+            Undo.RecordObjects(new UnityEngine.Object[] { Pattern, FitData }, "Overall Scale");
+            if (!PatternScaling.Scale(Pattern, FitData, factor)) return false;
+            EditorUtility.SetDirty(Pattern);
+            RebuildCloth(false);
+            return true;
+        }
         public void SetPreferCpu(bool cpu)
         {
             Fit.SetPreferCpu(cpu);
@@ -1261,6 +1430,7 @@ namespace UMA.ClothesDesigner.Editor
                 if (preview == null) return;
                 preview.AddComponent<MeshFilter>();
                 preview.AddComponent<MeshRenderer>();
+                if (!clothShown) preview.SetActive(false);
             }
             if (previewMesh == null) previewMesh = new Mesh { name = "Clothes Designer Cloth", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
             previewMesh.Clear();
@@ -1389,7 +1559,24 @@ namespace UMA.ClothesDesigner.Editor
 
         public void SetPreviewVisible(bool visible)
         {
-            if (preview != null) preview.SetActive(visible);
+            previewWanted = visible;
+            if (preview != null) preview.SetActive(visible && clothShown);
+        }
+
+        private bool previewWanted = true, clothShown = true;
+
+        /// <summary>
+        /// Whether the cloth is drawn in the Scene view (the panel's Show tick). Hidden, it is still there:
+        /// it simulates, bakes and takes the tools as before.
+        /// </summary>
+        public bool ClothShown
+        {
+            get => clothShown;
+            set
+            {
+                clothShown = value;
+                if (preview != null) preview.SetActive(previewWanted && clothShown);
+            }
         }
 
         private void DestroyPreview()
@@ -1444,6 +1631,8 @@ namespace UMA.ClothesDesigner.Editor
                 Fit.ApplyPaint();
                 RefreshView();
             }
+            // Clothes put on or taken off undone or redone: the character wears the list again.
+            if (FitData != null && !WornClothes.Same(FitData.wornUnder, appliedWorn)) ApplyWornUnder();
             // A pattern, fabric, placement or size change undone or redone: bring the cloth up to date.
             SyncToData();
             NotifyChanged();
@@ -1669,7 +1858,7 @@ namespace UMA.ClothesDesigner.Editor
                 if (!PointerOnLayout(ray, axes, view, out Vector3 point)) return;
                 AroundBody(point, axes, out float t);
                 placement.angle = Mathf.Round(Mathf.DeltaAngle(0f, placeStart.angle + Mathf.DeltaAngle(placeStartT, t)));
-                placement.topAboveShoulderCm = Mathf.Round((placeStart.topAboveShoulderCm + (point.y - placeStartY) * 100f) * 2f) / 2f;
+                placement.topAboveShoulderCm = Mathf.Round((placeStart.topAboveShoulderCm + (point.y - placeStartY) * 100f / PatternScale) * 2f) / 2f;
                 placement.distanceCm = placeStart.distanceCm;
             }
             PreviewLayout();
@@ -1727,7 +1916,7 @@ namespace UMA.ClothesDesigner.Editor
         private Vector2 PieceAxes(int piece, float distanceCm)
         {
             Vector2 axes = Fit.Arranged != null ? Fit.Arranged.semiAxes : new Vector2(0.2f, 0.15f);
-            float extra = distanceCm * 0.01f;
+            float extra = distanceCm * PatternScale * 0.01f;
             return new Vector2(Mathf.Max(0.02f, axes.x + extra), Mathf.Max(0.02f, axes.y + extra));
         }
 
@@ -1917,13 +2106,13 @@ namespace UMA.ClothesDesigner.Editor
             switch (kind)
             {
                 case GuideHandle.Top:
-                    placement.topAboveShoulderCm = Mathf.Round((placeStart.topAboveShoulderCm + moved * 100f) * 2f) / 2f;
+                    placement.topAboveShoulderCm = Mathf.Round((placeStart.topAboveShoulderCm + moved * 100f / PatternScale) * 2f) / 2f;
                     break;
                 case GuideHandle.Distance:
-                    placement.distanceCm = Mathf.Round((placeStart.distanceCm + moved * 100f) * 10f) / 10f;
+                    placement.distanceCm = Mathf.Round((placeStart.distanceCm + moved * 100f / PatternScale) * 10f) / 10f;
                     break;
                 case GuideHandle.EndDistance:
-                    placement.endDistanceCm = Mathf.Round((placeStart.endDistanceCm + moved * 100f) * 10f) / 10f;
+                    placement.endDistanceCm = Mathf.Round((placeStart.endDistanceCm + moved * 100f / PatternScale) * 10f) / 10f;
                     break;
                 case GuideHandle.Faces:
                 {
@@ -1938,7 +2127,7 @@ namespace UMA.ClothesDesigner.Editor
                     if (PiecePlacement.IsArm(placement.part))
                     {
                         // The far end's distance along the arm from the shoulder joint; it drops by along * sin(tilt).
-                        float along = Mathf.Max(0.05f, (guideRing.downCm - placeStart.topAboveShoulderCm) * 0.01f);
+                        float along = Mathf.Max(0.05f, (guideRing.downCm - placeStart.topAboveShoulderCm * PatternScale) * 0.01f);
                         degrees = Mathf.Asin(Mathf.Clamp((along * Mathf.Sin(tilt0) + moved) / along, -1f, 1f)) * Mathf.Rad2Deg;
                     }
                     else
@@ -2700,8 +2889,172 @@ namespace UMA.ClothesDesigner.Editor
             RaceData race = FitData.race != null ? FitData.race : Stage.CharacterRace;
             SlotDataAsset slot = FitData.output.slot;
             OverlayDataAsset overlay = FitData.output.overlay;
-            RunAfterThisFrame(() => OpenSculpt(race, slot, overlay));
+            IReadOnlyList<UMATrimPath> trims = TrimsForPainter();
+            RunAfterThisFrame(() => OpenSculpt(race, slot, overlay, trims));
             return true;
+        }
+
+        /// <summary>
+        /// After a publish (Publish and Sculpt in the Publish window): closes the Clothes Designer and opens Sculpt on a
+        /// character of the race wearing the published slot, once this GUI pass is over. False, with
+        /// <see cref="LastBakeError"/> saying why, when nothing was published.
+        /// </summary>
+        public bool OpenSculptAfterPublish()
+        {
+            LastBakeError = null;
+            if (FitData == null || FitData.output.slot == null) { LastBakeError = "Nothing has been published yet."; NotifyChanged(); return false; }
+            RaceData race = FitData.race != null ? FitData.race : Stage.CharacterRace;
+            SlotDataAsset slot = FitData.output.slot;
+            OverlayDataAsset overlay = FitData.output.overlay;
+            IReadOnlyList<UMATrimPath> trims = TrimsForPainter();
+            RunAfterThisFrame(() => OpenSculpt(race, slot, overlay, trims));
+            return true;
+        }
+
+        public const string SaveRefitAndSculptQuestion =
+            "Save and Sculpt saves the refitted slot as a new slot beside the original, closes Fit Existing Slot and opens Sculpt on a character wearing the new slot, to touch it up by hand.\n\n" +
+            "The original slot is not changed.";
+
+        /// <summary>
+        /// Fit Existing Slot's Publish and Sculpt: saves the refit as a new slot (as Save as New Slot) and hands over to
+        /// Sculpt on a character of the race wearing it, drawn with the overlay <paramref name="source"/> has on the
+        /// designer's character, once this GUI pass is over. With <paramref name="ask"/> the artist confirms first.
+        /// Returns the new slot's path, or null when it stays (cancelled, not bound, or the save failed: then
+        /// <see cref="LastBakeError"/> says why).
+        /// </summary>
+        public string SaveRefitAndSculpt(SlotDataAsset source, bool ask = true)
+        {
+            LastBakeError = null;
+            if (Mode != ClothesDesignerWorkflow.Mode.FitExistingSlot || !Refit.IsBound || source == null)
+            {
+                LastBakeError = "Bind the slot to the body first.";
+                NotifyChanged();
+                return null;
+            }
+            if (ask && !EditorUtility.DisplayDialog("Fit Existing Slot", SaveRefitAndSculptQuestion, "Save and Sculpt", "Cancel")) return null;
+            OverlayDataAsset overlay = OverlayOnCharacter(source);
+            string path = Refit.SaveAsNewSlot(Stage, "Refit");
+            SlotDataAsset saved = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<SlotDataAsset>(path);
+            if (saved == null)
+            {
+                LastBakeError = "The refitted slot was not saved.";
+                NotifyChanged();
+                return null;
+            }
+            RaceData race = Stage.CharacterRace;
+            // A refit has no pattern; the trims kept with the original slot came along with the copy (none is fine).
+            IReadOnlyList<UMATrimPath> trims = UMATrimPainting.StoredTrims(saved) ?? new List<UMATrimPath>();
+            RunAfterThisFrame(() =>
+            {
+                VertexEditorStage stage = OpenSculpt(race, saved, overlay, trims, out string message);
+                if (stage == null) EditorUtility.DisplayDialog("Fit Existing Slot", "The refitted slot was saved as '" + saved.slotName + "', but Sculpt could not be opened: " + message, "OK");
+                else if (!string.IsNullOrEmpty(message)) Debug.Log("[UMA] Fit Existing Slot: " + message);
+            });
+            return path;
+        }
+
+        /// <summary>The overlay <paramref name="slot"/> is drawn with on the designer's character (its first), or null.</summary>
+        private OverlayDataAsset OverlayOnCharacter(SlotDataAsset slot)
+        {
+            if (Stage == null || Stage.Character == null || Stage.Character.umaData == null || Stage.Character.umaData.umaRecipe == null) return null;
+            foreach (SlotData s in Stage.Character.umaData.umaRecipe.slotDataList)
+            {
+                if (s == null || s.asset != slot || s.OverlayCount == 0) continue;
+                OverlayData o = s.GetOverlay(0);
+                return o != null ? o.asset : null;
+            }
+            return null;
+        }
+
+        public const string PublishAndSculptUnderLayerQuestion =
+            "Publish and Sculpt Under Layer bakes the clothes with a wardrobe recipe, saves the pattern and fit, closes the Clothes Designer and opens Sculpt on a character wearing the clothes over what is worn under them. Only the clothes worn under them can be sculpted, to push them in where the new clothes cover them.\n\n" +
+            "Save as Mesh Modifier then adds the changes to the new clothes' wardrobe recipe, so they apply only on characters that wear both.";
+
+        /// <summary>
+        /// Why Publish and Sculpt Under Layer cannot run, or null when it can: it needs clothes worn underneath on the designer's own
+        /// body, and new clothes in another wardrobe slot (a character wears one recipe in each, so in the same slot they would
+        /// replace what is under them and the changes would never apply).
+        /// </summary>
+        public string SculptUnderLayerProblem
+        {
+            get
+            {
+                if (FitData == null) return "Open a pattern first.";
+                if (!CanWearClothes || appliedWorn.Count == 0 || wornSlotNames.Count == 0) return "Put clothes on in Worn Underneath first.";
+                string slot = FitData.publish != null ? FitData.publish.wardrobeSlot : null;
+                UMAWardrobeRecipe sharing = WornClothes.SharingWardrobeSlot(slot, appliedWorn);
+                if (sharing != null)
+                {
+                    return "The clothes and '" + sharing.name + "' are both in the " + slot + " wardrobe slot. A character wears one recipe in each wardrobe slot, so it could never wear both. Choose another Wardrobe Slot.";
+                }
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// As <see cref="PublishAndSculpt"/>, for what is worn under the clothes: bakes with a wardrobe recipe, saves, and hands
+        /// over to Sculpt on a character wearing the baked slot and the slots of the clothes worn underneath (see
+        /// <see cref="OpenSculptUnderLayer(RaceData, SlotDataAsset, OverlayDataAsset, UMAWardrobeRecipe, IList{UMAWardrobeRecipe}, string, out string)"/>).
+        /// Returns false, with <see cref="LastBakeError"/> saying why, when it stays.
+        /// </summary>
+        public bool PublishAndSculptUnderLayer(bool ask = true)
+        {
+            LastBakeError = SculptUnderLayerProblem;
+            if (LastBakeError != null) { NotifyChanged(); return false; }
+            // The changes are carried by the clothes' wardrobe recipe, so the bake makes one.
+            FitData.publish.createWardrobeRecipe = true;
+            if (!BakeAndSaveForHandOver(ask ? PublishAndSculptUnderLayerQuestion : null, "Publish and Sculpt Under Layer")) return false;
+            if (FitData.output.recipe == null)
+            {
+                LastBakeError = "The bake made no wardrobe recipe to carry the changes.";
+                NotifyChanged();
+                return false;
+            }
+            RaceData race = FitData.race != null ? FitData.race : Stage.CharacterRace;
+            SlotDataAsset slot = FitData.output.slot;
+            OverlayDataAsset overlay = FitData.output.overlay;
+            UMAWardrobeRecipe recipe = FitData.output.recipe;
+            var under = new List<UMAWardrobeRecipe>(appliedWorn);
+            string folder = FitData.publish.folder;
+            RunAfterThisFrame(() =>
+            {
+                VertexEditorStage stage = OpenSculptUnderLayer(race, slot, overlay, recipe, under, folder, out string message);
+                if (stage == null) EditorUtility.DisplayDialog("Clothes Designer", "The clothes were baked and saved, but Sculpt could not be opened: " + message, "OK");
+                else if (!string.IsNullOrEmpty(message)) Debug.Log("[UMA] Clothes Designer: " + message);
+            });
+            return true;
+        }
+
+        /// <summary>
+        /// Closes the open Vertex Editor (the designer) and opens Sculpt on a temporary character of <paramref name="race"/>
+        /// wearing <paramref name="slot"/> (drawn with <paramref name="overlay"/>) over the slots of <paramref name="under"/>,
+        /// with only those under it editable. Save as Mesh Modifier there offers to add the changes to <paramref name="recipe"/>
+        /// (<see cref="VertexEditorStage.ModifierRecipe"/>), in <paramref name="folder"/>, named after the slot with
+        /// "_UnderLayer". Returns the new stage, or null with the reason in <paramref name="message"/>.
+        /// </summary>
+        public static VertexEditorStage OpenSculptUnderLayer(RaceData race, SlotDataAsset slot, OverlayDataAsset overlay, UMAWardrobeRecipe recipe,
+            IList<UMAWardrobeRecipe> under, string folder, out string message)
+        {
+            message = null;
+            var slots = new List<SlotDataAsset>();
+            var overlays = new List<OverlayDataAsset>();
+            if (slot != null) { slots.Add(slot); overlays.Add(overlay); }
+            WornClothes.MeshSlots(under, slots, overlays);
+            var underNames = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 1; i < slots.Count; i++) underNames.Add(slots[i].slotName);
+            if (underNames.Count == 0)
+            {
+                message = "The clothes worn underneath have no slots to sculpt.";
+                return null;
+            }
+            VertexEditorStage stage = VertexEditorStage.ShowStageForSlots(race, slots, overlays, out message);
+            if (stage == null) return null;
+            stage.EditOnlySlots(underNames);
+            stage.ModifierRecipe = recipe;
+            stage.ModifierFolder = folder;
+            stage.SculptModifierName = (slot != null ? slot.slotName : recipe != null ? recipe.name : "Clothes") + "_UnderLayer";
+            stage.SelectSculpt();
+            return stage;
         }
 
         /// <summary>
@@ -2799,14 +3152,38 @@ namespace UMA.ClothesDesigner.Editor
         /// </summary>
         public static VertexEditorStage OpenSculpt(RaceData race, SlotDataAsset slot, OverlayDataAsset overlay, out string message)
         {
+            return OpenSculpt(race, slot, overlay, null, out message);
+        }
+
+        /// <summary>
+        /// As <see cref="OpenSculpt(RaceData, SlotDataAsset, OverlayDataAsset, out string)"/>, handing <paramref name="trims"/>
+        /// to the Sculpt stage (<see cref="VertexEditorStage.PaintTrims"/>), so its Publish and Paint gives them to the
+        /// Overlay Painter as path layers: make the clothes, touch them up, paint them, with the trims all the way.
+        /// </summary>
+        public static VertexEditorStage OpenSculpt(RaceData race, SlotDataAsset slot, OverlayDataAsset overlay, IReadOnlyList<UMATrimPath> trims, out string message)
+        {
             VertexEditorStage stage = VertexEditorStage.ShowStageForSlots(race, new[] { slot }, new[] { overlay }, out message);
-            if (stage != null) stage.SelectSculpt();
+            if (stage != null)
+            {
+                stage.PaintTrims = trims;
+                stage.SelectSculpt();
+            }
             return stage;
         }
 
-        private static void OpenSculpt(RaceData race, SlotDataAsset slot, OverlayDataAsset overlay)
+        /// <summary>The pattern's trims as UV paths on the baked slot, for the Overlay Painter (empty when it has none).</summary>
+        private IReadOnlyList<UMATrimPath> TrimsForPainter()
         {
-            VertexEditorStage stage = OpenSculpt(race, slot, overlay, out string message);
+            if (Pattern == null || Pattern.trims == null || Pattern.trims.Count == 0) return new List<UMATrimPath>();
+            var missing = new List<string>();
+            List<UMATrimPath> trims = GarmentTrims.UvPaths(Pattern, missing);
+            if (missing.Count > 0) Debug.LogWarning("[UMA] Clothes Designer: trims left out, their edge or line no longer exists: " + string.Join(", ", missing));
+            return trims;
+        }
+
+        private static void OpenSculpt(RaceData race, SlotDataAsset slot, OverlayDataAsset overlay, IReadOnlyList<UMATrimPath> trims)
+        {
+            VertexEditorStage stage = OpenSculpt(race, slot, overlay, trims, out string message);
             if (stage == null) EditorUtility.DisplayDialog("Clothes Designer", "The clothes were baked and saved, but Sculpt could not be opened: " + message, "OK");
             else if (!string.IsNullOrEmpty(message)) Debug.Log("[UMA] Clothes Designer: " + message);
         }
@@ -3010,7 +3387,7 @@ namespace UMA.ClothesDesigner.Editor
         public void DiscardAll()
         {
             savedPatternJson = Pattern != null ? JsonUtility.ToJson(Pattern) : null;
-            savedFitJson = FitData != null ? JsonUtility.ToJson(FitData) : null;
+            savedFitJson = FitJson();
         }
 
         private void NotifyChanged()

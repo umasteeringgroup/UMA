@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace UMA.TexturePaint.Examples
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class LevelsCurvesFilterPlugin : ScriptableObject, ITexturePaintFilterV2,
         ITexturePaintDynamicChannelUsageV2
     {
@@ -17,6 +20,9 @@ namespace UMA.TexturePaint.Examples
             ProductionFilterEngine.ExecuteAsync(context, ProductionFilterKind.LevelsCurves);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class NormalHeightFilterPlugin : ScriptableObject, ITexturePaintFilterV2,
         ITexturePaintDynamicChannelUsageV2
     {
@@ -29,6 +35,9 @@ namespace UMA.TexturePaint.Examples
             ProductionFilterEngine.ExecuteAsync(context, ProductionFilterKind.NormalHeight);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class BlurSharpenDetailFilterPlugin : ScriptableObject, ITexturePaintFilterV2,
         ITexturePaintDynamicChannelUsageV2
     {
@@ -41,6 +50,9 @@ namespace UMA.TexturePaint.Examples
             ProductionFilterEngine.ExecuteAsync(context, ProductionFilterKind.BlurSharpenDetail);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class ChannelOperationsFilterPlugin : ScriptableObject, ITexturePaintFilterV2,
         ITexturePaintDynamicChannelUsageV2
     {
@@ -53,6 +65,9 @@ namespace UMA.TexturePaint.Examples
             ProductionFilterEngine.ExecuteAsync(context, ProductionFilterKind.ChannelOperations);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class MorphologyDistanceFilterPlugin : ScriptableObject, ITexturePaintFilterV2,
         ITexturePaintDynamicChannelUsageV2
     {

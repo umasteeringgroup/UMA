@@ -193,6 +193,8 @@ namespace UMA.ClothesDesigner.Editor
             PatternPiece piece = PatternOnBody.PieceFromBody(Pattern, BodyOutline, Body.Landmarks, FitData != null ? FitData.clearanceCm * 0.01f + 0.005f : 0.01f, out string message);
             PatternToolMessage = message;
             if (piece == null) return;
+            // Drawn at this body's size: taken to the size the pattern is drawn at, so it is cut back to the body's.
+            BodyScale.ToDrawnSize(new[] { piece }, PatternScale);
             Undo.RecordObject(Pattern, "Draw Piece on the Body");
             Pattern.pieces.Add(piece);
             BodyOutline.Clear();

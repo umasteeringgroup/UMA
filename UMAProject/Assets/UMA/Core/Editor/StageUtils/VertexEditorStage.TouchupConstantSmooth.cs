@@ -21,7 +21,6 @@ namespace UMA
         public const int DefaultTouchupConstantSmoothIntervalMs = 100;
         private const int MinTouchupConstantSmoothIntervalMs = 10;
         private const int MaxTouchupConstantSmoothIntervalMs = 2000;
-        private const string TouchupWeightStrokeKeyPrefix = "weight:";
 
         private bool touchupConstantSmooth;
         private int touchupConstantSmoothIntervalMs = DefaultTouchupConstantSmoothIntervalMs;
@@ -86,7 +85,7 @@ namespace UMA
                 new GUIContent(
                     "Constant Application",
                     "Keep smoothing while the mouse button is held, also when the pointer does not move, so the weights keep evening out. " +
-                    "Off: one stroke smooths each vertex once."),
+                    "Off: one stroke smooths each vertex by Strength at most."),
                 touchupConstantSmooth);
             if (constant != touchupConstantSmooth)
             {
@@ -115,8 +114,8 @@ namespace UMA
         private bool PrepareTouchupConstantSmooth()
         {
             LoadTouchupConstantSmoothPrefs();
-            if (!touchupWeightsMode || touchupWeightTool != TouchupWeightTool.Paint ||
-                touchupWeightPaintMode != TouchupWeightPaintMode.Smooth || !touchupConstantSmooth)
+            if (!touchupWeightsMode || touchupWeightTool != TouchupWeightTool.Paint || !touchupStrokeHeld ||
+                touchupStrokeOperation != TouchupWeightPaintMode.Smooth || !touchupConstantSmooth)
             {
                 return false;
             }
@@ -135,13 +134,8 @@ namespace UMA
             // One application per repaint at most: a slow frame does not cause a burst afterwards.
             touchupNextConstantSmooth = now + touchupConstantSmoothIntervalMs / 1000.0;
             touchupConstantSmoothRepeats++;
-            selectionBrushedVerticesThisStroke.RemoveWhere(IsTouchupWeightStrokeKey);
+            ReopenTouchupPaintStroke();
             return true;
-        }
-
-        private static bool IsTouchupWeightStrokeKey(string key)
-        {
-            return key != null && key.StartsWith(TouchupWeightStrokeKeyPrefix, StringComparison.Ordinal);
         }
     }
 }

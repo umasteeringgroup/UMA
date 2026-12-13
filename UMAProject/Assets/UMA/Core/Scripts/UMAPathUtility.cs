@@ -14,6 +14,9 @@ namespace UMA
     /// Resolves UMA's read-only installation and project-owned writable locations.
     /// UMA may be imported below Assets or installed as a UPM package.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAPathUtility
     {
         public const string PackageName = "com.umasteeringgroup.uma";

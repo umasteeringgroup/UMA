@@ -5,6 +5,9 @@ using UnityEngine;
 namespace UMA.TexturePaint.Examples
 {
     /// <summary>API v2 generator example. It reads immutable AO snapshots and submits validated tile commands.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class ExampleModelPlugin : ScriptableObject, ITexturePaintGeneratorV2
     {
         private static readonly TexturePaintPluginDescriptor descriptor = new TexturePaintPluginDescriptor

@@ -4,6 +4,9 @@ using NUnit.Framework;
 
 namespace UMA.Editors.Tests
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class WelcomeToUMAStartupTests
     {
         private static MethodInfo shouldShowAutomatically;

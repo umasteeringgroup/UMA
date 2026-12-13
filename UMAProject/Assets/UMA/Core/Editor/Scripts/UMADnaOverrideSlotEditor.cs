@@ -11,6 +11,9 @@ using UnityEngine.UIElements;
 namespace UMA.Editors
 {
     [CustomEditor(typeof(UMADnaOverrideSlot))]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMADnaOverrideSlotEditor : Editor
     {
         private static UMAData referenceCharacter;

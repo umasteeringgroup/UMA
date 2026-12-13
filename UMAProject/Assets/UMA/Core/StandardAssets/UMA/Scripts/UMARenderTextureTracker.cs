@@ -9,6 +9,9 @@ namespace UMA
     /// intentionally kept separate from the texture lifetime so editor diagnostics can
     /// identify orphaned textures without retaining their owners.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMARenderTextureTracker
     {
         public struct Ownership
@@ -113,6 +116,17 @@ namespace UMA
                 return true;
             }
 
+            ownership = default(Ownership);
+            return texture != null && TryGetOwnershipFromName(texture.name, out ownership);
+        }
+
+        /// <summary>
+        /// Reads the owner recorded in a generated atlas texture's name. Works for any texture made from a UMA
+        /// atlas render texture (converted and compressed copies keep the name) and after a script reload, when
+        /// the ownership table is empty.
+        /// </summary>
+        internal static bool TryGetOwnershipFromTextureName(Texture texture, out Ownership ownership)
+        {
             ownership = default(Ownership);
             return texture != null && TryGetOwnershipFromName(texture.name, out ownership);
         }

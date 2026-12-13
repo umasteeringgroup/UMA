@@ -14,6 +14,9 @@ namespace UMA.Editors
     /// with UMA. A file is only replaced when Oxipng's output is smaller and decodes to exactly the
     /// same pixels; the GUID and import settings are kept, because only the file's bytes change.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAOxipng
     {
         /// <summary>EditorPrefs key holding the path to the Oxipng executable. Empty means "search for it".</summary>

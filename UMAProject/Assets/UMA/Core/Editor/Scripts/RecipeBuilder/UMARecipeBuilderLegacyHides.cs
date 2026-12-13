@@ -37,7 +37,7 @@ namespace UMA.Editors.RecipeBuilder
     /// <summary>
     /// Finds and makes the Mesh Hide Assets a UMA 2 wardrobe recipe needs on the race that replaces its own: for
     /// each body slot of the UMA 2 race, the triangles of the new race's body that cover the same part of the
-    /// body. They are worked out by <see cref="UMALegacyContentConverter.CreateHides"/>; the Recipe Builder then
+    /// body. They are worked out by <see cref="UMALegacyContentConverter.CreateHides"/>; the Content Doctor then
     /// adds them to the recipes that hide those slots (<see cref="UMARecipeBuilderPlan.MeshHidesToAdd"/>).
     /// </summary>
     public static class UMARecipeBuilderLegacyHides

@@ -13,6 +13,9 @@ namespace UMA
     /// Texture processing coroutine using rendertextures for atlas building.
     /// </summary>
     [Serializable]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class TextureProcessPRO
     {
         static readonly string[,] tintProperties = new string[,]

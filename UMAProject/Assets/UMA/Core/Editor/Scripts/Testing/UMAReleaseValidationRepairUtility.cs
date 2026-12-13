@@ -44,6 +44,9 @@ namespace UMA.Editors
         public int PropertyCount => propertyEntries.Count;
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAReleaseValidationRepairUtility
     {
         private const string Uma2Root = UMAPathUtility.Uma2ContentRoot;

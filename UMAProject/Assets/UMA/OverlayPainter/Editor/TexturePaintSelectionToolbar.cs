@@ -91,6 +91,9 @@ namespace UMA.TexturePaint.Editor
     }
 
     [Overlay(typeof(SceneView), "Overlay Painter Selection", false, defaultDockZone = DockZone.Floating)]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class TexturePaintSelectionToolbarOverlay : Overlay
     {
         private static readonly HashSet<TexturePaintSelectionToolbarOverlay> Instances = new();

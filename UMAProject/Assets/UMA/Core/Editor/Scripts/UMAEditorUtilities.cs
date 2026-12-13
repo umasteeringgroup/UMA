@@ -11,6 +11,9 @@ using UnityEditor.Build;
 namespace UMA
 {
     [InitializeOnLoad]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAEditorUtilities
     {
         public static Dictionary<Type, string> FriendlyNames = new Dictionary<Type, string>();
@@ -763,7 +766,7 @@ namespace UMA
 		public static System.Type[] GetAllDerivedTypes(this System.AppDomain aAppDomain, System.Type aType)
         {
             var result = new List<System.Type>();
-            var assemblies = aAppDomain.GetAssemblies();
+            var assemblies = global::UMA.UMAUnityCompat.GetLoadedAssemblies(); // Unity runs one domain; aAppDomain is kept for API compatibility
 			
             foreach (var assembly in assemblies)
             {

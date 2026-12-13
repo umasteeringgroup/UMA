@@ -6,6 +6,9 @@ using UnityEngine;
 namespace UMA.TexturePaint.Examples
 {
     /// <summary>Edge-preserving painterly abstraction and production color/value quantization.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class StylizationFilterPlugin : ScriptableObject, ITexturePaintFilterV2,
         ITexturePaintDynamicChannelUsageV2
     {

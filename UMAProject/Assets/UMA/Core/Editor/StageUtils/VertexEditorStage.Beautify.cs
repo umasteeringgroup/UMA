@@ -30,6 +30,9 @@ namespace UMA
     /// never move.
     /// </para>
     /// </remarks>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public partial class VertexEditorStage
     {
         /// <summary>An edge counts as a quad's diagonal when it is this much longer than the other edges of both its triangles.</summary>

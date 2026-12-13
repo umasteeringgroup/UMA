@@ -23,6 +23,9 @@ namespace UMA
     //I chose not to just have an animationCurve field because its really not very easy to understand how the curve works on the incoming dna value
 
     [System.Serializable]
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public sealed class DNAEvaluationGraphPresetLibrary : ScriptableObject
 	{
 

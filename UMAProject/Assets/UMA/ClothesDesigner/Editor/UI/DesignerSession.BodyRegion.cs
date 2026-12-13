@@ -5,6 +5,9 @@ using UnityEngine;
 namespace UMA.ClothesDesigner.Editor
 {
     /// <summary>The Body Region tool: paint a region on the body anywhere, then make pattern pieces from it.</summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed partial class DesignerSession
     {
         /// <summary>The painted region: indices of the body's triangles (the body collider's).</summary>
@@ -155,6 +158,8 @@ namespace UMA.ClothesDesigner.Editor
             Undo.RecordObject(Pattern, "Make Pieces from Body Region");
             string race = Stage != null && Stage.CharacterRace != null ? Stage.CharacterRace.raceName : null;
             List<PatternPiece> added = RegionPieces.AddToPattern(Pattern, flats, Body.Landmarks, RegionEase, RegionFabric, race);
+            // Made at this body's size: taken to the size the pattern is drawn at, so they are cut back to the body's.
+            BodyScale.ToDrawnSize(added, PatternScale);
             Pattern.Migrate();
             // The new pieces need their room on the texture.
             UvLayout.Repack(Pattern);

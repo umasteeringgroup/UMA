@@ -9,6 +9,9 @@ namespace UMA.TexturePaint.Examples
     /// Procedural, repeatable garment fabric with independently optional color, roughness and
     /// Normal Control outputs. The stripe list is part of the typed plugin parameter payload.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class ClothTextureGeneratorPlugin : ScriptableObject,
         ITexturePaintGeneratorV2, ITexturePaintDynamicChannelUsageV2, ITexturePaintDynamicMeshMapUsageV2
     {

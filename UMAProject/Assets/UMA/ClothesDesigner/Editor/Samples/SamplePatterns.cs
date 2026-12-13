@@ -10,6 +10,9 @@ namespace UMA.ClothesDesigner.Editor
     /// sized by the pattern's dimensions on other bodies. Pieces are drawn as seen from outside, counter-
     /// clockwise; seams join edges by name.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class SamplePatterns
     {
         /// <summary>Every sample: its name and how to make it.</summary>
@@ -83,7 +86,7 @@ namespace UMA.ClothesDesigner.Editor
 
         /// <summary>
         /// Writes every sample as a pattern asset in a folder (Clothes Designer Examples ships them in
-        /// Assets/UMA/ClothesDesignerExamples/Patterns). An existing asset is updated in place and keeps its
+        /// Assets/UMA/ClothesDesigner/Samples/Patterns). An existing asset is updated in place and keeps its
         /// GUID. Saves only the samples. Returns the paths written.
         /// </summary>
         /// <param name="only">The samples to write, by name; null for all of them.</param>

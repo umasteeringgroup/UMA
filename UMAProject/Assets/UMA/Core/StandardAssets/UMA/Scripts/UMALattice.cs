@@ -28,6 +28,9 @@ namespace UMA
     /// targets (SkinnedMeshRenderer, slot baking) can reuse the same deformation core.
     /// </summary>
     [ExecuteAlways]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMALattice : MonoBehaviour
     {
         [Header("Lattice Shape")]

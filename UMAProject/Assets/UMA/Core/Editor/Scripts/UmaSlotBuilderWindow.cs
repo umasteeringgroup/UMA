@@ -9,6 +9,9 @@ using System.Threading; // Added for JSON save/load
 
 namespace UMA.Editors
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UmaSlotBuilderWindow : EditorWindow 
     {
         /// <summary>

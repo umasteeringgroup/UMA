@@ -136,7 +136,7 @@ namespace UMA
             int vertexCount = BakedMesh.vertexCount;
             foreach (SlotData slot in RecipeSlots)
             {
-                if (slot == null || slot.asset == null || slot.asset.meshData == null || !IsSlotEditable(slot))
+                if (slot == null || slot.asset == null || slot.asset.meshData == null || !IsSlotEditable(slot) || !IsSlotDisplayed(slot.slotName))
                 {
                     continue;
                 }
@@ -236,7 +236,7 @@ namespace UMA
             wireOverlayRenderer.receiveShadows = false;
             wireOverlayRenderer.lightProbeUsage = LightProbeUsage.Off;
             wireOverlayRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
-            wireOverlayRenderer.allowOcclusionWhenDynamic = false;
+            global::UMA.UMAUnityCompat.SetAllowOcclusionWhenDynamic(wireOverlayRenderer, false);
             wireOverlayRenderer.sharedMaterial = GetWireframeMaterial();
             SceneVisibilityManager.instance.DisablePicking(wireOverlayObject, false);
         }

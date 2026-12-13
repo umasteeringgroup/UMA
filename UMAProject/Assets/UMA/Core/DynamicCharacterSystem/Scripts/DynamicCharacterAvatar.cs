@@ -1035,6 +1035,17 @@ namespace UMA.CharacterSystem
             BuildNow();
         }
 
+        /// <summary>
+        /// Drops the edit-time build that <see cref="GenerateSingleUMA(bool)"/> queued, if it has not run yet.
+        /// For an editor tool that builds the avatar itself (<see cref="BuildNow(IList{UMATextRecipe})"/>) and
+        /// does not want the queued build, which wears the default wardrobe only, to replace its own.
+        /// </summary>
+        public void CancelQueuedEditorGeneration()
+        {
+            EditorApplication.delayCall -= InternalGenerateSingleUMA;
+            ClearPendingEditorGeneration();
+        }
+
         private void ClearPendingEditorGeneration()
         {
             editorGenerationQueued = false;

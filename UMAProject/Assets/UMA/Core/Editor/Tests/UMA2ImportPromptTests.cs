@@ -47,6 +47,9 @@ namespace UMA.Editors.Tests
         }
 
         [TestCase("HumanMale", true)]
+        [TestCase("HumanFemale2", true)]
+        [TestCase("HumanMale2", true)]
+        [TestCase("Athletic Human Female 2 RaceData SSS", false)]
         public void Uma2RacesAreKnownByName(string race, bool expected)
         {
             Assert.That(UMA2ImportPrompt.IsUma2Race(race), Is.EqualTo(expected));

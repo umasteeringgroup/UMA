@@ -9,6 +9,9 @@ namespace UMA.ClothesDesigner.Editor
     /// clothes, centimetres), curved edges, openings, mirrored copies, seams by edge name and sizes. The
     /// sample patterns are made with it; it is also a short way to write a pattern of your own.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class PatternBuilder
     {
         public readonly ClothesPattern Pattern;

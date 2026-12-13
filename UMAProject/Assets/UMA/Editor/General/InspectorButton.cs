@@ -14,6 +14,9 @@ namespace UMA
     /// the target MonoBehaviour.
     /// </summary>
     [System.AttributeUsage(System.AttributeTargets.Field)]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class InspectorButtonAttribute : PropertyAttribute
     {
         public static float kDefaultButtonWidth = 180;

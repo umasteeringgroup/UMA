@@ -12,6 +12,9 @@ namespace UMA.ClothesDesigner.Editor
     /// Live on, every change is drafted again as soon as the slider is let go. The pattern is an ordinary one: edit it
     /// on the Pattern Canvas, fit it, bake it.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class GarmentGeneratorWindow : EditorWindow
     {
         private const string Title = "Garment Generator";
@@ -96,12 +99,19 @@ namespace UMA.ClothesDesigner.Editor
 
         // ---- Drafting -------------------------------------------------------------------------------
 
+        /// <summary>Said after the body's measurements when they are not the body's own centimetres: the pattern is drawn for the standard body.</summary>
+        private static string DrawnScaleNote(DesignerSession s)
+        {
+            float scale = BodyScale.For(BodyScale.StandardHeightCm, s != null && s.Body != null ? s.Body.Landmarks : null);
+            return Mathf.Approximately(scale, 1f) ? "" : " as drawn for the standard " + BodyScale.Metres(BodyScale.StandardHeightCm) + " m body (cut at " + BodyScale.Percent(scale) + " here)";
+        }
         private GarmentBody BodyFor(DesignerSession s)
         {
             if (s.Body != bodyFrom || body == null)
             {
                 bodyFrom = s.Body;
-                body = GarmentBody.From(s.Body);
+                // Drafted at the size patterns are drawn at (the standard 2 m body), and cut back to this body's size.
+                body = GarmentBody.From(s.Body, BodyScale.For(BodyScale.StandardHeightCm, s.Body != null ? s.Body.Landmarks : null));
             }
             return body;
         }
@@ -209,7 +219,7 @@ namespace UMA.ClothesDesigner.Editor
             {
                 GarmentBody b = BodyFor(session);
                 RaceData race = session.Stage != null ? session.Stage.CharacterRace : null;
-                GUILayout.Label((race != null ? race.raceName + ": " : "") + "chest " + b.chest.ToString("0") + ", waist " + b.waist.ToString("0") + ", hip " + b.hip.ToString("0") + " cm. Every size is drafted to this body.", EditorStyles.wordWrappedMiniLabel);
+                GUILayout.Label((race != null ? race.raceName + ": " : "") + "chest " + b.chest.ToString("0") + ", waist " + b.waist.ToString("0") + ", hip " + b.hip.ToString("0") + " cm" + DrawnScaleNote(session) + ". Every size is drafted to this body.", EditorStyles.wordWrappedMiniLabel);
             }
 
             DrawTypeTiles();

@@ -102,6 +102,9 @@ namespace UMA
 		{
 			if (umaData != null)
 			{
+				// After a script reload the generated-materials record is empty while the renderers still show
+				// this avatar's materials and atlases; record them so CleanTextures releases them too.
+				umaData.AdoptVisibleMaterialsAfterReload(umaData.generatedMaterials);
 				umaData.CleanTextures();
 				// GeneratedMaterials is runtime-only. Retaining its renderer asset
 				// list across a domainless play-mode reset causes the next build to

@@ -93,9 +93,9 @@ namespace UMA.ClothesDesigner.Editor
                 // The drawn axes may run either way round the normal: wind the part's triangles to face out.
                 bool flip = Vector3.Dot(Vector3.Cross(right, up), normal) < 0f;
                 int source = w.x >= w.y && w.x >= w.z ? m0 : (w.y >= w.z ? m1 : m2);
-                float size = part.sizeMm * 0.001f, height = part.heightMm * 0.001f;
+                float size = part.sizeMm * 0.001f * mesh.bodyScale, height = part.heightMm * 0.001f * mesh.bodyScale;
                 // A point of the part's footprint (m, along its right and up) and the cloth's UV under it.
-                Vector2 UvAt(Vector2 local) => UvLayout.ToUV(pattern, part.piece, part.drawn + (dx * local.x + dy * local.y) * 100f);
+                Vector2 UvAt(Vector2 local) => UvLayout.ToUV(pattern, part.piece, part.drawn + (dx * local.x + dy * local.y) * 100f / mesh.bodyScale);
                 int first = outPositions.Count;
                 void Vertex(Vector3 p, Vector2 local) { outPositions.Add(p); outUv.Add(UvAt(local)); sourceOf.Add(source); }
                 void Triangle(int a, int b, int c) { outTriangles.Add(a); outTriangles.Add(flip ? c : b); outTriangles.Add(flip ? b : c); }

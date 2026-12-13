@@ -10,6 +10,9 @@ namespace UMA.TexturePaint.Examples
     /// direction angle. The noise value drives a 2-4 stop color gradient plus optional
     /// roughness, metallic, AO, Normal Control and Detail Mask responses.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class NoiseGeneratorPlugin : ScriptableObject,
         ITexturePaintGeneratorV2, ITexturePaintDynamicChannelUsageV2
     {

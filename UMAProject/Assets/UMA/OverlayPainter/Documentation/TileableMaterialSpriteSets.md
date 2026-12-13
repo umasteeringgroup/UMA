@@ -69,10 +69,10 @@ These textures cannot supply parallax, silhouette displacement, true ring geomet
 Run the Python scripts from the Unity project root with numpy and Pillow installed:
 
 ```
-python "Assets/UMA/OverlayPainterExamples/Tileable Materials/Authoring/generate_materials.py"
-python "Assets/UMA/OverlayPainterExamples/Tileable Materials/Authoring/generate_expansion.py"
-python "Assets/UMA/OverlayPainterExamples/Tileable Materials/Authoring/generate_mail.py"
-python "Assets/UMA/OverlayPainterExamples/Tileable Materials/Authoring/validate_materials.py"
+python "Assets/UMA/OverlayPainter/Samples/Tileable Materials/Authoring/generate_materials.py"
+python "Assets/UMA/OverlayPainter/Samples/Tileable Materials/Authoring/generate_expansion.py"
+python "Assets/UMA/OverlayPainter/Samples/Tileable Materials/Authoring/generate_mail.py"
+python "Assets/UMA/OverlayPainter/Samples/Tileable Materials/Authoring/validate_materials.py"
 ```
 
 The first script regenerates the original four sets; the second regenerates the eight new sets. Both preserve other catalog families. `generate_expansion.py --family "Knits and Soft Clothing"` rebuilds one family. Keep the existing 1024px tile size when updating an installed catalog. Use the supplied `ImportSpriteSets.cs.txt` Unity editor script to import/slice through the supported Sprite Editor APIs; it preserves sprite IDs by name and updates Sprite Set assets without editing serialized asset files manually. The normal sprite importer keeps raw RGB, linear data and the shared coverage alpha intact.

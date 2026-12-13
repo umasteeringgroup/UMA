@@ -13,6 +13,9 @@ namespace UMA.ClothesDesigner.Editor
     /// others (with <see cref="ClothesFit.donorsExcludeArms"/>) from the body without the arms. Auto and Simulated
     /// Fit pose the character; Simulated Fit also drapes the clothes in each pose with the designer's solver.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class GarmentWeights
     {
         /// <summary>Simulated frames per pose for Simulated Fit (a second and a half).</summary>
@@ -151,7 +154,7 @@ namespace UMA.ClothesDesigner.Editor
             int triangles = body.WeightDonor.TriangleCount;
             var noArms = new bool[triangles];
             bool anyArm = false;
-            for (int t = 0; t < triangles; t++) { noArms[t] = !body.IsArmTriangle(t); anyArm |= !noArms[t]; }
+            for (int t = 0; t < triangles; t++) { noArms[t] = !body.DonorTriangleIsArm(t); anyArm |= !noArms[t]; }
             if (!anyArm) return settings;
             settings.RegionTriangles = new List<bool[]> { null, noArms };
             if (target != null) target.Region = Regions(session, mesh);

@@ -11,6 +11,9 @@ using UnityEditor;
 
 namespace UMA.PoseTools
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMADNAToBonePoseWindow : EditorWindow
 	{
 		public UMAData sourceUMA;

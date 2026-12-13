@@ -9,6 +9,9 @@ namespace UMA
     /// of saving it that fits, then Leave Without Saving or Stay. Modal: <see cref="Ask"/> returns the
     /// choice once the window closes.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal sealed class VertexEditorLeaveDialog : EditorWindow
     {
         internal const int Stay = -1;

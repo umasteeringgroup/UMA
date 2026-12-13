@@ -13,12 +13,15 @@ namespace UMA.ClothesDesigner.Editor
     /// Human Female 3.0); <see cref="SampleDrape"/> renders them again on another body, kept in the project's Library
     /// per race.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class SamplePictures
     {
         public const int PatternWidth = 160, PatternHeight = 200;
         public const int DrapeWidth = 200, DrapeHeight = 250;
         /// <summary>Where Clothes Designer Examples keeps the pictures it ships.</summary>
-        public const string ShippedFolder = "Assets/UMA/ClothesDesignerExamples/Previews";
+        public const string ShippedFolder = "Assets/UMA/ClothesDesigner/Samples/Previews";
         /// <summary>How long each sample is draped for its picture.</summary>
         public const int DrapeFrames = 400;
         /// <summary>The race the shipped pictures are rendered on.</summary>

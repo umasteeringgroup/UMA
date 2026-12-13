@@ -7,6 +7,9 @@ using UnityEngine;
 
 namespace UMA.Editors
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class DNAMasterEditor
     {
         //DynamicUMADna:: the following dictionary also needs to use dnaTypeHashes now
@@ -259,6 +262,9 @@ namespace UMA.Editors
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class DNAFieldEditor
     {
         public static Comparer comparer = new Comparer();

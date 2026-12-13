@@ -21,22 +21,25 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: UMA_URP_HAIR_Pass 1
-  m_Shader: {fileID: -6465566751694194690, guid: e79ada190f77c3b488d264987ac3c33f, type: 3}
+  m_Shader: {fileID: -6465566751694194690, guid: 2ead69edbcd1b7642aae643cd21fd604, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords:
-  - EFFECT_HUE_VARIATION
-  - EFFECT_SUBSURFACE
-  - _WINDQUALITY_NONE
+  m_ValidKeywords:
+  - _RECEIVE_SHADOWS_OFF
+  - _SPECULAR_SETUP
+  - _SURFACE_TYPE_TRANSPARENT
+  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 1
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 3000
   stringTagMap:
     Keep: Keep
+    RenderType: Transparent
   disabledShaderPasses:
-  - XRMotionVectors
+  - MOTIONVECTORS
+  - DepthOnly
+  - SHADOWCASTER
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -106,6 +109,14 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _ExtraTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FlowMap:
+        m_Texture: {fileID: 2800000, guid: 9c628de090ca7d248883a8ae223669b4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ID_Map:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
@@ -271,6 +282,7 @@ Material:
     - EFFECT_EXTRA_TEX: 0
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0.29
+    - _AlphaClip2: 0.1
     - _AlphaClipThreshold: 0.139
     - _AlphaModulate: 1
     - _AlphaModulation: 0.76
@@ -292,6 +304,9 @@ Material:
     - _BumpScale: 0.59
     - _BumpStrength: 0.4
     - _CastShadows: 0
+    - _CenterDarken: 0
+    - _CenterDarkenEnd: 0.16
+    - _CenterDarkenStart: 0.08
     - _ClearCoat: 0
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
@@ -307,6 +322,7 @@ Material:
     - _DetailNormalMapScale: 1
     - _DetailNormalStrength: 1
     - _DetailSmoothnessStrength: 1
+    - _Displace: 0.001
     - _DoubleSidedNormalMode: 1
     - _DstBlend: 10
     - _DstBlendAlpha: 10
@@ -323,6 +339,7 @@ Material:
     - _Glossiness: 0
     - _GlossinessSource: 0
     - _GlossyReflections: 1
+    - _HairControlSource: 0
     - _HalfLambertStrength: 2.52
     - _HeightTransition: 0
     - _HueVariationKwToggle: 1
@@ -340,10 +357,13 @@ Material:
     - _MipScale: 0.25
     - _MipScaleOffset: 1.5
     - _Mode: 0
+    - _NormalFalloff: 0.1
     - _NormalMapKwToggle: 0
+    - _NormalRadius: 0
     - _NormalStrength: 0
     - _Normal_Strength: 0.28
     - _NumLayersCount: 1
+    - _OcclusionInensity: 1
     - _OcclusionStrength: 1
     - _Opacity: 1
     - _OpacityThreshold: 0
@@ -354,16 +374,21 @@ Material:
     - _REFLECTIONS_IOR: 1.52
     - _REFLECTIONS_ROUGHNESS: 1
     - _REFLECTIONS_WEIGHT: 1
+    - _RecalcNormalBlend: 1
+    - _RecalculateNormals: 0
     - _ReceiveShadows: 0
     - _RimAngle: 1
     - _RimLightPower: 0.5
     - _RimLightingModulation: 0
     - _RimPower: 0
+    - _Root_Shift: 0.5
+    - _Root_Tip_Intensity: 0
     - _SPECULAR_IOR: 1.5
     - _SPECULAR_ROUGHNESS: 0
     - _SSSLevel: 0.3
     - _Saturation: 1.36
     - _SecondaryShift: -0.5
+    - _ShadowClip: 0.5
     - _ShadowScaleOffset: -0.001
     - _Shininess: 0
     - _Smoother: 4
@@ -379,7 +404,11 @@ Material:
     - _SmoothnessTextureChannel: 1
     - _SpecSource: 0
     - _SpecularHighlights: 0
+    - _SpecularMix: 0.65
     - _SpecularModulation: 1
+    - _SpecularMultiplier: 0.5
+    - _SpecularPowerScale: 24
+    - _SpecularShift: 0
     - _SrcBlend: 5
     - _SrcBlendAlpha: 1
     - _Subsurface: 0.326
@@ -388,6 +417,7 @@ Material:
     - _Surface: 1
     - _TRANSPARENCY: 0
     - _TextureDetail: 1
+    - _Tip_Shift: 0.5
     - _TwoSided: 0
     - _UVSec: 0
     - _UberTile: 1
@@ -419,20 +449,30 @@ Material:
     - _AnisoDir: {r: 0.5, g: 0.5, b: 1, a: 1}
     - _BASE_COLOR: {r: 1, g: 1, b: 1, a: 1}
     - _BaseColor: {r: 0.38679248, g: 0.25750712, b: 0.16516039, a: 1}
+    - _CenterOffset: {r: 0, g: 0, b: 0, a: 0}
     - _Color: {r: 0.38679248, g: 0.25750712, b: 0.16516039, a: 1}
     - _EMISSION_COLOR: {r: 0, g: 0, b: 0, a: 0}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _HairCenterWS: {r: 0, g: 0, b: 0, a: 0}
+    - _HairSpinWS: {r: 0, g: 0, b: 0, a: 0}
+    - _HairSwayParams: {r: 0, g: 0, b: 0, a: 0}
+    - _HairSwayShape: {r: 0, g: 0, b: 0, a: 0}
+    - _HairSwayWS: {r: 0, g: 0, b: 0, a: 0}
     - _HueVariationColor: {r: 0.59748423, g: 0.35299176, b: 0.11461165, a: 1}
     - _Main_Color: {r: 0.547, g: 0.40650305, b: 0.291551, a: 1}
+    - _Normal: {r: 0, g: 0, b: 0, a: 0}
     - _OverrideColor: {r: 1, g: 1, b: 1, a: 1}
     - _REFLECTIONS_COLOR: {r: 1, g: 1, b: 1, a: 1}
     - _RimLightColor: {r: 1, g: 1, b: 1, a: 1}
+    - _RootColor: {r: 1, g: 1, b: 1, a: 1}
     - _SPECULAR_COLOR: {r: 1, g: 1, b: 1, a: 0}
     - _SSSColor: {r: 1, g: 0.39999998, b: 0.39999998, a: 1}
     - _Spec: {r: 1, g: 1, b: 1, a: 1}
     - _SpecColor: {r: 0, g: 0, b: 0, a: 0}
+    - _SpecularTint: {r: 1, g: 1, b: 1, a: 0}
     - _SubsurfaceColor: {r: 0.38679248, g: 0.25750712, b: 0.16516039, a: 1}
     - _Tint: {r: 0.38679248, g: 0.25750712, b: 0.16516039, a: 1}
+    - _Tip_Color: {r: 1, g: 1, b: 1, a: 1}
     - _UvOffset: {r: 0, g: 0, b: 0, a: 0}
     - _UvTiling: {r: 1, g: 1, b: 0, a: 0}
     - _VertexColorAdd: {r: 1, g: 1, b: 1, a: 1}

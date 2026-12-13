@@ -49,8 +49,8 @@ namespace UMA
             }
             if (dismemberment != null) return;
 
-            UmaDismemberment[] candidates = FindObjectsByType<UmaDismemberment>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            UmaDismemberment[] candidates = global::UMA.UMAObjectUtility.FindObjectsByType<UmaDismemberment>(
+                FindObjectsInactive.Include);
             if (candidates.Length == 1)
             {
                 dismemberment = candidates[0];

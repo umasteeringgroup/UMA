@@ -8,6 +8,9 @@ namespace UMA
     /// Holds the saved Scene View camera state and provides static Save/Restore methods
     /// used by the UMA Toolbar overlay.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public static class UMAEditorTools
     {
         private static Vector3? savedPivot;

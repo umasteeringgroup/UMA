@@ -9,6 +9,9 @@ namespace UMA
     internal sealed class UMARuntimeBakedSlotReference { }
 
     [AddComponentMenu("")]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal sealed class UMARuntimeBakedSlotCleanup : MonoBehaviour
     {
         private static readonly Dictionary<SlotDataAsset, WeakReference<UMARuntimeBakedSlotReference>> owned = new();

@@ -113,6 +113,9 @@ namespace UMA.Editors
             }
         }
 
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         private sealed class PickerDropdown : AdvancedDropdown
         {
             // AdvancedDropdown sizes its window from the contents. Its internal

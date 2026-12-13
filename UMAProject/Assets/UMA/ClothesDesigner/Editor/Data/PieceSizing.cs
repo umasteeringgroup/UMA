@@ -210,13 +210,16 @@ namespace UMA.ClothesDesigner.Editor
             return Mathf.Clamp(k, 1f / MaxFactor, MaxFactor);
         }
 
-        /// <summary>A size's whole length or girth on the body (cm): the measurement plus the allowance in effect, or its fixed length.</summary>
-        public static float Total(PatternDimension size, ClothesFit fit, BodyLandmarks body)
+        /// <summary>
+        /// A size's whole length or girth on the body (cm): the measurement plus the allowance in effect, or its fixed
+        /// length, the allowance and the fixed length cut at <paramref name="bodyScale"/> (<see cref="BodyScale"/>).
+        /// </summary>
+        public static float Total(PatternDimension size, ClothesFit fit, BodyLandmarks body, float bodyScale = 1f)
         {
             float measured = PatternGeometry.MeasurementCm(body, size.measurement);
             bool fromBody = size.measurement != BodyMeasurement.None && measured > 0f;
             float? own = fit != null ? fit.AllowanceFor(size.id) : null;
-            return fromBody ? measured + (own ?? size.allowanceCm) : size.fixedCm;
+            return fromBody ? measured + (own ?? size.allowanceCm) * bodyScale : size.fixedCm * bodyScale;
         }
 
         /// <summary>
@@ -231,16 +234,18 @@ namespace UMA.ClothesDesigner.Editor
             bool fromBody = size.measurement != BodyMeasurement.None && measured > 0f;
             AllowanceOverride own = null;
             if (fit != null) foreach (AllowanceOverride o in fit.allowances) if (o != null && o.dimensionId == size.id) own = o;
-            float total = Total(size, fit, body);
+            // The allowance and the fixed length are in the pattern's lengths: on the body they are cut at its scale.
+            float bodyScale = BodyScale.Factor(pattern, body, fit);
+            float total = Total(size, fit, body, bodyScale);
             float wanted = total * k;
             if (wanted <= 0.5f) return false;
             float oldAllowance = own != null ? own.allowanceCm : size.allowanceCm, oldFixed = size.fixedCm;
             if (fromBody)
             {
-                float allowance = Mathf.Round((wanted - measured) * 10f) / 10f;
+                float allowance = Mathf.Round((wanted - measured) / bodyScale * 10f) / 10f;
                 if (own != null) own.allowanceCm = allowance; else size.allowanceCm = allowance;
             }
-            else size.fixedCm = Mathf.Round(wanted * 10f) / 10f;
+            else size.fixedCm = Mathf.Round(wanted / bodyScale * 10f) / 10f;
             PieceScale before = scales[pieceIndex];
             PieceScale after = PatternGeometry.Evaluate(pattern, body, fit, null)[pieceIndex];
             float grew = kind == DimensionKind.Width ? after.sx / Mathf.Max(1e-6f, before.sx) : after.sy / Mathf.Max(1e-6f, before.sy);

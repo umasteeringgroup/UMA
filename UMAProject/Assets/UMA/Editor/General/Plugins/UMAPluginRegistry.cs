@@ -51,6 +51,9 @@ namespace UMA.Editors
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class UMAPluginRegistry
     {
         private static UMAPluginAction[] actions;
@@ -143,6 +146,9 @@ namespace UMA.Editors
         }
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class UMAPluginDiagnostics
     {
         private static readonly HashSet<string> reported = new();

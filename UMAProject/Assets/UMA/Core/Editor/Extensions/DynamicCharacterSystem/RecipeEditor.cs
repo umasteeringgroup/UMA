@@ -31,7 +31,7 @@ namespace UMA.Editors
 		public static List<Type> GetRecipeEditorPlugins() {
 			List<Type> theTypes = new List<Type>();
 
-			var Assemblies = AppDomain.CurrentDomain.GetAssemblies();
+			var Assemblies = global::UMA.UMAUnityCompat.GetLoadedAssemblies();
 
 			foreach(var asm in Assemblies) {
 

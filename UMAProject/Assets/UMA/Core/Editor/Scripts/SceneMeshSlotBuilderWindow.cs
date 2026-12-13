@@ -403,7 +403,7 @@ namespace UMA.Editors
                 TargetSurface targetSurface = BuildTargetSurface(target);
 
                 EditorUtility.DisplayProgressBar(WindowTitle, "Baking source mesh...", 0.40f);
-                SourceGeometry sourceGeometry = BuildSourceGeometry(source, target.Renderer, targetSurface, out bakedSourceMesh);
+                SourceGeometry sourceGeometry = BuildSourceGeometry(source, target.Renderer, out bakedSourceMesh);
 
                 EditorUtility.DisplayProgressBar(WindowTitle, skipReweight ? "Weighting to one bone..." : "Weighting (" + Weighting.UMAWeightSettings.DisplayName(weightMethod) + ")...", 0.55f);
                 Weighting.UMAWeightReport weightReport = null;
@@ -539,7 +539,7 @@ namespace UMA.Editors
             return null;
         }
 
-        private SourceGeometry BuildSourceGeometry(SourceSelection source, SkinnedMeshRenderer targetRenderer, TargetSurface targetSurface, out Mesh bakedSourceMesh)
+        private SourceGeometry BuildSourceGeometry(SourceSelection source, SkinnedMeshRenderer targetRenderer, out Mesh bakedSourceMesh)
         {
             bakedSourceMesh = null;
             Mesh sharedMesh = source.SharedMesh;
@@ -552,7 +552,9 @@ namespace UMA.Editors
             if (source.IsSkinned)
             {
                 bakedSourceMesh = new Mesh { name = sharedMesh.name + "_SceneSlotBake" };
-                source.SkinnedRenderer.BakeMesh(bakedSourceMesh);
+                // useScale: the baked vertices are then in the renderer's own space, scale included,
+                // so its localToWorldMatrix puts them back where they are drawn.
+                source.SkinnedRenderer.BakeMesh(bakedSourceMesh, true);
                 if (bakedSourceMesh.vertexCount != sharedMesh.vertexCount)
                 {
                     throw new InvalidOperationException("BakeMesh changed the source vertex count. The slot builder requires stable source vertex order.");
@@ -566,10 +568,10 @@ namespace UMA.Editors
             bool hasNormals = sourceNormals != null && sourceNormals.Length == sourceVertices.Length;
             bool hasTangents = sourceTangents != null && sourceTangents.Length == sourceVertices.Length;
 
-            Matrix4x4 targetWorldToLocal = targetRenderer.transform.worldToLocalMatrix;
-            Matrix4x4 sourceToTargetLocal = source.IsSkinned
-                ? ChooseSkinnedSourceToTargetLocalMatrix(source, sourceVertices, targetWorldToLocal, targetSurface)
-                : targetWorldToLocal * source.Transform.localToWorldMatrix;
+            // The source is used where it is in the scene. (It used to be moved to world space when that
+            // placed it closer to the body, which pulled anything worn off the surface, such as a belt
+            // buckle, into the character.)
+            Matrix4x4 sourceToTargetLocal = targetRenderer.transform.worldToLocalMatrix * source.Transform.localToWorldMatrix;
             Vector3[] targetLocalVertices = new Vector3[sourceVertices.Length];
             Vector3[] targetLocalNormals = hasNormals ? new Vector3[sourceVertices.Length] : null;
             Vector4[] targetLocalTangents = hasTangents ? new Vector4[sourceVertices.Length] : null;
@@ -603,48 +605,6 @@ namespace UMA.Editors
                 Triangles = triangles,
                 SourceSubmeshIndex = combineSourceSubmeshes ? 0 : sourceSubmeshIndex
             };
-        }
-
-        private static Matrix4x4 ChooseSkinnedSourceToTargetLocalMatrix(SourceSelection source, Vector3[] sourceVertices, Matrix4x4 targetWorldToLocal, TargetSurface targetSurface)
-        {
-            Matrix4x4 rendererLocalToTargetLocal = targetWorldToLocal * source.Transform.localToWorldMatrix;
-            Matrix4x4 bakedWorldToTargetLocal = targetWorldToLocal;
-
-            float rendererLocalScore = ScoreSourceTargetSurfaceDistance(sourceVertices, rendererLocalToTargetLocal, targetSurface);
-            float bakedWorldScore = ScoreSourceTargetSurfaceDistance(sourceVertices, bakedWorldToTargetLocal, targetSurface);
-
-            if (bakedWorldScore * 1.25f < rendererLocalScore)
-            {
-                LogVerboseMessage($"[UMA] Scene mesh slot builder treated baked SkinnedMeshRenderer '{source.DisplayName}' vertices as world-space because that placement is closer to the target UMA surface. Renderer-local score: {rendererLocalScore:0.#####}, world-space score: {bakedWorldScore:0.#####}.");
-                return bakedWorldToTargetLocal;
-            }
-
-            return rendererLocalToTargetLocal;
-        }
-
-        private static float ScoreSourceTargetSurfaceDistance(Vector3[] sourceVertices, Matrix4x4 sourceToTargetLocal, TargetSurface targetSurface)
-        {
-            if (sourceVertices == null || sourceVertices.Length == 0 || targetSurface == null || targetSurface.Triangles == null || targetSurface.Triangles.Length == 0)
-            {
-                return float.MaxValue;
-            }
-
-            int sampleCount = Mathf.Min(sourceVertices.Length, 512);
-            int step = Mathf.Max(1, sourceVertices.Length / sampleCount);
-            float totalDistance = 0f;
-            int testedCount = 0;
-
-            for (int vertexIndex = 0; vertexIndex < sourceVertices.Length && testedCount < sampleCount; vertexIndex += step)
-            {
-                Vector3 targetLocalVertex = sourceToTargetLocal.MultiplyPoint3x4(sourceVertices[vertexIndex]);
-                if (TryFindClosestTriangle(targetLocalVertex, targetSurface, out TriangleHit hit))
-                {
-                    totalDistance += hit.SqrDistance;
-                    testedCount++;
-                }
-            }
-
-            return testedCount > 0 ? totalDistance / testedCount : float.MaxValue;
         }
 
         [System.Diagnostics.Conditional("UMA_SCENE_SLOT_BUILDER_VERBOSE_DIAGNOSTICS")]
@@ -772,12 +732,6 @@ namespace UMA.Editors
             AppendClosestSurfaceCandidates(builder, sourceTargetLocal, targetSurface, targetLocalToWorld, 12);
 
             Debug.Log(builder.ToString());
-        }
-
-        [System.Diagnostics.Conditional("UMA_SCENE_SLOT_BUILDER_VERBOSE_DIAGNOSTICS")]
-        private static void LogVerboseMessage(string message)
-        {
-            Debug.Log(message);
         }
 
         private static void AppendClosestSurfaceCandidates(StringBuilder builder, Vector3 point, TargetSurface targetSurface, Matrix4x4 targetLocalToWorld, int maxCandidates)

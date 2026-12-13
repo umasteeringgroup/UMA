@@ -28,7 +28,7 @@ namespace UMA
             EditorApplication.update -= RunWhenReady;
             try
             {
-                var assembly = AppDomain.CurrentDomain.GetAssemblies().First(a =>
+                var assembly = global::UMA.UMAUnityCompat.GetLoadedAssemblies().First(a =>
                     a.GetType("UnityEditor.ShaderGraph.GraphData") != null);
                 var graphType = assembly.GetType("UnityEditor.ShaderGraph.GraphData");
                 var graph = Activator.CreateInstance(graphType, true);

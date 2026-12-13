@@ -930,6 +930,9 @@ namespace UMA
 	// UMA_VES_PERFTEST: the mesh data every attached item of one character update reads. Each mesh is acquired
 	// once, its UVs and positions are copied once, and the bone weight table and the blendshape frames are walked
 	// once for all items, instead of once per item.
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	internal sealed class UMAUVAttachedItemBuildContext : IDisposable
 	{
 		internal sealed class MeshEntry

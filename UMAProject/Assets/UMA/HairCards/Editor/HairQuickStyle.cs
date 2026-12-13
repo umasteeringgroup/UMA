@@ -10,6 +10,9 @@ namespace UMA.HairCards.Editor
     /// in the chosen style. Everything it makes is ordinary groom data (guides and the preset's
     /// stages), so it can be edited afterwards.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     internal static class HairQuickStyle
     {
         internal const string GravityName = "Hairstyle gravity";

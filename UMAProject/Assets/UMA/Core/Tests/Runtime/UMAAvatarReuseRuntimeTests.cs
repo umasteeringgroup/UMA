@@ -13,6 +13,9 @@ namespace UMA.Tests
     // Play Mode: a rig update that keeps its humanoid Avatar must leave a playing character exactly as a rig update
     // that builds a new Avatar does. Two identical Human Male 3.0 characters play the same controller; one takes
     // the kept-Avatar path, the other is made to rebuild, and their bones and Animator states are compared.
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAAvatarReuseRuntimeTests
     {
         private const string RacePath = "Assets/UMA/UMA3/Races/HumanMale30.asset";

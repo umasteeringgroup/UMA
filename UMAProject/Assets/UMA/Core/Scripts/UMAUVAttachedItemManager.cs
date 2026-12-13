@@ -11,6 +11,9 @@ using UnityEngine;
 
 namespace UMA
 {
+    #if UNITY_6000_7_OR_NEWER && UMA_VES_PERFTEST
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAUVAttachedItemManager : MonoBehaviour
     {
         public DynamicCharacterAvatar avatar;

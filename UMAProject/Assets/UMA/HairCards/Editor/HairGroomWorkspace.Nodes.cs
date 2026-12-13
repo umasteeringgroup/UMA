@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace UMA.HairCards.Editor
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed partial class HairGroomWorkspace
     {
         [SerializeField] private bool initialPlacementDone;

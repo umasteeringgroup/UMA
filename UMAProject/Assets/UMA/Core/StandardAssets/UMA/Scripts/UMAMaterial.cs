@@ -11,6 +11,9 @@ namespace UMA
     /// <summary>
     /// UMA wrapper for Unity material.
     /// </summary>
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAMaterial : ScriptableObject
     {
         [Tooltip("Opt custom shaders into source-UV cropping. Enable only if all passes sample generated channels with unchanged UV0 (no tiling, displacement, parallax, or UV animation). Standard/Lit shaders are recognized automatically.")]

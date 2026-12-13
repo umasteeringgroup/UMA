@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace UMA.TexturePaint.Examples
 {
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class DirtifyGeneratorPlugin : ScriptableObject, ITexturePaintGeneratorV2,
         ITexturePaintGpuGeneratorV2
     {
@@ -18,6 +21,9 @@ namespace UMA.TexturePaint.Examples
             WeatheringGeneratorEngine.ExecuteAsync(context, WeatheringMode.Dirt);
     }
 
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class EdgeWearGeneratorPlugin : ScriptableObject, ITexturePaintGeneratorV2,
         ITexturePaintGpuGeneratorV2
     {

@@ -1,6 +1,6 @@
 param(
     [string]$Uma3SourceDirectory = "Assets/UMA/UMA3",
-    [string]$Uma2SourceDirectory = "Assets/UMA2",
+    [string]$Uma2SourceDirectory = "Assets/UMA/UMA2",
     [string]$CoreSourceDirectory = "Assets/UMA",
     [string]$OutputDirectory = "Build/Content",
     [string]$CoreStagingDirectory = "Build/CorePackage",
@@ -254,6 +254,7 @@ function Sync-UMAPackageVersion([string]$coreSource) {
 
 function Test-PackageSourceExcluded([string]$relative, [string[]]$excludedRoots) {
     $relative = $relative.Replace('\', '/')
+    if ($relative -match '\.(user|suo|unitypackage)(\.meta)?$') { return $true }
     foreach ($part in $relative.Split('/')) {
         if ($part.EndsWith('~') -or $part.EndsWith('~.meta') -or $part.StartsWith('.')) { return $true }
     }
@@ -996,6 +997,12 @@ function Test-CoreFileIncluded([string]$relativePath) {
         $leaf.Equals(".DS_Store", [StringComparison]::OrdinalIgnoreCase)) {
         return $false
     }
+    # Local content imports and authoring selections point into optional content.
+    # The loose Toon preview material also references UMA3 textures. SRP archives stay intact.
+    if ($normalized -match '^(Content|Favorites)(\.meta$|/)' -or
+        $normalized -match '^ShaderPackages/UMA_SRP_SimpleToon\.mat(\.meta)?$') { return $false }
+    if ($normalized -match '(^|/)\.git(/|$)' -or
+        $normalized -match '^(HairCards|UMA2Compatibility)(Examples|Tests)(\.meta$|/)') { return $false }
     if ($normalized.Equals("UMADismemberment.meta", [StringComparison]::OrdinalIgnoreCase) -or
         $normalized.StartsWith("UMADismemberment/", [StringComparison]::OrdinalIgnoreCase) -or
         $normalized.Equals("HairCards.meta", [StringComparison]::OrdinalIgnoreCase) -or
@@ -1216,10 +1223,11 @@ $oldPathFiles = @(Get-ChildItem -LiteralPath $uma2Source -Recurse -File | Where-
     if (-not $read -and @(".asset", ".prefab", ".unity", ".mat") -contains $extension) {
         $read = Test-UnityYamlFile $_.FullName
     }
-    $read -and [IO.File]::ReadAllText($_.FullName).Contains("Assets/UMA/UMA2/")
+    $read -and $_.FullName -notmatch '[/\\]Tests[/\\]' -and $extension -ne '.md' -and
+        [IO.File]::ReadAllText($_.FullName).Contains("Assets/UMA2/")
 })
 if ($oldPathFiles.Count -gt 0) {
-    throw "UMA2 content still contains old nested Assets/UMA/UMA2 paths:`n$($oldPathFiles.FullName -join "`n")"
+    throw "UMA2 content still contains old Assets/UMA2 paths:`n$($oldPathFiles.FullName -join "`n")"
 }
 
 $workRoot = Join-Path ([IO.Path]::GetTempPath()) ("uma-content-build-" + [Guid]::NewGuid().ToString("N"))
@@ -1231,7 +1239,7 @@ try {
     $uma3ValidationPath = $uma3Output
     $uma2ValidationPath = $uma2Output
     $uma3Records = Get-SourceRecords $uma3Source "Assets/UMA/UMA3"
-    $uma2Records = Get-SourceRecords $uma2Source "Assets/UMA2"
+    $uma2Records = Get-SourceRecords $uma2Source "Assets/UMA/UMA2" @("Samples", "Tests")
     Assert-NoCoreContentByteReferences $coreSource $uma3Records $uma2Records
     Assert-NoCorePipelineSpecificByteReferences $coreSource
     Assert-NoUma3Uma2ByteReferences $uma3Records $uma2Records
@@ -1243,10 +1251,10 @@ try {
             "Assets/UMA/UMA3/Races",
             "Assets/UMA/UMA3/Textures",
             "Assets/UMA/UMA3/Wearables") $uma3Records $uma3ValidationPath $workRoot)
-        [void](Write-UnityPackage "uma2" $Version "Assets/UMA2" @("core", "srp", "uma3") @(
-            "Assets/UMA2/UMA2.Content.asmdef",
-            "Assets/UMA2/UMAPluginDocumentation.json",
-            "Assets/UMA2/UMA2Docs/UMA2Compatibility.md") $uma2Records $uma2ValidationPath $workRoot 1)
+        [void](Write-UnityPackage "uma2" $Version "Assets/UMA/UMA2" @("core", "srp", "uma3") @(
+            "Assets/UMA/UMA2/UMA2.Content.asmdef",
+            "Assets/UMA/UMA2/UMAPluginDocumentation.json",
+            "Assets/UMA/UMA2/UMA2Docs/UMA2Compatibility.md") $uma2Records $uma2ValidationPath $workRoot 1)
     }
     elseif (-not (Test-Path -LiteralPath $uma3Output) -or
             -not (Test-Path -LiteralPath $uma2Output)) {
@@ -1261,10 +1269,10 @@ try {
             "Assets/UMA/UMA3/Wearables") `
         (Join-Path $workRoot "validate-uma3")
     $uma2Validation = Assert-UnityPackage $uma2ValidationPath "uma2" `
-        "Assets/UMA2" $Version @("core", "srp", "uma3") @(
-            "Assets/UMA2/UMA2.Content.asmdef",
-            "Assets/UMA2/UMAPluginDocumentation.json",
-            "Assets/UMA2/UMA2Docs/UMA2Compatibility.md") `
+        "Assets/UMA/UMA2" $Version @("core", "srp", "uma3") @(
+            "Assets/UMA/UMA2/UMA2.Content.asmdef",
+            "Assets/UMA/UMA2/UMAPluginDocumentation.json",
+            "Assets/UMA/UMA2/UMA2Docs/UMA2Compatibility.md") `
         (Join-Path $workRoot "validate-uma2")
     Assert-CrossPackageGuidOwnership $uma3Validation $uma2Validation
     Assert-CoreGuidOwnership $coreSource $uma3Validation $uma2Validation

@@ -6,7 +6,6 @@
         "UnityEngine.UI",
         "Unity.Burst",
         "Unity.Collections",
-        "Unity.Jobs",
         "Unity.Mathematics",
         "Unity.Collections.BurstCompatibilityGen",
         "Unity.InputSystem"

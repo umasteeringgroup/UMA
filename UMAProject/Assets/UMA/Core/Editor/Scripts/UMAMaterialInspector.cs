@@ -7,6 +7,9 @@ using UnityEngine.Rendering;
 namespace UMA.Editors
 {
     [CustomEditor(typeof(UMAMaterial)),CanEditMultipleObjects]
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public class UMAMaterialInspector : Editor 
     {
         public DynamicCharacterAvatar dca;

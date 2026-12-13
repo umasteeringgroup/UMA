@@ -16,6 +16,9 @@ namespace UMA
 	/// <summary>
 	/// Utility class for merging multiple skinned meshes.
 	/// </summary>
+	#if UNITY_6000_7_OR_NEWER
+	[global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	#endif
 	public static class SkinnedMeshCombiner
 	{
 #if UNITY_2019_3_OR_NEWER
@@ -925,6 +928,9 @@ namespace UMA
             return true;
         }
 
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         private sealed class TransformHashComparer : IComparer<UMATransform>
         {
             public static readonly TransformHashComparer Instance = new TransformHashComparer();

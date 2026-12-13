@@ -2,7 +2,6 @@
 using UMA;
 using UnityEngine;
 using UnityEngine.UI;
-using System.Runtime.Serialization.Formatters.Binary;
 using System.Collections.Generic;
 
 namespace UMA
@@ -21,7 +20,6 @@ namespace UMA
         public int avatarStringSize;
         public int compressedStringSize;
         public int asciiStringSize;
-        public int binarySize;
 
         [System.NonSerialized]
         public Stack<string> avatarDefinitionQueue = new Stack<string>();
@@ -64,7 +62,6 @@ namespace UMA
             compressedString = Avatar.GetAvatarDefinition(true).ToCompressedString("|");
             asciiStringSize = Avatar.GetAvatarDefinition(true).ToASCIIString().Length;
 
-            binarySize = BinaryDefinition.ToBinary(new BinaryFormatter(), Avatar.GetAvatarDefinition(true)).Length;
             avatarStringSize = avatarString.Length * 2;
             compressedStringSize = compressedString.Length * 2; // utf-16
 

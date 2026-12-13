@@ -10,6 +10,9 @@ namespace UMA.Editors.Tests
     // The installer keeps an unfocused Editor ticking with Unity's internal EditorApplication.SignalTick.
     // These tests pin the fallback: if Unity removes or changes that method, or it throws, the helper
     // switches itself off instead of breaking the Editor loop.
+    #if UNITY_6000_7_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    #endif
     public sealed class UMAEditorKeepTickingTests
     {
         private static readonly Type Helper = typeof(UMAContentPackageInstaller).Assembly
@@ -32,11 +35,17 @@ namespace UMA.Editors.Tests
         private static class SignalTickWithArgument { internal static void SignalTick(int frames) { } }
         private static class SignalTickReturnsValue { internal static bool SignalTick() => true; }
         private static class InstanceSignalTick { }
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         private static class ThrowingSignalTick
         {
             internal static int Calls;
             internal static void SignalTick() { Calls++; throw new InvalidOperationException("removed"); }
         }
+        #if UNITY_6000_7_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        #endif
         private static class WorkingSignalTick
         {
             internal static int Calls;

@@ -23,6 +23,91 @@ namespace UMA.ClothesDesigner.Editor
         }
 
         /// <summary>
+        /// Moves a whole piece on the canvas by <paramref name="delta"/> (cm) with everything placed on it: its lines
+        /// and darts, the ends of tacks and the parts on it, and in the <paramref name="fit"/> its pins and its Fit
+        /// Brush paint (both are kept by where they are on the piece as drawn). Where a piece lies on the canvas does
+        /// not change the cloth, so its place in the texture stays where it was (<see cref="UvLayout.MoveWithPiece"/>).
+        /// A piece made from a body region is laid by its anchor point, which moves with it.
+        /// </summary>
+        public static void MovePiece(ClothesPattern pattern, PatternPiece piece, Vector2 delta, ClothesFit fit = null)
+        {
+            if (pattern == null || piece == null || delta == Vector2.zero) return;
+            foreach (PatternPoint p in piece.points) if (p != null) p.position += delta;
+            foreach (PatternLine l in piece.lines) if (l != null) for (int i = 0; i < l.points.Count; i++) l.points[i] += delta;
+            foreach (PatternDart d in piece.darts) if (d != null) { d.tip += delta; d.tip2 += delta; }
+            foreach (PatternTack t in pattern.tacks)
+            {
+                if (t == null) continue;
+                if (t.pieceA == piece.id) t.a += delta;
+                if (t.pieceB == piece.id) t.b += delta;
+            }
+            foreach (PatternPart part in pattern.parts) if (part != null && part.pieceId == piece.id) part.position += delta;
+            UvLayout.MoveWithPiece(pattern, piece, delta);
+            if (fit == null) return;
+            foreach (ClothPin pin in fit.pins) if (pin != null && pin.pieceId == piece.id) pin.flatPosition += delta;
+            foreach (FitPaintPoint paint in fit.paint) if (paint != null && paint.pieceId == piece.id) paint.flatPosition += delta;
+        }
+
+        /// <summary>
+        /// Turns a whole piece on the canvas by quarter turns (counter-clockwise for a positive count) about the middle
+        /// of its outline, with everything placed on it: its curves, lines and darts, the ends of tacks and the parts
+        /// on it, and in the <paramref name="fit"/> its pins and its Fit Brush paint. The cloth itself is the same
+        /// cloth: its grain turns with it and it keeps its place in the texture. What changes is how the piece is
+        /// laid on the body, because a piece is laid with its top as drawn towards the top of its body part (on an
+        /// arm, the shoulder): this is how a sleeve drawn on its side is put the right way up. A linked mirror is not
+        /// turned (it follows its original); returns false for one, and for no turn.
+        /// </summary>
+        public static bool TurnPiece(ClothesPattern pattern, PatternPiece piece, int quarterTurns, ClothesFit fit = null)
+        {
+            int turns = ((quarterTurns % 4) + 4) % 4;
+            if (pattern == null || piece == null || turns == 0 || piece.points.Count == 0 || piece.mirrorLinked) return false;
+            Vector2 pivot = piece.Bounds().center;
+            // Quarter turns exactly, so four of them give back the same numbers.
+            Vector2 Spin(Vector2 v) { for (int i = 0; i < turns; i++) v = new Vector2(-v.y, v.x); return v; }
+            Vector2 Turn(Vector2 p) => pivot + Spin(p - pivot);
+
+            // A piece made from a body region is laid through a map from where it is drawn: the map turns with it.
+            BodyLayout layout = piece.bodyLayout;
+            if (layout != null && layout.flat != null && layout.flat.Length > 0)
+            {
+                PatternPoint anchor = piece.points.Find(p => p != null && p.id == layout.anchorPointId);
+                if (anchor != null)
+                {
+                    Vector2 mapPivot = pivot - (anchor.position - layout.anchor);
+                    for (int i = 0; i < layout.flat.Length; i++) layout.flat[i] = mapPivot + Spin(layout.flat[i] - mapPivot);
+                    layout.anchor = mapPivot + Spin(layout.anchor - mapPivot);
+                }
+            }
+            foreach (PatternPoint p in piece.points) if (p != null) p.position = Turn(p.position);
+            foreach (PatternEdge e in piece.edges)
+            {
+                if (e == null) continue;
+                e.handleA = Spin(e.handleA);
+                e.handleB = Spin(e.handleB);
+            }
+            foreach (PatternLine l in piece.lines) if (l != null) for (int i = 0; i < l.points.Count; i++) l.points[i] = Turn(l.points[i]);
+            foreach (PatternDart d in piece.darts) if (d != null) { d.tip = Turn(d.tip); d.tip2 = Turn(d.tip2); }
+            foreach (PatternTack t in pattern.tacks)
+            {
+                if (t == null) continue;
+                if (t.pieceA == piece.id) t.a = Turn(t.a);
+                if (t.pieceB == piece.id) t.b = Turn(t.b);
+            }
+            foreach (PatternPart part in pattern.parts)
+            {
+                if (part == null || part.pieceId != piece.id) continue;
+                part.position = Turn(part.position);
+                part.rotation = Mathf.DeltaAngle(0f, part.rotation + 90f * turns);
+            }
+            piece.grainAngle = Mathf.DeltaAngle(0f, piece.grainAngle + 90f * turns);
+            UvLayout.TurnWithPiece(pattern, piece, pivot, 90f * turns);
+            if (fit == null) return true;
+            foreach (ClothPin pin in fit.pins) if (pin != null && pin.pieceId == piece.id) pin.flatPosition = Turn(pin.flatPosition);
+            foreach (FitPaintPoint paint in fit.paint) if (paint != null && paint.pieceId == piece.id) paint.flatPosition = Turn(paint.flatPosition);
+            return true;
+        }
+
+        /// <summary>
         /// Moves an edge: both its end points by the same amount. A curved edge keeps its shape (its handles are kept
         /// relative to its ends); the edges either side stretch to follow, as when a point is dragged.
         /// </summary>
@@ -449,6 +534,35 @@ namespace UMA.ClothesDesigner.Editor
             bool mirrored = mirrorAxisX.HasValue && Mathf.Abs(part.position.x - mirrorAxisX.Value) > MirrorToleranceCm;
             copy.position = mirrored ? Mirror(part.position, mirrorAxisX.Value) : part.position + new Vector2(2f, 0f);
             pattern.parts.Add(copy);
+            return copy;
+        }
+
+        /// <summary>
+        /// A copy of a tack or a button, added to the pattern: 2 cm across (the other way when that takes an end off its
+        /// piece), or with <paramref name="mirrorAxisX"/> both ends reflected across it: for a tack with both ends on one
+        /// piece, pass that piece's middle. A tack that is its own mirror image, or whose image would lie off the piece,
+        /// goes beside instead; <paramref name="mirrored"/> says which it was. New id.
+        /// </summary>
+        public static PatternTack DuplicateTack(ClothesPattern pattern, PatternTack tack, float? mirrorAxisX, out bool mirrored)
+        {
+            var copy = JsonUtility.FromJson<PatternTack>(JsonUtility.ToJson(tack));
+            copy.id = ClothesPattern.NewId();
+            PatternPiece pieceA = pattern.FindPiece(tack.pieceA), pieceB = pattern.FindPiece(tack.pieceB);
+            mirrored = false;
+            if (mirrorAxisX.HasValue && !MirrorsItself(new List<Vector2> { tack.a, tack.b }, mirrorAxisX.Value))
+            {
+                Vector2 a = Mirror(tack.a, mirrorAxisX.Value), b = Mirror(tack.b, mirrorAxisX.Value);
+                if (LineGeometry.Inside(pieceA, a) && LineGeometry.Inside(pieceB, b)) { copy.a = a; copy.b = b; mirrored = true; }
+            }
+            if (!mirrored)
+            {
+                var shift = new Vector2(2f, 0f);
+                bool fits = LineGeometry.Inside(pieceA, tack.a + shift) && LineGeometry.Inside(pieceB, tack.b + shift);
+                if (!fits && LineGeometry.Inside(pieceA, tack.a - shift) && LineGeometry.Inside(pieceB, tack.b - shift)) shift = -shift;
+                copy.a += shift;
+                copy.b += shift;
+            }
+            pattern.tacks.Add(copy);
             return copy;
         }
 
@@ -1473,6 +1587,15 @@ namespace UMA.ClothesDesigner.Editor
                 PatternPiece fresh = MirrorCopy(source, copy.name);
                 Rect sourceBounds = source.Bounds(), copyBounds = copy.Bounds();
                 Vector2 offset = new Vector2(copyBounds.center.x - sourceBounds.center.x, copyBounds.yMin - sourceBounds.yMin);
+                // A mirror sharing its original's place in the texture finds its texels through where the two lie: its
+                // point (x, y) is the original's (sum - x, y - dy). The mirror keeps its place on the canvas, so when the
+                // original's outline gets wider, narrower or lower the tie is worked out again, or the mirror's texture
+                // would slide by half the change.
+                if (copy.uvIsland != null && copy.uvIsland.sharesWith == source.id)
+                {
+                    copy.uvIsland.mirrorSumX = sourceBounds.center.x + copyBounds.center.x;
+                    copy.uvIsland.mirrorDy = copyBounds.yMin - sourceBounds.yMin;
+                }
                 // Keep the ids of the copy's edges and lines that mirror the same edge or line of the original.
                 var edgeIdFor = new Dictionary<string, string>();
                 foreach (PatternEdge e in copy.edges) if (!string.IsNullOrEmpty(e.mirrorOfEdge)) edgeIdFor[e.mirrorOfEdge] = e.id;
