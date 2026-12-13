@@ -35,7 +35,7 @@ The drape pictures ship rendered on Human Female 3.0. **Render on This Body** dr
 
 The samples are T-Shirt, Long-Sleeve Tee, Tank Top, Crop Top, Polo Shirt (its collar turned down over a stand), Forte Shirt (the same shirt with a stand collar), Oxford Shirt, Hoodie, Short Pants, Jeans, Sweatpants, Leggings, Boxer Shorts, Pleated Skirt, A-Line Skirt, Pencil Skirt, Circle Skirt, Sheath Dress, Sundress, Elastic Waist Dress (a thick elastic band gathering the bodice and skirt), Belted Dress (a separate thick belt gathering a loose two-panel dress), Socks, Beanie, Face Mask, Bra, Swimsuit, Briefs, and medieval clothes: a Hauberk (mail, in the heavy **Mail** fabric), Leather Armor, a Tunic and a Coif.
 
-Each is drafted for the default *Human Female 3.0* and sized for other bodies by its pattern's sizes (chest, waist, hips, arm, leg and head). On a body far from that one (the default male, for example) tops fit more loosely and skirts sit lower. The same patterns are saved as assets in **Clothes Designer Examples** (`Assets/UMA/ClothesDesignerExamples/Patterns`).
+Each is drafted for the default *Human Female 3.0* and sized for other bodies by its pattern's sizes (chest, waist, hips, arm, leg and head). On a body far from that one (the default male, for example) tops fit more loosely and skirts sit lower. The same patterns are saved as assets in **Clothes Designer Examples** (`Assets/UMA/ClothesDesigner/Samples/Patterns`).
 
 ### The Generator
 

@@ -18,6 +18,7 @@ MonoBehaviour:
   DisplayValue: Swapped face
   compatibleRaces:
   - HumanFemale
+  - Human Female 3.0
   wardrobeRecipeThumbs:
   - race: HumanFemale
     filename: 
@@ -36,8 +37,12 @@ MonoBehaviour:
   - F_High poly Eyebrows
   HideTags: []
   suppressWardrobeSlots: []
+  declinedMeshHideSlots: []
   activeWardrobeSet: []
-  MeshHideAssets: []
+  MeshHideAssets:
+  - {fileID: 11400000, guid: 989fa12f9a7d36b48a04c1a69837db3e, type: 2}
+  - {fileID: 11400000, guid: 3d1940564ad35c3438171ace1dea4e27, type: 2}
+  - {fileID: 11400000, guid: 0112088325685994995e5b07714ffac9, type: 2}
   MeshHideAssetCollections: []
   MeshModifiers: []
   OverrideDNA:
@@ -48,6 +53,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: Nothing

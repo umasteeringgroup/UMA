@@ -21,6 +21,7 @@ MonoBehaviour:
   - HumanFemale
   - HumanFemaleHighPoly
   - HumanGirl
+  - Human Female 3.0
   wardrobeRecipeThumbs:
   - race: Elf Female
     filename: 
@@ -46,6 +47,7 @@ MonoBehaviour:
   Hides: []
   HideTags: []
   suppressWardrobeSlots: []
+  declinedMeshHideSlots: []
   activeWardrobeSet: []
   MeshHideAssets: []
   MeshHideAssetCollections: []
@@ -58,6 +60,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: Nothing

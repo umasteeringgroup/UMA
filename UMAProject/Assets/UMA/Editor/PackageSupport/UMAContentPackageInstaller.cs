@@ -30,7 +30,7 @@ namespace UMA.Editors.PackageSupport
     #if UNITY_6000_7_OR_NEWER
     [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     #endif
-    public static class UMAContentPackageInstaller
+    public static partial class UMAContentPackageInstaller
     {
         private const string PendingFileName = "pending.json";
         private const string InstalledFileName = "installed.json";
@@ -121,6 +121,7 @@ namespace UMA.Editors.PackageSupport
             AssetDatabase.importPackageFailed += OnImportFailed;
             // Not delayCall: Unity does not run it while the Editor is in the background, which
             // stalled Reinstall All after every domain reload until Unity was focused again.
+            UMAEditorKeepTicking.RunWhenEditorReady(RecoverLayoutMigration);
             UMAEditorKeepTicking.RunWhenEditorReady(ResumePendingImport);
             if (IsInstallingAllPlugins)
                 EditorApplication.update += UpdateAllPluginInstallation;
@@ -375,7 +376,7 @@ namespace UMA.Editors.PackageSupport
                 return UMAContentInstallationState.Installing;
             if (File.Exists(PendingPath))
                 return UMAContentInstallationState.Installing;
-            if (!AssetDatabase.IsValidFolder(UMAContentCatalog.Root(kind)))
+            if (!AssetDatabase.IsValidFolder(UMAContentCatalog.Root(kind)) || MaskWithoutExamples(kind))
                 return UMAContentInstallationState.Missing;
             if (UMAContentCatalog.IsPlugin(kind) && !File.Exists(UMAContentCatalog.ManifestPath(kind)) &&
                 !Directory.EnumerateFiles(UMAContentCatalog.Root(kind), "*", SearchOption.AllDirectories)
@@ -484,7 +485,8 @@ namespace UMA.Editors.PackageSupport
             if (UMAContentCatalog.IsPlugin(kind)) UMAPluginPackageFiles.Remember(kind, archivePath);
             progress.Clear();
             bool batchApproved = HasBatchApproval(kind);
-            if (!MoveLegacyTreeIfNeeded(kind, !batchApproved, out var moveError))
+            using var migration = new LayoutMigration();
+            if (!migration.TryStart(kind, !batchApproved, true, out var moveError))
             {
                 if (batchApproved) InstallationError(kind, UMAContentCatalog.DisplayName(kind) + " Move Failed", moveError);
                 return;
@@ -508,6 +510,7 @@ namespace UMA.Editors.PackageSupport
                     WriteChangeReport(kind, archive.Manifest, analysis);
                 progress.Show("Registering existing content and rebuilding the UMA asset library");
                 AdoptExisting(kind, archive);
+                migration.Commit();
                 return;
             }
 
@@ -545,7 +548,9 @@ namespace UMA.Editors.PackageSupport
                 return;
 
             progress.Show("Preparing backup before importing the package");
-            if (!BeginImport(kind, archivePath, archive, out error, progress.Report, removeExtraFiles) && IsInstallingAllPlugins)
+            if (BeginImport(kind, archivePath, archive, out error, progress.Report, removeExtraFiles))
+                migration.Commit();
+            else
                 InstallationError(kind, "Plugin installation failed", archivePath + "\n" + error);
         }
 
@@ -565,16 +570,8 @@ namespace UMA.Editors.PackageSupport
                 !IsCoreVersionCompatible(archive.Manifest, out error) ||
                 !AreContentDependenciesSatisfied(kind, archive.Manifest, out error))
                 return false;
-            string legacyRoot = UMAContentCatalog.LegacyRoot(kind);
-            if (legacyRoot != null && AssetDatabase.IsValidFolder(legacyRoot) &&
-                !AssetDatabase.IsValidFolder(UMAContentCatalog.Root(kind)) &&
-                conflictPolicy != UMAContentConflictPolicy.BackupAndReplace)
-            {
-                error = "Content at the earlier location " + legacyRoot + " requires an explicit " +
-                        "BackupAndReplace migration policy. No files were changed.";
-                return false;
-            }
-            if (!MoveLegacyTreeIfNeeded(kind, false, out error))
+            using var migration = new LayoutMigration();
+            if (!migration.TryStart(kind, false, conflictPolicy == UMAContentConflictPolicy.BackupAndReplace, out error))
                 return false;
 
             ChangeAnalysis analysis = AnalyzeLocalChanges(kind, archive.Manifest,
@@ -585,6 +582,7 @@ namespace UMA.Editors.PackageSupport
                 if (analysis.conflicts.Count > 0)
                     WriteChangeReport(kind, archive.Manifest, analysis);
                 AdoptExisting(kind, archive);
+                migration.Commit();
                 return true;
             }
             if (analysis.canAdopt &&
@@ -605,50 +603,8 @@ namespace UMA.Editors.PackageSupport
                         "Report: " + reportPath;
                 return false;
             }
-            return BeginImport(kind, archivePath, archive, out error);
-        }
-
-        /// <summary>
-        /// Moves a copy installed at the package's earlier location (<see cref="UMAContentCatalog.LegacyRoot"/>, for
-        /// example Assets/UMA2) to its current root before the installed files are compared, so the existing tree can
-        /// be adopted or updated in place. GUIDs and local edits move with it.
-        /// </summary>
-        private static bool MoveLegacyTreeIfNeeded(UMAContentKind kind, bool interactive,
-            out string error)
-        {
-            error = string.Empty;
-            string legacyRoot = UMAContentCatalog.LegacyRoot(kind);
-            string targetRoot = UMAContentCatalog.Root(kind);
-            string name = UMAContentCatalog.DisplayName(kind);
-            if (string.IsNullOrEmpty(legacyRoot) || !AssetDatabase.IsValidFolder(legacyRoot))
-                return true;
-            if (AssetDatabase.IsValidFolder(targetRoot))
-            {
-                error = "Both " + legacyRoot + " and " + targetRoot +
-                        " exist. Consolidate them before installing " + name + "; " +
-                        "UMA will not guess which tree owns your edits.";
-                if (interactive)
-                    EditorUtility.DisplayDialog("Two " + name + " Trees Found", error, "OK");
-                return false;
-            }
-            if (interactive && !EditorUtility.DisplayDialog("Move " + name + "?",
-                    "UMA found " + name + " at its earlier location " + legacyRoot +
-                    ". It must move to " + targetRoot +
-                    " before it can be adopted or updated. All assets and .meta " +
-                    "files will move together, preserving GUIDs and local edits.",
-                    "Move Content", "Cancel"))
-                return false;
-
-            string moveError = AssetDatabase.MoveAsset(legacyRoot, targetRoot);
-            if (!string.IsNullOrEmpty(moveError))
-            {
-                error = moveError;
-                if (interactive)
-                    EditorUtility.DisplayDialog(name + " Move Failed", error, "OK");
-                return false;
-            }
-            Debug.Log("[UMA] Moved " + name + " from " + legacyRoot + " to " + targetRoot + " before installing.");
-            AssetDatabase.Refresh();
+            if (!BeginImport(kind, archivePath, archive, out error)) return false;
+            migration.Commit();
             return true;
         }
 
@@ -845,7 +801,7 @@ namespace UMA.Editors.PackageSupport
         {
             var analysis = new ChangeAnalysis();
             string root = UMAContentCatalog.Root(kind);
-            if (!AssetDatabase.IsValidFolder(root))
+            if (!Directory.Exists(root))
                 return analysis;
 
             bool hasInstalledManifest =
@@ -970,8 +926,10 @@ namespace UMA.Editors.PackageSupport
                     SearchOption.AllDirectories).Select(ToAssetPath));
                 currentPaths.AddRange(Directory.GetFiles(absoluteRoot, "*",
                     SearchOption.AllDirectories).Select(ToAssetPath));
+                UMAContentKind owner = UMAContentCatalog.Plugins.FirstOrDefault(p => UMAContentCatalog.Root(p) == root);
                 foreach (string assetPath in currentPaths)
                 {
+                    if (UMAContentCatalog.IsCompanionPath(owner, assetPath)) continue;
                     if (string.Equals(assetPath,
                             manifestPath,
                             StringComparison.OrdinalIgnoreCase) ||
@@ -1105,6 +1063,7 @@ namespace UMA.Editors.PackageSupport
                 error = "The validated content archive has no manifest hash.";
                 return false;
             }
+            if (!CanManagePlugin(kind, out error)) return false;
             string transactionRoot = TransactionRoot(kind);
             string backupRoot = Path.Combine(transactionRoot, "CurrentBackup");
             string archiveCopy = Path.Combine(transactionRoot,
@@ -1112,17 +1071,6 @@ namespace UMA.Editors.PackageSupport
             DeleteDirectory(transactionRoot);
             Directory.CreateDirectory(transactionRoot);
             ClearLastError(kind);
-            try
-            {
-                MoveLegacyInstall(kind);
-            }
-            catch (Exception exception)
-            {
-                error = exception.Message;
-                WriteLastError(kind, error);
-                return false;
-            }
-
             string destinationRoot = UMAPathUtility.ResolveAbsolutePath(
                 UMAContentCatalog.Root(kind));
             bool hadPrevious = Directory.Exists(destinationRoot);
@@ -1161,6 +1109,11 @@ namespace UMA.Editors.PackageSupport
                 UMAContentPackageArchiveValidator.TryReadInstalledManifest(kind, out var previousManifest, out _);
                 ChangeAssetFiles(() =>
                 {
+                    if (hadPrevious && UMAContentCatalog.IsPlugin(kind))
+                    {
+                        PreparePluginReplacement(kind, previousManifest, archive.Manifest, destinationRoot, removeExtraFiles);
+                        return;
+                    }
                     DeleteContentRoot(kind);
                     RestoreRootIdentity(pending);
                     if (hadPrevious)
@@ -1194,28 +1147,61 @@ namespace UMA.Editors.PackageSupport
             }
         }
 
-        /// <summary>
-        /// Moves a package that an earlier release installed somewhere else to its current root, keeping its GUIDs,
-        /// so the install that follows backs it up and replaces it in place.
-        /// </summary>
-        private static void MoveLegacyInstall(UMAContentKind kind)
+        private static void PreparePluginReplacement(UMAContentKind kind, UMAContentManifest previous,
+            UMAContentManifest incoming, string destination, bool removeExtraFiles)
         {
-            string legacy = UMAContentCatalog.LegacyRoot(kind);
-            if (string.IsNullOrEmpty(legacy) || !AssetDatabase.IsValidFolder(legacy))
-                return;
+            // A restart between deleting the parent and importing its replacement would
+            // leave companion assemblies unable to compile, preventing journal recovery.
+            // Keep the installed sources and their metadata in place until Unity imports
+            // their replacements. The normal final hash checks still apply to every file.
+            ThrowIfTreeContainsReparsePoint(destination, "Plugin replacement");
             string root = UMAContentCatalog.Root(kind);
-            string name = UMAContentCatalog.DisplayName(kind);
-            if (AssetDatabase.IsValidFolder(root))
-                throw new InvalidOperationException(name + " is installed in both " + legacy + " and " + root +
-                    ". Delete the older copy in " + legacy + ", then install again.");
-            string moveError = AssetDatabase.MoveAsset(legacy, root);
-            if (!string.IsNullOrEmpty(moveError))
-                throw new InvalidOperationException("Could not move " + name + " from " + legacy + " to " + root + ": " + moveError);
-            Debug.Log("[UMA] Moved " + name + " from " + legacy + " to " + root + " before installing.");
+            var keep = PluginPreservationRule(kind, previous, incoming, removeExtraFiles);
+            var retained = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var asset in incoming.assets)
+            {
+                string relative = asset.path.Substring(root.Length + 1);
+                string absolute = Path.Combine(destination, relative);
+                if (asset.bytes == 0)
+                {
+                    if (Directory.Exists(absolute) && HasGuid(absolute, asset.guid))
+                        retained.Add(relative + ".meta");
+                    continue;
+                }
+                if (!File.Exists(absolute) || !HasGuid(absolute, asset.guid)) continue;
+                switch (Path.GetExtension(relative).ToLowerInvariant())
+                {
+                    case ".cs":
+                    case ".asmdef":
+                    case ".asmref":
+                    case ".dll":
+                    case ".rsp":
+                        retained.Add(relative);
+                        retained.Add(relative + ".meta");
+                        break;
+                }
+            }
+            Prune(destination);
+
+            void Prune(string directory)
+            {
+                foreach (string path in Directory.GetFileSystemEntries(directory))
+                {
+                    string relative = path.Substring(destination.Length + 1).Replace('\\', '/');
+                    if (UMAContentCatalog.IsCompanionPath(kind, root + "/" + relative)) continue;
+                    if (Directory.Exists(path))
+                    {
+                        Prune(path);
+                        if (!keep(relative) && !retained.Contains(relative + ".meta") &&
+                            !Directory.EnumerateFileSystemEntries(path).Any()) Directory.Delete(path);
+                    }
+                    else if (!retained.Contains(relative) && !keep(relative)) File.Delete(path);
+                }
+            }
         }
 
-        private static void RestoreUnownedPluginFiles(UMAContentKind kind, UMAContentManifest previous,
-            UMAContentManifest incoming, string backup, string destination, bool removeExtraFiles = false)
+        private static Func<string, bool> PluginPreservationRule(UMAContentKind kind, UMAContentManifest previous,
+            UMAContentManifest incoming, bool removeExtraFiles)
         {
             var owned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string path in (previous?.ownedPaths ?? Array.Empty<string>()).Concat(incoming.ownedPaths))
@@ -1232,6 +1218,13 @@ namespace UMA.Editors.PackageSupport
                 // A parent archive never owns the separately installed companion trees.
                 return !owned.Contains(path) && (!removeExtraFiles || UMAContentCatalog.IsCompanionPath(kind, path));
             }
+            return KeepUnowned;
+        }
+
+        private static void RestoreUnownedPluginFiles(UMAContentKind kind, UMAContentManifest previous,
+            UMAContentManifest incoming, string backup, string destination, bool removeExtraFiles = false)
+        {
+            var KeepUnowned = PluginPreservationRule(kind, previous, incoming, removeExtraFiles);
             foreach (string source in Directory.GetDirectories(backup, "*", SearchOption.AllDirectories))
             {
                 string relative = source.Substring(backup.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);

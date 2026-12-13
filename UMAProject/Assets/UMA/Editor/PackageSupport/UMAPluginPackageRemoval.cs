@@ -111,7 +111,7 @@ namespace UMA.Editors.PackageSupport
 
         private static bool HasPackageFiles(UMAContentKind kind) =>
             File.Exists(UMAContentCatalog.ManifestPath(kind)) ||
-            (Directory.Exists(UMAContentCatalog.Root(kind)) &&
+            (!UMAContentPackageInstaller.MaskWithoutExamples(kind) && Directory.Exists(UMAContentCatalog.Root(kind)) &&
              Directory.EnumerateFiles(UMAContentCatalog.Root(kind), "*", SearchOption.AllDirectories)
                  .Any(path => !path.EndsWith(".meta", StringComparison.OrdinalIgnoreCase) &&
                      !UMAContentCatalog.IsCompanionPath(kind, path.Replace('\\', '/'))));
@@ -120,6 +120,7 @@ namespace UMA.Editors.PackageSupport
         {
             error = string.Empty;
             if (!UMAContentCatalog.IsPlugin(kind)) { error = "Only optional plugins can be removed here."; return false; }
+            if (!UMAContentPackageInstaller.CanManagePlugin(kind, out error)) return false;
             if (UMAContentPackageInstaller.IsInstallingAllPlugins || UMAPluginPackageDownload.IsActive ||
                 File.Exists(Journal) || File.Exists("Library/UMA/ContentInstaller/pending.json"))
             { error = "A package transaction is already pending."; return false; }
@@ -155,6 +156,7 @@ namespace UMA.Editors.PackageSupport
             // Absent parents do not prevent removal of their remaining companions.
             foreach (var item in PluginRemovalOrder.Where(HasPackageFiles))
             {
+                if (!CanStartRemoval(item, out error)) return false;
                 if (!UMAContentPackageArchiveValidator.TryReadInstalledManifest(item, out var manifest, out error))
                 {
                     error = UMAContentCatalog.DisplayName(item) + ": " + error;
@@ -236,8 +238,25 @@ namespace UMA.Editors.PackageSupport
         {
             string temporary = Journal + ".tmp";
             File.WriteAllText(temporary, JsonUtility.ToJson(batch, true));
-            if (File.Exists(Journal)) File.Replace(temporary, Journal, null);
-            else File.Move(temporary, Journal);
+            if (!File.Exists(Journal))
+            {
+                File.Move(temporary, Journal);
+                return;
+            }
+            // Indexers can briefly hold the existing file on Windows, particularly
+            // during Remove All. Retain the last valid checkpoint throughout.
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    File.Replace(temporary, Journal, null);
+                    return;
+                }
+                catch (IOException) when (attempt < 5 && File.Exists(temporary) && File.Exists(Journal))
+                {
+                    System.Threading.Thread.Sleep(25 << attempt);
+                }
+            }
         }
 
         private static void ValidateBatch(RemovalBatch batch)
@@ -259,6 +278,8 @@ namespace UMA.Editors.PackageSupport
                     !UMAContentPackageArchiveValidator.TryValidateManifestStructure(removal.manifest, removal.kind, out _) ||
                     !removal.manifest.ownedPaths.All(path => UMAContentCatalog.OwnsPluginPath(removal.kind, path)))
                     throw new InvalidDataException("Invalid plugin removal journal; no files were changed.");
+                if (!UMAContentPackageInstaller.CanManagePlugin(removal.kind, out var reason))
+                    throw new InvalidDataException(reason);
                 previousIndex = index;
             }
         }

@@ -19,7 +19,7 @@ MonoBehaviour:
     Use the project settings instead.\n Modifying settings that need compiler\n directives
     set will NOT work if you\n edit them in the inspector!"
   Initialized: 1
-  UMAVersion: 3.1.7
+  UMAVersion: 3.1.8
   tagLookupValues:
   - Head
   - Hair
@@ -61,6 +61,7 @@ MonoBehaviour:
   addrIncludeRecipes: 0
   addrIncludeOther: 0
   addrStripUVAttachedShaders: 0
+  addrShareDependencies: 1
   showWelcomeToUMA: 1
   showToolbar: 1
   generatorPrefab: {fileID: 6782112333398131213, guid: a54fde34eec40964b94d71ee0aba9889, type: 3}

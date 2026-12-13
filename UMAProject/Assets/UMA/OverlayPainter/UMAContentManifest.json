@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "overlay-painter",
-    "contentVersion": "3.1.7",
-    "umaVersion": "3.1.7",
-    "requiredCoreVersion": "3.1.7",
-    "minimumCoreVersion": "3.1.7",
+    "contentVersion": "3.1.8",
+    "umaVersion": "3.1.8",
+    "requiredCoreVersion": "3.1.8",
+    "minimumCoreVersion": "3.1.8",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/OverlayPainter",
     "dependencies": [
@@ -329,9 +329,6 @@
         "Assets/UMA/OverlayPainter/Runtime/TextureStore.cs",
         "Assets/UMA/OverlayPainter/Runtime/UMA.TexturePaint.Runtime.asmdef",
         "Assets/UMA/OverlayPainter/Runtime/WorldSpaceStrokeSampler.cs",
-        "Assets/UMA/OverlayPainter/Samples",
-        "Assets/UMA/OverlayPainter/Samples/README.md",
-        "Assets/UMA/OverlayPainter/Samples/SlotMaskExample.asset",
         "Assets/UMA/OverlayPainter/Shaders",
         "Assets/UMA/OverlayPainter/Shaders/Blur.compute",
         "Assets/UMA/OverlayPainter/Shaders/ChannelPack.compute",
@@ -942,7 +939,7 @@
             "path": "Assets/UMA/OverlayPainter/Documentation/AnatomicalRegionMasks.md",
             "guid": "ad1a0bf92edd3e548a8449c04b382c9b",
             "bytes": 8212,
-            "sha256": "7b994bffdd3be558f5f9b0c6c3b567cbf10f55f7a4799e8f8e6103596a4d4093",
+            "sha256": "b75cd3eb18efd46fea63ebda1d2533a82611448f092198a971ff0fd8199dd841",
             "metaBytes": 158,
             "metaSha256": "b53247ea95cb5cc5c006f8cd527f05a3a7b0b3f3576afdaa86a6a7ad111e9d4e"
         },
@@ -974,7 +971,7 @@
             "path": "Assets/UMA/OverlayPainter/Documentation/EyesWrapsAndEmbroidery.md",
             "guid": "2d0f4fd37ddb3eb4cbb857cc18a6d49c",
             "bytes": 7609,
-            "sha256": "7c6811b98bdf617c836c29e0b49ea115d603badbef6a5d8a9e107dfd5f959ad4",
+            "sha256": "b5ec4f97c887bb465b24089cfac6a55149fc39a5e8c6be978d6b6114a2fc1729",
             "metaBytes": 158,
             "metaSha256": "7e66ebc5fd621fe59a7870d05afff2938ee647edfbb632e6264ccbc85911effe"
         },
@@ -1046,7 +1043,7 @@
             "path": "Assets/UMA/OverlayPainter/Documentation/SurfaceDetails.md",
             "guid": "2bd728dbc61ca9446bf5ddc6d82e5ba4",
             "bytes": 8896,
-            "sha256": "06b2d6068d30e247fdb8528fa5e903558e28c31c3e5049831db358b1b2cafc6f",
+            "sha256": "0624172891b36dc2dadc0fa4d8337727d9e0ea4404741b8705b39649dc5e8464",
             "metaBytes": 158,
             "metaSha256": "c5aeb789ddd932b119ed11b163a3ec7f39981bd13cfcf0982603d49ac9c1468c"
         },
@@ -1054,7 +1051,7 @@
             "path": "Assets/UMA/OverlayPainter/Documentation/TileableMaterialSpriteSets.md",
             "guid": "2ceb45bf0a4ebf14b9cec12fc5541653",
             "bytes": 12151,
-            "sha256": "bb423944777ddda4f04ffc4000205ce59a2b07c0671685285e09ab50407c8efa",
+            "sha256": "b110e11eaf69e1624997e72574e84af8ffbe4c019d84fbc9cce82a6b74fc9dff",
             "metaBytes": 158,
             "metaSha256": "9d4d2ba8c1f8f5ea2a11e9e159b1f31992b4519348f8ace9060fe761c2f0e256"
         },
@@ -1062,7 +1059,7 @@
             "path": "Assets/UMA/OverlayPainter/Documentation/VDMBrushes.md",
             "guid": "d576814e4c36e13488f6f3f4e5c38a94",
             "bytes": 4930,
-            "sha256": "f1d145552ffb0025deea18fe919ef4447a906c4d9f8fe80ccab621f35220abbe",
+            "sha256": "6e2bfbf1d95eac4f7930663f3db03d70bee6c8937a2d1160f0eaabee86dfc9f5",
             "metaBytes": 158,
             "metaSha256": "fb90b4205238c56639f449bae719496cda654db751ba51a506e0a96aa8549596"
         },
@@ -1085,16 +1082,16 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/BrushEditor.cs",
             "guid": "6003f8f08f07ac241972ce3377c44a80",
-            "bytes": 21775,
-            "sha256": "f8fdf311d02fe8544165038b9eaf989904a5c729a27f92d4e8ae25a00f6b1f80",
+            "bytes": 21887,
+            "sha256": "5fab2506fd1085370835f395d659ad578fa45f6586b8192825050cbe3f3ac3ad",
             "metaBytes": 59,
             "metaSha256": "16638da21981effda605a0667818c4250c3b02d64eb15d895fc9d5a803382607"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Editor/EyebrowPathGeneratorEditor.cs",
             "guid": "4c697fb711a838c4098b1c99091ac82f",
-            "bytes": 12115,
-            "sha256": "8bc6178778b2551c214e1a1264abffb8612ed051dfb6fc14726fd3c4ebfb74f0",
+            "bytes": 12227,
+            "sha256": "e61189452d1b1aa56b72dfa319ca8c1b2f48ec3760babc31e560d94f8265bdcc",
             "metaBytes": 59,
             "metaSha256": "4bd58984bdec1a2f6eccbf4bc9d7abd2487748d7b3473e2c777222529af3c440"
         },
@@ -1245,8 +1242,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/SpriteGridEditorBackend.cs",
             "guid": "b70f6d68906a4a11bba4d50fde669b8a",
-            "bytes": 1129,
-            "sha256": "a6dcc29e214f010adb31a13b65db8a9868553bf7e472d31f21dbc886ce934dfb",
+            "bytes": 1241,
+            "sha256": "970d2b64a09df3dec86d664b0c2e5f7ae821e0bda14f3ee62adc16ae49b4d3a3",
             "metaBytes": 243,
             "metaSha256": "1d8a389f23c4a072a9f59ad4c4a52408be0a7c30641aeba27bf644f11e8b28b6"
         },
@@ -1261,16 +1258,16 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/SpriteMaterialThumbnails.cs",
             "guid": "b8af663d830bce24493728b9c9bdd016",
-            "bytes": 17502,
-            "sha256": "759ff597cf66af03c96b8f0d948f2298639cb11fbb1d5deec31e05ac3429b6d6",
+            "bytes": 17614,
+            "sha256": "168a83fa94440c3e29c1ba9e266007e77f9cec2c5081825651bda8dee58b42a5",
             "metaBytes": 59,
             "metaSha256": "61d28620b7aa340ef0257c852abe81a783d5b014bf1c8c5ecf4e5bbd3bb4f00c"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintAnatomicalEditing.cs",
             "guid": "9b2ef6fb87644a74083e866bf465f8a2",
-            "bytes": 16558,
-            "sha256": "b12bc8d76334515cde1ea0921fe6ed7b75ced2db3fccd76d0e8b7113781a0073",
+            "bytes": 16670,
+            "sha256": "a86bb7ff2fe51b9151c2611eb6c3cc807886c43e1b3258bdb9e95c902e498dad",
             "metaBytes": 59,
             "metaSha256": "dbaf8076b70c43779ee8fadf34ae86689b0298bb8513942140bf5eaf64bfebeb"
         },
@@ -1317,8 +1314,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintDocumentPersistence.cs",
             "guid": "9d69534e15344787ac522f09b646d54a",
-            "bytes": 29715,
-            "sha256": "e5caee9a75107eb0b28d64f268d857d5b95b84c6b0015c3bf118d6bdc1f57037",
+            "bytes": 29827,
+            "sha256": "2ceddfcaf67715dc666b6eac8b81e0abf39321e949e77f7a8821315a08c46127",
             "metaBytes": 60,
             "metaSha256": "84680da087eb8a42023d8bb84402d2380ecd8a45991d8178b34af623b455013c"
         },
@@ -1341,8 +1338,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintExporter.cs",
             "guid": "d8013da11c3307745952e925a2fc84fe",
-            "bytes": 96065,
-            "sha256": "d2fff45d938444130c840b3a95948d2806ffb2a4917fa136c1d8956638102361",
+            "bytes": 96159,
+            "sha256": "89a52fc74217ae71f818b7ad115ac0e855f23ef3679ab9ced9526f0842501775",
             "metaBytes": 59,
             "metaSha256": "5dda5c2315bd538c34c1a5d8eb9f75a27b2f5d50425ac0c2e21a24b78c744757"
         },
@@ -1405,8 +1402,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintLayerPreviewPanel.cs",
             "guid": "73559fb293e692d49a30df11362ed8f5",
-            "bytes": 9806,
-            "sha256": "bba0090836e13ff9e7bf280a1e4ed49c874f8bac21b6282c6a9322b827dd895c",
+            "bytes": 9918,
+            "sha256": "94f27d1e1c9bf34e3ab794b2c254a4ace9f25a90fe7e16e850f3314fcf324966",
             "metaBytes": 59,
             "metaSha256": "c3d63f3b5c38a4eecae646970ff51dc570fd03fe98531317949f4a81976740ae"
         },
@@ -1469,8 +1466,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintMaterialWindow.cs",
             "guid": "11ad47c44a5f6c54e8e6467d9dc7b079",
-            "bytes": 15562,
-            "sha256": "e5c9b54525b998cdcab16fa8a45298af607f3572d32115e089f35567908afc13",
+            "bytes": 15674,
+            "sha256": "2da6a004cfc7768f7bc202ad184a8d26b1095c7aa1cbeb6e3b0b9742b5261bf2",
             "metaBytes": 59,
             "metaSha256": "020554b638712fd5fa5c9da519523b9a68aae1fd68c5c1610521aba08b166dc9"
         },
@@ -1485,8 +1482,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintPathGeneratorEditing.cs",
             "guid": "25797d4e841629c4d946349249ac4195",
-            "bytes": 26085,
-            "sha256": "e4ff9d57efbb01804c98223e5e1b9b71d65ec59d62c072ce8f8df18af6ff4d9e",
+            "bytes": 26197,
+            "sha256": "4b4a6935b59b095dd6064b18aeb7803277f1c95f22add44fa817df025276db53",
             "metaBytes": 59,
             "metaSha256": "c0f6cb74786efdce546fa38c4648741c7d98202641fe03a63f7c0302d5a329f4"
         },
@@ -1541,8 +1538,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintProjectSettings.cs",
             "guid": "3bb475f35493d624bbb875610205bb57",
-            "bytes": 5825,
-            "sha256": "2ec5295f6fe68523d747414dcfee6f2b99d777cc5ccb26f6ed13857ed3ae64c1",
+            "bytes": 5937,
+            "sha256": "2b534c7b18606ed5b3627d5946152f074d7674ff46ace875a350b72ced73ae26",
             "metaBytes": 59,
             "metaSha256": "793fff6b55763dca9a49cc8a57545c647a168ff3cc9099c5e94c69b589127675"
         },
@@ -1597,16 +1594,16 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintSavedLayout.cs",
             "guid": "ee92fdf50a7926e41ac554d63c0160a4",
-            "bytes": 19327,
-            "sha256": "69ea3e983a1b4c0f0ccca04db6459e3d39ecc5015f1f8003311fb34bf9a47b4b",
+            "bytes": 19439,
+            "sha256": "df9968a2ef7dd61d95b774b9ec6b697a7ce227a0ce584683764f1c305045aa74",
             "metaBytes": 59,
             "metaSha256": "d88c11ffc1d5a7ee915cc7ee21e7a11cf5876d7c9852543ced5bc617e029fb88"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintSceneViewToolbar.cs",
             "guid": "2af7f81123d8d1c43af925d0daa16791",
-            "bytes": 6034,
-            "sha256": "5663605a2d459fc81edc085f9e26c2d84797ba4f5c51a577abf451ca38d2b2f5",
+            "bytes": 6146,
+            "sha256": "d5a5963c9377c36ecb6d9c2e6e8dbb33cee2ffa986f42a582f41bd989bc5ac91",
             "metaBytes": 59,
             "metaSha256": "2f494db79ed6049c5d5e6e893f9b045003500309c4d8a9dea66b55c32e4ebb14"
         },
@@ -1629,8 +1626,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintSelectionToolbar.cs",
             "guid": "e0171b2b70744a5b95fd94dc6ef25912",
-            "bytes": 7087,
-            "sha256": "67d737085976ef70731738ea17b40692ad548ffe330d0d5e1faf24113ae34fa8",
+            "bytes": 7199,
+            "sha256": "b676c3e4d375427e712236c36d3426171c5d80a41ea56873212e758667f8c9a2",
             "metaBytes": 60,
             "metaSha256": "0d68a609275620c0fac03c95759e38a289b4a20d1103db4bd4f05bad9fe0c541"
         },
@@ -1669,8 +1666,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintStageWindow.cs",
             "guid": "92248d2bbffa09842a5269c18be4ba44",
-            "bytes": 362453,
-            "sha256": "e6b53e3f099b830223ea195477815325c2af745bffefbbd7903cdd15cdcea917",
+            "bytes": 362884,
+            "sha256": "32b03d185b0ef0b2b6f73222bf990d91fcae8d740a0e1aacec37571942ae1846",
             "metaBytes": 59,
             "metaSha256": "a481770b445f9a41fbf44647a2884dc39a171c1378c38746bfb1c62b920ae554"
         },
@@ -1757,8 +1754,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Editor/TexturePaintWorkspace.cs",
             "guid": "b5e8e60c9f344d50a7a5f35a38eecb7a",
-            "bytes": 475849,
-            "sha256": "f73bd2311f9c13d75e5c3d7d163f33fadae76ca02c7ad6c3f4ae2337ae69a15a",
+            "bytes": 476421,
+            "sha256": "189b50754ac17e175543dbc23a6be4e04a25074ce2104c830110c0605726dd2d",
             "metaBytes": 240,
             "metaSha256": "fcea792ea634ab43851d0a489e5aac4f3e66311e9231a365d9fc268bbe1cd9bb"
         },
@@ -1837,8 +1834,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/AAAOrganicGeneratorPlugins.cs",
             "guid": "d9f31f3b25aa47e9b6ea9b2c8204a6d8",
-            "bytes": 124499,
-            "sha256": "9019d29ea9f3532ef6fe666b6ab0750ae6fb5009da73570e3acd447cad39cd55",
+            "bytes": 125283,
+            "sha256": "cbdd2573198137e5feb2ba1d92e74b642b3e11ae6d160b9441839b829410b809",
             "metaBytes": 243,
             "metaSha256": "0e49d259ee52f15c9dcbdb5913123f1aaeef362030fa3d5c976e896f95f103e3"
         },
@@ -1853,16 +1850,16 @@
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/AgifyGeneratorPlugin.cs",
             "guid": "d0a9b8c7e6f5412a9b8c7d6e5f4a3210",
-            "bytes": 29918,
-            "sha256": "5d89f9b1a48ed13e9fe44c1cf4645b6b93b85e1eb1047705100162fa69c1bd14",
+            "bytes": 30030,
+            "sha256": "8ab19a946f75291b27bf78b216065f2c71b6c3d3cd1b96745d2caf88c1923de9",
             "metaBytes": 60,
             "metaSha256": "ebf80ea2007633ca0310495500e5c8593930df226c1b11d9fdf6aa05baea8e75"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/ClothTextureGeneratorPlugin.cs",
             "guid": "72bc8ca455284e45a5050cac2fdff772",
-            "bytes": 55120,
-            "sha256": "daa2491af0b5a42cebd2f2360acdd2c85fd32ae519a7fc2ededa617d41a044c2",
+            "bytes": 55232,
+            "sha256": "4980c3e5086dcf6f2672bedf5f800e5e4d1290b01084f6e365bf5bc74766b976",
             "metaBytes": 243,
             "metaSha256": "49f96123bb777bd021a44a0d4fdb8d3528c3e39ebdfb364c9d4ac20409613b95"
         },
@@ -1885,24 +1882,24 @@
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/DrippingCorrosionGeneratorPlugin.cs",
             "guid": "c7ee118b575b7c244b763b2d6b9a0ecf",
-            "bytes": 26233,
-            "sha256": "fd97ead3563efe429a2a9c545f2a2bdf98b2ac34657d2b400632a8fdde14d3a8",
+            "bytes": 26345,
+            "sha256": "ed0bcd51057da29af1b6de38a866be80f607966e979246f92109d6bc60678fa8",
             "metaBytes": 59,
             "metaSha256": "8b5dd77928147ce41238e9466f808e6185e4bc993ffe03de6ec93d01e35caa80"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/ExampleBrushPlugin.cs",
             "guid": "bb11db16764b5ef499664a8bf1b92014",
-            "bytes": 2048,
-            "sha256": "744d2ae83c2679d23df23177bee37b1b730b1f43fa49a0cd58d9f7e424ceb326",
+            "bytes": 2160,
+            "sha256": "db5e87bf79f4780ce9ff38b5674abf758176f3f2431acc64400a23ec3e767233",
             "metaBytes": 59,
             "metaSha256": "bdeb622b5b635213b618d39163a707f1c1227a0129c50f5d684e016631e33ecd"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/ExampleModelPlugin.cs",
             "guid": "7e5901886fe64ab4fab1540c44138fbc",
-            "bytes": 3449,
-            "sha256": "a082f943a4d316ea3c424fcb48baa04a2f738d5b8b616ded07b484c22d7aface",
+            "bytes": 3561,
+            "sha256": "f7cefc0d5219210ac542751afc873a29d11e2f44014525b6d9ad7d7a24f3b20d",
             "metaBytes": 59,
             "metaSha256": "e387a5fd22e70551fda796ca5db0139c739840b48ef2292d4b26c301c61d48b7"
         },
@@ -1925,24 +1922,24 @@
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/NoiseGeneratorPlugin.cs",
             "guid": "5790aa7e596febb4993e6cc2ee8a18d2",
-            "bytes": 38137,
-            "sha256": "1cf85f8eb66b17239f3d2fc8243b6d1626a38f53ffebde5aa1695e144c3daed9",
+            "bytes": 38249,
+            "sha256": "3ee3ed57ae8fca3d0e105af5a33f362b8e3596bd61b4a52e56941d0eb0193ed2",
             "metaBytes": 59,
             "metaSha256": "f3f4ea5966402e7a062f4a56ca2d09425ba6f15f425c76caf7da7028ee753209"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/ProductionFilterPlugins.cs",
             "guid": "b4c9ea50a9de42f49e3dbc347c29335c",
-            "bytes": 42242,
-            "sha256": "090119d92ab5f30bccfe71c46d6e3dcd90fee370c6453743eb817dcffdae8ec7",
+            "bytes": 42802,
+            "sha256": "aac384ff83edf87dd70fc512b9e996987c803a2e4443327e0d55bbd9c116d7c1",
             "metaBytes": 243,
             "metaSha256": "c1e7c6fa4eb5351fcb8430f407ac2c6d4b981548033066a6909d84351f95eaf7"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/StubbleMakerGeneratorPlugin.cs",
             "guid": "c52668b6b9d77fd46bd332bff60b4c1c",
-            "bytes": 50611,
-            "sha256": "d45f7a744bdd3fa957df052beccd0e438e2199a005320a12a7ea605654bbd13b",
+            "bytes": 50723,
+            "sha256": "b2574f3ff8518364a99e8cb8a816f38a1681ef602152352762d3b7f7d5fb4953",
             "metaBytes": 59,
             "metaSha256": "8aca339d598d22d7644d9ce5197c7997fdf8410690beaedcd04afec41449879d"
         },
@@ -1965,8 +1962,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/StylizationFilterPlugin.cs",
             "guid": "1450bfbe58714ca6a969bff74cc8c4d9",
-            "bytes": 18045,
-            "sha256": "1e0e0b8bc53a9c5c03309f9620e2cd5654b71fc01a226b24878d56d33fba4361",
+            "bytes": 18157,
+            "sha256": "adc7126bd1e470cb1f0d7d88814fad0bac8e0b3cd94f56e729d40400414278b5",
             "metaBytes": 243,
             "metaSha256": "52c798789199bfe2762a8b228e8534d62f69a0e102bca81d64028b3e838652d5"
         },
@@ -1997,16 +1994,16 @@
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/TextGeneratorPlugin.cs",
             "guid": "d3ff846510154275833e11a9f85e661a",
-            "bytes": 23399,
-            "sha256": "520477887be936dc1c1d29cb73b3c1bd9cbdc2495f24405c35e6f8c1ef63415c",
+            "bytes": 23511,
+            "sha256": "302aec1b745ae666807b3802c79e15f2da42e4079ff98bd7fa79272d75e2bf6c",
             "metaBytes": 243,
             "metaSha256": "2ba988bf8f2d94e64d171d166410a144e2afee401901cb9e84310b963fb3bdcf"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/TextileSurfaceGeneratorPlugin.cs",
             "guid": "49f8e61e1cf3472783c84629b8e997a1",
-            "bytes": 43801,
-            "sha256": "05c5f1fd958288bb71e6d24a16d6e9dde2746ecfa629682cea61472a99558bdb",
+            "bytes": 43913,
+            "sha256": "b567aaa6dc13791787b6445b8ddb45c57cb9a5ddc4e3caf445d8f48459587f72",
             "metaBytes": 243,
             "metaSha256": "f3d9d1fd1791094cf5e40170b29a0ab77107ef4fe26b690ed54f72db81f59ec9"
         },
@@ -2021,8 +2018,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Plugins/WeatheringGeneratorPlugins.cs",
             "guid": "6af0a2c1c12943bca462fdc78badf905",
-            "bytes": 38777,
-            "sha256": "b8d3aba6b6e93098f14934e115a243c134614bf0ebf524152eddb4026f055151",
+            "bytes": 39001,
+            "sha256": "719fbf251400bb6b502e97c0b2e7b9e3a7fb29f752d9c275b5b25bada36d560b",
             "metaBytes": 60,
             "metaSha256": "3d76fd6c6e7ee915c8223c5bc0af447556bad48950aa093ebccf18190ddfcf19"
         },
@@ -2525,8 +2522,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Runtime/EyebrowPathGenerator.cs",
             "guid": "0f57251efbe48ce4fb4d5475b222d29f",
-            "bytes": 37471,
-            "sha256": "cc52ef74987387727a9d7e438b46d8c448a38917e8f0b44d49bc5b9efc9e946e",
+            "bytes": 37583,
+            "sha256": "b69c1ef5116115b29083fb2a1a653207c54d77b038c974c665f4ff20fcad93a1",
             "metaBytes": 59,
             "metaSha256": "2647803edcce04bcd3951a3c1976a3108ee0512f38c9c3e3717c6f971bbc1daa"
         },
@@ -2589,8 +2586,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Runtime/PluginHost.cs",
             "guid": "582a01edc7012784fb198075bde80df7",
-            "bytes": 48112,
-            "sha256": "426fea2a80558a353d5e319c55cdf6b2ed2456572441e6a2ad780bf57878aeb3",
+            "bytes": 48121,
+            "sha256": "426dbfbd0866510e60b3a74e062e2642e0491b6329e26aedc733037b5a5b104a",
             "metaBytes": 59,
             "metaSha256": "fd1d63004fb9bd5ee028e116625370cdb50539e207f3a903396d93e6230bdfa8"
         },
@@ -2637,8 +2634,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Runtime/TangentSpaceMapBuilder.cs",
             "guid": "898ef926350853a459334a2b86338ed9",
-            "bytes": 15873,
-            "sha256": "de829a8f5296d1eb4b913eadffc39b2d18f0e0b29b3e0b71217d609064a704d2",
+            "bytes": 15985,
+            "sha256": "abcf9fa7d3913c156edaa6118c4481852c910d852e5299b67d7aec5aa881c24f",
             "metaBytes": 59,
             "metaSha256": "b62701099366ebbdeffcab0162214e82c13d94020c1987a074ca57b008a295ea"
         },
@@ -2821,24 +2818,24 @@
         {
             "path": "Assets/UMA/OverlayPainter/Runtime/TexturePaintOpenProgress.cs",
             "guid": "646b7dd84346a704ea7f054a15689852",
-            "bytes": 3486,
-            "sha256": "85a63e46499545ac8f2940a8bdee85afcf2f97f956f2040496e5c2a5ee80f3ff",
+            "bytes": 3598,
+            "sha256": "d87e8268da29b4e3e9c8d968fe9bda7ea369501e2a8bd54d40edcf058075daf4",
             "metaBytes": 59,
             "metaSha256": "393bc33ca9a590514ea93b5dbef640817308fa3fd9378f8e1f39dc1b046b8d66"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Runtime/TexturePaintPathGeneratorContext.cs",
             "guid": "56ea87b320843384c98180c7b81d9c4e",
-            "bytes": 6603,
-            "sha256": "a83a998fdea61d3b3950ccde241e3c8970aec1980de55299d7959c3011bc1657",
+            "bytes": 6715,
+            "sha256": "e1c953b827b7bbedd8b2bbb4798e0f91d9eb4b6658ff391593e307441ce727e5",
             "metaBytes": 59,
             "metaSha256": "61c28c1c68f83f8459d795f1066995fd3c7efa073885de2e7542df5b3478be30"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Runtime/TexturePaintPathGenerators.cs",
             "guid": "bc38a1a6ee575b14ab5382b4401be3dd",
-            "bytes": 20034,
-            "sha256": "17bc092df48a577c694f6eac97759c7564c01a7476792b724b070ef0e51bf127",
+            "bytes": 20146,
+            "sha256": "d8732afb4392d3ec39e056c741f45e73950e1a37105a48cac133242f3ca74150",
             "metaBytes": 59,
             "metaSha256": "fc80a52ad8fd656243544b14cbacb669363a1a331a93667c536afef1b0fa712c"
         },
@@ -2933,24 +2930,24 @@
         {
             "path": "Assets/UMA/OverlayPainter/Runtime/TexturePaintTypes.cs",
             "guid": "cad339758bc63334f92764daa0314bbc",
-            "bytes": 67859,
-            "sha256": "919027c7e43637d76153b8feb938f66bc788dc164520e329d92bf73b445c708e",
+            "bytes": 67971,
+            "sha256": "09a467061934d75414c8ee32264d7f948940cefea866306f86b72190d14333b3",
             "metaBytes": 59,
             "metaSha256": "9bab3eb96e680e4bc1011012d89d60ed4248b3107c52ca43f94d7fb32b55245b"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Runtime/TexturePaintVDMBrush.cs",
             "guid": "5ef58c7a271c6504a898e3386baf0438",
-            "bytes": 10812,
-            "sha256": "bd1836d2e7ac43afb7bffa2f6e651d168298608b61e5e742af508d9249c86895",
+            "bytes": 10924,
+            "sha256": "93be29c2e96adc0b4e3ede8b10702ddedc0448ebf5c664018b7469b3109aebaf",
             "metaBytes": 59,
             "metaSha256": "799991bbbc98f64485cd22d7138c8e672de44b02437f39639d894269597553e1"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Runtime/TextureStore.cs",
             "guid": "606b3c6546bba7a409e625bf60486b1c",
-            "bytes": 209275,
-            "sha256": "99aae3752511ffed5154c361f555c4d47693d7a2d044661b6a34e4c3ed3b8f85",
+            "bytes": 209496,
+            "sha256": "bb83a3f4fbea0b3a597e487b98267ba4ea88595c8212e3a887e51f54fa24a086",
             "metaBytes": 59,
             "metaSha256": "a25e044df8cec9de4a0b8fb018c829ff746a5a9fb23e2abf46ada9552bfd3f51"
         },
@@ -2969,30 +2966,6 @@
             "sha256": "f99bfd3cf4da657e0b3abf4bf47ec14f1631d791dcd317b1988a601ad32ac7d5",
             "metaBytes": 240,
             "metaSha256": "5ffa0891fb2635784c95a5810c5660f6fc7128c272e3a0115eb9a454aa714acd"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples",
-            "guid": "5a2d20da9100c7645ad030ecdf21fdae",
-            "bytes": 0,
-            "sha256": "",
-            "metaBytes": 172,
-            "metaSha256": "3a7d90e49d0dc93610217277677609452be8cbf0968ee0761c97d429d5a5bd86"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/README.md",
-            "guid": "b78578120e875564b92be79bd6df84d4",
-            "bytes": 635,
-            "sha256": "44556eae7f0994c45e1463c3d081750ca3185a997ff780ceb141ac0c08d6f4f2",
-            "metaBytes": 158,
-            "metaSha256": "ddf13c20d550b0ea8f617f9ef6ef50bc9b3991661a577e630b67ae3e554150f3"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/SlotMaskExample.asset",
-            "guid": "56de2b79077dee2448925764f9945981",
-            "bytes": 974,
-            "sha256": "2c27307f9ea0d5339dbe1b91ddc403bfb80003bf53a7a70967433b7da5ca0f47",
-            "metaBytes": 182,
-            "metaSha256": "48e4f0cd096da65267226c27d282ef5c69412a350940782227a94b65fc388e5e"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Shaders",

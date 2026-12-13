@@ -1,4 +1,5 @@
 #if UNITY_INCLUDE_TESTS
+using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -68,6 +69,132 @@ namespace UMA.Editors.Tests
                 Object.DestroyImmediate(source);
                 if (fromAtlas != null) Object.DestroyImmediate(fromAtlas);
                 if (fromTexture != null) Object.DestroyImmediate(fromTexture);
+            }
+        }
+
+        [TestCase(0)] // RGB
+        [TestCase(1)] // Alpha
+        [TestCase(2)] // Red
+        [TestCase(3)] // Green
+        [TestCase(4)] // Blue
+        [TestCase(5)] // RGBA over the checkerboard
+        public void CombinerSavesRgbaRegardlessOfPreview(int view)
+        {
+            if (!SystemInfo.supportsComputeShaders) Assert.Ignore("Texture combiner needs compute shaders.");
+            string path = Path.Combine(Path.GetTempPath(), "UMA-Combiner-" + System.Guid.NewGuid().ToString("N") + ".png");
+            RenderTexture previous = RenderTexture.active;
+            var window = ScriptableObject.CreateInstance<UMATextureCombiner>();
+            var input = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            var decoded = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
+            FieldInfo Field(string name) => typeof(UMATextureCombiner).GetField(name, instance);
+            try
+            {
+                var pixels = new Color32[16];
+                for (int i = 0; i < pixels.Length; i++)
+                    pixels[i] = new Color32(64, 128, 200, (byte)(i * 17));
+                input.SetPixels32(pixels);
+                input.Apply();
+                foreach (var channel in new[] { UMATextureCombiner.Channel.R, UMATextureCombiner.Channel.G,
+                                                UMATextureCombiner.Channel.B, UMATextureCombiner.Channel.A })
+                {
+                    Field("texture" + channel).SetValue(window, input);
+                    Field("source" + channel).SetValue(window, channel);
+                }
+                Field("textureWidth").SetValue(window, 4);
+                Field("textureHeight").SetValue(window, 4);
+                Field("viewAlpha").SetValue(window, view);
+                typeof(UMATextureCombiner).GetMethod("UpdateRenderTextures", instance).Invoke(window, new object[] { true });
+                typeof(UMATextureCombiner).GetMethod("RefreshCombinedTexture", instance).Invoke(window, new object[] { true });
+
+                window.SaveCombinedTexture(path);
+
+                Assert.AreSame(previous, RenderTexture.active);
+                Assert.IsTrue(decoded.LoadImage(File.ReadAllBytes(path)));
+                Color32[] saved = decoded.GetPixels32();
+                Assert.AreEqual(pixels.Length, saved.Length);
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    AssertNear(pixels[i], saved[i], "texel " + i);
+                    Assert.AreEqual(pixels[i].a, saved[i].a, "alpha at texel " + i);
+                }
+
+                RenderTexture.active = (RenderTexture)Field("textureCombined").GetValue(window);
+                decoded.ReadPixels(new Rect(0, 0, 4, 4), 0, 0);
+                Color32 preview = decoded.GetPixels32()[0];
+                // RGB and RGBA previews hold the packed output, so its own alpha (0 at texel 0).
+                Assert.AreEqual(view == 0 || view == 5 ? 0 : 255, preview.a, "the selected preview is restored");
+                if (view == 1) Assert.AreEqual(0, preview.r, "alpha preview shows the mask");
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                Object.DestroyImmediate(window);
+                Object.DestroyImmediate(input);
+                Object.DestroyImmediate(decoded);
+                File.Delete(path);
+            }
+        }
+
+        [Test]
+        public void CombinerSavesTgaWithAlphaWhenThePathEndsInTga()
+        {
+            if (!SystemInfo.supportsComputeShaders) Assert.Ignore("Texture combiner needs compute shaders.");
+            string path = Path.Combine(Path.GetTempPath(), "UMA-Combiner-" + System.Guid.NewGuid().ToString("N") + ".tga");
+            RenderTexture previous = RenderTexture.active;
+            var window = ScriptableObject.CreateInstance<UMATextureCombiner>();
+            var input = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
+            FieldInfo Field(string name) => typeof(UMATextureCombiner).GetField(name, instance);
+            try
+            {
+                var pixels = new Color32[16];
+                for (int i = 0; i < pixels.Length; i++)
+                    pixels[i] = new Color32(64, 128, 200, (byte)(i * 17));
+                input.SetPixels32(pixels);
+                input.Apply();
+                foreach (var channel in new[] { UMATextureCombiner.Channel.R, UMATextureCombiner.Channel.G,
+                                                UMATextureCombiner.Channel.B, UMATextureCombiner.Channel.A })
+                {
+                    Field("texture" + channel).SetValue(window, input);
+                    Field("source" + channel).SetValue(window, channel);
+                }
+                Field("textureWidth").SetValue(window, 4);
+                Field("textureHeight").SetValue(window, 4);
+                typeof(UMATextureCombiner).GetMethod("UpdateRenderTextures", instance).Invoke(window, new object[] { true });
+
+                window.SaveCombinedTexture(path);
+
+                // TGA header: image type at 2 (2 = true colour, 10 = the same run-length encoded),
+                // width at 12, height at 14, bits per pixel at 16.
+                byte[] tga = File.ReadAllBytes(path);
+                Assert.Greater(tga.Length, 18, "TGA header");
+                Assert.IsTrue(tga[2] == 2 || tga[2] == 10, "true colour TGA, got image type " + tga[2]);
+                Assert.AreEqual(4, tga[12] | (tga[13] << 8), "width");
+                Assert.AreEqual(4, tga[14] | (tga[15] << 8), "height");
+                Assert.AreEqual(32, tga[16], "32 bits per pixel keeps the alpha channel");
+                if (tga[2] == 2)
+                {
+                    // Uncompressed pixels are BGRA. Every texel has the same colour; alpha is i * 17.
+                    int data = 18 + tga[0];
+                    var alphas = new System.Collections.Generic.List<int>();
+                    for (int i = 0; i < 16; i++)
+                    {
+                        Assert.AreEqual(200, tga[data + i * 4], 2, "blue at texel " + i);
+                        Assert.AreEqual(128, tga[data + i * 4 + 1], 2, "green at texel " + i);
+                        Assert.AreEqual(64, tga[data + i * 4 + 2], 2, "red at texel " + i);
+                        alphas.Add(tga[data + i * 4 + 3]);
+                    }
+                    alphas.Sort();
+                    for (int i = 0; i < 16; i++) Assert.AreEqual(i * 17, alphas[i], "alpha value " + i);
+                }
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                Object.DestroyImmediate(window);
+                Object.DestroyImmediate(input);
+                File.Delete(path);
             }
         }
 

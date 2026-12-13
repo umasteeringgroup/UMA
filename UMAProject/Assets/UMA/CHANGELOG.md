@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Overlay Painter, Hair Cards, Clothes Designer and UMA2Compatibility now keep their optional Examples and Tests inside each plugin, following Dismemberment. Welcome to UMA still installs each package separately. Examples use the Samples folder on disk.
+- Reinstalling a plugin checks for prior sibling and historical locations, preserves the GUIDs of moved assets and protects installed companions during replacement. Back up and reconcile conflicting copies before retrying an upgrade.
+- Overlay Painter keeps the mask preset in Samples/SlotMask and the example document in Samples/Documents. The legacy mask alone does not mark Examples as installed.
+- Package builders exclude companions from parent archives even for selected builds. Building from code (`BuildAll`, `BuildAllWithResults`, the batch validation build) leaves the installed change-detection baseline intact unless `updateInstalledManifests` is passed.
+- **UMA > Build > Build Plugin Packages** updates each built plugin's installed manifest again, so **Welcome to UMA > Plugins** shows the built version without a reinstall. It also rewrites the UMA 3 Content installed manifest from the files on disk at the UMASettings version; before, that manifest only changed when the release script was run.
+
 ## 3.1f7 (package version 3.1.7)
 
 Changes since **3.1f6 / 3.1.6** (`v3.1.6`). Unity 6.3 and newer are supported. The 3.1f6 entries below remain the record of that release.

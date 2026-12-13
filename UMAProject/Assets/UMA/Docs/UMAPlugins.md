@@ -7,6 +7,56 @@ page lists compact, single-line rows with those companions indented immediately 
 parent. Install the parent first. **Remove All** on the parent removes its installed companions first, then the parent; normal
 plugin use does not require examples or Unity Test Framework.
 
+## Plugin folders and upgrades
+
+| Welcome to UMA | Folder under _Assets/UMA_ |
+| --- | --- |
+| Overlay Painter | OverlayPainter |
+| Hair Card Editor | HairCards |
+| Clothes Designer | ClothesDesigner |
+| Dismemberment | UMADismemberment |
+| UMA2Compatibility | UMA2 |
+
+Each row has three packages. The main package owns the plugin code, required assets and documentation.
+**Examples** installs into **Samples/** and **Tests** into **Tests/** under that same folder. Each has
+its own manifest. Install Examples for ready-made content after installing UMA3 and the matching render
+pipeline support. Install Tests only in projects with Unity Test Framework. The package names and IDs
+stay the same. UMA2 keeps Human 2, Athletic SSS and the classic base resources with the main package.
+
+### Upgrade a project
+
+1. Back up the project. Update Core, then open **UMA > Welcome to UMA > Plugins**. Use the newly
+   built packages for this layout. An older archive with the same version can still have a different root.
+2. Install or reinstall the parent. Approve the move when the installer finds an earlier package location.
+   It moves installed companions with their metadata before comparing the incoming files. Missing companions
+   stay optional. Use the individual rows to add or refresh them. An old Overlay Painter mask moves to
+   **Samples/SlotMask/**. It does not count as installed Examples. The example document and its data
+   live together in **Samples/Documents/**.
+3. Review the local changes report. Cancel to keep edits, or back up and replace the selected package.
+   A parent replacement preserves child packages even in the clean replacement mode. Reapply any
+   deliberate changes to replaced files from the backup in **Library/UMA/ContentInstaller**.
+4. If two copies differ, save both outside Assets, reconcile the files and their matching metadata, and
+   retry with just one complete copy. The installer stops on unverified ownership in the earlier Hair Cards
+   user-data folder. Keep personal files outside that folder and restore the original package manifest
+   before retrying. Manage a plugin that has its own Git working tree through Git.
+5. Let compilation finish. Check the parent version and the selected companion rows, then choose
+   **Validate**. Check for unexpected missing or changed files, verify your sample scenes and confirm
+   that the former sibling folders are gone. For interrupted moves, keep **Library/UMA/ContentInstaller/Layout**
+   intact and reopen the Editor for recovery. Retain the backup if recovery reports an error.
+
+### Adding an official plugin
+
+Use one parent directory with runtime and editor assemblies as needed, a documentation descriptor,
+and optional **Samples/** and **Tests/** directories. Give test assemblies test-only constraints.
+Keep shared installer tests in Core. Parent code and serialized assets must work with neither child
+installed. Put user creations in **Assets/UMAProjectData**. Register all three IDs, required files,
+dependencies and manifest GUIDs in UMAContentCatalog and the PowerShell definitions. Verify full and
+selected builds against the same source snapshot with **tools/Packaging/Validation/compare_plugin_packages.py**.
+The archive format omits the install root and its metadata. The parent excludes each child root and
+all descendants, including the child manifest.
+
+## Batch operations
+
 The top of the Plugins page has four batch buttons:
 
 - **Validate all** checks every installed plugin and its Examples and Tests packages against what their packages installed. See *Validating an install* below.
@@ -111,14 +161,14 @@ Direct UnityPackage import requires UMA with launcher API 1 already installed. A
 
 Select a scene avatar and use **Editors > Plugins > Hair Card Editor**. The existing **UMA > Hair Cards** menus and mesh/groom asset workflows remain available. Prefab assets and Prefab Mode cannot launch avatar authoring. Hair Cards includes its core data, runtime support, editor and shaders. The existing UMA render pipeline package supplies the hair atlas textures and optional URP hair shaders.
 
-**Hair Card Examples** contains the authored content under `Assets/UMA/HairCardsExamples`. UMA 3.1.6 and earlier
+**Hair Card Examples** contains the authored content under `Assets/UMA/HairCards/Samples`. UMA 3.1.6 and earlier
 installed it at `Assets/UMAProjectData/HairCards/Examples`; installing it again moves that copy (keeping its GUIDs).
-**Hair Card Tests** owns `Assets/UMA/HairCardsTests` and requires Unity Test Framework.
+**Hair Card Tests** owns `Assets/UMA/HairCards/Tests` and requires Unity Test Framework.
 The main Hair Cards archive excludes both. Reinstalling an older parent that bundled tests
 preserves the existing tests during the transition to companion ownership. UMA 3.1.5 and earlier
 installed the tests inside the plugin, at `Assets/UMA/HairCards/Editor/Tests`; installing Hair Card
-Tests again moves that copy to `Assets/UMA/HairCardsTests` (keeping its GUIDs) before replacing it,
-and reinstalling the parent leaves it in place.
+Tests again moves that copy to `Assets/UMA/HairCards/Tests` (keeping its GUIDs) before replacing it,
+and reinstalling the parent also checks for this old folder.
 
 The Documentation Browser's **Hair Card Editor** selection contains the quick start and hairstyle guides. Installing registers its descriptor; removing the plugin removes that documentation registration. User grooms, baked assets and recovery under `Assets/UMAProjectData/HairCards`, and preferences under `UserSettings`, survive removal. The separately installed Examples package owns only its listed example assets; modified examples are preserved during removal. Editable grooms and runtime groom components require the plugin's types to load; reinstalling restores those types. Baked ordinary Unity/UMA assets do not require the authoring editor.
 
@@ -163,8 +213,8 @@ Patterns (`ClothesPattern`) and fits (`ClothesFit`) are saved under
 and reinstalling the plugin; opening them again needs the plugin. Baked clothes never refer to a
 pattern or a fit.
 
-**Clothes Designer Examples** owns `Assets/UMA/ClothesDesignerExamples` (the Sleeveless Vest pattern,
-thirty-one more sample patterns from a T-shirt to a hauberk, and a walkthrough) and requires UMA 3 Content and SRP Support. **Clothes Designer Tests** owns `Assets/UMA/ClothesDesignerTests` and requires Unity
+**Clothes Designer Examples** owns `Assets/UMA/ClothesDesigner/Samples` (the Sleeveless Vest pattern,
+thirty-one more sample patterns from a T-shirt to a hauberk, and a walkthrough) and requires UMA 3 Content and SRP Support. **Clothes Designer Tests** owns `Assets/UMA/ClothesDesigner/Tests` and requires Unity
 Test Framework. The parent has no dependency on either. Removing the plugin removes its workflow
 from the Vertex Editor, which then shows its four built-in workflows as before. UMA core has no
 Clothes Designer type reference and compiles without the plugin.
@@ -191,8 +241,8 @@ the import has finished. **Not Now** stops it for the rest of the Editor session
 the Console.
 
 **UMA2Compatibility Examples** installs legacy clothing, hair, tattoos, utility-slot samples, male and female sample base recipes and a setup guide
-to `Assets/UMA/UMA2CompatibilityExamples`. **UMA2Compatibility Tests** installs optional archive,
-ownership, path-resolution and documentation tests to `Assets/UMA/UMA2CompatibilityTests`. Both
+to `Assets/UMA/UMA2/Samples`. **UMA2Compatibility Tests** installs optional archive,
+ownership, path-resolution and documentation tests to `Assets/UMA/UMA2/Tests`. Both
 are separate packages, shown directly beneath the parent. The parent works without Examples: resources required by its base characters live in `Assets/UMA/UMA2/Races/HumanShared/BaseResources`. Example utility scripts retain their original assembly through an assembly reference.
 
 The Documentation Browser lists **UMA2Compatibility** separately; its guides and the original
@@ -345,8 +395,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/Packaging/Build-UMAPlu
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/Packaging/Validate-UMAPlugins.ps1
 ```
 
-The builder writes `Build/Plugins/OverlayPainter-<version>.unitypackage`, separate examples/tests archives, and a hash report. Core staging at `Build/CorePackage` excludes all three optional roots. Archive ownership is validated and shared core/plugin GUIDs are rejected. Native assets are copied byte-for-byte. Painter resources follow a plugin-owned script GUID independently of the core installation location.
+With all five official plugins in the checkout, the builder writes fifteen archives and a hash report under `Build/Plugins`. Each family has a parent, Examples and Tests archive. Core staging at `Build/CorePackage` excludes every plugin tree. Archive ownership is validated and shared core/plugin GUIDs are rejected. Native assets are copied byte-for-byte. Painter resources follow a plugin-owned script GUID independently of the core installation location.
 
-The validator synchronizes the current staged core into an isolated project under `tmp`, verifies Unity and the actual UMASettings version, and checks absence, installation, discovery, resource relocation, update, removal, and reinstall. It checks modified/unowned file preservation and authored-data GUIDs across the cycle. Scripts are versioned under `tools/Packaging`; build artifacts stay outside source control.
+The validator synchronizes the current staged core into an isolated project under `tmp`, verifies Unity and the actual UMASettings version, and checks absence, installation, discovery, resource relocation, update, removal, and reinstall. It checks modified/unowned file preservation and authored-data GUIDs across the cycle. Scripts are versioned under `tools/Packaging`. Build artifacts stay outside source control.
+
+For an archive comparison, use the Unity builder's `UMA.Editors.PackageSupport.UMAPluginPackageBuilder.BuildForValidation` entry point with `-umaBuildDirectory` set to a separate output folder. Supply that folder and the corresponding PowerShell output to `tools/Packaging/Validation/compare_plugin_packages.py`. The optional `--selected` argument checks a filtered build against the full inventory.
+
+### Validate all five plugin families
+
+Use separate disposable projects under `tmp`. These phases install, replace and remove content. Set `-UnityPath` to the matching Editor executable, `-ValidationProject` to a disposable project path relative to the Unity project, and `-CoreDirectory` and `-PackageDirectory` to the corresponding build outputs.
+
+- Run `-Phases Absent,CoreTests,Catalog,Prerequisites` on a fresh Core project. This checks required paths, ownership, the installed version and rejection of missing dependencies.
+- For a clean installation matrix, install matching UMA3 and one render pipeline support package in a separate Core consumer first. Use `-Phases Matrix,Workflows -Graphics` for parent-only, Examples, Tests, both companions, parent replacement, and scene and avatar checks.
+- For migration, start another consumer with archives from the previous release. Keep its Assets folder and use `-Phases Upgrade` with the new builds. Use `-Phases MaskUpgrade` only after upgrading an Overlay Painter parent which originally included the mask without Examples.
+- Use `-Phases CleanReplace` with all companions present. It removes disposable parent files and compares the companion trees byte for byte. Run `-Phases RemoveTests,RemoveAll,InstallAll,ReinstallAll` for removal and batch checks. The batch harness supplies the approval normally obtained from the confirmation dialog.
+- Use `-Phases Player -Graphics` to build a Windows player and inspect its output for test assemblies. Check the phase logs in the consumer and test XML under its Library folder.
 
 Documentation registry validation (2026-10-05): tested directly in `C:\GitHub\UMA\UMAProject`, Unity `6000.3.18f1`, installed UMASettings `UMA NextGen 3.1f1`. All eight `UMAPluginDocumentationTests` passed: automatic import registration, duplicate registration, explicit unregister with document preservation, deleted-descriptor cleanup, folder relocation, invalid paths, default UMA selection, separate plugin contents (including a plugin nested inside Docs), and selection fallback. Compilation reported zero errors/warnings. OverlayPainter remains installed; its real uninstall is reserved for the user's later check.

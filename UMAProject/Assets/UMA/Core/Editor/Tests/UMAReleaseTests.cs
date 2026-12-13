@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UMA.PoseTools;
+using UMA.Editors.PackageSupport;
 using UnityEditor;
 using UnityEngine;
 
@@ -20,6 +21,8 @@ namespace UMA.Editors.Tests
         private static string UmaFolder => UMAPathUtility.InstallAssetRoot;
         private const string Uma3Folder = UMAPathUtility.Uma3ContentRoot;
         private const string Uma2Folder = UMAPathUtility.Uma2ContentRoot;
+        private static readonly string Uma2Examples = UMAContentCatalog.Root(UMAContentKind.Uma2CompatibilityExamples);
+        private static readonly string Uma2Tests = UMAContentCatalog.Root(UMAContentKind.Uma2CompatibilityTests);
         private static readonly Regex GuidReference = new Regex(
             @"\bguid:\s*([0-9a-fA-F]{32})\b", RegexOptions.Compiled);
 
@@ -59,6 +62,13 @@ namespace UMA.Editors.Tests
                         "UMA2", Uma2Folder,
                         new[] { Uma2Folder, Uma3Folder, UmaFolder }),
                         issues, issueKeys, structuredReport, referenceKeys);
+                    if (AssetDatabase.IsValidFolder(Uma2Examples))
+                    {
+                        var examples = ValidateScope(new ValidationScope(
+                            "UMA2 Examples", Uma2Examples, new[] { Uma2Folder, Uma3Folder, UmaFolder }),
+                            issues, issueKeys, structuredReport, referenceKeys);
+                        TestContext.WriteLine(examples.ToString());
+                    }
                 }
                 else
                 {
@@ -443,6 +453,9 @@ namespace UMA.Editors.Tests
             {
                 string path = NormalizePath(AssetDatabase.GUIDToAssetPath(guids[i]));
                 if (string.IsNullOrEmpty(path) || AssetDatabase.IsValidFolder(path)) continue;
+                // Samples are validated separately. Neither companion is part of the parent payload.
+                if (scope.sourceFolder == Uma2Folder && !UMAContentCatalog.OwnsPluginPath(UMAContentKind.Uma2, path))
+                    continue;
                 Type type = AssetDatabase.GetMainAssetTypeAtPath(path);
                 string category = ReleaseCategory(path, type);
                 if (category == null) continue;
@@ -887,16 +900,29 @@ namespace UMA.Editors.Tests
         private static string TypeName(Type type) => type == null
             ? string.Empty : type.FullName;
 
+        [Test]
+        public void OnlyTheExamplesScopeCanReferenceNestedUma2Samples()
+        {
+            var parent = new ValidationScope("UMA2", Uma2Folder, new[] { Uma2Folder });
+            var examples = new ValidationScope("UMA2 Examples", Uma2Examples, new[] { Uma2Folder });
+            string sample = Uma2Examples + "/Recipes/Example.asset";
+            string test = Uma2Tests + "/Editor/Example.cs";
+            Assert.That(UMAContentCatalog.OwnsPluginPath(UMAContentKind.Uma2, sample), Is.False);
+            Assert.That(IsAllowed(parent, sample), Is.False);
+            Assert.That(IsAllowed(examples, sample), Is.True);
+            Assert.That(IsAllowed(examples, Uma2Folder + "/Races/Example.asset"), Is.True);
+            Assert.That(IsAllowed(parent, test), Is.False);
+            Assert.That(IsAllowed(examples, test), Is.False);
+        }
+
         private static bool IsAllowed(ValidationScope scope, string path)
         {
             if (!path.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase)) return true;
             if (string.Equals(scope.name, "UMA3", StringComparison.OrdinalIgnoreCase) &&
                 IsInFolder(path, UMAPathUtility.Uma2ContentRoot))
                 return false;
-            // The optional UMA2 Examples companion lives under the UMA folder, but neither content scope may need it.
-            if (IsInFolder(path, UMA.Editors.PackageSupport.UMAContentCatalog.Root(
-                    UMA.Editors.PackageSupport.UMAContentKind.Uma2CompatibilityExamples)))
-                return false;
+            if (IsInFolder(path, Uma2Tests)) return false;
+            if (IsInFolder(path, Uma2Examples)) return scope.sourceFolder == Uma2Examples;
             for (int i = 0; i < scope.allowedFolders.Length; i++)
                 if (IsInFolder(path, scope.allowedFolders[i])) return true;
             return false;
