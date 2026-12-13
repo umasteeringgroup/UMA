@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "hair-cards-examples",
-    "contentVersion": "3.1.7",
-    "umaVersion": "3.1.7",
-    "requiredCoreVersion": "3.1.7",
-    "minimumCoreVersion": "3.1.7",
+    "contentVersion": "3.1.8",
+    "umaVersion": "3.1.8",
+    "requiredCoreVersion": "3.1.8",
+    "minimumCoreVersion": "3.1.8",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/HairCards/Samples",
     "dependencies": [
@@ -943,7 +943,7 @@
             "path": "Assets/UMA/HairCards/Samples/CurlyVolume/Curly_HairGroom.asset",
             "guid": "070c3ef39063f72469254bc892a5edda",
             "bytes": 585999,
-            "sha256": "50814d0ae3a4a67483f8fc0f6845dec1ac3d46348c1eae1ab7986c570cdb5389",
+            "sha256": "cc091ca3649ec98adcdaf474452e938b2dd99737f97683a0e75ff9ead002118e",
             "metaBytes": 197,
             "metaSha256": "9512e277448f5980261361604f8e221b6207d70bde7b523cc4b2d8a654523606"
         },
@@ -974,8 +974,8 @@
         {
             "path": "Assets/UMA/HairCards/Samples/CurlyVolume/README.md",
             "guid": "3bcb51bd59d3448f90a05259c9e45402",
-            "bytes": 3403,
-            "sha256": "6fd41e6f5de1762963adf6430a0c6e57fa459ede1cb984f53fa1c5edaec8ad7c",
+            "bytes": 3383,
+            "sha256": "0b745c9487d8209ab6cb956f872b6394d8fb7a8fa8e83737ff8cd3168c9317e2",
             "metaBytes": 62,
             "metaSha256": "f070543cd767f6ef5c3673d544060213b87d34a37ed1d1dffc8225c04d270d12"
         },
@@ -1126,8 +1126,8 @@
         {
             "path": "Assets/UMA/HairCards/Samples/PointySwept/README.md",
             "guid": "ef295c7dc6cc499c8d4c0d187485957b",
-            "bytes": 3858,
-            "sha256": "4ec09a146bfc94037f9f130c9ed9c93d3581176fa8d9620e3c15dac3bfde2c40",
+            "bytes": 3848,
+            "sha256": "e00ead8d776223d80815fe9d9d5900b1498f44c6e18b778e104942a04e6ce682",
             "metaBytes": 162,
             "metaSha256": "26861235684a57d61ba1eeef2371989d275a57db548dc64f2c94114af9a45cac"
         },
@@ -1214,8 +1214,8 @@
         {
             "path": "Assets/UMA/HairCards/Samples/ShortHairPart/README.md",
             "guid": "5a2b956687754bedad0d9e9e6e9b002e",
-            "bytes": 4471,
-            "sha256": "194460f7687ae3bdd91c904652863495bf2c0fbe606313967aadfcc96350b9ef",
+            "bytes": 4461,
+            "sha256": "59054a1358d78f323c261d15963f6b07118ea7c05c1a7e52a501b919d67cc41a",
             "metaBytes": 162,
             "metaSha256": "763daca81bb6b92ec6e3e85c9bda9da1a3ddf1644ac7c944c30b3447ea592a3c"
         },
@@ -1311,7 +1311,7 @@
             "path": "Assets/UMA/HairCards/Samples/ShortHairPart/ShortHairPart_CloseCut_HairGroom.asset",
             "guid": "2fa3396b979fa0948a0ddd225f1e7666",
             "bytes": 4760904,
-            "sha256": "25ad5cd3298a8b982b52492bbf45f14d7ffb51045aced846e07e14527dc37421",
+            "sha256": "81d332eb8a115dcc2b85631cafca9f8ddcc827817747a4a235d7d399f5cb5c55",
             "metaBytes": 197,
             "metaSha256": "156452459210e2672d466229195460f31d84d7824ca93175e27ad8a567868d1d"
         },
@@ -1407,7 +1407,7 @@
             "path": "Assets/UMA/HairCards/Samples/ShortHairPart/ShortHairPart_FrontFlipNatural_HairGroom.asset",
             "guid": "f2092e3034b43c44981c0f2c03887cdd",
             "bytes": 12481512,
-            "sha256": "536bb0effe74f32b7e6e920c3c29aff353cb4d4b79417ce98017c52f81dd90fd",
+            "sha256": "a5f2d8e2ed4b6b7069f660a61d2d5a5437dce80121a1c8861112eae7a51d832b",
             "metaBytes": 197,
             "metaSha256": "014635852d57a9d78e9dd9fdf8258a2576f01bc21df115bd6b8b6567d03b6146"
         },
@@ -1511,7 +1511,7 @@
             "path": "Assets/UMA/HairCards/Samples/ShortHairPart/ShortHairPart_HairGroom.asset",
             "guid": "afe091c5e7135fe4f90e7eb2329b47fe",
             "bytes": 4746362,
-            "sha256": "969380f98c2839cb85aaf001a9c35e7f70c101615c2bedebcb1a632dad452b47",
+            "sha256": "8c56fb76b4c08d821a2ffb007e819a564233487f114fcaa539bddfc12db5b11b",
             "metaBytes": 197,
             "metaSha256": "9e70f90f222c2f36b3022cf236fb68032298ea6c5981687b5ae42faa6a2b9b81"
         },
@@ -1607,7 +1607,7 @@
             "path": "Assets/UMA/HairCards/Samples/ShortHairPart/ShortHairPart_Natural_HairGroom.asset",
             "guid": "ac37463fb64f95141a5d0fbaa210374b",
             "bytes": 4782958,
-            "sha256": "363eee60016b802ae67a9dd450c9ca47d8e253b886ab4160abe91ad93f4864a1",
+            "sha256": "559bcb0e0cde63cc489b059913c41351d9f26bf7acda003f6272ba8f1994f236",
             "metaBytes": 197,
             "metaSha256": "44391d5b127248e7f3117a600e945cddda7c7ac3fde25602c952597397ce6951"
         },
@@ -1719,7 +1719,7 @@
             "path": "Assets/UMA/HairCards/Samples/ShortHairPart/ShortHairPart_Relaxed_HairGroom.asset",
             "guid": "5d34b37e0ba64f747be4bc87b6fde5e1",
             "bytes": 4746380,
-            "sha256": "b65b9fc1d914e97400469feb8a32870b62d0f56cfb15911bbc0f42b2a4813493",
+            "sha256": "c8049b3f7f495df16e2651f50733b1a139b84c13fa4c2fd2ad9a24c795392487",
             "metaBytes": 197,
             "metaSha256": "f618f9998cdeda35ab54444f05be6d17d3a252442e64addbed9c71be9d73636e"
         },

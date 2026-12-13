@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "overlay-painter-examples",
-    "contentVersion": "3.1.7",
-    "umaVersion": "3.1.7",
-    "requiredCoreVersion": "3.1.7",
-    "minimumCoreVersion": "3.1.7",
+    "contentVersion": "3.1.8",
+    "umaVersion": "3.1.8",
+    "requiredCoreVersion": "3.1.8",
+    "minimumCoreVersion": "3.1.8",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/OverlayPainter/Samples",
     "dependencies": [
@@ -91,6 +91,26 @@
         "Assets/UMA/OverlayPainter/Samples/Artist Generators/UMA Eyes Hazel Project.asset",
         "Assets/UMA/OverlayPainter/Samples/Artist Generators/UMA-Eye-Slot.png",
         "Assets/UMA/OverlayPainter/Samples/Artist Generators/Wraps-Gallery.png",
+        "Assets/UMA/OverlayPainter/Samples/Documents",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/08fd003c9d375f0fb6cd38f984a7691b_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/0debdb5d5f75aeaf958232272a3a0f65_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/18f4a8173649734e055d00d0e267431f_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/280717e63bd01ad63294e460504e8977_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/3ca5ee28703ac0ff2b596a8647351ebf_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/43e4ccb2e43f5fc58c875fefdf1a612e_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/535b09c03eeb57af410ac9285ee90081_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/755f3dd98a4170f83011ad36bd1c438a_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/79f177ee456f2360d6cf61fbe7d917c5_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/8fd2d4dba73f98707d93b8d3f538d09b_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/9d13204372641eb4e95f4dd4694d4090_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/b2feb211f85d62c8790785044ce7b4ec_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/b9641a0c4bbfe1e7ca38f84fbd7c3ec4_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/d0b008d52c10af0b497ac1cffb5e2687_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/db0e866bc69c479630a7a9769c74c8bc_c1d6f8b8.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/dddfe1853b2ad0a41f477ea9f1b5ac06_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/fa6e03d4db5d38d20aeefe3ae4f9a418_80597c2b.bytes",
+        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document.asset",
         "Assets/UMA/OverlayPainter/Samples/Editor",
         "Assets/UMA/OverlayPainter/Samples/Editor/ArmorStampSpriteSetExample.cs",
         "Assets/UMA/OverlayPainter/Samples/Editor/ArtistGeneratorExamples.cs",
@@ -216,26 +236,9 @@
         "Assets/UMA/OverlayPainter/Samples/Region Masks/Standard Anatomical Regions.asset",
         "Assets/UMA/OverlayPainter/Samples/Region Masks/Waist Mask.asset",
         "Assets/UMA/OverlayPainter/Samples/Region Masks/WristCuffs Mask.asset",
-        "Assets/UMA/OverlayPainter/Samples/Documents",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/08fd003c9d375f0fb6cd38f984a7691b_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/0debdb5d5f75aeaf958232272a3a0f65_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/18f4a8173649734e055d00d0e267431f_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/280717e63bd01ad63294e460504e8977_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/3ca5ee28703ac0ff2b596a8647351ebf_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/43e4ccb2e43f5fc58c875fefdf1a612e_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/535b09c03eeb57af410ac9285ee90081_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/755f3dd98a4170f83011ad36bd1c438a_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/79f177ee456f2360d6cf61fbe7d917c5_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/8fd2d4dba73f98707d93b8d3f538d09b_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/9d13204372641eb4e95f4dd4694d4090_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/b2feb211f85d62c8790785044ce7b4ec_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/b9641a0c4bbfe1e7ca38f84fbd7c3ec4_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/d0b008d52c10af0b497ac1cffb5e2687_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/db0e866bc69c479630a7a9769c74c8bc_c1d6f8b8.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/dddfe1853b2ad0a41f477ea9f1b5ac06_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/fa6e03d4db5d38d20aeefe3ae4f9a418_80597c2b.bytes",
-        "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document.asset",
+        "Assets/UMA/OverlayPainter/Samples/SlotMask",
+        "Assets/UMA/OverlayPainter/Samples/SlotMask/README.md",
+        "Assets/UMA/OverlayPainter/Samples/SlotMask/SlotMaskExample.asset",
         "Assets/UMA/OverlayPainter/Samples/Stubble",
         "Assets/UMA/OverlayPainter/Samples/Stubble/Coarse-Stubble-2048-Albedo.png",
         "Assets/UMA/OverlayPainter/Samples/Stubble/Coarse-Stubble-2048-Closeup.png",
@@ -428,10 +431,7 @@
         "Assets/UMA/OverlayPainter/Samples/VDM/Sculpted Core VDM Height.png",
         "Assets/UMA/OverlayPainter/Samples/VDM/Sculpted Core VDM Preview.png",
         "Assets/UMA/OverlayPainter/Samples/VDM/Sculpted Core VDM.asset",
-        "Assets/UMA/OverlayPainter/Samples/VDM/Sculpted Core VDM.exr",
-        "Assets/UMA/OverlayPainter/Samples/SlotMask",
-        "Assets/UMA/OverlayPainter/Samples/SlotMask/README.md",
-        "Assets/UMA/OverlayPainter/Samples/SlotMask/SlotMaskExample.asset"
+        "Assets/UMA/OverlayPainter/Samples/VDM/Sculpted Core VDM.exr"
     ],
     "assets": [
         {
@@ -1019,6 +1019,166 @@
             "metaSha256": "5c66e76d89becfe78b0b45ac0c8922a9a353f12bc08faf6f26c9c1afe40fe333"
         },
         {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents",
+            "guid": "d9e7f80123454a6b8c9d0e1f2a3b4c5d",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "d07a12470ff35fca4f952c7954cbf0e6928ece82a91f6a40fd3ff14f6a51c8d5"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data",
+            "guid": "cf1bc73528a47dd4a95ddd5ceac26a2a",
+            "bytes": 0,
+            "sha256": "",
+            "metaBytes": 180,
+            "metaSha256": "05def8d89641a361a07918d6feac4eaaacb3d11b432073985ffcc089a50b0fc6"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/08fd003c9d375f0fb6cd38f984a7691b_80597c2b.bytes",
+            "guid": "70b2b06a02acf8c4abd23a3681882404",
+            "bytes": 806462,
+            "sha256": "e3adde414bc144399ecda02476281dfcdcb4ae42c2d26412f145bf30b9446bbb",
+            "metaBytes": 165,
+            "metaSha256": "68a5e9611861d3dba7ffc8373e3736b1e32af593e8d9e2af74afcc7097651a49"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/0debdb5d5f75aeaf958232272a3a0f65_80597c2b.bytes",
+            "guid": "980c9de6e09ff2d439d772220e841b8e",
+            "bytes": 30565,
+            "sha256": "d5f62e6529cf522b349c24509f85010c54225cef9cb3fa2e0ad582072ae3c11d",
+            "metaBytes": 165,
+            "metaSha256": "b88471b576d7eac687f0316aaaca2cb830d28fa7b788da63748a52e8a56d0daf"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/18f4a8173649734e055d00d0e267431f_80597c2b.bytes",
+            "guid": "ad4ae3af5b1110844845409f970e6204",
+            "bytes": 24871,
+            "sha256": "c5c710dbb8fc030cce04196daa5f36f761da18bfa762b1f37f3b7077a1e053a0",
+            "metaBytes": 165,
+            "metaSha256": "d72b489ae3fa904aab850d684f16e216f79928ab7e10d9782177ba4dec3eb37e"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/280717e63bd01ad63294e460504e8977_80597c2b.bytes",
+            "guid": "6f63dc9c2c34b8244b7f36e2ce671f20",
+            "bytes": 1432038,
+            "sha256": "b3877b2a3702ee49cd575faa44946cc5208960d0b3fea5143782a87860ef5513",
+            "metaBytes": 165,
+            "metaSha256": "bc959786cb1d958bd1694b36da09969d6e393f82c62a7201e07808f8ec9219e7"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/3ca5ee28703ac0ff2b596a8647351ebf_80597c2b.bytes",
+            "guid": "049f58f2aab8f4144961c64bad3a2d9a",
+            "bytes": 34099,
+            "sha256": "d2ea5d8faf807a2e73040a204b2423ad6e187ef1ae3dc9ef889f1965e642ab65",
+            "metaBytes": 165,
+            "metaSha256": "81f7a68eb046a5ada4a7f005d4828dd14f336450162933d586ddf501495ad371"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/43e4ccb2e43f5fc58c875fefdf1a612e_80597c2b.bytes",
+            "guid": "df513c43881e450489ecf9e175f58b05",
+            "bytes": 465094,
+            "sha256": "4339b2ab73b8f756d46f65fe53d5c828db017244eb2efe2b0df1581998e8b7c9",
+            "metaBytes": 165,
+            "metaSha256": "8aca241e2f70d9fb720f695bf0e002466064ff0bae808c490016c02b44521b48"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/535b09c03eeb57af410ac9285ee90081_80597c2b.bytes",
+            "guid": "7cfaa3adac3d42147abd4699d64f98d0",
+            "bytes": 10295,
+            "sha256": "2de0c540c970ca74a795f49929ba3c97fba6d74622c59fa19d9450962b0411b8",
+            "metaBytes": 165,
+            "metaSha256": "e7cd420a18d3d061719b054115965a54dd77ba2aad3f893461c205488e68774f"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/755f3dd98a4170f83011ad36bd1c438a_80597c2b.bytes",
+            "guid": "1f03debdbe7cd3548a90363eab008616",
+            "bytes": 57821,
+            "sha256": "e6c5cbbed604d8da0c616da621767bea32e0c75e3debec4e4627cb811946c313",
+            "metaBytes": 165,
+            "metaSha256": "2c01ae2c9057fa031932f74961d56cd876877667763862793321738d3e486ef1"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/79f177ee456f2360d6cf61fbe7d917c5_80597c2b.bytes",
+            "guid": "1df5ff6ddfedb5e42a1238490af62224",
+            "bytes": 586557,
+            "sha256": "94b145c192dd89ccdc2ea44223badf480713a14048192f7a73f4a09725155d30",
+            "metaBytes": 165,
+            "metaSha256": "867fdf58c2b1b00ef72cfc0eb58e15be9081169a04a7629ae1b3ae76885593a6"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/8fd2d4dba73f98707d93b8d3f538d09b_80597c2b.bytes",
+            "guid": "200d8e358f23b474e8e58dbf1bce5db6",
+            "bytes": 8600,
+            "sha256": "38515f006e898249d76e46c5f7a3c6ffcf47da24949c523701f6f7a41446115e",
+            "metaBytes": 165,
+            "metaSha256": "ffcf73350ec14ed09c6613dd89afa6181c2c04ead9b50bdd116b3b495547fe74"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/9d13204372641eb4e95f4dd4694d4090_80597c2b.bytes",
+            "guid": "debde369b6cbf484eaeff221d23cae2a",
+            "bytes": 4084,
+            "sha256": "3f0c183d0789e13924cd1489a7d17c42b046ee27bc26a88f124bc930de628b94",
+            "metaBytes": 165,
+            "metaSha256": "41afa672fc826122c3d9912ae77ebd9bfeff593a814a52e10fba0261fddb77f6"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/b2feb211f85d62c8790785044ce7b4ec_80597c2b.bytes",
+            "guid": "5fbcde3521258464a921c24fc8544704",
+            "bytes": 23543,
+            "sha256": "8f7107df9107f6fbffe1f6e6939240366a0c961888cf728287d8aeb96d0dd9f4",
+            "metaBytes": 165,
+            "metaSha256": "872015ea37836eefd01c3ca4661198eb973661f643d3cd6af432d1a9675b6f7f"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/b9641a0c4bbfe1e7ca38f84fbd7c3ec4_80597c2b.bytes",
+            "guid": "a63703a6eea025545a6ec5e1fb4ca9ad",
+            "bytes": 37768,
+            "sha256": "6d872d35ae7e28ccbcd8c0047cf0c972c137afa4fc76e1e337fc00d66e74b5a2",
+            "metaBytes": 165,
+            "metaSha256": "3305cae844ed1e1500a0b786bcd5bde62b730cda8bc58244ffb1255960cfc0ae"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/d0b008d52c10af0b497ac1cffb5e2687_80597c2b.bytes",
+            "guid": "14024846be92b784e97a65c3616f7e27",
+            "bytes": 12229,
+            "sha256": "a36444af7b4efd88f04511da70c1b0699c58e3b341df019e8ae8fc44e791dfac",
+            "metaBytes": 165,
+            "metaSha256": "e898eede678a471b1d6c7b10954538f55f9e2088c720d7c3b7b6559374b2fa9e"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/db0e866bc69c479630a7a9769c74c8bc_c1d6f8b8.bytes",
+            "guid": "8379b1470f70a4046bd86ebf5250937d",
+            "bytes": 4083,
+            "sha256": "30c01ddd8e4d137c2ef379ada05a666cfbaf7d056d68d3aeb75a0e702fedeb6b",
+            "metaBytes": 165,
+            "metaSha256": "db3572cb2cea4d231d2140ba1b7c2278c1f64f4a86e119297c4dfcdd7855c525"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/dddfe1853b2ad0a41f477ea9f1b5ac06_80597c2b.bytes",
+            "guid": "7a9b38490694336468f02f9830f66495",
+            "bytes": 8620,
+            "sha256": "c7dc11d115b858a17ce1cc21d9a8badeca1f4b9920959f3c027e58dca82162f8",
+            "metaBytes": 165,
+            "metaSha256": "7026b3f5eb73eb709757adc99a29811643dd9a430ed019af59e179da78194512"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/fa6e03d4db5d38d20aeefe3ae4f9a418_80597c2b.bytes",
+            "guid": "c87dc1bb186bab84d8cc3f00fa64211d",
+            "bytes": 67177,
+            "sha256": "97b9d33990b3d9dea68d22374f5f8bd0d44086e67ca40d88278371b931184d93",
+            "metaBytes": 165,
+            "metaSha256": "cfb1dced69b389517d1efe7dfefcf18551a8c8b327c5be88cab16a1c4e1dc273"
+        },
+        {
+            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document.asset",
+            "guid": "5bf302295ab188042a4a09e0cffd071b",
+            "bytes": 2747238,
+            "sha256": "091f9de843ec4e02053edc7c916af9c7a39fe6bdd6ec4f27e2e8d1e6cab6e63c",
+            "metaBytes": 197,
+            "metaSha256": "9b579267f033028905c320089e1113b4754971cf07c469f34909c9835c277e5e"
+        },
+        {
             "path": "Assets/UMA/OverlayPainter/Samples/Editor",
             "guid": "4d601df19add2b84d87491464262087f",
             "bytes": 0,
@@ -1030,7 +1190,7 @@
             "path": "Assets/UMA/OverlayPainter/Samples/Editor/ArmorStampSpriteSetExample.cs",
             "guid": "9c28b6d177013044ca95020050607281",
             "bytes": 1887,
-            "sha256": "a26d46c4a914e29cc1e65f81bd1edc277398ea0e77cfa04a45bc3dec6edf9dd9",
+            "sha256": "9e42e7e2acca97d6af642101c27fce4d48a2ecea4507b52c2fc4830238d827bd",
             "metaBytes": 60,
             "metaSha256": "3f9fbdf1a9efaf2647405e25d90bfa9a3e84edb2633ccb1f06fd386507b1c1fe"
         },
@@ -1038,7 +1198,7 @@
             "path": "Assets/UMA/OverlayPainter/Samples/Editor/ArtistGeneratorExamples.cs",
             "guid": "156bf4c2856bcc546bc955827e71e28e",
             "bytes": 10520,
-            "sha256": "197354670408dc5014d90a09e81c8a31c19e45de79255c94ddc3b8725038b4ec",
+            "sha256": "1b2bf03ec5c280ae6c7f0540dfed03b61cbaf1e23fb37b46a480100900e55352",
             "metaBytes": 60,
             "metaSha256": "3fe443242e7140a93d9b7754ad18e647961be3b5663ba587c51ca31aa80b7d8d"
         },
@@ -1053,8 +1213,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Samples/Editor/MakeupFaceExamples.cs",
             "guid": "2a592fbaef46dc448a0e16f12b133aed",
-            "bytes": 9954,
-            "sha256": "63b14f44640589aff54eb6c553fce10f428acc48dcb32e97d7adb94fe587d680",
+            "bytes": 9939,
+            "sha256": "7a9ab0d8f239ec415007d17aee1d921f1ee5a766d296801a32beff5159d49f4e",
             "metaBytes": 60,
             "metaSha256": "4b41ccdb7be94f99dba5f41ec28d32f57889f2cdf8978e1c340876b04fc1860d"
         },
@@ -1062,7 +1222,7 @@
             "path": "Assets/UMA/OverlayPainter/Samples/Editor/ProceduralVDMExample.cs",
             "guid": "16d6a2371bf194248ae04470c2648f3f",
             "bytes": 5995,
-            "sha256": "e628ff49afc2b65f5b7be30ca18162c0d24f05101521247cf26079db734065f2",
+            "sha256": "84f00bbd306cbd7290d2e0a7bdbe5cc886f9c0b12be0941a16e60a622478f4f8",
             "metaBytes": 60,
             "metaSha256": "2b98938c51cbfd871c423eaf0f8161a76bdb6b10d160073b1bf324609480e401"
         },
@@ -1070,7 +1230,7 @@
             "path": "Assets/UMA/OverlayPainter/Samples/Editor/StubbleExamples.cs",
             "guid": "59ca73d53a3e57748b1821dd67f13325",
             "bytes": 15050,
-            "sha256": "e32188bc7183a6377d186f2c66372784e62c04c75ce58180354310d7bf4e0778",
+            "sha256": "7d1b340c554cfe9a787bbdf606dbd6c55dce75bb08ee64e9ea344385bcc5a8bd",
             "metaBytes": 60,
             "metaSha256": "d6454a4dba12e2a943801af6235e3b2fa760bca6dacd50722606c6e700e77e8f"
         },
@@ -1078,7 +1238,7 @@
             "path": "Assets/UMA/OverlayPainter/Samples/Editor/SurfaceDetailExamples.cs",
             "guid": "648f6dff181d7c448b1caa42b6e3f158",
             "bytes": 4831,
-            "sha256": "7b2d1ca92d373c6d826f2c545d2bbccdcb039cb477e96b7a8da79bbe14333550",
+            "sha256": "1b02eceb31053a562fa0f3582a32b94110e98b4fa58fde8b37aa10f8631fc925",
             "metaBytes": 60,
             "metaSha256": "9fb8577b1df14fcb5847952cff728ed38a46fa6112fef1bf87960bfbc15afd49"
         },
@@ -1117,16 +1277,16 @@
         {
             "path": "Assets/UMA/OverlayPainter/Samples/Eyebrows/Editor/EyebrowFaceExamples.cs",
             "guid": "1380bb69670b9ae439c880d1965908b0",
-            "bytes": 12899,
-            "sha256": "73b01c70abc69ea5f27fda80510ffc326a956de124d392f613be59ec32c45d0d",
+            "bytes": 12884,
+            "sha256": "3be91bc592bbcffc4573c4a57b7d839cd1aa553f649a57e9a9f205a31f30a0d5",
             "metaBytes": 60,
             "metaSha256": "bd5a8e9e354339c00c00d5b8d278987074c1273c20554ece833caeb8f06b54c9"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Samples/Eyebrows/Editor/EyebrowShellExamples.cs",
             "guid": "d11e13b2eab0ea14ba3663ddd4f2ef6d",
-            "bytes": 13370,
-            "sha256": "618771231cfd02dbddd128dedcee2ed4ac85bd123c7a9bf4337675b987cb011d",
+            "bytes": 13355,
+            "sha256": "5ee31c08ca81a7dff5c198019b9bb8716dba3567644c4278a9dc921bd96feced",
             "metaBytes": 60,
             "metaSha256": "8fb68f27ebb394ee85868d0c8e5102b9913f2452a4b7a35fec1ff8f745a28210"
         },
@@ -1261,8 +1421,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Samples/Eyebrows/README.md",
             "guid": "e2239414c4a356c419b761326b0446d3",
-            "bytes": 2184,
-            "sha256": "4f02f5ba8e000136e35724a892b30976cd24856f33988f8c315d55f517469729",
+            "bytes": 2169,
+            "sha256": "d24b353b2bb609e74f6d4b0b382396dc01f79491fb04ee5fa78f19708288c0b7",
             "metaBytes": 165,
             "metaSha256": "968226b19c1f814c760347933539289b7c0baf691a586d8c6d6366c4e2ad93f9"
         },
@@ -1381,8 +1541,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Samples/Eyebrows/Validation/Validation.md",
             "guid": "f556922c3195d76459c1870e7bb913ff",
-            "bytes": 5880,
-            "sha256": "207648acd785aefb125880fa693131a3da8fc8e3285e89e126731af79067d5bc",
+            "bytes": 5865,
+            "sha256": "5374bbbd3c9afb16ee8a4ce408b1329bfce13569b9ab7e59de4d75d0224581c4",
             "metaBytes": 165,
             "metaSha256": "180336eb8de360ff239574b07ce5bea4146743c6870eff9616ffaa47d8954059"
         },
@@ -2019,164 +2179,28 @@
             "metaSha256": "910b43468a3d8719f31abe2fe14eddcd9713a449436bc5af4b7e969125a95fc5"
         },
         {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents",
-            "guid": "d9e7f80123454a6b8c9d0e1f2a3b4c5d",
+            "path": "Assets/UMA/OverlayPainter/Samples/SlotMask",
+            "guid": "5a2d20da9100c7645ad030ecdf21fdae",
             "bytes": 0,
             "sha256": "",
-            "metaBytes": 180,
-            "metaSha256": "d07a12470ff35fca4f952c7954cbf0e6928ece82a91f6a40fd3ff14f6a51c8d5"
+            "metaBytes": 172,
+            "metaSha256": "3a7d90e49d0dc93610217277677609452be8cbf0968ee0761c97d429d5a5bd86"
         },
         {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data",
-            "guid": "cf1bc73528a47dd4a95ddd5ceac26a2a",
-            "bytes": 0,
-            "sha256": "",
-            "metaBytes": 180,
-            "metaSha256": "05def8d89641a361a07918d6feac4eaaacb3d11b432073985ffcc089a50b0fc6"
+            "path": "Assets/UMA/OverlayPainter/Samples/SlotMask/README.md",
+            "guid": "b78578120e875564b92be79bd6df84d4",
+            "bytes": 641,
+            "sha256": "bd2c131fe0bc10ac45c8688614ce48ceb3933a0f3c2f874d2beb93844bf597df",
+            "metaBytes": 158,
+            "metaSha256": "ddf13c20d550b0ea8f617f9ef6ef50bc9b3991661a577e630b67ae3e554150f3"
         },
         {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/08fd003c9d375f0fb6cd38f984a7691b_80597c2b.bytes",
-            "guid": "70b2b06a02acf8c4abd23a3681882404",
-            "bytes": 806462,
-            "sha256": "e3adde414bc144399ecda02476281dfcdcb4ae42c2d26412f145bf30b9446bbb",
-            "metaBytes": 165,
-            "metaSha256": "68a5e9611861d3dba7ffc8373e3736b1e32af593e8d9e2af74afcc7097651a49"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/0debdb5d5f75aeaf958232272a3a0f65_80597c2b.bytes",
-            "guid": "980c9de6e09ff2d439d772220e841b8e",
-            "bytes": 30565,
-            "sha256": "d5f62e6529cf522b349c24509f85010c54225cef9cb3fa2e0ad582072ae3c11d",
-            "metaBytes": 165,
-            "metaSha256": "b88471b576d7eac687f0316aaaca2cb830d28fa7b788da63748a52e8a56d0daf"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/18f4a8173649734e055d00d0e267431f_80597c2b.bytes",
-            "guid": "ad4ae3af5b1110844845409f970e6204",
-            "bytes": 24871,
-            "sha256": "c5c710dbb8fc030cce04196daa5f36f761da18bfa762b1f37f3b7077a1e053a0",
-            "metaBytes": 165,
-            "metaSha256": "d72b489ae3fa904aab850d684f16e216f79928ab7e10d9782177ba4dec3eb37e"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/280717e63bd01ad63294e460504e8977_80597c2b.bytes",
-            "guid": "6f63dc9c2c34b8244b7f36e2ce671f20",
-            "bytes": 1432038,
-            "sha256": "b3877b2a3702ee49cd575faa44946cc5208960d0b3fea5143782a87860ef5513",
-            "metaBytes": 165,
-            "metaSha256": "bc959786cb1d958bd1694b36da09969d6e393f82c62a7201e07808f8ec9219e7"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/3ca5ee28703ac0ff2b596a8647351ebf_80597c2b.bytes",
-            "guid": "049f58f2aab8f4144961c64bad3a2d9a",
-            "bytes": 34099,
-            "sha256": "d2ea5d8faf807a2e73040a204b2423ad6e187ef1ae3dc9ef889f1965e642ab65",
-            "metaBytes": 165,
-            "metaSha256": "81f7a68eb046a5ada4a7f005d4828dd14f336450162933d586ddf501495ad371"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/43e4ccb2e43f5fc58c875fefdf1a612e_80597c2b.bytes",
-            "guid": "df513c43881e450489ecf9e175f58b05",
-            "bytes": 465094,
-            "sha256": "4339b2ab73b8f756d46f65fe53d5c828db017244eb2efe2b0df1581998e8b7c9",
-            "metaBytes": 165,
-            "metaSha256": "8aca241e2f70d9fb720f695bf0e002466064ff0bae808c490016c02b44521b48"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/535b09c03eeb57af410ac9285ee90081_80597c2b.bytes",
-            "guid": "7cfaa3adac3d42147abd4699d64f98d0",
-            "bytes": 10295,
-            "sha256": "2de0c540c970ca74a795f49929ba3c97fba6d74622c59fa19d9450962b0411b8",
-            "metaBytes": 165,
-            "metaSha256": "e7cd420a18d3d061719b054115965a54dd77ba2aad3f893461c205488e68774f"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/755f3dd98a4170f83011ad36bd1c438a_80597c2b.bytes",
-            "guid": "1f03debdbe7cd3548a90363eab008616",
-            "bytes": 57821,
-            "sha256": "e6c5cbbed604d8da0c616da621767bea32e0c75e3debec4e4627cb811946c313",
-            "metaBytes": 165,
-            "metaSha256": "2c01ae2c9057fa031932f74961d56cd876877667763862793321738d3e486ef1"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/79f177ee456f2360d6cf61fbe7d917c5_80597c2b.bytes",
-            "guid": "1df5ff6ddfedb5e42a1238490af62224",
-            "bytes": 586557,
-            "sha256": "94b145c192dd89ccdc2ea44223badf480713a14048192f7a73f4a09725155d30",
-            "metaBytes": 165,
-            "metaSha256": "867fdf58c2b1b00ef72cfc0eb58e15be9081169a04a7629ae1b3ae76885593a6"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/8fd2d4dba73f98707d93b8d3f538d09b_80597c2b.bytes",
-            "guid": "200d8e358f23b474e8e58dbf1bce5db6",
-            "bytes": 8600,
-            "sha256": "38515f006e898249d76e46c5f7a3c6ffcf47da24949c523701f6f7a41446115e",
-            "metaBytes": 165,
-            "metaSha256": "ffcf73350ec14ed09c6613dd89afa6181c2c04ead9b50bdd116b3b495547fe74"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/9d13204372641eb4e95f4dd4694d4090_80597c2b.bytes",
-            "guid": "debde369b6cbf484eaeff221d23cae2a",
-            "bytes": 4084,
-            "sha256": "3f0c183d0789e13924cd1489a7d17c42b046ee27bc26a88f124bc930de628b94",
-            "metaBytes": 165,
-            "metaSha256": "41afa672fc826122c3d9912ae77ebd9bfeff593a814a52e10fba0261fddb77f6"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/b2feb211f85d62c8790785044ce7b4ec_80597c2b.bytes",
-            "guid": "5fbcde3521258464a921c24fc8544704",
-            "bytes": 23543,
-            "sha256": "8f7107df9107f6fbffe1f6e6939240366a0c961888cf728287d8aeb96d0dd9f4",
-            "metaBytes": 165,
-            "metaSha256": "872015ea37836eefd01c3ca4661198eb973661f643d3cd6af432d1a9675b6f7f"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/b9641a0c4bbfe1e7ca38f84fbd7c3ec4_80597c2b.bytes",
-            "guid": "a63703a6eea025545a6ec5e1fb4ca9ad",
-            "bytes": 37768,
-            "sha256": "6d872d35ae7e28ccbcd8c0047cf0c972c137afa4fc76e1e337fc00d66e74b5a2",
-            "metaBytes": 165,
-            "metaSha256": "3305cae844ed1e1500a0b786bcd5bde62b730cda8bc58244ffb1255960cfc0ae"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/d0b008d52c10af0b497ac1cffb5e2687_80597c2b.bytes",
-            "guid": "14024846be92b784e97a65c3616f7e27",
-            "bytes": 12229,
-            "sha256": "a36444af7b4efd88f04511da70c1b0699c58e3b341df019e8ae8fc44e791dfac",
-            "metaBytes": 165,
-            "metaSha256": "e898eede678a471b1d6c7b10954538f55f9e2088c720d7c3b7b6559374b2fa9e"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/db0e866bc69c479630a7a9769c74c8bc_c1d6f8b8.bytes",
-            "guid": "8379b1470f70a4046bd86ebf5250937d",
-            "bytes": 4083,
-            "sha256": "30c01ddd8e4d137c2ef379ada05a666cfbaf7d056d68d3aeb75a0e702fedeb6b",
-            "metaBytes": 165,
-            "metaSha256": "db3572cb2cea4d231d2140ba1b7c2278c1f64f4a86e119297c4dfcdd7855c525"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/dddfe1853b2ad0a41f477ea9f1b5ac06_80597c2b.bytes",
-            "guid": "7a9b38490694336468f02f9830f66495",
-            "bytes": 8620,
-            "sha256": "c7dc11d115b858a17ce1cc21d9a8badeca1f4b9920959f3c027e58dca82162f8",
-            "metaBytes": 165,
-            "metaSha256": "7026b3f5eb73eb709757adc99a29811643dd9a430ed019af59e179da78194512"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document Data/fa6e03d4db5d38d20aeefe3ae4f9a418_80597c2b.bytes",
-            "guid": "c87dc1bb186bab84d8cc3f00fa64211d",
-            "bytes": 67177,
-            "sha256": "97b9d33990b3d9dea68d22374f5f8bd0d44086e67ca40d88278371b931184d93",
-            "metaBytes": 165,
-            "metaSha256": "cfb1dced69b389517d1efe7dfefcf18551a8c8b327c5be88cab16a1c4e1dc273"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/Documents/Overlay Painter Document.asset",
-            "guid": "5bf302295ab188042a4a09e0cffd071b",
-            "bytes": 2747238,
-            "sha256": "091f9de843ec4e02053edc7c916af9c7a39fe6bdd6ec4f27e2e8d1e6cab6e63c",
-            "metaBytes": 197,
-            "metaSha256": "9b579267f033028905c320089e1113b4754971cf07c469f34909c9835c277e5e"
+            "path": "Assets/UMA/OverlayPainter/Samples/SlotMask/SlotMaskExample.asset",
+            "guid": "56de2b79077dee2448925764f9945981",
+            "bytes": 974,
+            "sha256": "2c27307f9ea0d5339dbe1b91ddc403bfb80003bf53a7a70967433b7da5ca0f47",
+            "metaBytes": 182,
+            "metaSha256": "48e4f0cd096da65267226c27d282ef5c69412a350940782227a94b65fc388e5e"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Samples/Stubble",
@@ -2381,8 +2405,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Samples/Stubble/README.md",
             "guid": "30f7989e1b90f914e8323d39c166466b",
-            "bytes": 6829,
-            "sha256": "d0b015a963e11657651985cee9e54dcedadbd182ba88058a2c846dd80d7cb1ef",
+            "bytes": 6814,
+            "sha256": "b03aa3e6d58781d9f86e105649211431a2253e9b7e4fa5d966a7b7ba063928b2",
             "metaBytes": 165,
             "metaSha256": "84f61fcc13dff31e24b53aca731933ad1bc3fe773b41e136d83020121ba10acb"
         },
@@ -2549,8 +2573,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Samples/Surface Details/README.md",
             "guid": "eb2a2a251921a8b48b77e8588ec20e51",
-            "bytes": 4452,
-            "sha256": "030cba91eec71146f5f4040d231811dd55aad4ef89434dc98cf1bd9b2e9bf54d",
+            "bytes": 4437,
+            "sha256": "8e37b01666537032b3f486d0f4b929d7f27322e98fce6fe712e7118c1da82483",
             "metaBytes": 165,
             "metaSha256": "a1f770659d4481f14b3d163389ecc67344b0ea4084a00b682714d3694d07ae53"
         },
@@ -3094,7 +3118,7 @@
             "path": "Assets/UMA/OverlayPainter/Samples/Tileable Materials/Authoring/RenderMailCatalog.cs.txt",
             "guid": "8fbff62a479111945ae9fdd21fe0b3e1",
             "bytes": 5077,
-            "sha256": "2da3c434dbd0fabc64e74fe5e17f35060a1306ffc8d52a1191a30c583fc8df1b",
+            "sha256": "aa6ecdf8d0b984aa62e61a90b544005ad30d64feb50926d7a7d8300ffe6e7661",
             "metaBytes": 165,
             "metaSha256": "9b6129718f9eb8315253153c4e12720347e939d5f817336692cf82958ced3396"
         },
@@ -3102,7 +3126,7 @@
             "path": "Assets/UMA/OverlayPainter/Samples/Tileable Materials/Authoring/compose_mail_catalog.py",
             "guid": "9a7be03e685565744838f832a5e529de",
             "bytes": 2074,
-            "sha256": "de4d72320d066f1b0d0f3d1fea70d671f3a11584b94c7cc937ad07f56f51affa",
+            "sha256": "8b9326c478dfbbb5b69af3bb5383249131ae703926f2ac64fcd97f0612ae6cf7",
             "metaBytes": 162,
             "metaSha256": "59ba270bc3c9fc51e1462b4fc4e3ec6c2f453693c7085954b8971a717bb2e519"
         },
@@ -3126,7 +3150,7 @@
             "path": "Assets/UMA/OverlayPainter/Samples/Tileable Materials/Authoring/generate_materials.py",
             "guid": "ee63165eb3e5d0246a0fef25c066c93b",
             "bytes": 16985,
-            "sha256": "44b696a86fabc08de843398b9bf53ba8e7eda491679f6ed0f13712dfad35b4a6",
+            "sha256": "9d550f4b3c7ced6d13624fa1a2159ae07c1f88e98ed2468aa94b5ddced50ff3d",
             "metaBytes": 162,
             "metaSha256": "fe6e1239a2ca72451745d20f9d0d5c821626d17c8eef02e2a83c7034b3b7b61b"
         },
@@ -3150,7 +3174,7 @@
             "path": "Assets/UMA/OverlayPainter/Samples/Tileable Materials/Authoring/validate_materials.py",
             "guid": "afc9980c5cb340346b88b5db0d146e28",
             "bytes": 4889,
-            "sha256": "dc6316dcc190617bd1ffd151d96596ae653e2ad63d8d958c108dcaf35f385ebb",
+            "sha256": "97bcbd4e82fb5d08fd46714a4104658713b84301890363e3743c624b1db43e68",
             "metaBytes": 162,
             "metaSha256": "dc06633258694c1bf005300e99fc2814a73d85b1c840e88f88cf6837a7ae4c75"
         },
@@ -3414,7 +3438,7 @@
             "path": "Assets/UMA/OverlayPainter/Samples/Tileable Materials/README.md",
             "guid": "13e9f1de9bc27a34eb526045fc9d67b5",
             "bytes": 4323,
-            "sha256": "eb618fe4b987816c256c89361b1052cd906f0a821578dee28e9f76bf190a1f20",
+            "sha256": "d10492502237021cfcdf36b4bbbf792bd8bc65d1be017eeaa11db01f2b380024",
             "metaBytes": 165,
             "metaSha256": "b1663d6c217e35d686f40874bd4f14de32cb0510ccfa6265a5a4fa6fde2b82b7"
         },
@@ -3662,7 +3686,7 @@
             "path": "Assets/UMA/OverlayPainter/Samples/VDM/Bodybuilder/Encoding.json",
             "guid": "b0f69a2dbb2c6664dbaebab9a6d3e348",
             "bytes": 1503,
-            "sha256": "58468fb8b034a11ed5eb2a115b6f01a51732853bd00eb99843521ce3e991a44a",
+            "sha256": "aa87536c4ce746d01cbb63a65168afe64169d096dbbf6f13ce942de648357cb1",
             "metaBytes": 165,
             "metaSha256": "35eba4dae9dceaf86b0f836ff91aad6ce5499c07bae5b21176eeefc6a609bf42"
         },
@@ -3713,30 +3737,6 @@
             "sha256": "de83fe5ce60550276ce41a03986bcd0ebab2a8d232607c74a6a3812da7888f97",
             "metaBytes": 3507,
             "metaSha256": "d47bdaa24544c90c2b898ab80fd815f83f364a11e457df0c28db4172a90bf747"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/SlotMask",
-            "guid": "5a2d20da9100c7645ad030ecdf21fdae",
-            "bytes": 0,
-            "sha256": "",
-            "metaBytes": 172,
-            "metaSha256": "3a7d90e49d0dc93610217277677609452be8cbf0968ee0761c97d429d5a5bd86"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/SlotMask/README.md",
-            "guid": "b78578120e875564b92be79bd6df84d4",
-            "bytes": 635,
-            "sha256": "44556eae7f0994c45e1463c3d081750ca3185a997ff780ceb141ac0c08d6f4f2",
-            "metaBytes": 158,
-            "metaSha256": "ddf13c20d550b0ea8f617f9ef6ef50bc9b3991661a577e630b67ae3e554150f3"
-        },
-        {
-            "path": "Assets/UMA/OverlayPainter/Samples/SlotMask/SlotMaskExample.asset",
-            "guid": "56de2b79077dee2448925764f9945981",
-            "bytes": 974,
-            "sha256": "2c27307f9ea0d5339dbe1b91ddc403bfb80003bf53a7a70967433b7da5ca0f47",
-            "metaBytes": 182,
-            "metaSha256": "48e4f0cd096da65267226c27d282ef5c69412a350940782227a94b65fc388e5e"
         }
     ]
 }

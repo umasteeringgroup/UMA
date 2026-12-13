@@ -24,8 +24,10 @@ namespace UMA.Editors.PackageSupport
         {
             try
             {
-                var results = BuildAllWithResults(UMAPluginPackageFiles.DefaultDirectory);
-                string report = FormatBuildReport(results);
+                // The menu build makes each built manifest the installed one, so the Plugins page shows the built version.
+                var results = BuildAllWithResults(UMAPluginPackageFiles.DefaultDirectory, updateInstalledManifests: true);
+                // UMA 3 Content is packaged by the release script, but its version here must not wait for that.
+                string report = FormatBuildReport(results) + RefreshInstalledContentManifest(results);
                 Debug.Log("[UMA Plugins]\n" + report);
                 foreach (var failure in results.Where(r => r.Error != null)) Debug.LogException(failure.Error);
                 if (EditorUtility.DisplayDialog("Plugin build results", report, "OK", "Open Package Folder")) return;
@@ -222,43 +224,10 @@ namespace UMA.Editors.PackageSupport
             if (output.Equals(assets, StringComparison.OrdinalIgnoreCase) ||
                 output.StartsWith(assets + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Build plugin archives outside Assets to avoid importing nested packages.");
-            string root = UMAContentCatalog.Root(kind);
             string manifestPath = UMAContentCatalog.ManifestPath(kind);
-            string version = UMAPackageVersionUtility.SyncFromInstalledSettings(out string umaVersion);
-            if (!Version.TryParse(version.Split('-', '+')[0], out var numeric)) throw new InvalidDataException("Invalid UMA package version.");
-            string[] files = EnumerateFiles(root).Where(p => UMAContentCatalog.OwnsPluginPath(kind, p) && !p.EndsWith(".meta", StringComparison.OrdinalIgnoreCase) &&
-                p != manifestPath && !p.EndsWith(".user", StringComparison.OrdinalIgnoreCase) &&
-                !p.EndsWith(".suo", StringComparison.OrdinalIgnoreCase) && !p.EndsWith(".unitypackage", StringComparison.OrdinalIgnoreCase) &&
-                !p.EndsWith("~", StringComparison.Ordinal) && !Path.GetFileName(p).StartsWith(".", StringComparison.Ordinal)).OrderBy(p => p, StringComparer.Ordinal).ToArray();
-            var paths = new HashSet<string>(files, StringComparer.Ordinal);
-            foreach (string file in files)
-            {
-                string parent = Path.GetDirectoryName(file).Replace('\\', '/');
-                while (parent != root)
-                {
-                    paths.Add(parent);
-                    parent = Path.GetDirectoryName(parent).Replace('\\', '/');
-                }
-            }
-            var records = paths.OrderBy(p => p, StringComparer.Ordinal).Select(CreateRecord).ToArray();
-            if (records.Select(r => r.guid).Distinct(StringComparer.OrdinalIgnoreCase).Count() != records.Length ||
-                records.Any(r => r.guid == UMAContentCatalog.ManifestGuid(kind)))
-                throw new InvalidDataException("Duplicate GUID in plugin source.");
-            foreach (string required in UMAContentCatalog.PluginRequiredPaths(kind))
-                if (!files.Contains(required)) throw new FileNotFoundException("Required plugin source is missing: " + required);
-            var manifest = new UMAContentManifest
-            {
-                formatVersion = UMAContentCatalog.CurrentManifestFormatVersion,
-                requiredPluginApiVersion = UMAPluginApi.Version,
-                contentId = UMAContentCatalog.Id(kind), contentVersion = version, umaVersion = umaVersion,
-                requiredCoreVersion = version, minimumCoreVersion = version,
-                maximumCoreVersionExclusive = numeric.Major + "." + (numeric.Minor + 1) + ".0",
-                installRoot = root, dependencies = UMAContentCatalog.Dependencies(kind),
-                requiredPaths = UMAContentCatalog.PluginRequiredPaths(kind),
-                ownedPaths = paths.Append(manifestPath).OrderBy(p => p, StringComparer.Ordinal).ToArray(), assets = records
-            };
-            if (!UMAContentPackageArchiveValidator.TryValidateManifestStructure(manifest, kind, out string error))
-                throw new InvalidDataException(error);
+            var manifest = CreateManifest(kind, UMAContentCatalog.ManifestGuid(kind), UMAPluginApi.Version,
+                UMAContentCatalog.PluginRequiredPaths(kind), out string version);
+            var records = manifest.assets;
             string json = JsonUtility.ToJson(manifest, true) + "\n";
             Directory.CreateDirectory(output);
             string target = Path.Combine(output, UMAContentCatalog.PackageStem(kind) + "-" + version + ".unitypackage");
@@ -281,7 +250,7 @@ namespace UMA.Editors.PackageSupport
                     WriteText(gzip, guid + "/pathname", manifestPath);
                     gzip.Write(Padding, 0, 512); gzip.Write(Padding, 0, 512);
                 }
-                if (!UMAContentPackageArchiveValidator.TryValidate(temporary, kind, out _, out error))
+                if (!UMAContentPackageArchiveValidator.TryValidate(temporary, kind, out _, out string error))
                     throw new InvalidDataException(error);
                 validated = true;
                 PublishValidatedArchive(temporary, target);
@@ -298,6 +267,91 @@ namespace UMA.Editors.PackageSupport
                 // or let cleanup of an incomplete archive hide the original build error.
                 if (!validated) TryDeleteBuildFile(temporary);
             }
+        }
+
+        /// <summary>
+        /// Rewrites the installed manifest of content this builder does not package (UMA 3 Content) from the files
+        /// on disk, with the version in UMASettings. The release script still builds that archive; this keeps the
+        /// project's own record, and the version the Welcome window shows, current without it.
+        /// Returns false when the manifest already matched.
+        /// </summary>
+        internal static bool UpdateInstalledContentManifest(UMAContentKind kind)
+        {
+            if (UMAContentCatalog.IsPlugin(kind)) throw new ArgumentException("A plugin's manifest comes from its package build.");
+            if (!UMAContentPackageArchiveValidator.TryReadInstalledManifest(kind, out var installed, out string error))
+                throw new InvalidDataException(error);
+            string path = UMAContentCatalog.ManifestPath(kind);
+            var match = Regex.Match(File.ReadAllText(path + ".meta"), @"(?m)^guid:\s*([a-fA-F0-9]{32})\s*$");
+            if (!match.Success) throw new InvalidDataException("Missing asset GUID: " + path + ".meta");
+            // The catalog holds no required paths for content; the installed manifest's own list stays.
+            var manifest = CreateManifest(kind, match.Groups[1].Value, installed.requiredPluginApiVersion,
+                installed.requiredPaths, out _);
+            // Compare contents, not bytes: the release script formats the same manifest differently.
+            if (JsonUtility.ToJson(manifest) == JsonUtility.ToJson(installed)) return false;
+            if (!WriteIfDifferent(path, JsonUtility.ToJson(manifest, true) + "\n")) return false;
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            return true;
+        }
+
+        private static string RefreshInstalledContentManifest(PackageBuildResult[] results)
+        {
+            const UMAContentKind kind = UMAContentKind.Uma3;
+            if (results.Any(r => r.Cancelled) || !File.Exists(UMAContentCatalog.ManifestPath(kind))) return string.Empty;
+            try
+            {
+                EditorUtility.DisplayProgressBar("Build UMA plugins", "Updating the UMA 3 Content manifest", 1f);
+                if (UpdateInstalledContentManifest(kind)) InstalledManifestsChanged?.Invoke();
+                return string.Empty;
+            }
+            catch (Exception exception)
+            {
+                return "\n\nUMA 3 Content: its installed manifest was not updated.\n" + exception.Message;
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+        }
+
+        /// <summary>Describes the files under the content root as they are on disk now, at the UMASettings version.</summary>
+        private static UMAContentManifest CreateManifest(UMAContentKind kind, string manifestGuid, int pluginApiVersion,
+            string[] requiredPaths, out string version)
+        {
+            string root = UMAContentCatalog.Root(kind);
+            string manifestPath = UMAContentCatalog.ManifestPath(kind);
+            version = UMAPackageVersionUtility.SyncFromInstalledSettings(out string umaVersion);
+            if (!Version.TryParse(version.Split('-', '+')[0], out var numeric)) throw new InvalidDataException("Invalid UMA package version.");
+            string[] files = EnumerateFiles(root).Where(p => UMAContentCatalog.OwnsPluginPath(kind, p) && !p.EndsWith(".meta", StringComparison.OrdinalIgnoreCase) &&
+                p != manifestPath && !p.EndsWith(".user", StringComparison.OrdinalIgnoreCase) &&
+                !p.EndsWith(".suo", StringComparison.OrdinalIgnoreCase) && !p.EndsWith(".unitypackage", StringComparison.OrdinalIgnoreCase) &&
+                !p.EndsWith("~", StringComparison.Ordinal) && !Path.GetFileName(p).StartsWith(".", StringComparison.Ordinal)).OrderBy(p => p, StringComparer.Ordinal).ToArray();
+            var paths = new HashSet<string>(files, StringComparer.Ordinal);
+            foreach (string file in files)
+            {
+                string parent = Path.GetDirectoryName(file).Replace('\\', '/');
+                while (parent != root)
+                {
+                    paths.Add(parent);
+                    parent = Path.GetDirectoryName(parent).Replace('\\', '/');
+                }
+            }
+            var records = paths.OrderBy(p => p, StringComparer.Ordinal).Select(CreateRecord).ToArray();
+            if (records.Select(r => r.guid).Distinct(StringComparer.OrdinalIgnoreCase).Count() != records.Length ||
+                records.Any(r => string.Equals(r.guid, manifestGuid, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("Duplicate GUID in plugin source.");
+            foreach (string required in requiredPaths)
+                if (!paths.Contains(required)) throw new FileNotFoundException("Required plugin source is missing: " + required);
+            var manifest = new UMAContentManifest
+            {
+                formatVersion = UMAContentCatalog.CurrentManifestFormatVersion,
+                requiredPluginApiVersion = pluginApiVersion,
+                contentId = UMAContentCatalog.Id(kind), contentVersion = version, umaVersion = umaVersion,
+                requiredCoreVersion = version, minimumCoreVersion = version,
+                maximumCoreVersionExclusive = numeric.Major + "." + (numeric.Minor + 1) + ".0",
+                installRoot = root, dependencies = UMAContentCatalog.Dependencies(kind),
+                requiredPaths = requiredPaths,
+                ownedPaths = paths.Append(manifestPath).OrderBy(p => p, StringComparer.Ordinal).ToArray(), assets = records
+            };
+            if (!UMAContentPackageArchiveValidator.TryValidateManifestStructure(manifest, kind, out string error))
+                throw new InvalidDataException(error);
+            return manifest;
         }
 
         internal static void PublishValidatedArchive(string temporary, string target)

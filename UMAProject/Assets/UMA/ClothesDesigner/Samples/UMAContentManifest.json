@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "clothes-designer-examples",
-    "contentVersion": "3.1.7",
-    "umaVersion": "3.1.7",
-    "requiredCoreVersion": "3.1.7",
-    "minimumCoreVersion": "3.1.7",
+    "contentVersion": "3.1.8",
+    "umaVersion": "3.1.8",
+    "requiredCoreVersion": "3.1.8",
+    "minimumCoreVersion": "3.1.8",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/ClothesDesigner/Samples",
     "dependencies": [
@@ -622,8 +622,8 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Samples/README.md",
             "guid": "60ee5c5304cc38647a4e62a378074a60",
-            "bytes": 6955,
-            "sha256": "29b21a7a0628b9f6da9497328a747ef5c0de3dcd03e771838a15b822b61e5968",
+            "bytes": 6907,
+            "sha256": "222012ae94fce40d483c9fdd94f7765a66e0e58f4b5ce2d34038e2c1475ccf83",
             "metaBytes": 165,
             "metaSha256": "fd1bfb55211839152073eec084e30e2f0f59b95d67416ae5c2688d0d02725dde"
         }

@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "dismemberment-examples",
-    "contentVersion": "3.1.7",
-    "umaVersion": "3.1.7",
-    "requiredCoreVersion": "3.1.7",
-    "minimumCoreVersion": "3.1.7",
+    "contentVersion": "3.1.8",
+    "umaVersion": "3.1.8",
+    "requiredCoreVersion": "3.1.8",
+    "minimumCoreVersion": "3.1.8",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/UMADismemberment/Samples",
     "dependencies": [
@@ -215,8 +215,8 @@
         {
             "path": "Assets/UMA/UMADismemberment/Samples/Scripts/UndoDismemberments.cs",
             "guid": "511850abb60a32d4f8dfe54828d69421",
-            "bytes": 2586,
-            "sha256": "5789218ea954e5bf99d2ce124d563ae350dea61f3f1b3c5c1cac018fec60ca25",
+            "bytes": 2589,
+            "sha256": "e50097e78882fc41602db4fad78e8a047116a7e5fd02c3b46b31581464a0ac45",
             "metaBytes": 60,
             "metaSha256": "45765f4f5800aaa11ffc78cb70d14c7d0b0108631f761e2b7ee7d8fe6da62f0c"
         }

@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "uma2-compatibility-examples",
-    "contentVersion": "3.1.7",
-    "umaVersion": "3.1.7",
-    "requiredCoreVersion": "3.1.7",
-    "minimumCoreVersion": "3.1.7",
+    "contentVersion": "3.1.8",
+    "umaVersion": "3.1.8",
+    "requiredCoreVersion": "3.1.8",
+    "minimumCoreVersion": "3.1.8",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/UMA2/Samples",
     "dependencies": [
@@ -594,8 +594,8 @@
         {
             "path": "Assets/UMA/UMA2/Samples/README.md",
             "guid": "5304e8c8c1f9ecf4b85ba437b6c92297",
-            "bytes": 1850,
-            "sha256": "9480dad2637b834a63068ba510dc528fa9082bfb9590e0c40cc361575eedbdc6",
+            "bytes": 1837,
+            "sha256": "65959f216ac62ddffd887d854363f0270bd7cd5f42096a37edfa827a3ca88391",
             "metaBytes": 165,
             "metaSha256": "800bdabf93f660b2993b6b3b62df1ec3a63a5dc965c5fe3380b0e2b261cccfbf"
         },
@@ -762,8 +762,8 @@
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/AdditionalSlots/ForearmTwist/ForearmTwistSlotScript.cs",
             "guid": "eb235dc3846054e388b467b624c23bae",
-            "bytes": 2209,
-            "sha256": "014b954e58455dd2384fd88d4efbf09adf02d5d560960048223a38458d9f4cca",
+            "bytes": 2324,
+            "sha256": "d50003525177e3736bc8a5d5e2125e63d0fa20d1ee05c7db56351d2bab8e4ce0",
             "metaBytes": 186,
             "metaSha256": "3d91af0fbe322cb15fbeee9a1d910be907f8fd1b10debf310fc50150e1437973"
         },
@@ -1764,88 +1764,88 @@
             "guid": "c007c45e3cf67a24584c7c9fc7351b94",
             "bytes": 756026,
             "sha256": "5a06f7c4ba6fbd190a55de84c891942676753a24ce09cfc6c059bd30806d6c02",
-            "metaBytes": 1322,
-            "metaSha256": "f4cc9a64eb1d36f936a004d6a494c3c79b67dce645472f924b763dbfd275ca38"
+            "metaBytes": 3365,
+            "metaSha256": "422b3df61acaa9980d8defba1f3de6be9b1f522f340e55532e170512b40e6f6a"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Body/Alternate Bodies/FemaleBody01 AltNormals/FemaleBody01_Normal-3.png",
             "guid": "496ee2ab5261107478c1ee4b094daf46",
             "bytes": 749535,
             "sha256": "df2fdd8c70589a9ebb8d9ae5fb57e88f31af4e3e1d8891cb5b994310752e2f2a",
-            "metaBytes": 1322,
-            "metaSha256": "45e265242c5d2d1065fea62dc5a4205fb93dd05da43dd38d5740edb1b63aa105"
+            "metaBytes": 3365,
+            "metaSha256": "f5e7c81d81d243a00574960e5248d546be98a5e13e52e278bbc0e9b157e74d46"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Body/Alternate Bodies/FemaleBody01 AltNormals/FemaleBody01_Normal-4.png",
             "guid": "8ef0492b470f3834b8f90f4579d2adb5",
             "bytes": 748949,
             "sha256": "02232988c955a4aab3dc3d529051ecea892cdce6cd30695a64e09c6321214939",
-            "metaBytes": 1322,
-            "metaSha256": "31090dec7ae7f99d75e0397fb4aba6925a2769368601ad11aec0b893f42ee6bd"
+            "metaBytes": 3365,
+            "metaSha256": "ed60d7ff69e8ceb60503d323a63479e6afd84fc9f65e7817b4b8dc194953e2b6"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Body/Alternate Bodies/FemaleBody01 AltNormals/FemaleBody01_Normal-4b.png",
             "guid": "99ac7e281182daf4c84a3271a4ef8e95",
             "bytes": 748855,
             "sha256": "b9f23f987a4f4e45cef952611a721b5cbe6f518488c445afd0c7ac0b3d2ee7d1",
-            "metaBytes": 1322,
-            "metaSha256": "ee9dbbf4d64f14b9ad7a78c54ff977ff4f90baf072c698576ca50c24afcebe86"
+            "metaBytes": 3365,
+            "metaSha256": "6a308dd0778c71757a17fbeebf97f32e7e4be058775d9e3b1a0127fb198b7e9b"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Body/Alternate Bodies/FemaleBody01 AltNormals/FemaleBody01_Normal-5.png",
             "guid": "f83434c286bfd024ab75781b3638be23",
             "bytes": 532277,
             "sha256": "a8eb0ddbf99887013854ab21d856153c871cac8d8942bd09034f67bdf1a7df22",
-            "metaBytes": 1322,
-            "metaSha256": "f229e18947ff4fec74c3ffa9a723300938b93fec740d3000934bab7277e5d78f"
+            "metaBytes": 3365,
+            "metaSha256": "672cda3cdebd1fdcd898de4780f2597037fb6530b37804b355f2488f85f0f8d2"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Body/Alternate Bodies/FemaleBody01_Albedo.png",
             "guid": "744d4f70aad1d453393a9ad34b25efa8",
             "bytes": 606131,
             "sha256": "3de28556f9e098fc96dfc708018af88018f753e537bfb1345c8671aa9733b2aa",
-            "metaBytes": 1266,
-            "metaSha256": "29c77a37555d468b16d526ab3be39dc60f7558dd04e7a589c7a4031c813cf341"
+            "metaBytes": 3370,
+            "metaSha256": "64212f28095250926bd86d6137bfe65afd4a923184794d1bed02cf504db67e4b"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Body/Alternate Bodies/FemaleBody01_Normal.png",
             "guid": "600db390c21d8424e86cf73789df31d4",
             "bytes": 764650,
             "sha256": "6b911d201a85b6f209ccb811946ebbdd0bc5841a8f74867255a8a1cd40b5622a",
-            "metaBytes": 1265,
-            "metaSha256": "e12bed8b18f9422f2a1fcd06e634c306c9155324ae1f66fccfef69934cb07754"
+            "metaBytes": 3370,
+            "metaSha256": "fac82be4a3be9221fc0dffab63cce3a39498e2f1ab9d683dc218d5fc6bf30ee1"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Body/Alternate Bodies/FemaleBody01_Roughness.png",
             "guid": "02b93647b12884ac493c903dbc770221",
             "bytes": 179877,
             "sha256": "281a1e5f8f67f28fd78e27685ffaddbb054cf8869fb6215996af65105717ec98",
-            "metaBytes": 1266,
-            "metaSha256": "494470debeaadab273995ac904b1211a00cfd1f822b07ba50ad023a3290052ba"
+            "metaBytes": 3370,
+            "metaSha256": "b6ed8cb4884d6009feb6012c2209fcac627036a3af2531aa4a554a2927e9772b"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Body/Alternate Bodies/FemaleBody02_Albedo.png",
             "guid": "401d47377d21b48f18874b79dfe5a10f",
             "bytes": 604142,
             "sha256": "06b78634dbdbf71818f01df7c71d7799dfe7ec4e3e7830473542c35f2aff1513",
-            "metaBytes": 1266,
-            "metaSha256": "0f000d325509521f611dff1ed3640ef5e6bb91b2de5084654cee3c2c072dc9d3"
+            "metaBytes": 3370,
+            "metaSha256": "358eb5a400832b4481dc70b1cbd60f9722ec3ef892961a39a1cce7b4028197be"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Body/Alternate Bodies/FemaleBody02_Normal.png",
             "guid": "7409ec3dc9f1446498fc09e68d9ec0f5",
             "bytes": 746350,
             "sha256": "a3e5803e77710ceabd22cfc54ef9ff776d2037bbe40d4665f2898ee91569e506",
-            "metaBytes": 1265,
-            "metaSha256": "966932e2074779271317848571ab1d27d53a38c474967a279bda6fe776805755"
+            "metaBytes": 3370,
+            "metaSha256": "dfa14554c9680a2e89f0d87a28fd3cfd27e000b8e1a665980658b1a7913d2fe3"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Body/Alternate Bodies/FemaleBody02_Roughness.png",
             "guid": "cf59f5c4056a34b6783b2079feb566cc",
             "bytes": 185713,
             "sha256": "f5e5fddadfcea6f1aebe46260e09ac49cd54e19c94d4beaf14888971bcac314f",
-            "metaBytes": 1266,
-            "metaSha256": "27f2838bb5334feb6c27b6d01f48e1b5ee4cd99828b002adb6bc4faf9bab0e8e"
+            "metaBytes": 3370,
+            "metaSha256": "170524f0236a1d2e56699d135bf94f08e91f92ea0f5ab3885fca3e04e9f6c93f"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing",
@@ -1860,152 +1860,152 @@
             "guid": "8b9c344b2628b4436a1885febe424947",
             "bytes": 75135,
             "sha256": "e298642e4664c393b8153ed69b06cc2dbeb664b679b1c1eb65170f25f9c9a47b",
-            "metaBytes": 1266,
-            "metaSha256": "ab29e8e221f3023cee092df1b2eb8da9dda480a9fccae1b37171649802ff3cd1"
+            "metaBytes": 3370,
+            "metaSha256": "2f34abc83e98917942cf55ce9e1ca9507a60cd3e8782b9aa2362580623dc7170"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleJeans01_Normal.png",
             "guid": "bb040a2ea3008406ebd2f1c0f49b31fd",
             "bytes": 326954,
             "sha256": "c0c7002d3fee44d5971ddf5d29c31bb3e7c9d0d91aed65c56148eaf47ffcd51a",
-            "metaBytes": 1265,
-            "metaSha256": "e8e4c6687ca4208319e2f64f518a8bb46adf25c8dec15b823f385221b42c9598"
+            "metaBytes": 3370,
+            "metaSha256": "cff8a52f4126a77cc152c4d3a0bf6395502d2ce6364f0b2f3d38dc368fffa691"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleJeans01_Roughness.png",
             "guid": "106f080ab573748739995b5bcb337cf4",
             "bytes": 56188,
             "sha256": "507d474baadd3cb61f62e196193e4ad6f2d52d42b5044a8d909467ea26133b91",
-            "metaBytes": 1266,
-            "metaSha256": "5a948ab584a9205f7f99d6fed93e014c95db8284aa2748be74d706ff9309fd46"
+            "metaBytes": 3370,
+            "metaSha256": "49919c03544b916152a6296fb3f1752dbcffa24d9974b62123cd5a63088ccdee"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleJeans02_diffuse.png",
             "guid": "3da0ec6e4ef626244b0d38b530700bc4",
             "bytes": 967938,
             "sha256": "a5a6c90e4ce7664578844e2ee56b6479f66f77a67b52476b199ab7de46376787",
-            "metaBytes": 1296,
-            "metaSha256": "e92f4cb4f42eff4d534760f3111c5785117fffd002fdeee5ecbc06eb2820a6af"
+            "metaBytes": 3365,
+            "metaSha256": "1baf6b5204ac3e446e65baf2499fb41cd48480c7512a45ae6bb6a070591d8d48"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleJeans02_diffuseCheckerOverlay.png",
             "guid": "c662a8e1a30a94847a6763f577caf198",
             "bytes": 454296,
             "sha256": "9a1036335e9fee2bc81157c2832c2aa55bbf7a940dfa9e0eb40c8b20e7120bc1",
-            "metaBytes": 1296,
-            "metaSha256": "a0f4490f0597b5715a7c9f6586b2d82a4b3045edd47e0e28be82e5630bec18fa"
+            "metaBytes": 3365,
+            "metaSha256": "ec774bbe9278a048f26ea8ed6c0890a093721bde3e2f599fd7a3060eb6e78d55"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleShirt01_Albedo.png",
             "guid": "51041aef9944341459aa02cfd65199cf",
             "bytes": 49457,
             "sha256": "389b1bd022c21691420fc4f4b8b5ac24e0900a0569604ecd8fb176c8ab28617f",
-            "metaBytes": 1266,
-            "metaSha256": "71f7bb72d816b597400490e2a75d855ae96f26cb6a5793f71e227e4d2426e51e"
+            "metaBytes": 3370,
+            "metaSha256": "06117a9488a7e748a1f606fea5801ec3df484d1c92c86e7bec364abb22e38c08"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleShirt01_Normal.png",
             "guid": "924a80f8f77a64ed5866ccb2880fdd7a",
             "bytes": 163029,
             "sha256": "263032ed91089f57c01ff785042c25835d5c5baef34ed8b935e9348a24134e4c",
-            "metaBytes": 1265,
-            "metaSha256": "bdb5782986131985f930010bfb89cec2a661b4f9c56e254bf82c0fa9dfbc6e7f"
+            "metaBytes": 3370,
+            "metaSha256": "e587abeea4ffc72db12afd8d7215f3704a2abe35307387d5bf522af69f4ae1b5"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleShirt01_Roughness.png",
             "guid": "fedd0d9f46c6540e78e8d6f9311eb0e0",
             "bytes": 22583,
             "sha256": "874edcc201a44f2c5cad6e714b51d0a020c7ea1a1ce1af5ad55e87fe3d5afd6f",
-            "metaBytes": 1266,
-            "metaSha256": "641fd520fefc7db50ec8d16399dc1f85cdb0fcebad7022ad5c4be0c9c55395ab"
+            "metaBytes": 3370,
+            "metaSha256": "2ad92a178d758a8ce578c057cf32154d02f544fb6503db4e91b18d8f1ae3a997"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleShirt02_Albedo.png",
             "guid": "e970401c4b067436eb4d65221b225e12",
             "bytes": 67185,
             "sha256": "84e621f4ef2c028dd1d94eb7b73ff970864d96ef862d8795d4b31b399382358d",
-            "metaBytes": 1266,
-            "metaSha256": "c9fa637f205b9f544a033e1e33161168446eea571394358ce3b0f4b59f8ce877"
+            "metaBytes": 3370,
+            "metaSha256": "3ffb152b58474a70db0af89c055fa2f2f2c66217411aef9b5fbdd63b745b47fd"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleShirt02_Normal.png",
             "guid": "4501438dad3be4b0eb284c1b215742e0",
             "bytes": 220247,
             "sha256": "4f3bbb2ace1eb44e22bfe0b55ef5957b63cc0fbb8ead92d97a71582ea160e19e",
-            "metaBytes": 1265,
-            "metaSha256": "fb4106075365fbe5cc4b4c3422cc69c580e3220766d09fb2299cebc3bbf50118"
+            "metaBytes": 3370,
+            "metaSha256": "96fcdf643ff60dd8c3747b0903d44182a644961b708d6904070c395736d5d9d1"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleShirt02_Roughness.png",
             "guid": "1fe00846603bd4330bd52516d41f35d7",
             "bytes": 96197,
             "sha256": "f1be0421105da9e0df8fb8f0eb26e4bce3f75bc1d424cde9726e9baf23fbf4cb",
-            "metaBytes": 1266,
-            "metaSha256": "d1573e1cf4ca4a4cff77911fe6137891dde8ec9b55a4cbaef0fc18f99e79c149"
+            "metaBytes": 3370,
+            "metaSha256": "d4e0ea8af8f58d5be3a69d0c03d4aaeb39e9d9ce5bf19eff700012876dd9f2fc"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleUnderwear01_Albedo.png",
             "guid": "37b88890478ef4d08b54beb0ff34b132",
             "bytes": 31711,
             "sha256": "b5b1f152d71829ed1a38ec19a26e4e6d0ef8244f2a5224ae4586fb9977b5494c",
-            "metaBytes": 1266,
-            "metaSha256": "fdffb56ad0c05ef7c558c23e1103640fdd3a247e8617f1186549b71c2b3f8933"
+            "metaBytes": 3370,
+            "metaSha256": "b547fe5c1e6ca764e703ab0fe5a3cf5ca2962404f35d34a7204061060b3b1a59"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleUnderwear01_Normal.png",
             "guid": "fc479bbdb9be64a1bb711bd9e259ba5a",
             "bytes": 107706,
             "sha256": "2df342732a7d73e002d2861f0fa2bd1617fb20c17646aced010aca57891892c4",
-            "metaBytes": 1265,
-            "metaSha256": "b1a74fde8cbe8f1db7e24439aa3318840c3fd5b26d81ccb5cb13732e45eec1ca"
+            "metaBytes": 3370,
+            "metaSha256": "b84083d914c41e610498dff182c69cb13e5cd55bac03fa2c51df4c910cb98dd0"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleUnderwear01_Roughness.png",
             "guid": "612aa5b72e1204f9292868e1a30c7654",
             "bytes": 19172,
             "sha256": "fa4551f526e20c420c5da207219cdf9be04a208f2503093be3356fa7eeafacde",
-            "metaBytes": 1266,
-            "metaSha256": "1b3afad70aef0c7684efd42e11baac9d96c2984962076bfc0b4740b285a85e5b"
+            "metaBytes": 3370,
+            "metaSha256": "c8fd62e159c180bb1e73bb97cc278d7928b0f5f275756aeeef8cc367ef4faf01"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/FemaleUnderwear02_diffuse.png",
             "guid": "d4fd23d5fee332b4399d10cd666197e7",
             "bytes": 221311,
             "sha256": "cf7400b061cd70b2b71146d427f01c866e267bb088b1cf8b92624689e83237e6",
-            "metaBytes": 1296,
-            "metaSha256": "0e3c61b1962623730dece9a96f15b408df372b41232c6815026808a8fe039d26"
+            "metaBytes": 3365,
+            "metaSha256": "4d503583969716717b265cd9d1fbc6ad4094485112d40c6feaf074e9f8c60ab3"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/Female_Tshirt01_Albedo.png",
             "guid": "c7fd9103594884fe5baf9fd5c795def4",
             "bytes": 42859,
             "sha256": "0620135e4a7f5c9131bb846eed4524187bcda0318313495f320c89b69bced4a1",
-            "metaBytes": 1266,
-            "metaSha256": "5568880d212c5b291c182969569a996e437cb4459376fd0ccdd55fae843bcc59"
+            "metaBytes": 3370,
+            "metaSha256": "a1483d69c52bb55e90b748b710d65a755d812bff5776661e2825a193cfbf57f3"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/Female_Tshirt01_Normal.png",
             "guid": "1f951d479297c493296d0a40c193760e",
             "bytes": 203445,
             "sha256": "0ab8d041be5a89d8455c71f75c12593e277e1d4ba0e5002706abae7503972f0d",
-            "metaBytes": 1265,
-            "metaSha256": "487995fd3f8ec8929ea9e1e1d2ef43b6b45f62e3e43e01de8c4c4b2e67d71e39"
+            "metaBytes": 3370,
+            "metaSha256": "0f85304f7da39564022fc876a2844d0471a1993c5a28e586e1c07dca4544aaae"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/Female_Tshirt01_Roughness.png",
             "guid": "16c2c8e5305fb47d7bfb5beaed24f6ea",
             "bytes": 19538,
             "sha256": "228733e9422069581d629a8035fa090d8e2dfb6fd56e5d330a15509b6586c73e",
-            "metaBytes": 1266,
-            "metaSha256": "cf348e4463f9ec8b0c0b713f38d23d825af68ea555039bfcf79b726b5be0a2a9"
+            "metaBytes": 3370,
+            "metaSha256": "9ab96938322c2e2a6cc0d1b110195979db1e03887e0cc2796ac9dabcefa577a8"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/Female_Tshirt02_diffuse.png",
             "guid": "4d2fbc2e8180eb84797f3626dd23187d",
             "bytes": 565555,
             "sha256": "219a6ea780689d0996c228780af4f4a9eb6eda30a6f11784a346a7aa503a04e2",
-            "metaBytes": 1296,
-            "metaSha256": "213522fb25dc841458a6e1b2a0f6464938270eed66baaded3e581e9a3ea8edea"
+            "metaBytes": 3365,
+            "metaSha256": "01f4da54f9ea0f02fb6d566c5ccaf592de48b73b0d9d7c0951ba0c81226d335e"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/HumanGirl",
@@ -2020,40 +2020,40 @@
             "guid": "da58eabdd1cbbce489015a6d1d956d63",
             "bytes": 30737,
             "sha256": "1f7f2213d8549165f1bc51c03c483731eb0b99749d1c42e312f0d5a40f04ba0c",
-            "metaBytes": 1296,
-            "metaSha256": "178b06a430f0e66840dd75db8f1f115b800675134bc3b8b0faef3ec744302313"
+            "metaBytes": 3365,
+            "metaSha256": "e9f65b6e81d8bc8df14ca19fe33aa74a7fe073cbcbdca20bed78c98b17492d51"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/HumanGirl/GirlShirt01Colorb.png",
             "guid": "b706faed77ffcb0478cdcadd59d9a3b5",
             "bytes": 41949,
             "sha256": "53079ac4cff67ef3d039c315fb70a6a8338d527bb6b1ef0d40a3b330c21353e1",
-            "metaBytes": 1296,
-            "metaSha256": "930e413d105da2910cc2696c1fd7525e6eb79ce1aa860b463feb0d189110f312"
+            "metaBytes": 3365,
+            "metaSha256": "0e6734dc13a4905f38e3323e00179c5ac3b85ae5898868ba2431d9c762eb94f9"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/Underwear_Albedo.png",
             "guid": "2b3d17febfc1bf64f938a02e581c33f9",
             "bytes": 399713,
             "sha256": "513027455fcea9c32f81c9cbc2b95dac52d76d393f4a98c6ca0536bf29a11c24",
-            "metaBytes": 1296,
-            "metaSha256": "90fde88edcea039ec7a5259f3f19c83b6a3bebad6581f269f7d811d2782934e2"
+            "metaBytes": 3365,
+            "metaSha256": "8d881c15ca402f79632d9c7c94859a93fca9c94bd19bc9d04f04120688949808"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/Underwear_Met.png",
             "guid": "e28d4e605f134d64d85651d9ef714272",
             "bytes": 111,
             "sha256": "6375afd1a7413eae66c90667ed342d89a0a830e2b635b78bde637abde06ffd16",
-            "metaBytes": 1296,
-            "metaSha256": "e33510ba181cd0603cb81e2796f9f0cfb06d2ebc821af13a7e3d613bf994fe01"
+            "metaBytes": 3365,
+            "metaSha256": "1055a2284349d563a072ebe734471954ec7f2df1040b387c2e750ab281eb68bd"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Clothing/Underwear_n.png",
             "guid": "e4ad8f2fd2835dd44a82065d7c918327",
             "bytes": 1005257,
             "sha256": "bd251dbf8e2c1026b1bb347045a162cafb679638e36dcef349c6ad89633b86f1",
-            "metaBytes": 1295,
-            "metaSha256": "41d66c5a1f03232b44c946d9b41e5f5be5c416b2411b5c9c18af1f3ca6d92319"
+            "metaBytes": 3365,
+            "metaSha256": "b9acc93a2ced6a2a94de47cec0771fc67b9123ea5ce85f8b39525d836809d277"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair",
@@ -2076,96 +2076,96 @@
             "guid": "2418efa90464f40258e3c2bc6b8bbb24",
             "bytes": 2563,
             "sha256": "064a7ee617347b9ab11b982e9ec2699e3039ce590a997473619a8f3360c708e2",
-            "metaBytes": 1266,
-            "metaSha256": "b5d163ca42a72327eb2a7554d13beed3f69507bd4c734b8b71a14788e6e7021b"
+            "metaBytes": 3370,
+            "metaSha256": "f26645d024c28d48aecebd4f490a53e3d6f1b2339ef8b9fcc02677b3fd3552f2"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair/FemaleEyebrow01_Normal.png",
             "guid": "37b21ad4181b04663a487f015301ffb8",
             "bytes": 3980,
             "sha256": "1e26863659ccd1f95795a7e8b4cfa02a1303e2a1b18f786d96ce21b9287a03d0",
-            "metaBytes": 1265,
-            "metaSha256": "77c3fd296f707a741318e928eee156b593014e80d80f8024ae0af6d0cc188b4f"
+            "metaBytes": 3370,
+            "metaSha256": "93039dc742c80fc96b76073ac14d54d207fe6afeda414d918efc339b3e40976b"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair/FemaleEyebrow01_Roughness.png",
             "guid": "35e12337b6ca744e195cc19adc2fb8bf",
             "bytes": 948,
             "sha256": "da02dbddb18253373436f775f7e92b2ce5ebb66fb07daaa49c6a9092b2cd5d74",
-            "metaBytes": 1266,
-            "metaSha256": "8becddfe50f2bb92586543a3d33e7969fc718f343fe6ed549c80d290b79f1f96"
+            "metaBytes": 3370,
+            "metaSha256": "247b2ac83fba497428bcbac7e3e5b3564239ea76dc76c22037c58743b4cabd32"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair/FemaleLongHair01_Albedo.png",
             "guid": "b8ce21decde314b64bf5c02150bb2963",
             "bytes": 57690,
             "sha256": "e22ded7ae65e80ad7a31a808b43a05ad8e6e2266f9ee97cf047e042cb75fdfc6",
-            "metaBytes": 1266,
-            "metaSha256": "1210ae1865fe1425376bd6a3abb62e6ca473f2c36596f88db3f380f3f03b1b49"
+            "metaBytes": 3370,
+            "metaSha256": "c5d0bed622a135f95ae8fce596f504f377b8efc8bc4b8a967c67d225fceb5d18"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair/FemaleLongHair01_Module_Albedo.png",
             "guid": "1728ae09e26524f7ea24cc5be258747e",
             "bytes": 15697,
             "sha256": "50dbd3c0d4209e1407fa27393df7182be8b04b2b0ea5e1964ef6e74cb1012aba",
-            "metaBytes": 1266,
-            "metaSha256": "86fa1bfc83086b54b3c82630e66d0853a28b560cccd01137f10a079210a56c67"
+            "metaBytes": 3370,
+            "metaSha256": "ea12a283f245c9ab077b6fdd67a56dd43ad2035573eeb168b38d744641e37cc4"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair/FemaleLongHair01_Module_Normal.png",
             "guid": "733a92cc8c2044955930cab23410903a",
             "bytes": 98599,
             "sha256": "4e5c70d34f9ac43e4b0bba06eae14811b8663b959a3d7cdb95da5ad441ac3b6d",
-            "metaBytes": 1265,
-            "metaSha256": "82d0abb49ceda2dd8ea88a605d569e398e05666905afd4abec330703aece28ea"
+            "metaBytes": 3370,
+            "metaSha256": "de432adf4d681ee49bb6604bcaac2645e445006f87222d42b142709d3276e668"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair/FemaleLongHair01_Module_Roughness.png",
             "guid": "6074832fa0b664f3c8aa1b13208f2bfa",
             "bytes": 16940,
             "sha256": "e129259375219dc75ad2c9a82453ce589bae5b7dc2006038f1bd775e4bad7e15",
-            "metaBytes": 1219,
-            "metaSha256": "65ecf22aaf1817ac3a18aac41f63e12a19b0935238bb89c05e0355aaf6b63684"
+            "metaBytes": 3365,
+            "metaSha256": "4d9c75805dc94a246387e8b75a5d6aaddd4fe86839826cb749ca0cfd7814740d"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair/FemaleLongHair01_Normal.png",
             "guid": "51af9d51ef86e4b5b88b109f0acc4faa",
             "bytes": 577299,
             "sha256": "35949407c36b0a4bd96b8f6cc11cc0b9eeec7c501c9cbdb2b9758734f5d0c2e1",
-            "metaBytes": 1265,
-            "metaSha256": "81f5f3e7e9477d6f4ab55a9d8f60f5e40aa9587b728bd8818ae0d77b70c7daee"
+            "metaBytes": 3370,
+            "metaSha256": "5ab6aea56e3d7da83180890050a6597ec59874fdde5a2d3ef1dfc2b34250ad7f"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair/FemaleLongHair01_Roughness.png",
             "guid": "a64ceed9e05dd4321afd27062f44e4e8",
             "bytes": 62635,
             "sha256": "611b9aa38bacb6bab4a574a69bbb39a2b8dda079d1f767f146f202f019839200",
-            "metaBytes": 1219,
-            "metaSha256": "e28e64e136f02d096b1fcc54c9eda28035bd028e5a729eb3902213aebe46ab81"
+            "metaBytes": 3365,
+            "metaSha256": "a5d2fe81dbfd25f8833a4ab34d6048b573fb2d9cbdb1448ecb0ea30205960241"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair/FemaleShortHair01_Albedo.png",
             "guid": "8e3e85822505e47619ce96f92fcdb1d0",
             "bytes": 75159,
             "sha256": "e56ae08a5e27baa726d8ecbc2797d11f46b5c02fe773ea2d1106042385d8dcf9",
-            "metaBytes": 1266,
-            "metaSha256": "54a3e1a6cdfe7cb41627769f2491df6172bb3b6b4fe7ccd39b466a29277664ed"
+            "metaBytes": 3370,
+            "metaSha256": "90d768b7df077d3add4a4fdfab5ceeb55a3388140ecfb0c2dfadf1e6d1167278"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair/FemaleShortHair01_Normal.png",
             "guid": "f8f534d6cc7e94676b6d85fb0b9c3360",
             "bytes": 848799,
             "sha256": "8cb4983940353522cfb23d2be79c5cd6b648a18c3e7ceffba4503a24d14f13d3",
-            "metaBytes": 1265,
-            "metaSha256": "334de350768389988aa4144e9c341f44a841cbe62a142c133201b778ffc41cec"
+            "metaBytes": 3370,
+            "metaSha256": "3af2a1df85167b12288816e6b7fb28e0fd30fa44f98a89d6c698a9493ccbae5f"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanFemale/Textures/Hair/FemaleShortHair01_Roughness.png",
             "guid": "451a1a952265b4789b12a998234a8a47",
             "bytes": 228535,
             "sha256": "f7e53370f257c2035cc227ea6e2eaf87d0663b6d08548ec337816fc3c50eb10f",
-            "metaBytes": 1219,
-            "metaSha256": "34301a54694ed6d054cf66b89e10c2067af8cab0b6d5686069d0e0a00da78bb3"
+            "metaBytes": 3365,
+            "metaSha256": "039be7b8e154f7acadf4de5acc9b2bebf36447fce419c3ebe2d4dc3a3027d5d5"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale",
@@ -3044,72 +3044,72 @@
             "guid": "526d7cb7eb43b4863a298bf711590057",
             "bytes": 1102451,
             "sha256": "a4b0b648f7a19c23ccfd3db762bd3e2531f619055598b8cfab7e4d6ffdfe8b57",
-            "metaBytes": 1266,
-            "metaSha256": "51a8123066f2c3dd74060ec27e3b71e97e01082a25841c961f244b89cc1848b2"
+            "metaBytes": 3370,
+            "metaSha256": "0c97ce86c2a1d0391f4e704ede70317152f398ddd18f8c74c92f98b6e9e0e064"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Body/AlternateBodies/MaleBody01_Normal.png",
             "guid": "0e6c3ac2e61c943a4a65fa6756b40377",
             "bytes": 1007931,
             "sha256": "cc3db1995b66bda84dcbc7b628cb1e6347d8ff52cbd6ef12d35fccf0d38b3855",
-            "metaBytes": 1265,
-            "metaSha256": "36e47a9de09d106f4fcf763f6e31da4cb2d1534252290f0401be3e1de719971e"
+            "metaBytes": 3370,
+            "metaSha256": "ea169da6c9bc0fe4cbce8ed9d3b6fa37d06a41e823bdd16b42bdb8f9cf6b2aa2"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Body/AlternateBodies/MaleBody01_Roughness.png",
             "guid": "b41339c2249f3471b9594014b47be252",
             "bytes": 238406,
             "sha256": "5850126fbd757202c6f756c5cac4fdb883b1d066243c2c38f3261b26e8f6ba7e",
-            "metaBytes": 1266,
-            "metaSha256": "01bc2f0346c8a7e95e8f0b7b58d7578d47de399e69b97d7db003fee757c32715"
+            "metaBytes": 3370,
+            "metaSha256": "27159b2adc0504adf62491fdae3119406d4a2b858b3673d873ff19ae3515028f"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Body/AlternateBodies/MaleBody02_Albedo.png",
             "guid": "3e66e606ba1f54a5cb5a32696fbd1144",
             "bytes": 1082242,
             "sha256": "f819829c2bc6e596c85084ae50c5efa4fdc2853c09ddf54f814dfdd9448f814b",
-            "metaBytes": 1266,
-            "metaSha256": "b38eecc3f9c5eea5a8c7d66477c6221c359bd2930cabd91a9603712d15992966"
+            "metaBytes": 3370,
+            "metaSha256": "2d210cc92efe0606fc66af9e1afe18bdbe5f08d3311c556582131db22033531d"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Body/AlternateBodies/MaleBody02_Normal.png",
             "guid": "05de8749b00df4f3ca59b5b090da0348",
             "bytes": 904288,
             "sha256": "533674b751ebc03e2b5bf22288b9d1bfef5ef06463ec350550a9ce813004b530",
-            "metaBytes": 1265,
-            "metaSha256": "63e2e9dab3d6f743dd1025a438a33b4dcea2ef0583d3eee17eb73a5a2d92053a"
+            "metaBytes": 3370,
+            "metaSha256": "6d683e250b0f9751a41d3e3d5b4c5c4b9ed35ba46f136165de2ea98c77a1e12b"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Body/AlternateBodies/MaleBody02_Roughness.png",
             "guid": "46dbf384459064a7d8cd188b79cc0ad8",
             "bytes": 249722,
             "sha256": "cfcd24a98256c4d523070350af78d18c735f2b8107266bb2fe1d4fffa9937408",
-            "metaBytes": 1266,
-            "metaSha256": "e92bf2e99bc15acaa0d7ee7758ca1f918557a3b6cee846c6e8f4244916982231"
+            "metaBytes": 3370,
+            "metaSha256": "c6550de153877e49b55b8acb7ae8f981b4ea8922875068ff7c9dce2dd2ebd392"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Body/AlternateBodies/MaleFace02_Albedo.png",
             "guid": "2c8de979750364ca1977014b515c2628",
             "bytes": 502838,
             "sha256": "6e89de3c21bb6f34cc737d2630661b8812f8d74367e8a83eb3f2f46d1fa3ddd8",
-            "metaBytes": 1266,
-            "metaSha256": "4d0b2c939a1e826b26e95e47bc49a7891283c1e54226ef35c3dda82f90c667c8"
+            "metaBytes": 3370,
+            "metaSha256": "a32d0148800624703540bd93c005939c8f74b7b5a3da037d9f6e480e23d059b3"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Body/AlternateBodies/MaleFace02_Normal.png",
             "guid": "37077d9ba1fa448b59a8e443ba69aa50",
             "bytes": 378071,
             "sha256": "50c5814d3d5ecc50f7bba2fd6e129084b888479e6151f878033d5a5b40409151",
-            "metaBytes": 1265,
-            "metaSha256": "527d302a424917fb0e4c09d895129f1b3b009b9479b72c8476e125bc3b1df0e5"
+            "metaBytes": 3370,
+            "metaSha256": "620965cccb0d5b93ddd2bb672ccafacaeb63a5ee312115f3645ed7a56e8c997f"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Body/AlternateBodies/MaleFace02_Roughness.png",
             "guid": "6959357426ec445caa2327a5eae3609c",
             "bytes": 108491,
             "sha256": "dbb6b9cd3bf1f2446021ebca12c87caea8bda4ccf1ab25529f26341a31c48ba8",
-            "metaBytes": 1266,
-            "metaSha256": "0676303c74808825681b33bd307a85e52b30fd87703dc9601f7302ee83319c72"
+            "metaBytes": 3370,
+            "metaSha256": "87e0da4ab9691f2b14d799d70b665fe36612ee3e99c5d0d1c2c692f86e060b90"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing",
@@ -3132,64 +3132,64 @@
             "guid": "7bc0f0bdc6f883c459d374d38641d064",
             "bytes": 324340,
             "sha256": "241fa5200d57f2d8e8495a4f38801b24119b012101bd211ac029aeecbd081ba7",
-            "metaBytes": 1296,
-            "metaSha256": "b73f44f945382c611e26a4781f8ec23ea6f5cff8ad7a5798329e79efc7a3e4f4"
+            "metaBytes": 3365,
+            "metaSha256": "e3ebde37c297f5aa1c85efbf665c789e7f2f083a5a77ed17f3544f4797e7f36a"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Boots/Boots_AC.png",
             "guid": "5a80848dd497afb4f873a0dd583c683e",
             "bytes": 156870,
             "sha256": "4eb0e1df9744ec5d23b7fd9bb31983dc6bd5c03f1475a6a059bdb0ea1e9a1264",
-            "metaBytes": 1296,
-            "metaSha256": "a6cd4d300aafab160b889a03fe395df1b2c737d9aef7b3d87a8db6f18106e368"
+            "metaBytes": 3365,
+            "metaSha256": "d9b719c7fb43326c817f23c05b62f273cf32191ad1c832e76bccb700a202994f"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Boots/Boots_M.png",
             "guid": "764f472e4df1fd041867bdba7be33049",
             "bytes": 66773,
             "sha256": "e05b310a16823e4a9225e7427348f79487d2e0f1857787b852db20df51a061ff",
-            "metaBytes": 1296,
-            "metaSha256": "f72331f980fad291cdf781f851745d7e0b505a1882730500d174f3511daba501"
+            "metaBytes": 3365,
+            "metaSha256": "6103e4b775c119ae9571b986b366c2c3ae38062ba7bb6b8bb6656a04f5611043"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Boots/Boots_N.png",
             "guid": "47fd7215ef1b43c4285b2ef788190d0d",
             "bytes": 181657,
             "sha256": "d4e3000208fd611921f2d496976d0685d15801797645d097e7bdd35c50164891",
-            "metaBytes": 1295,
-            "metaSha256": "3dc4521c63939f0d07428c4145f64bae16c429b1dd0e5b923f99981cadce8b82"
+            "metaBytes": 3365,
+            "metaSha256": "cbdc6029cb19532846db570a5da6694fefbaa6c4efef6c3e20c988d533357727"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Gloves Of Hammer_albedo.png",
             "guid": "1adeb37af9a4712449119591bc6bc0b1",
             "bytes": 1538228,
             "sha256": "a3772de66801adffa9bd3c9727bc443de0805f854621aa82e2e0a1d021e0a1f1",
-            "metaBytes": 1296,
-            "metaSha256": "535000359299361ca3d67ffc7d253f290d295c1ba00944ba947e26e7ca781d3b"
+            "metaBytes": 3365,
+            "metaSha256": "412014a148704f98767811d44f301dc4e557ebcbdabc062d78a22c11435ded06"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Gloves Of Hammer_ao.png",
             "guid": "7da1adc1727af9344a85cbaa75e8c769",
             "bytes": 180115,
             "sha256": "b8c730160c36f2c705d22c5cf26a12b3e7a5d9ac01eca2f8db120beb139fdf3f",
-            "metaBytes": 1296,
-            "metaSha256": "16e34d72a0d8b02334bcedd8af4844ff2e5ab6df0db90f998b247b2d4edf52e3"
+            "metaBytes": 3365,
+            "metaSha256": "efd6da23f8d105637765250f6a4a42ebb05049955600d0ad7f5f8a5f1817de33"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Gloves Of Hammer_metallic.png",
             "guid": "cf83ec15c17ba4344bdcbeb5eb299679",
             "bytes": 627377,
             "sha256": "a2a5e590f32f607ecdae957575354dc0e48a934760a9b6dfb2b7e2b22371f2ce",
-            "metaBytes": 1296,
-            "metaSha256": "4faa552ca18cb9516a976f6896b4f24111b1069feb4a72de131bd736904db04b"
+            "metaBytes": 3365,
+            "metaSha256": "dad2b78fa515ff9a8736913d2c095104ced44e917b717e4390290b55db7514fe"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Gloves Of Hammer_normal.png",
             "guid": "d8a98e52baad5ba44bb9b728299adbdd",
             "bytes": 1672713,
             "sha256": "4b04b45b9f8bc0591a7893ef9cf0cac6a995cb04f64ff96d1f5a1b8729a46d28",
-            "metaBytes": 1295,
-            "metaSha256": "b5ec7be3cd29622c5bf29a2c417d9ca29641d6cd1aff8f571072f0320872c92e"
+            "metaBytes": 3365,
+            "metaSha256": "6e4c0cb36f5e910cdd724a2bd04f3178b31b5ae59d45794ebbc5ec5e2eb9de5c"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Hood",
@@ -3212,72 +3212,72 @@
             "guid": "c279cdcb3105cfc49a15067034db7a11",
             "bytes": 174001,
             "sha256": "d3e815514255012dfc51f2bc4e97786fb3787e69936cd46490862f70aca2ba58",
-            "metaBytes": 1296,
-            "metaSha256": "d4f0dc747d79ceb25594997d53803cdb8fe8ddcc1c615512a837653d4dac3963"
+            "metaBytes": 3365,
+            "metaSha256": "16e383878a652d1d54fb4e106011bc8a25b1b1abb4bcc860253789e7270f98f2"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Hood/Altar_hood_M.png",
             "guid": "5028f062ca8cb72449380d97468b5c26",
             "bytes": 82429,
             "sha256": "8024b8804693ab141639705442972cc13f8a51e16500de1be4b15dd49f5e8832",
-            "metaBytes": 1296,
-            "metaSha256": "5055f60f27058c23b84bcf7a7bfb439bc80e4b23438590c2d0a44f26dbe36756"
+            "metaBytes": 3365,
+            "metaSha256": "d2a2d7426584684da8b0eae17af2ded92417655a06da1ef545408ed3fb300f0d"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Hood/Mystic_hood_N.png",
             "guid": "5301c50df4ca8e34dbb52fade140a26a",
             "bytes": 208382,
             "sha256": "f1ba51cf4bac8210da04a7c935c101409ad7972b8b32f8da0581767e25a892d8",
-            "metaBytes": 1295,
-            "metaSha256": "b63854689ddf345084af695598aa5f3a418203169f8500c63f1eef349684279b"
+            "metaBytes": 3365,
+            "metaSha256": "ebcd15e056b8ce7efda99adc57e700660862a991d86a49f7efd8f132d10ee2fd"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Lower_A.png",
             "guid": "551c7ec70e653a540ab28fe87fdf6038",
             "bytes": 1087246,
             "sha256": "bdcda5329f13ccb114f0769d301a857b8406861724901671fe7e21c9f4c11c5e",
-            "metaBytes": 1296,
-            "metaSha256": "a0039857fcb309b7ba00ac425cad4c1221c1643f1bc01963b78f2abb5b0a06d6"
+            "metaBytes": 3365,
+            "metaSha256": "8aa44da698c5f53e830478a0039f0836bf45ae1d0da5e7e535fbf56e4c03c7cc"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Lower_AC.png",
             "guid": "41bb56afb471f2d44826da06dc58e18d",
             "bytes": 489315,
             "sha256": "204fbf314c12c215e840cf4c05a4591f843533559c5817ee24c73bb3aa5f1449",
-            "metaBytes": 1296,
-            "metaSha256": "5e224d9f0db0aa37d8f7a79a089a1396a3cc6d4e7d41af4504e53173bf2d6b25"
+            "metaBytes": 3365,
+            "metaSha256": "5ae160326e7bb42a30c1bb2fb8bcaac015a75e642db11b3744b4957fd3765824"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Lower_Adesat.png",
             "guid": "76a9cf3ae5866604d8eeed4b2cf5f8ba",
             "bytes": 391273,
             "sha256": "37304d776b914ea461280e4c35d935d87f4a3d58fdd4a3452f92839f4cbc333e",
-            "metaBytes": 1296,
-            "metaSha256": "0c3638801026315e5ad27538245e27b3eb07bbb91c5d7dc25c0568dfb3be75a8"
+            "metaBytes": 3365,
+            "metaSha256": "6903844087a6fbf38306f476e26399d3f0aff6ad11a390d6a19b358def51fee6"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Lower_M.png",
             "guid": "7c693e04b1e508548b476ffb2d4b4548",
             "bytes": 308317,
             "sha256": "102eb5e07345be9eba76b2bbcd4612dd38e7246307a536f8620f620d6ab046c6",
-            "metaBytes": 1296,
-            "metaSha256": "0d01a554ae80005543ef66132663b97a7133a6649ab02b1b60f02e4abc3e7bae"
+            "metaBytes": 3365,
+            "metaSha256": "40e4700e99e1a4851c217415c2d1523f33019e4b070efa9cfc4af7c87771250a"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Lower_N.png",
             "guid": "56671f7c16320ab439baa6278db5b384",
             "bytes": 776896,
             "sha256": "7eab96c9b45909dc9cf5c2fc537188aee54d6a7e2097b96af620103a8b2a00b7",
-            "metaBytes": 1295,
-            "metaSha256": "a128fe0a3b3f6de1b6c6b6c7ad11015f424048bbf3dab16a9e9f47a97de79d0f"
+            "metaBytes": 3365,
+            "metaSha256": "fdea3df517ef5b0656208ecf329068f3d919fe0d1f7d77a4f9c36dbd81e13536"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/M_H_Underwear_Albedo.png",
             "guid": "42a14c30761d02648aee3c20858ffdae",
             "bytes": 46120,
             "sha256": "728432f3172dd84249e6ccbe069b45993667e4593515850293cbaef52b4548e2",
-            "metaBytes": 1296,
-            "metaSha256": "ea02e0718fbf69fdc0ba2c8528f64f78b5669b24c907d9f2808265d412bedbf9"
+            "metaBytes": 3365,
+            "metaSha256": "00a34249a613a648185e9d9a3934ba7d5433cc8106ed77c59c8b6ae3c38ab02c"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/M_H_Underwear_Albedo_Mask.png",
@@ -3292,96 +3292,96 @@
             "guid": "0b387c31f41888947aa0ffb2fbbd848b",
             "bytes": 116,
             "sha256": "785dc5062b902189bd910b905ed08d26f6b4898553c08c5d76a831faf8b6ead7",
-            "metaBytes": 1296,
-            "metaSha256": "25e97722bf24125fe698caf2dbe923b080706e030162c9a7672099ab2398227b"
+            "metaBytes": 3365,
+            "metaSha256": "faef073088d775dd9c0d8ab9cf1e43d8977c7f139ff3dbaf7e215952881275cc"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/M_H_Underwear_N.png",
             "guid": "32afddac09b8ce5479274e5822dbb54d",
             "bytes": 181823,
             "sha256": "2ddba6d0048dd95182276278667ec6cb25fae1e7fc0c153abfdfdb12b592592c",
-            "metaBytes": 1295,
-            "metaSha256": "5bac76c5b5cfce1112b583fd0885f9629721d9257fd7e5667636d617503b0a8f"
+            "metaBytes": 3365,
+            "metaSha256": "7676f35b380e286f23b0b0f982906e393e40c78294ddd097c374fff39e574216"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/M_Pants_00_Normal.png",
             "guid": "55c307f00e33a424ea317251a9ba1363",
             "bytes": 2358525,
             "sha256": "2c034cd1b09ed2255d5afecde6b17dfa38ba5d1ea61b2e81feeb290eac299c29",
-            "metaBytes": 2379,
-            "metaSha256": "9b4b0cd38b847a93e0bf325b553694dbc900cf656470271186348a8f542f6454"
+            "metaBytes": 3730,
+            "metaSha256": "a044c654548ec5f9a81c3bf00c8e857e903e70f1228ae82b0ed8d3b23599a6ae"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/M_Pants_01_Albedo.png",
             "guid": "9e01d57b8b3d1a34ea24022a589d3ac7",
             "bytes": 2379897,
             "sha256": "4529bdf557049efbf11cb7d6064279254e6cda3b64142bd65e5c8669f9d596a5",
-            "metaBytes": 2379,
-            "metaSha256": "92fdf04e3e70de0bbedf772edc617b31da0818385dee0c32312bdeee5e6f53b0"
+            "metaBytes": 3730,
+            "metaSha256": "0f0ee229d665da169f47434de0df731ce766c11a129158596b1ab597713d1730"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/MaleJeans01_Albedo.png",
             "guid": "567469b0394184aaa99756a0d5bc580f",
             "bytes": 86562,
             "sha256": "9fd77d908d8f58263ea18809b1e908e462448e502243a20e9854f2e8d063ba36",
-            "metaBytes": 1266,
-            "metaSha256": "4d7c8382735344301a3a5a6f352eb8c93e10d47d724b16685c6e12a692e93fc5"
+            "metaBytes": 3370,
+            "metaSha256": "27437aa3dad262b457aa1ebe80efe562994fb94e25d5133fd5e975a63d041203"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/MaleJeans01_Normal.png",
             "guid": "e822c12c3b38e4cbdbb419c94040eab4",
             "bytes": 344517,
             "sha256": "aefd5a46748edcee5fab6e5a949968fadf37cc608a8e55a8300234df15140e56",
-            "metaBytes": 1265,
-            "metaSha256": "6a51a287ba6892a34e5fc83d7a74cd72f06b48a985c4fe2ebc1521880b6292ed"
+            "metaBytes": 3370,
+            "metaSha256": "749a0e23de0dbb4319db26269d39c01cb48449b3c294141230cbffa1a896337d"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/MaleJeans01_Roughness.png",
             "guid": "135fa583abb9749c6bfec8cd5afa178b",
             "bytes": 94426,
             "sha256": "065e9c8db3022d109d2f1a916ce2ac67ee4b1283271f3179009413dc7a7feb00",
-            "metaBytes": 1266,
-            "metaSha256": "80ea1378a6f81247470bc788f2e6cf117fc9b48aee12a695ed4d5e111a4f1597"
+            "metaBytes": 3370,
+            "metaSha256": "d9be936f92258f0dae0bdb73fd007fe04efece00bfc42d0c7d20b55d0f67be48"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/MaleShirt01Color.png",
             "guid": "7e921b7c55c83334d8e40a5114831db1",
             "bytes": 34408,
             "sha256": "39e274d4c0b7c06c7a696fc4339509a5d6b7b5885e2a195656c472ce8340c330",
-            "metaBytes": 1296,
-            "metaSha256": "a1a0a9427cd10a2e3abed4dbb791a7b838731d24249bf98bac6e0a74ee850ca4"
+            "metaBytes": 3365,
+            "metaSha256": "ae426ef2dbfde6447bb13bc141ad66ebd1b1d34a5e36a6f5bc11aab27897ddf1"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/MaleShirt01_Albedo.png",
             "guid": "f81cce6b25bb84582870e7d712d68918",
             "bytes": 151431,
             "sha256": "caa75c32d3d7b00ac0eb4fc3c3aa560926543fa0d52e0544d9d40f90d4e06c94",
-            "metaBytes": 1266,
-            "metaSha256": "8b2223eab8d033d8ab268e08ed895cb2a68ed1ab8db80a60732fedb8cfa889a6"
+            "metaBytes": 3370,
+            "metaSha256": "1254e87951a7acbcb6bac033579b9cedd0ba355794d9abcbf4ccce8ed1f5230c"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/MaleShirt01_Normal.png",
             "guid": "f8cf9468b3cf148148dd1f220bda6c17",
             "bytes": 247533,
             "sha256": "043fb8955a1e1316ecbf23ccfe5b3313b9f8b4cfcb05883355344c0e58b9b1e3",
-            "metaBytes": 1265,
-            "metaSha256": "17185588c1264459602caafe6ed4156659980531b80a80ad0e46ca2c8d67db4c"
+            "metaBytes": 3370,
+            "metaSha256": "39c0e19661123cfdd6cc0adf3ec78b51f9e8eab7b9d9e981b92887be3b013847"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/MaleShirt01_Roughness.png",
             "guid": "1f1dcad09715f4c269eeb34c63889148",
             "bytes": 9372,
             "sha256": "6568a4586ea0ef773abe8dd287c3215b6aba21d48ff9f4ede93b2520fd3014a1",
-            "metaBytes": 1266,
-            "metaSha256": "92b0db6c3b8ec2223b2e204638cec154088e1391d614a97dedd569c75fae8fc8"
+            "metaBytes": 3370,
+            "metaSha256": "c54a35f20fd5e5923b296f1b56fbc012f6e2f4285feba3b8a32701fa66a94a64"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/MaleUnderwear_Albedo.png",
             "guid": "6c28ac0bb8720487d809016aba0fec2b",
             "bytes": 24582,
             "sha256": "df53e949108c2508c46b0d82ed5ac160139d96f480b8d587c42731d63261c4b4",
-            "metaBytes": 1266,
-            "metaSha256": "4ac4325834caf3591c9a2dbd0349a7e021dacc80aa306bc726de78914d55bd1c"
+            "metaBytes": 3370,
+            "metaSha256": "5f0aaffcde3a829baab7da9fd30889a81ba67cded66ba417544c818f0e09f1dc"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/MaleUnderwear_Hearts_Albedo.png",
@@ -3396,40 +3396,40 @@
             "guid": "b8e56af9c8f384fef8e5a1adc1d1df8c",
             "bytes": 120818,
             "sha256": "01c28f5db1781c76d17d612b9222a8c7f6991e65b1bdbb3d09d7bc049df0f3e2",
-            "metaBytes": 1265,
-            "metaSha256": "c86175c252211238dd612a934592fdf1c742333e49db1233d28f9eb2df9a13cf"
+            "metaBytes": 3370,
+            "metaSha256": "9266e65fb5aa94bf4dfe9669dc8aca0f1cb06c8e5e57eac1972f5df99c74c5ad"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/MaleUnderwear_Roughness.png",
             "guid": "687094bd323754d0d831e78ebb58962e",
             "bytes": 18247,
             "sha256": "b433bb47f611804626d833f170502c084c702ce3e2fd3dbbb01c4862c86b30b9",
-            "metaBytes": 1266,
-            "metaSha256": "1e9caa7384ecb02f92356f0351bca29749cc843565274ffc96e0d795f51f8e8a"
+            "metaBytes": 3370,
+            "metaSha256": "d3b896f80e317727179cb0961ecefcaced411b235707b8b3e625adb90605a8dc"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Monthly_freebie_robe_A.png",
             "guid": "190f086560d9d074e80a8f3521bb312a",
             "bytes": 3991962,
             "sha256": "3a2d977c259bb3f23085fa17c5c65df267f5f1b304617f7cfceb355a29a04b54",
-            "metaBytes": 1296,
-            "metaSha256": "e1f747aa0999fe3dbeb11bdac2daa44c38e2e78a61703a23b7ad7dcdef18e467"
+            "metaBytes": 3365,
+            "metaSha256": "93e52e69d2dae09a3be9b247c15ac0769a74d3c44c84f21e2c95f1669722259c"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Monthly_freebie_robe_M.png",
             "guid": "b618dbe2b89dab847afa43354e831b4a",
             "bytes": 1331058,
             "sha256": "0e4d497fc1fac7346fbbba6d2815b7bc63ede6a1f83c68788bdd5b850d6c38b0",
-            "metaBytes": 1296,
-            "metaSha256": "29662fd3d3a4c2e1d9ae248a60407ee2cef14885445b1ad4bb276ef382676e0a"
+            "metaBytes": 3365,
+            "metaSha256": "a7e389e0ddd2e674f5fc6e47966e8a291dc8a40371ddad49620c774c570c8eb6"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Monthly_freebie_robe_N.png",
             "guid": "6d9c9711c26e1724ba86b1313c6fbccd",
             "bytes": 2031002,
             "sha256": "0d1ab465702119128bb20e4b0a5edd6a53891a7ba51450aafe787e097adb39b5",
-            "metaBytes": 1295,
-            "metaSha256": "9e9de82515a28b5efd3194b1f707ef587d930a399e56cdbbc2a320fa378ef07d"
+            "metaBytes": 3365,
+            "metaSha256": "b81f35608ddec4406ecaea89064b3b26a07671ac6b4f6e71603ec1da00d05a28"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Upper Lower",
@@ -3444,8 +3444,8 @@
             "guid": "6b20d4cb64eac1a428c43c70f32e53b7",
             "bytes": 777128,
             "sha256": "d4b209543bcf4777e8a557a5742db5bb087535c486df60711ab5647d77ebb67f",
-            "metaBytes": 1296,
-            "metaSha256": "17cf15bf3e3930fc2c0989373c4869b0231be2ea45f103093513160e626ddf5f"
+            "metaBytes": 3365,
+            "metaSha256": "5da04be520ba3dc2c41babb1f0016287a78a4e874ed73ab6f10bcfad36edf213"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Upper Lower/UpperLower_AC.png",
@@ -3460,16 +3460,16 @@
             "guid": "bcda8dd32d4b2ca4d9e09394664d83ea",
             "bytes": 309741,
             "sha256": "27c2b9998c6e74e720ff475936b06b9f9179e18faa4889d893c3d339aa4086e3",
-            "metaBytes": 1296,
-            "metaSha256": "e16afc49f989a33bef825fc09aec8a8436c4f83b9bd99ab45129fe811bdee82d"
+            "metaBytes": 3365,
+            "metaSha256": "ec979fd9725d17568f67ba301a19769dcf97750850d6bfed36d857d8a5f060ba"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Clothing/Upper Lower/UpperLower_N.png",
             "guid": "224c6f7738463de4f971dbd035fe59ac",
             "bytes": 746351,
             "sha256": "847c03e9ad802a343665f0dda5af8c704f22019ed3404fa54e1a6d7417588783",
-            "metaBytes": 1295,
-            "metaSha256": "c28f19521d7ccd9b20e51c0c4a4451a1f5d04670fb5f902aad6e51a9223b291a"
+            "metaBytes": 3365,
+            "metaSha256": "13dd2c56463ead9fb50fe3464132676ccb01789714a1b4dc8f025b4c872b12d0"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair",
@@ -3516,16 +3516,16 @@
             "guid": "5dd4cac4095bd014795faab9a4ae996e",
             "bytes": 88,
             "sha256": "83401f048dee1ce918db0d0913c37424450c8b378d1bc3f3295c50b810ad7d5a",
-            "metaBytes": 1296,
-            "metaSha256": "6118b6613b3f93eb13a04da00f0af526715c2779482edf8e848d92c6114cb935"
+            "metaBytes": 3365,
+            "metaSha256": "6b5f46fa9eb53a7a62b0c8c6f8a125b06c2a198207d39df60d60742fed4df0a0"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleBeard01_Albedo.png",
             "guid": "57c082651ee6c46c49734f31d176ba72",
             "bytes": 44948,
             "sha256": "e0920d83daafc1af6cfe319591189b9352460491782d59573f66377ce9867478",
-            "metaBytes": 1266,
-            "metaSha256": "2a40e4c04103cea1a136abb35db7493ab81167ac715c2666c12c2faf7b277b5a"
+            "metaBytes": 3370,
+            "metaSha256": "2c0d545829f102ad0548c7c49ecbdf0d7b14b3faf66de66fe1d2578767ac731b"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleBeard01_Albedo_Invert.png",
@@ -3540,24 +3540,24 @@
             "guid": "167405fbb227440db83e65ed90b83b7a",
             "bytes": 85036,
             "sha256": "d7b228f626bade3b45f626b9399bbbc2b98f4f7aca2a3d7c98fa2a7ba1862e55",
-            "metaBytes": 1265,
-            "metaSha256": "0038014e0a40fccf46b0c50580e17f8c8330bc05b32cf988f793b1622299a2f0"
+            "metaBytes": 3370,
+            "metaSha256": "20c22340702fcce54dd51de26c8e9bcb45683ceeeac68ec2b67e53c0eadb58fe"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleBeard01_Roughness.png",
             "guid": "a68cdc4df5eac4d7fb2382de34391ce9",
             "bytes": 14099,
             "sha256": "4f9b1c1b2c5804220b8b1a83ca5091afa6760825525d9f4c8c5b01ad3299861e",
-            "metaBytes": 1266,
-            "metaSha256": "a5a70eb594ff8347fe934550746c342d1d0cdf93f705735aafc62e02ab6d917f"
+            "metaBytes": 3370,
+            "metaSha256": "336b2138b326a448f396cc78d87378850a59abbf2994ea9e3f733253381c74c6"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleBeard02_Albedo.png",
             "guid": "50fd7bdf5bb124084af695f5f932709b",
             "bytes": 60779,
             "sha256": "b41c8e46ed37a6b1184508b3e2068fa593ce10fadee8cdda8b52a3a6d0d51580",
-            "metaBytes": 1266,
-            "metaSha256": "683c7e1a5fc16f9919424191e19280a5bf3b2b86188e01d8913459a83eb1c9b0"
+            "metaBytes": 3370,
+            "metaSha256": "8c976ec7adb5c4c52c400dd66055a267d374d6b743bcf99b84b779351031a00c"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleBeard02_Albedo_invert.png",
@@ -3572,24 +3572,24 @@
             "guid": "43f2ca917c7784aaebd610597a5b03a4",
             "bytes": 89483,
             "sha256": "23c17e4be8a1d5216fb9554f83ef79be7060a68a39214c6d01178965556ee7e6",
-            "metaBytes": 1265,
-            "metaSha256": "c79d04795303a51dc043822f8748a17fd901e5dea83a9cda993f62e8331f28ba"
+            "metaBytes": 3370,
+            "metaSha256": "c1a5097c93473d883ee8743afab06333948f0a82617df39c5b97df51b77af204"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleBeard02_Roughness.png",
             "guid": "20989ab7f7fcc4fd29424f7ca3ad427f",
             "bytes": 19994,
             "sha256": "2c4620bd2065f32cdcc927bbc8e9deed1a612cbd516dba002411e8c9269a3a71",
-            "metaBytes": 1266,
-            "metaSha256": "dbcf04e38d7b2d1cca2e78d76b39a863971ced3ba053277d70f97ac9daa788a3"
+            "metaBytes": 3370,
+            "metaSha256": "c50cdfc8214ede0f1289b25a88d4bc75a1035c3dba2d5c69537e7e788fff0bc1"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleBeard03_Albedo.png",
             "guid": "c822ebdcf1e9f4ea3ba74f8d9103876b",
             "bytes": 61803,
             "sha256": "03314c9963257c060dedbfa955fc979d2e0c3a5d4b01367c88afab763cd63d9b",
-            "metaBytes": 1266,
-            "metaSha256": "443e886bd2ab81cb3cfd7b8f9d45bf2a19db526d18620cdc06044fa2259822f1"
+            "metaBytes": 3370,
+            "metaSha256": "170c0bf77c4ede32e85e45145c89404b5a6930e929842bea3ab80b0ce8a6b374"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleBeard03_Albedo_invert.png",
@@ -3604,24 +3604,24 @@
             "guid": "09a1dfc8fbb1147c2afb36b5c2ba8ebd",
             "bytes": 107607,
             "sha256": "6c5e31302bfe96a6c4b9c2a70d2c3ec92eaac4184731144c8b2b7a8adfd691ce",
-            "metaBytes": 1265,
-            "metaSha256": "2a0ed42c51dbc495279800dc846a22937aeb945ceae6dfebe2d089c9192a6ec1"
+            "metaBytes": 3370,
+            "metaSha256": "3321b2e04bd8a85e6705edabc3fd7db00d5a2b7a7131eaf8d7748a194d62c0a6"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleBeard03_Roughness.png",
             "guid": "b01f10afaca2142209e116e496a8d621",
             "bytes": 19686,
             "sha256": "4e7e886b79cce0a86549d53626c34b32091f14fa05544e9b984232c57144e424",
-            "metaBytes": 1266,
-            "metaSha256": "ebb95e27421f73e74cdd971cb9eeacc98af348eab2b576419a56d450e57e2f85"
+            "metaBytes": 3370,
+            "metaSha256": "c435b067b3acf833de8077cc2bc34a2cce5eec42b631f704a94f8b3e1a66cca4"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleEyebrow01_Albedo.png",
             "guid": "46ef3ad9d85e747fa8c358dcc3165385",
             "bytes": 3013,
             "sha256": "aa195260d586652a080d78b4eedecf6c972b3c0faa8964d3913ba4abfb72bea6",
-            "metaBytes": 1266,
-            "metaSha256": "b37adea53651206b16629b19ea62ce10aa52a516ae9a949f78deac098e1639d4"
+            "metaBytes": 3370,
+            "metaSha256": "3b5a8e3a82bf05f998a5570ad4b426fad0d68f4d4faa410db17d0378035a4151"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleEyebrow01_Albedo_invert.png",
@@ -3636,24 +3636,24 @@
             "guid": "ed01fc2bc40214a999a5fe8e51ddbae4",
             "bytes": 3119,
             "sha256": "000bf737112f6031b1aefbf3321f2ba0039474c939dbc00c6724e06bc3b67a53",
-            "metaBytes": 1265,
-            "metaSha256": "095a64da13522a54f29c3b1b77e0b98b60c9205fbcaea5131391029ddcf630c8"
+            "metaBytes": 3370,
+            "metaSha256": "8e0d36d7388fc11522dcc10240b9031a333efa778e820f099967f0dcd7094d3e"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleEyebrow01_Roughness.png",
             "guid": "299a1aaa3a52c449b867854894068469",
             "bytes": 1356,
             "sha256": "5205c1e99841674fffc2c16a0a99233bf46761f9db0aff0a718567b2a2f99b30",
-            "metaBytes": 1266,
-            "metaSha256": "10043a4dd7a734032f032fd37e1a6e849d9ffccb39cb603de6977ff346cc8ba4"
+            "metaBytes": 3370,
+            "metaSha256": "439433d618f5ca4e7c3f5383d245977ce9933124f40b22890084cd31c7366162"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleEyebrow02_Albedo.png",
             "guid": "7bcacfd71f5474a338dfc4c337634d17",
             "bytes": 3614,
             "sha256": "1dc3e04ceb0382a6ad1cf20ab16d63b44f88ee8c2e7e2564623f89aa6b050991",
-            "metaBytes": 1266,
-            "metaSha256": "c3be83e23c127851f6f9442153f1f5e0f0c13be8ac572d772f06e96ceb536202"
+            "metaBytes": 3370,
+            "metaSha256": "0282e667d6dc052e85155a57fdea2cd1b18bb7bc335fae88f4532fd71f9d5ce9"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleEyebrow02_Albedo_invert.png",
@@ -3668,24 +3668,24 @@
             "guid": "c693d553f21b346c896e6f293d09ee5f",
             "bytes": 2879,
             "sha256": "63b3960c59d22c58d7f055d895f1a231b2eb363f6b1f56d303ddf734163cff7b",
-            "metaBytes": 1265,
-            "metaSha256": "e69b5309562fa49eccca3931bc83848f4b695583c704f7bf2d3e2a50a97a43dd"
+            "metaBytes": 3370,
+            "metaSha256": "4d17c78f7b327feabecbaec06598c53a6565f91923cc6cc51668fcad55dbbcb1"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleEyebrow02_Roughness.png",
             "guid": "72c3d07bd6a0b475d845f7f308b83ce8",
             "bytes": 1791,
             "sha256": "b715019e358a2489b422067eb8ea10fde83821c84f412880ed995864ccb2e824",
-            "metaBytes": 1266,
-            "metaSha256": "8f400cc35f4751e20cd4a754d8857a8efd9f1c34f2ad38651104fb8604bff6d2"
+            "metaBytes": 3370,
+            "metaSha256": "d9371aab4d9d8078a4abcb9fc58e28f94000e0bee57d160a94be011a95200287"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleHair01_Albedo.png",
             "guid": "84e24145ef85f4d6ebc2f0a2290f19c2",
             "bytes": 248681,
             "sha256": "99733891df012f1a5cbe8fcd7171b16b92d0584a6d275b78968a719e02a8979a",
-            "metaBytes": 1266,
-            "metaSha256": "da70aa3bca23cb996cca014939c52005bb639b7292b49d9576480480d3da6ced"
+            "metaBytes": 3370,
+            "metaSha256": "87653365cd42f365c6e1837d97817df368bf6602715b0a784951686b99eb0d05"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleHair01_Albedo_invert.png",
@@ -3700,40 +3700,40 @@
             "guid": "35dac48c1f1be421287397546c4dea8d",
             "bytes": 297916,
             "sha256": "fd63fa31edab86564256d9c8b2d3be60d8147f74f82eb872b7db348f9335172f",
-            "metaBytes": 1265,
-            "metaSha256": "f35d28efc4212f0aa11466e58ca66ec4b91aba95aef30d5a46029528717e6d55"
+            "metaBytes": 3370,
+            "metaSha256": "13ecd5a1f4242bceddb8fed463f1527db21e503e12dc54febbb6feb4c2dd1fd0"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleHair01_Roughness.png",
             "guid": "1579cf108bfa04bdca517a8faea7e535",
             "bytes": 89866,
             "sha256": "745e537117b2df78ec8930974d95fd3cae0d0b88f39e89bf07facb4f31a96618",
-            "metaBytes": 1266,
-            "metaSha256": "4ed12523f315f1efb8019d7d56c97ecd023ec087ebe95e07b3661e07056a455f"
+            "metaBytes": 3370,
+            "metaSha256": "6abaefcfd7ed04ff863f1280fa6ab763cee8b350d439deb4451843ab64a04e98"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/MaleHair03_Normal.png",
             "guid": "6f78237dc19a0174f8056d8b8295fd92",
             "bytes": 192,
             "sha256": "9e04cab2d1f15d882c4f3180ada78b08f5fe4ca7b36eab90de8a534de06748be",
-            "metaBytes": 1321,
-            "metaSha256": "1b03d1c200dc7b148f306490acf53d7612ab44bfb38f2b3749056122a0b5990c"
+            "metaBytes": 3365,
+            "metaSha256": "60b45b2a0a9001dbf39f561493c8f7d4ca99064c72cbfc3266c61eac79b7aaae"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/Male_Hair_Stubble_Albedo.png",
             "guid": "f5c9de965f3741c4fb4d8f1584ace050",
             "bytes": 215970,
             "sha256": "34b9d86b654511732512dc1594a35f1396fa2905b638c677f07ed705e3b44efb",
-            "metaBytes": 1296,
-            "metaSha256": "414914d4541e1773d3cb3f830403a43054ed2dfbb8221c2487de321ca2ceb6c8"
+            "metaBytes": 3365,
+            "metaSha256": "5af8fcdb3771182184dc5deb78596a3eb8f8098cb89d10e8bf92824169173a06"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/Male_Hair_Stubble_Normal.png",
             "guid": "ab53405bff0e35441a1a2dd4ddeab3ad",
             "bytes": 1039313,
             "sha256": "8af96807cdbb0795ad2b94d05202f0609e73a6ab4bc31168b5b0f66583b6cfdd",
-            "metaBytes": 1296,
-            "metaSha256": "b8eb7e8b1c78e0764b93da4e814326ff4f8c32af3f55bbbfe04a5204f4932bdf"
+            "metaBytes": 3365,
+            "metaSha256": "1d088e13939f79ff6a82f286882f86e35a6d7407df4bd9092c7b9e73d68af149"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Example/HumanMale/Textures/Hair/New_Eyebrows_1.png",
@@ -4044,32 +4044,32 @@
             "guid": "c0d19c5bee56d9944a925b825809b07c",
             "bytes": 1790506,
             "sha256": "d0e6c8021c1842e81b70981666ff8622fe1daf7ecb5ee9dc438e252d9fc9a781",
-            "metaBytes": 1262,
-            "metaSha256": "edbfe58777c0cb5985bd4a66ba2be39c71958773ebd0ee63a3caa059ff1a0214"
+            "metaBytes": 3366,
+            "metaSha256": "388e0b2b16464cfefc7ef2f1860448a0d20ae3f27af5cbb43e55d137bb579fa9"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Hair/Textures/ponytail01_diffuse.png",
             "guid": "2e22b2a8a14c8b64488efe3ed35a4b06",
             "bytes": 1790506,
             "sha256": "d0e6c8021c1842e81b70981666ff8622fe1daf7ecb5ee9dc438e252d9fc9a781",
-            "metaBytes": 1263,
-            "metaSha256": "c5ed62f3c3b03070682c220c484219da5f50f65783dd0f052c9cc396af40de4d"
+            "metaBytes": 3365,
+            "metaSha256": "124f88c12075f674ebee51e2093dcdfe621e453258c37139169a6c00baadcd59"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Hair/Textures/scrunchie GS.png",
             "guid": "fc084c6e6b4a93c4b84286ff83c4dba6",
             "bytes": 3987,
             "sha256": "edc61711a5a49e851769851eb47c71d06b86ef7ecfce23859b81737aebacf623",
-            "metaBytes": 1264,
-            "metaSha256": "dbd6f9a2bf595d98e1bb3937da9b9db115b6c820923c5f9486f89ecf69b06779"
+            "metaBytes": 3366,
+            "metaSha256": "052be3f4371ec7f4bafeb78fadb8dfe332f8258480fcef2fec012e13f9b4ecd1"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Hair/Textures/scrunchie.png",
             "guid": "5f7c268b402a9fe46b8a5c4115e669f7",
             "bytes": 3987,
             "sha256": "edc61711a5a49e851769851eb47c71d06b86ef7ecfce23859b81737aebacf623",
-            "metaBytes": 1264,
-            "metaSha256": "94c346150039f00a7adaa2ba279d8255bb11e943d1e3abd1ceb3423e0cc943eb"
+            "metaBytes": 3365,
+            "metaSha256": "39067ff87b71c5d144c7c36c4abbfea4af9ff73000b1c807622fed60263acffb"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Hair/UMA2Hair.asset",
@@ -4596,8 +4596,8 @@
             "guid": "8af03ab249b1fbe4eab78d12fc87a911",
             "bytes": 5620675,
             "sha256": "662851fae99688506920bdd5f2a98505a01788abcf5b52441c3b85207a0071df",
-            "metaBytes": 1264,
-            "metaSha256": "6c6d486802a6d140a55e968e13868dc8caf56e762527c7042119fd675abb82a9"
+            "metaBytes": 3365,
+            "metaSha256": "d8e0e411ba869045914674f79d9c3b8df3bdfeb9083ed6ff01992d7f09c91880"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Male_HairCaps/MainCap_Overlay.asset",
@@ -4612,8 +4612,8 @@
             "guid": "e5356b4d449b6dc4087b661ee7e36a01",
             "bytes": 436449,
             "sha256": "fb5203b27183b1b12cadf815708e358df480c51199e526ceef53cbbac57572cf",
-            "metaBytes": 1264,
-            "metaSha256": "3f8a4079d93e5e3f818bd39d3e4419dc86f22951679bd216e3e881480335b728"
+            "metaBytes": 3365,
+            "metaSha256": "f1e9d3aef29d0dc90e731fb2b2e87f5a857c2471cbba66dbe6e30e545e6072d9"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Male_HairCaps/Milcap_Overlay.asset",
@@ -4940,8 +4940,8 @@
             "guid": "cb52389a713967d4abc746d610b28acf",
             "bytes": 1804016,
             "sha256": "a2924e45a70064eaf160c068cb4d5c87c18dc0f475acb55a0f3ea1ac32c465db",
-            "metaBytes": 1264,
-            "metaSha256": "110d190a8072b541670334f136a265834116e2e50e8678fad5d147e3f341c265"
+            "metaBytes": 3365,
+            "metaSha256": "be52ab5723908ba69ddf4087de73507dcd36a5714d4954b0f12592611063ce3e"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/bb_female_hair_sg_UMA.png",
@@ -4980,144 +4980,144 @@
             "guid": "cb72e59b49b5c6843b6f47f93873d6b5",
             "bytes": 6063160,
             "sha256": "c249edf15bc5c4dd2971237eff27c0310a8adff440c6b0f30195aa524adbe976",
-            "metaBytes": 1264,
-            "metaSha256": "4df9351746a067331b08b060d34f7c5ddd26ce043b0c1305a2ef6016abfabda8"
+            "metaBytes": 3365,
+            "metaSha256": "49b96dde02d1baafd9962e29bc923eebfa148249cb07d4999a912c53b2f9b6bc"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/hoodie_blue_NM.png",
             "guid": "d72160c2b0a4f5b4daa532bbcb62410e",
             "bytes": 15766705,
             "sha256": "a8c6ac24feb2db1b9302d9c05b5ddefdc3a2505d89ce7afc35c65e60a800c905",
-            "metaBytes": 1262,
-            "metaSha256": "c6a23a37bc632f64be6067b506f4f549dfd298b12b514bf02a03bb5ea812222f"
+            "metaBytes": 3365,
+            "metaSha256": "bb15bb267ad383f6c9bdacebebe30c9717202219c908e70ca5f5a040d8de3bf7"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/hoodie_blue_SG.png",
             "guid": "f059516c552a58c4abaf0040ecf9cd3a",
             "bytes": 2240,
             "sha256": "ba86903d1607e2486b7cc1cb755a8b2758f1c6bafc5f47024b15a2bb97e233e4",
-            "metaBytes": 1264,
-            "metaSha256": "bb4917402a8a86928b8ea7106823732a8f532859f0478c99b505edffc53ef39b"
+            "metaBytes": 3365,
+            "metaSha256": "653c58be7c5d4267ef0b88cece39620d312cadc92868c8bf88cb1abe3a5087e2"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/shoes_tall_black_AO.png",
             "guid": "b8d86678c18a7c64f9f399d9ee07c45e",
             "bytes": 206716,
             "sha256": "7cf686d233b3e4f6bde3252b8b6bcb8db76e77aadc5f5914b8f55057af70a809",
-            "metaBytes": 1264,
-            "metaSha256": "f3116b979a7d23103062b0667fe877804415b7d2654c7939ddc0888df399c751"
+            "metaBytes": 3365,
+            "metaSha256": "8a4c4f9994576adfe72ccae8412a8580bc0b8ce5a8b7def75642875d4235e021"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/shoes_tall_black_D.png",
             "guid": "487207f1e12b2fc4db510e35da75b497",
             "bytes": 571817,
             "sha256": "8d8efc78ae8dcda5325c0c86458f96ea71999a7173b93bfaac5f028092f69971",
-            "metaBytes": 1264,
-            "metaSha256": "01ad66f875ea9b03f5310760400caf1481a0e8a546f501cbeb779d1ce90cac87"
+            "metaBytes": 3365,
+            "metaSha256": "a0338d4487f4cffda0a4bab0779096b296e1eb2fbc7868c75b8a1861126b0af5"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/shoes_tall_black_NM.png",
             "guid": "2bf18b2ca0892094e8ad350302835480",
             "bytes": 860400,
             "sha256": "0e28ab8c40ddecd62eacd69cc9de002aa278025f025a10da265154f3e2331da9",
-            "metaBytes": 1263,
-            "metaSha256": "ac54dc0a8648f5b11b666ed0eff417f79b637e5c5c5fa0fbe0854d5cd62e0955"
+            "metaBytes": 3365,
+            "metaSha256": "3ac33a74d2a313800fe39df32179dd81b91a67b78ad2ce4e17cc66546013dff0"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/shoes_tall_black_SG.png",
             "guid": "9be650cf1b17e2e4a8b57026de2bd77a",
             "bytes": 523690,
             "sha256": "f177f4a9a8703a3c0fcdd8691d8a6894617d4851f5692e96375fcebf246d759f",
-            "metaBytes": 1264,
-            "metaSha256": "49a7831406085356691f7173ab7de55ec0dba67fba13abf41747c2d7ef85b63e"
+            "metaBytes": 3365,
+            "metaSha256": "fadd07513bb60da28ec1f3e357a43b0c0be2b6bac2fe590e34ba216ad26d5e65"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/shoes_tall_turquoise_D.png",
             "guid": "981e9bea59dddfc4f913756faa870ac7",
             "bytes": 701823,
             "sha256": "060a72b938c1dc1af138c9d4b758e927dcaacdb4b1a7af7485144363b3d3e4a8",
-            "metaBytes": 1264,
-            "metaSha256": "e0447546876c36c7e76a634a06311ab75725444da24c9451ef419bcec91bb79f"
+            "metaBytes": 3365,
+            "metaSha256": "f3363899e088e8161362e6917afd96dfd10976f50b80d1892d13173ab7851908"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/shoes_tall_white_D.png",
             "guid": "abe68c3120b31304e9627eb9db96cb00",
             "bytes": 654026,
             "sha256": "90f81ff51bcf4257fbbd1afa6edb2f62d1e944e7399349d2d828ff89ebec8bdc",
-            "metaBytes": 1264,
-            "metaSha256": "cf1e1138ad2bdcb6932eeb3dafba7fcf101d8a7e61efa6f3649231b785d946bb"
+            "metaBytes": 3365,
+            "metaSha256": "8e059cfc4d80f9d86b5542a90f8eb10d21ddee1af26c6628e03c8a63e421f670"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/sportwear_pants_granit_D.png",
             "guid": "80a9f92d66c49504696a00c91f6e8af3",
             "bytes": 6328509,
             "sha256": "e2989876cd0760baf8c2b014d3a55e79a6d7ae9b6f7c0fff6ce15da432e3bb4a",
-            "metaBytes": 1264,
-            "metaSha256": "11758ae0b371b8f1c51409bf1f8cd0554ca302e8b3027b6f7560b6083b07f087"
+            "metaBytes": 3365,
+            "metaSha256": "169b5003c5b7abffac4a3ec29d30d13bd53c1de880903cfee2f2dc850a3ca0a9"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/sportwear_pants_granit_NM.png",
             "guid": "d96d1e921ec19f2428d1a9b20e316c54",
             "bytes": 14800558,
             "sha256": "26a1d5410a6db3309b989facf71eac13b92b63d0723f2320a2da0bce6420f9c6",
-            "metaBytes": 1263,
-            "metaSha256": "15c5307c209659445d73625bfe39ec76e24ab972310b79035952a55812f221fe"
+            "metaBytes": 3365,
+            "metaSha256": "4f2fa53e0327aba5ea18fa43114f92640987f239bc495f4a65aafe84afa85390"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/sportwear_pants_granit_SG.png",
             "guid": "524fd11ccd8da654db0b308af2f4ded3",
             "bytes": 760229,
             "sha256": "a97ba6ea97a3f051f22f9d3b4140c57321a6682ac09219090e4d895c26eb0659",
-            "metaBytes": 1264,
-            "metaSha256": "92cc2752563dafba38e93a6accbfc7dbfba490a875d610820a479ad589832ee9"
+            "metaBytes": 3365,
+            "metaSha256": "7ad51db2ff45456d892f5755c8c7fee82d1d6c140ebbfca8adefb74a6889f94d"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/sweatpants_black_D.png",
             "guid": "a9b6f936dd96a5346862214429e371b3",
             "bytes": 16528097,
             "sha256": "c7258f8ff100e8f550bf27f5293caeb70e0303b44fb3c649ace046d9abfd176b",
-            "metaBytes": 1264,
-            "metaSha256": "27778dcad9a65e467cd8d3255847f9cb6d718032156f3162d10b4108c3af81de"
+            "metaBytes": 3365,
+            "metaSha256": "faf6d52296578781877df863e979c2c6c5e7ff240ee9e09626fab27a5c265a91"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/sweatpants_black_NM.png",
             "guid": "38518d94bbf36ce4eabd28bf8b6d1500",
             "bytes": 20080654,
             "sha256": "4d6db120df1ae6bba05578662e8455ba510623357bb0c0ecdec3589300d70f43",
-            "metaBytes": 1263,
-            "metaSha256": "5f41be99da382bbf24b95e681cbb01fdc245e892f4e6b94a8184697926f80e71"
+            "metaBytes": 3365,
+            "metaSha256": "0b8801e63879e79265de4d195ffa9ef53bac9471f8dd3e45820b00007790d4c9"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/sweatpants_black_SG.png",
             "guid": "da8d1062731b1a049b3f5db69f03cf3f",
             "bytes": 3019854,
             "sha256": "1d670502ad387cdc53c8c9d39c10f86f472457bd3e72101d7dae61c6919f26eb",
-            "metaBytes": 1264,
-            "metaSha256": "33ba9948ce1adacc75d144d26ab95c4f100c8215d364de1269d0520418c25396"
+            "metaBytes": 3365,
+            "metaSha256": "34b1c89eaded4b9786093793b7e5260c9b7db98cb9f7246076f75c3d6c7b636b"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/tanktop_yellow_D.png",
             "guid": "35baf9250d6175a409b268e8b0d29085",
             "bytes": 4031111,
             "sha256": "dd9a89bd8f80467072b3061fcabcae15fd400e62f492145482ba4ef14bd1d5b5",
-            "metaBytes": 1264,
-            "metaSha256": "04c76e15b54a6d6a91b04021cfea1425df6d0a925182e3787f64bac4e5e6b92e"
+            "metaBytes": 3365,
+            "metaSha256": "2505cd4af54fa15d8c58526e65d200ed318101d0d4c5309b47f0cbc8453ed552"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/tanktop_yellow_NM.png",
             "guid": "12e70789fdb30b74994039b69ad87e60",
             "bytes": 5211637,
             "sha256": "c3cf60f1f4a3649635c55d311b1e0c1f66b0e965e484efe81f9528c4bbe7b7cc",
-            "metaBytes": 1263,
-            "metaSha256": "9bb3838afdd7578e208b0898a5215f61a4c70d4e1cbaf4d4f5215c79a284e7c1"
+            "metaBytes": 3365,
+            "metaSha256": "2280bb55a7cd462ee2232329578c148dc9ba740e2e1eb2dddbc69a1ef9c40a88"
         },
         {
             "path": "Assets/UMA/UMA2/Samples/Wearables/Textures/tanktop_yellow_SG.png",
             "guid": "b412c12fdce099840a7994dba775e6c6",
             "bytes": 14835416,
             "sha256": "d5e9a05cf7d3e3766fffac21910850f712bdc5cf93f7ea546d227026a8d693ae",
-            "metaBytes": 1264,
-            "metaSha256": "5f5a5a120daffb886e8e1be00fad578a6b90e237cc2c19966b8270628f9b943f"
+            "metaBytes": 3365,
+            "metaSha256": "8db79caf944bbc53e6d0a68d3d488077650483a4d399bf4d086e8ec59721a888"
         }
     ]
 }

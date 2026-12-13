@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "overlay-painter-tests",
-    "contentVersion": "3.1.7",
-    "umaVersion": "3.1.7",
-    "requiredCoreVersion": "3.1.7",
-    "minimumCoreVersion": "3.1.7",
+    "contentVersion": "3.1.8",
+    "umaVersion": "3.1.8",
+    "requiredCoreVersion": "3.1.8",
+    "minimumCoreVersion": "3.1.8",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/OverlayPainter/Tests",
     "dependencies": [
@@ -450,8 +450,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Tests/TexturePaintColorCorrectnessTests.cs",
             "guid": "f7f0cdad1184e3f45b5e4d0e6101532c",
-            "bytes": 15598,
-            "sha256": "4b26f0d164a8217db481399d3f13cea95b6dd49dccbbecfcfa1ec5e835828fd2",
+            "bytes": 15607,
+            "sha256": "6abca122c362672e0f531d3d8412ab20c0c30f6042df587209857cea98589e5d",
             "metaBytes": 60,
             "metaSha256": "433f9d816354b80e0d0ac7dc0c2a7d50d93d28098d62a25ed750d945698510f0"
         },
@@ -482,8 +482,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Tests/TexturePaintExposedEdgeTests.cs",
             "guid": "ca300aee7abe77b4788cb642270a7d4a",
-            "bytes": 12950,
-            "sha256": "15816a22ebbbeebb4c55cad7fadff112e44b9c87090bb17bfd47c0adbbcbcdb5",
+            "bytes": 12959,
+            "sha256": "3a88d22dad012399edf94c3f2e11c2b1c9b3b590b4c03b77465b7889d9cbf5a2",
             "metaBytes": 60,
             "metaSha256": "c5743731a3edeb94922c2c0c9018f1c0036e8a3efddc0a078f87f236788ad799"
         },
@@ -634,8 +634,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Tests/TexturePaintMaterialPresetTests.cs",
             "guid": "49216e84b0d543cdba66e71eaaae72f4",
-            "bytes": 16643,
-            "sha256": "480880e498b9f70d6f79493d9b7554fb6ff6534d93db2aa05dad298b35f35623",
+            "bytes": 16760,
+            "sha256": "44fd83276afa308a9b41b3a358c87cd04791325f09433987c378b58e538fcdf3",
             "metaBytes": 254,
             "metaSha256": "43f260c280505063364c23cbbbef5c762d750233e43e9c43c3e5f582335d64a0"
         },
@@ -746,8 +746,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Tests/TexturePaintPluginPreviewTests.cs",
             "guid": "853eda7d0a44e454f93a1c2b5ffed702",
-            "bytes": 32595,
-            "sha256": "4d055ece0be57f2b55f40338da261dc3da815c56a751bd8b1e4822797506d39d",
+            "bytes": 32658,
+            "sha256": "837f1642a55bc329b912049f4d6442c7dd78ab960dafc73d59100eda74c02f77",
             "metaBytes": 60,
             "metaSha256": "d6ec0ce507e722c583ded07c40bdcddc0d7718ca3704abe1d4081f18d15cc7bc"
         },
@@ -890,8 +890,8 @@
         {
             "path": "Assets/UMA/OverlayPainter/Tests/TexturePaintStubbleReliefTests.cs",
             "guid": "ce7acdf9407b54f4ab7e2ff535fafe95",
-            "bytes": 11460,
-            "sha256": "af8d5c486d09d8bc72cfe1e6eff4cade217966f4c301d75a075f79811256890c",
+            "bytes": 11478,
+            "sha256": "ee4c5b481ad9ee3cbcd0f4899c68d784f3e9f219298acd51a1b5023211e23ca5",
             "metaBytes": 60,
             "metaSha256": "d0e19bc6fc79269068c8145b5e2e3809b67763ac55603548ea17faf3859c5ea3"
         },
@@ -930,16 +930,16 @@
         {
             "path": "Assets/UMA/OverlayPainter/Tests/TexturePaintWardrobeRecipeTests.cs",
             "guid": "16cddac67dd44341ac44a861711322f5",
-            "bytes": 14364,
-            "sha256": "0d917ac7d6e28864539f96a07ed331b956ca9597e260b0fac2bc0a0169099b88",
+            "bytes": 14479,
+            "sha256": "dbe9a0b0ea78b74dad100c1295191618936a1f5c9524e6f9fac26bf0607ac12d",
             "metaBytes": 62,
             "metaSha256": "91a2e4ff0216b12ce21c9efe66bcd89990086b5035f3a5c8bbd9254159974313"
         },
         {
             "path": "Assets/UMA/OverlayPainter/Tests/TexturePaintWeatheringNormalTests.cs",
             "guid": "0fee9ff19a0556b4b8eaaa2a49d1f06a",
-            "bytes": 9958,
-            "sha256": "d05145c695e364f8412280a0602cf774a36015f78cd9f215e079d3f77ba2e4bb",
+            "bytes": 9976,
+            "sha256": "a1eab45b61bab129a1054766a7fe47703d464691f89ef0b0c6d949faafee2f0c",
             "metaBytes": 60,
             "metaSha256": "627832234826c47943e7bc7c8857a97efa140c92e667a3eebf3b3d590b4b3235"
         },

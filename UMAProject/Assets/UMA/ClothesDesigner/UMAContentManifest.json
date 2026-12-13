@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "clothes-designer",
-    "contentVersion": "3.1.7",
-    "umaVersion": "3.1.7",
-    "requiredCoreVersion": "3.1.7",
-    "minimumCoreVersion": "3.1.7",
+    "contentVersion": "3.1.8",
+    "umaVersion": "3.1.8",
+    "requiredCoreVersion": "3.1.8",
+    "minimumCoreVersion": "3.1.8",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/ClothesDesigner",
     "dependencies": [
@@ -196,7 +196,7 @@
             "path": "Assets/UMA/ClothesDesigner/Documentation/Clothes Designer - Quick Start.md",
             "guid": "b91307a602455d741982a5caabc1c20e",
             "bytes": 18105,
-            "sha256": "24327c24238a93c24780e3cb87caaa9b0f61962d45b656df3e9021dc68f9ed85",
+            "sha256": "0e85df66ef91c0d97c73d1904bd4365b3ab27e46d44fab3ef8327fa7f2d6c40b",
             "metaBytes": 158,
             "metaSha256": "03e271b09db8ba492910db4117e746ffb060ee9c9d6f5b1d8109ab2f2365bab2"
         },
@@ -427,8 +427,8 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/ClothesDesignerWorkflow.Panel.cs",
             "guid": "81b0085822d04b748b1661cee80da5a2",
-            "bytes": 15886,
-            "sha256": "307f488699b5f6e26c757b222f77e89699ebfcdc34d995940271ad60fbecc742",
+            "bytes": 15998,
+            "sha256": "2102762813352ef72e03f13247c9689f4b7dda2d97cdbc4e7896ec4903fe277d",
             "metaBytes": 59,
             "metaSha256": "5454a8b338d82561c3e2532db4e8b594aff0e4773ed306dc05ff18925b820352"
         },
@@ -475,8 +475,8 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Data/Fabric.cs",
             "guid": "5ee65caf9dcdba444b0fc28828df1233",
-            "bytes": 10044,
-            "sha256": "1aaa5257a0bedbda5419ea2a2f62023471f7c13aba2778e8bf4646097e14d3b3",
+            "bytes": 10156,
+            "sha256": "da4648fc9b4e0c4dd880ea87814da085470161ce2a9962508a2755b98e169102",
             "metaBytes": 59,
             "metaSha256": "3f296ee7bc91048ec570166753c5cb6a968784467ec3dee84b5af9fe45470893"
         },
@@ -627,8 +627,8 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Fitting/GarmentWeights.cs",
             "guid": "238f3e177f7754740a66cb84a2372dd5",
-            "bytes": 12007,
-            "sha256": "a21e9f57152178f51dae8927204b86a6ee22ba03a828b27a6d863c48dc995219",
+            "bytes": 12119,
+            "sha256": "9eb75c273d2c0c093a7882aef246d90bb807cdd1b06ff6578d6fdf9d321871cb",
             "metaBytes": 59,
             "metaSha256": "c1cf649ee1f8943b935dd0cde4f4d82ced487cc1aea6d15cdb6ca2a2c4928f3a"
         },
@@ -699,8 +699,8 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Fitting/UvCheckTexture.cs",
             "guid": "bfda0209f88d60545a68cfdb16fe5e14",
-            "bytes": 10812,
-            "sha256": "a628eda41b5253d5ab91fe2eb813e4b7d7783ef5af26c0d365f6bf509432e444",
+            "bytes": 10924,
+            "sha256": "150f7772aa1e84c4ab3dae95e08cd474f4af748cb939bd9402d9b3ef5cdb7188",
             "metaBytes": 59,
             "metaSha256": "25b18bb06050e30f5c6ca86532c5ba99e35a93dc0e3313170d66206d6446ad57"
         },
@@ -755,16 +755,16 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Generator/GarmentGeneratorWindow.cs",
             "guid": "c4d4a3a6073b6004098ab684fbdffb09",
-            "bytes": 29468,
-            "sha256": "da4a0d2e9224330f6aa641683099c4447ed0a67978933f967576d6940982013e",
+            "bytes": 29580,
+            "sha256": "ef952b4c7ffdb3252fe87fcd34ded64ad05970a77c4209c8de7268a2a04cf1e2",
             "metaBytes": 59,
             "metaSha256": "edf104a91baf647f88aef596e2fb686e4fe98dcfdff92987905199aead8523f1"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Generator/GarmentPresets.cs",
             "guid": "aed0a43b4c57c17428ba3299a1f6cc71",
-            "bytes": 19562,
-            "sha256": "d8be3071834ccbe3fdf95df5330dd57134d19a610b3d7c2074c56148920cacf7",
+            "bytes": 19674,
+            "sha256": "931951fe78b74d4522877ef2c6b12ed292f66cc65512167619b70e15a5316887",
             "metaBytes": 59,
             "metaSha256": "60803514969ebe8aa3d8568d37d2399aff15be38fc909bd591e8f6ff017a9359"
         },
@@ -803,8 +803,8 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Geometry/EdgeKeyComparer.cs",
             "guid": "c371a1bdbf44d2d429dfe00f0e2a7947",
-            "bytes": 918,
-            "sha256": "6bbc888b7128fef23bc7a7b3d37cce462fd73b0415796e1cd872bdca0798a3b7",
+            "bytes": 1030,
+            "sha256": "c432afb47a86f0b74aca9f07830eac6d79c3d1389d2b8d210b0cc46460775186",
             "metaBytes": 59,
             "metaSha256": "b0a82460fff4c6026d93634f37598b3e4345afd72333d64620e280e5ae050fee"
         },
@@ -867,8 +867,8 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Geometry/UvLayout.cs",
             "guid": "96a064d6d58f74e4c89764b141d02761",
-            "bytes": 40457,
-            "sha256": "d0d06535aa938622273d883afac1fd5b1cfc6f5e3db62d3c0dc115027ff3aa2b",
+            "bytes": 40569,
+            "sha256": "e4bf06b5e61cd70a3e82df3b5bea5be49d342a9abda1e9421004a8a03cc161b6",
             "metaBytes": 59,
             "metaSha256": "d3b9b20250fb83424825c3b01093cbbca98c87f07205836d5a0e028efa4cdf46"
         },
@@ -883,24 +883,24 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Samples/PatternBuilder.cs",
             "guid": "a58929f854325bc48a2a6f067fead5cb",
-            "bytes": 11830,
-            "sha256": "942462691ef527a822b9452145503f690582f2fa04624da05aa84df36d7ea1ac",
+            "bytes": 11942,
+            "sha256": "9dde920f65dd88bbb58bb33b074d7d93cad075ac1c5b4a024464fce19d81d2fb",
             "metaBytes": 59,
             "metaSha256": "5f2fd041b05185e1543db2cfbab7e8ee94d372cf3d1773c302889120d9d30806"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Samples/SamplePatterns.cs",
             "guid": "5729d72279b4a2c46bc7c726fb8786fe",
-            "bytes": 78970,
-            "sha256": "47c75e1171296cb37256c2b7b45104d4fa4b7dcc38a7ee1f98abda685fa9f8c9",
+            "bytes": 79082,
+            "sha256": "ed74766172e43f5d8cecefcf3b6fc394bac94734dcdb1c5d3b098efb273cae81",
             "metaBytes": 59,
             "metaSha256": "d38071d8003d6cdcff6fb74ac463927154f77b8036b19eef82c6372b7e0f2055"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Samples/SamplePictures.cs",
             "guid": "55990878ca516e045bab84fde69f6a6c",
-            "bytes": 27047,
-            "sha256": "2ed767a1e5186b810b76619b282225e7124106ea49569c3cdeaad6123cf19c23",
+            "bytes": 27159,
+            "sha256": "ea49c86c7162b6d8629f7e4ab0522de57f92161c69237c154e76b5c35e0af4db",
             "metaBytes": 59,
             "metaSha256": "402178e43a7c1d801dc0eb45af023c140dd8bb4f8197c644fed373f75c4b52b1"
         },
@@ -915,24 +915,24 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Simulation/ClothModel.cs",
             "guid": "1ad6accd1dfdfce48a03af9b578978db",
-            "bytes": 48067,
-            "sha256": "32ea9186a7f9a3dc881e954ab1c3b79b16a6378282d7020b30788167efc84035",
+            "bytes": 48179,
+            "sha256": "ade6c9e06f0aef7716fddc2d0a0b03e9919c4952ebfddf62f240bc6760d26c37",
             "metaBytes": 59,
             "metaSha256": "7890601e909b175aefae3dfc6b055d34927c70179996dd6d67227e073feba87d"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Simulation/ClothSolverCpu.cs",
             "guid": "5f1979b0ea17f4c49a9db4baa36391e3",
-            "bytes": 56861,
-            "sha256": "a1b8c1f516a02d5d4bbba4f4c24e772f5d723e1c2ded96b56bda1758c7ed4d6e",
+            "bytes": 56973,
+            "sha256": "63169b3ba1165ce2e2bd1af0c5397c9be5c04845cceedef9a9a3013042a77a71",
             "metaBytes": 59,
             "metaSha256": "3042d46ef6e0c6afbc9336081726a59ee7f27fb37221a9310c74704023abbffe"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/Simulation/ClothSolverGpu.cs",
             "guid": "5074bb08e0b79da4d9be777465f38385",
-            "bytes": 23776,
-            "sha256": "736710444aa694f22bf0bdcd85f2fab0663b8d5f3201dedd97e59e76a7a81a0a",
+            "bytes": 23888,
+            "sha256": "a7aa2ccaf6773720122cc3c5e3159cbe6fe54cf68616044731b49d8b0a9cbf7a",
             "metaBytes": 59,
             "metaSha256": "4b0937ce7ef67dc341840bfa6a82fbb63ec022aa2e95a02018e500a1aefed003"
         },
@@ -955,8 +955,8 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/UI/ClothToolsOverlay.cs",
             "guid": "e99a775b2f66879489ec50fdfdfc6388",
-            "bytes": 26974,
-            "sha256": "d0f14c2d06601eec712daf3b2c1d8c48976fa0a38f1726aecff4adc696a4e212",
+            "bytes": 27086,
+            "sha256": "f4ac5dae6a8c347ee32923bbe8ba34d165a327c1a41dc878b52aed1611c7213d",
             "metaBytes": 59,
             "metaSha256": "1185b44f1d153152e9e75a307bdfdecb0b53ccf83bc3c2452a9eb1585024738a"
         },
@@ -971,8 +971,8 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/UI/DesignerSession.BodyRegion.cs",
             "guid": "573d8f62fd5683a4aa47f4ecdadb2dd8",
-            "bytes": 8711,
-            "sha256": "f01806326652fb7d50fd9614079d02f4f592eaad98f8c4d3c8871b0bbfd026eb",
+            "bytes": 8823,
+            "sha256": "aa4a9ca4823f454b3ebae8dc6d7b207b0221de71d2cb5f23062e1b7d5f1e339f",
             "metaBytes": 59,
             "metaSha256": "093a4323a3f179ec3441cb70a883013d3eed069949300099ad6cde801e1ad14b"
         },
@@ -1011,24 +1011,24 @@
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/UI/DesignerTemporaryObjects.cs",
             "guid": "49b97afecd71d7f43b381764d2deff2d",
-            "bytes": 5938,
-            "sha256": "167ddc7686a631c9317833851cf32669d1bf28b1698ad7aef43f51002161b9fb",
+            "bytes": 6050,
+            "sha256": "82c350768d53e3365c4e3892cc3c5126cc4616518d158148de32a3980fcb9f8d",
             "metaBytes": 59,
             "metaSha256": "725373f3867b470e8a566872cee5812fc171eec4edca821c8504e874bd48dcae"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/UI/FitToolsOverlay.cs",
             "guid": "67b15fa0d6d22304199b5b5c3ccdd03e",
-            "bytes": 12387,
-            "sha256": "c31189074e215902dc7ba9c27386a5f5c458adf49e1242322dcd4c47b5c3b4a5",
+            "bytes": 12499,
+            "sha256": "b197044cc9000ff2cb3af05cc7f0ac947c0d20a464d02be3fefa12acacbbed7a",
             "metaBytes": 59,
             "metaSha256": "b8f00d72a4ab2b6f287978b3ae07fdb413d177055ee772907a6ebc0683497c1c"
         },
         {
             "path": "Assets/UMA/ClothesDesigner/Editor/UI/PatternCanvasWindow.Editing.cs",
             "guid": "18c298f52a7baec4c9dc08816ff4c5ed",
-            "bytes": 45292,
-            "sha256": "5737b441b9c769d95b2927e2bc88d51aef095cb81e716eee68b34c3639fb60b7",
+            "bytes": 45404,
+            "sha256": "d94edb79bd94102b114ac2848cc0f1521e305b414b153e95c15bd8ea27fecc0d",
             "metaBytes": 59,
             "metaSha256": "5ddaf0fa6376f89646e7b25a34467d0b4bbf74d748c9c1704e8a7fe308564c7f"
         },

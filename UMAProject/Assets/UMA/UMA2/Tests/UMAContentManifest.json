@@ -2,10 +2,10 @@
     "formatVersion": 2,
     "requiredPluginApiVersion": 1,
     "contentId": "uma2-compatibility-tests",
-    "contentVersion": "3.1.7",
-    "umaVersion": "3.1.7",
-    "requiredCoreVersion": "3.1.7",
-    "minimumCoreVersion": "3.1.7",
+    "contentVersion": "3.1.8",
+    "umaVersion": "3.1.8",
+    "requiredCoreVersion": "3.1.8",
+    "minimumCoreVersion": "3.1.8",
     "maximumCoreVersionExclusive": "3.2.0",
     "installRoot": "Assets/UMA/UMA2/Tests",
     "dependencies": [
@@ -48,8 +48,8 @@
         {
             "path": "Assets/UMA/UMA2/Tests/Editor/UMA2CompatibilityTests.cs",
             "guid": "736b185f8736dc048aae7b822672102c",
-            "bytes": 9531,
-            "sha256": "fc2551cf0bae5f3cc15c66035867981dd6ff24b85469eca588bf2ad5f1abc648",
+            "bytes": 9658,
+            "sha256": "eeb4f99272f1425cdad7fc51e47e13e205d0272f880f2afefb90bd7e83fdbf17",
             "metaBytes": 60,
             "metaSha256": "2b4d4dede6a0cb575f67c1fb309c839810dbfee3d606e766e6ef8956a53b2a5c"
         },
@@ -64,8 +64,8 @@
         {
             "path": "Assets/UMA/UMA2/Tests/Editor/UMA2LegacyRecipeLibraryHookTests.cs",
             "guid": "697c5370c22fd6c40896454220679c4e",
-            "bytes": 25213,
-            "sha256": "28fcf39451bc3b635aad739783d0014e2e76836fedbe7c4744f315ffd8b451ac",
+            "bytes": 28954,
+            "sha256": "71af9c11cacefe40fd817b7a5342e789af4fb9d7562a3dd9735e82fd1f73f88c",
             "metaBytes": 59,
             "metaSha256": "375b3ffa2ed0de30561949300c44b4463c48baa797acb65e089283d17316bb5d"
         },
@@ -73,7 +73,7 @@
             "path": "Assets/UMA/UMA2/Tests/Editor/UMA2RecipeBuilderLegacyHidesTests.cs",
             "guid": "6ea042a9ad7bae44290f82bbc4830639",
             "bytes": 8215,
-            "sha256": "9fd9b29331b04197af709b85b944ae83aeae2135686faf4c87c20e2c08043d49",
+            "sha256": "2df326914eff12837ea0090fff7b18ce6e54c615d014601030773031f6850e35",
             "metaBytes": 59,
             "metaSha256": "b794a5a23e410099384ab74a7d2cc1868c69e197b203e299527092f141ba3758"
         },
