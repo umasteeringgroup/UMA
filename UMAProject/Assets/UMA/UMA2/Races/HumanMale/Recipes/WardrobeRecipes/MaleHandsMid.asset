@@ -18,6 +18,7 @@ MonoBehaviour:
   DisplayValue: Hands high quality
   compatibleRaces:
   - HumanMale
+  - Human Male 3.0
   wardrobeRecipeThumbs:
   - race: HumanMale
     filename: 
@@ -35,8 +36,10 @@ MonoBehaviour:
   - MaleHands
   HideTags: []
   suppressWardrobeSlots: []
+  declinedMeshHideSlots: []
   activeWardrobeSet: []
-  MeshHideAssets: []
+  MeshHideAssets:
+  - {fileID: 11400000, guid: 1c38c8ff175bf9249a42bfbd2a5e5483, type: 2}
   MeshHideAssetCollections: []
   MeshModifiers: []
   OverrideDNA:
@@ -47,6 +50,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: Nothing

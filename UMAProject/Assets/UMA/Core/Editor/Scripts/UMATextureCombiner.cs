@@ -64,11 +64,49 @@ namespace UMA
         float[] bUV = new float[2];
         float[] aUV = new float[2];
 
+        // Preview modes: 0 = RGB, 1 = alpha, 2 = red, 3 = green, 4 = blue,
+        // 5 = RGBA (the packed output drawn with its alpha over a checkerboard).
+        const int ViewRGBA = 5;
         int viewAlpha = 0;
 
+        static readonly string[] saveFormats = { "PNG", "TGA" };
+        const string SaveFormatPref = "UMA.TextureCombiner.SaveFormat";
+        int saveFormat = 0;
+
+        /// <summary>
+        /// The largest rect with the given size's aspect that fits inside the square, centered.
+        /// </summary>
+        internal static Rect FitPreviewRect(Rect square, int width, int height)
+        {
+            if (width <= 0 || height <= 0) return square;
+            float scale = Mathf.Min(square.width / width, square.height / height);
+            float w = Mathf.Max(1f, Mathf.Round(width * scale));
+            float h = Mathf.Max(1f, Mathf.Round(height * scale));
+            return new Rect(square.x + Mathf.Round((square.width - w) * 0.5f),
+                square.y + Mathf.Round((square.height - h) * 0.5f), w, h);
+        }
+
+        Texture2D checkerTexture;
+
+        Texture2D GetCheckerTexture()
+        {
+            if (checkerTexture == null)
+            {
+                Color32 white = new Color32(255, 255, 255, 255);
+                Color32 gray = new Color32(204, 204, 204, 255);
+                checkerTexture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                checkerTexture.hideFlags = HideFlags.HideAndDontSave;
+                checkerTexture.filterMode = FilterMode.Point;
+                checkerTexture.wrapMode = TextureWrapMode.Repeat;
+                checkerTexture.SetPixels32(new[] { white, gray, gray, white });
+                checkerTexture.Apply();
+            }
+            return checkerTexture;
+        }
 
         private void OnEnable()
         {
+            saveFormat = Mathf.Clamp(EditorPrefs.GetInt(SaveFormatPref, 0), 0, saveFormats.Length - 1);
             if (textureComputeShader == null)
             {
                 textureComputeShader = LoadCombinerShader();
@@ -210,12 +248,19 @@ void OnGUI()
             if (textureCombined != null)
             {
                 var alphaRect = resultRect;
-                alphaRect.width = resultRect.width / 5.0f;
-                alphaRect.height += 24.0f;
+                alphaRect.width = resultRect.width / 6.0f;
+                // Only the button row: a taller rect also took clicks on the preview below.
+                alphaRect.height = 20.0f;
 
                 if (GUI.Toggle(alphaRect, viewAlpha == 0, "RGB", EditorStyles.miniButton))
                 {
                     viewAlpha = 0;
+                }
+
+                alphaRect.x += alphaRect.width;
+                if (GUI.Toggle(alphaRect, viewAlpha == ViewRGBA, "RGBA", EditorStyles.miniButton))
+                {
+                    viewAlpha = ViewRGBA;
                 }
 
                 alphaRect.x += alphaRect.width;
@@ -245,7 +290,19 @@ void OnGUI()
                 resultRect.y += 24.0f;
 
                 GUI.Box(resultRect, GUIContent.none);
-                GUI.DrawTexture(resultRect, textureCombined, ScaleMode.StretchToFill, false, 0);
+                // Keep the output's aspect: best fit inside the square, centered.
+                Rect imageRect = FitPreviewRect(resultRect, textureCombined.width, textureCombined.height);
+                if (viewAlpha == ViewRGBA)
+                {
+                    // 16 pixel squares: one 2x2 tile of the checker texture covers 32 pixels.
+                    GUI.DrawTextureWithTexCoords(imageRect, GetCheckerTexture(),
+                        new Rect(0f, 0f, imageRect.width / 32f, imageRect.height / 32f), false);
+                    GUI.DrawTexture(imageRect, textureCombined, ScaleMode.StretchToFill, true, 0);
+                }
+                else
+                {
+                    GUI.DrawTexture(imageRect, textureCombined, ScaleMode.StretchToFill, false, 0);
+                }
             }
             else
             {
@@ -281,7 +338,15 @@ void OnGUI()
 
             GUILayout.FlexibleSpace();
 
-            //Save button
+            //Save format and button
+            GUILayout.Label("Format");
+            int newSaveFormat = EditorGUILayout.Popup(saveFormat, saveFormats, GUILayout.Width(60f));
+            if (newSaveFormat != saveFormat)
+            {
+                saveFormat = newSaveFormat;
+                EditorPrefs.SetInt(SaveFormatPref, saveFormat);
+            }
+            GUILayout.Space(8f);
             if (GUILayout.Button("SAVE AS...", GUILayout.Width(120f)))
             {
                 SaveAs();
@@ -382,12 +447,13 @@ void OnGUI()
             textureComputeShader.SetFloat("ColorB", bColor);
             textureComputeShader.SetFloat("ColorA", aColor);
 
-            textureComputeShader.SetInt("alphaOnly", viewAlpha);
+            // A single-channel preview is opaque grayscale, never the packed output.
+            // The RGBA preview is the packed output itself, drawn with its alpha.
+            textureComputeShader.SetInt("alphaOnly", preview && viewAlpha != ViewRGBA ? viewAlpha : 0);
 
             textureComputeShader.SetTexture(kernel, "Result", textureCombined);
 
             textureComputeShader.Dispatch(kernel, textureCombined.width, textureCombined.height, 1);
-            RenderTexture.active = textureCombined;
         }
 
         void OnDestroy()
@@ -395,6 +461,10 @@ void OnGUI()
             if (textureCombined != null)
             {
                 ClearRenderTexture(textureCombined);
+            }
+            if (checkerTexture != null)
+            {
+                DestroyImmediate(checkerTexture);
             }
         }
 
@@ -520,11 +590,26 @@ void OnGUI()
 
         void SaveAs()
         {
-            var path = EditorUtility.SaveFilePanelInProject("Save combined texture", "CombinedTexture",  "png" , "Save combined texture as...");
+            string extension = saveFormat == 1 ? "tga" : "png";
+            var path = EditorUtility.SaveFilePanelInProject("Save combined texture", "CombinedTexture", extension, "Save combined texture as...");
             if (!string.IsNullOrEmpty(path))
             {
+                SaveCombinedTexture(path);
+            }
+        }
+
+        /// <summary>Saves the packed RGBA output. A path ending in ".tga" is written as TGA, any other as PNG.</summary>
+        internal void SaveCombinedTexture(string path)
+        {
+            RefreshCombinedTexture(false);
+            try
+            {
                 UMAAvatarLoadSaveMenuItems.LinearSave(textureCombined, path, false);
-               // UMAAvatarLoadSaveMenuItems.SaveRenderTexture(textureCombined, path, false);
+            }
+            finally
+            {
+                if (viewAlpha != 0)
+                    RefreshCombinedTexture(true);
             }
         }
 

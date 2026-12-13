@@ -18,6 +18,7 @@ MonoBehaviour:
   DisplayValue: Jeans
   compatibleRaces:
   - HumanMale
+  - Human Male 3.0
   wardrobeRecipeThumbs:
   - race: HumanMale
     filename: 
@@ -35,8 +36,11 @@ MonoBehaviour:
   - MaleLegs
   HideTags: []
   suppressWardrobeSlots: []
+  declinedMeshHideSlots: []
   activeWardrobeSet: []
-  MeshHideAssets: []
+  MeshHideAssets:
+  - {fileID: 11400000, guid: 11be590b40892e546b4ad32cacff879c, type: 2}
+  - {fileID: 11400000, guid: 204e52b716efe93438046af2e14a798e, type: 2}
   MeshHideAssetCollections: []
   MeshModifiers: []
   OverrideDNA:
@@ -46,6 +50,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: Nothing

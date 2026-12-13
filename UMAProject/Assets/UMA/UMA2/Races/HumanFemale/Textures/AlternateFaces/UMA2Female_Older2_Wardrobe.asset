@@ -18,6 +18,7 @@ MonoBehaviour:
   DisplayValue: UMA2Female_Older2
   compatibleRaces:
   - HumanFemale
+  - Human Female 3.0
   wardrobeRecipeThumbs: []
   thumbnailFromTexture: 0
   thumbnailRect:
@@ -31,6 +32,7 @@ MonoBehaviour:
   Hides: []
   HideTags: []
   suppressWardrobeSlots: []
+  declinedMeshHideSlots: []
   activeWardrobeSet: []
   MeshHideAssets: []
   MeshHideAssetCollections: []
@@ -42,6 +44,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: 

@@ -18,6 +18,7 @@ MonoBehaviour:
   DisplayValue: Mystic Robe
   compatibleRaces:
   - HumanMale
+  - Human Male 3.0
   wardrobeRecipeThumbs:
   - race: HumanMale
     filename: 
@@ -38,8 +39,16 @@ MonoBehaviour:
   suppressWardrobeSlots:
   - Legs
   - Underwear
+  - TopUnderlayer
+  - BottomUnderlayer
+  declinedMeshHideSlots: []
   activeWardrobeSet: []
-  MeshHideAssets: []
+  MeshHideAssets:
+  - {fileID: 11400000, guid: a8c2901fff702f7488320842ac5f437d, type: 2}
+  - {fileID: 11400000, guid: a01678b10ad1e03458988282dfbe98dc, type: 2}
+  - {fileID: 11400000, guid: 5426999af2e53b14b8544314c3ada7ae, type: 2}
+  - {fileID: 11400000, guid: 11be590b40892e546b4ad32cacff879c, type: 2}
+  - {fileID: 11400000, guid: 204e52b716efe93438046af2e14a798e, type: 2}
   MeshHideAssetCollections: []
   MeshModifiers: []
   OverrideDNA:
@@ -52,6 +61,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: Nothing
