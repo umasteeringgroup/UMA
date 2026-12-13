@@ -18,6 +18,7 @@ MonoBehaviour:
   DisplayValue: FemaleSportPants
   compatibleRaces:
   - HumanFemale
+  - Human Female 3.0
   wardrobeRecipeThumbs:
   - race: HumanFemale
     filename: 
@@ -35,8 +36,11 @@ MonoBehaviour:
   - FemaleLegs
   HideTags: []
   suppressWardrobeSlots: []
+  declinedMeshHideSlots: []
   activeWardrobeSet: []
-  MeshHideAssets: []
+  MeshHideAssets:
+  - {fileID: 11400000, guid: cc083ed01a10b094d9486507b43d6b52, type: 2}
+  - {fileID: 11400000, guid: 7a5d54546d768af4a8be5a4b07ed623a, type: 2}
   MeshHideAssetCollections: []
   MeshModifiers: []
   OverrideDNA:
@@ -46,6 +50,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: Nothing

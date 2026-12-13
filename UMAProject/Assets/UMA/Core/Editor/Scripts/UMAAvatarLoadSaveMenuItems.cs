@@ -3280,41 +3280,25 @@ namespace UMA.Editors
         /// occlusion, masks) is written as is. Pass the role, not the source's flag: UMA atlases are Linear
         /// render textures for every channel. See <see cref="IsLinearDataTexture"/>.
         /// </summary>
-       internal static Texture2D GetReadableTexture(RenderTexture texture, bool linearData)
+        internal static Texture2D GetReadableTexture(RenderTexture texture, bool linearData)
         {
-            RenderTexture tmp;
-
-            if (linearData)
-            {
-                tmp = RenderTexture.GetTemporary(
-                texture.width,
-                texture.height,
-                0,
-                RenderTextureFormat.Default,
-                RenderTextureReadWrite.Linear);
-            }
-            else
-            {
-                tmp = RenderTexture.GetTemporary(
-                texture.width,
-                texture.height,
-                0,
-                RenderTextureFormat.Default,
-                RenderTextureReadWrite.sRGB);
-            }
-
-            Graphics.Blit(texture, tmp);
             RenderTexture previous = RenderTexture.active;
-            RenderTexture.active = tmp;
-
-            Texture2D readableTexture = new Texture2D(texture.width, texture.height,TextureFormat.RGBA32, false, linearData);
-            readableTexture.ReadPixels(new Rect(0, 0, tmp.width, tmp.height), 0, 0);
-            readableTexture.Apply();
-
-            RenderTexture.active = previous;
-            RenderTexture.ReleaseTemporary(tmp);
-
-            return readableTexture;
+            RenderTexture tmp = RenderTexture.GetTemporary(texture.width, texture.height, 0,
+                RenderTextureFormat.ARGB32, linearData ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.sRGB);
+            try
+            {
+                Graphics.Blit(texture, tmp);
+                RenderTexture.active = tmp;
+                var readableTexture = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false, linearData);
+                readableTexture.ReadPixels(new Rect(0, 0, tmp.width, tmp.height), 0, 0);
+                readableTexture.Apply();
+                return readableTexture;
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(tmp);
+            }
         }
         // Thanks, Brooklyn!
         /// <inheritdoc cref="GetReadableTexture(RenderTexture, bool)"/>
@@ -3466,20 +3450,9 @@ namespace UMA.Editors
 
         static public void LinearSave(RenderTexture rt, string textureName, bool linearData)
         {
-            // Remember crrently active render texture
-            RenderTexture currentActiveRT = RenderTexture.active;
-
-            // Set the supplied RenderTexture as the active one
-            RenderTexture.active = rt;
-
-            // Create a new Texture2D and read the RenderTexture image into it
-            Texture2D tex = new Texture2D(rt.width, rt.height, TextureFormat.ARGB32, false, true);
-            tex.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0);
-
-            // Restore previously active render texture
-            RenderTexture.active = currentActiveRT;
-            SaveTexture2D(tex, textureName, linearData);
-            DestroyImmediate(tex);
+            // Convert from the live GPU texture once. Blitting a ReadPixels copy before
+            // Apply would sample its uninitialized GPU data instead of the captured pixels.
+            SaveReadback(GetReadableTexture(rt, linearData), textureName);
         }
 
         public static void SaveRenderTexture(RenderTexture texture, string textureName, bool isNormal = false)
@@ -3497,13 +3470,24 @@ namespace UMA.Editors
 			SaveTexture2D(tex, textureName, isNormal);
 		}
 
-		private static void SaveTexture2D(Texture2D texture, string textureName, bool linearData)
-		{
-            Texture2D convertedTexture = GetReadableTexture(texture, linearData);
-			byte[] data = convertedTexture.EncodeToPNG();
-			DestroyImmediate(convertedTexture);
-            System.IO.File.WriteAllBytes(textureName, data);
-            KeepNonPowerOfTwoSize(textureName, texture.width, texture.height);
+        private static void SaveTexture2D(Texture2D texture, string textureName, bool linearData)
+        {
+            SaveReadback(GetReadableTexture(texture, linearData), textureName);
+        }
+
+        private static void SaveReadback(Texture2D readback, string textureName)
+        {
+            try
+            {
+                // The file name picks the format: ".tga" is written as TGA, anything else as PNG.
+                bool tga = string.Equals(Path.GetExtension(textureName), ".tga", StringComparison.OrdinalIgnoreCase);
+                File.WriteAllBytes(textureName, tga ? readback.EncodeToTGA() : readback.EncodeToPNG());
+                KeepNonPowerOfTwoSize(textureName, readback.width, readback.height);
+            }
+            finally
+            {
+                DestroyImmediate(readback);
+            }
         }
 
         /// <summary>
