@@ -130,73 +130,73 @@ MonoBehaviour:
     includeChildren: 1
   - boneName: LeftHand
     mode: 0
-    positionOffset: {x: -0.0006849766, y: -0.014116645, z: 0.0088717565}
+    positionOffset: {x: -0.0006849766, y: -0.014116645, z: 0.0061476827}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
-    scaleOffset: {x: 1, y: 1, z: 1.0547152}
+    scaleOffset: {x: 1, y: 1, z: 1.1472898}
     includeChildren: 1
   - boneName: RightHand
     mode: 0
-    positionOffset: {x: 0.0006849766, y: -0.014116645, z: 0.0088717565}
+    positionOffset: {x: 0.0006849766, y: -0.014116645, z: 0.0061476827}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
-    scaleOffset: {x: 1, y: 1, z: 1.0547152}
+    scaleOffset: {x: 1, y: 1, z: 1.1472898}
     includeChildren: 1
   - boneName: LeftHandFinger05_01
     mode: 0
-    positionOffset: {x: 0, y: 0, z: -0.0014463067}
+    positionOffset: {x: -0.003832221, y: -0.0006030798, z: 0.0043639615}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
     scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
   - boneName: RightHandFinger05_01
     mode: 0
-    positionOffset: {x: -0, y: 0, z: -0.0014463067}
+    positionOffset: {x: 0.003832221, y: -0.0006030798, z: 0.0043639615}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
     scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
   - boneName: LeftHandFinger04_01
     mode: 0
-    positionOffset: {x: 0, y: 0, z: -0.0032705069}
+    positionOffset: {x: -0.0069718957, y: 0.0018471479, z: -0.0032705069}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
     scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
   - boneName: RightHandFinger04_01
     mode: 0
-    positionOffset: {x: -0, y: 0, z: -0.0032705069}
+    positionOffset: {x: 0.0069718957, y: 0.0018471479, z: -0.0032705069}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
     scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
   - boneName: LeftHandFinger03_01
     mode: 0
-    positionOffset: {x: 0, y: 0, z: -0.0059501976}
+    positionOffset: {x: -0.00505054, y: -0.0013216734, z: -0.0059501976}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
     scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
   - boneName: RightHandFinger03_01
     mode: 0
-    positionOffset: {x: -0, y: 0, z: -0.0059501976}
+    positionOffset: {x: 0.00505054, y: -0.0013216734, z: -0.0059501976}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
     scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
   - boneName: LeftHandFinger02_01
     mode: 0
-    positionOffset: {x: 0, y: 0, z: -0.0029859468}
+    positionOffset: {x: -0.0013319254, y: -0.000011086464, z: -0.004950762}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
     scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
   - boneName: RightHandFinger02_01
     mode: 0
-    positionOffset: {x: -0, y: 0, z: -0.0029859468}
+    positionOffset: {x: 0.0013319254, y: -0.000011086464, z: -0.004950762}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
     scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
   - boneName: LeftHandFinger01_01
     mode: 0
-    positionOffset: {x: 0, y: 0, z: -0.008580364}
+    positionOffset: {x: 0.0037127733, y: -0.0010758638, z: -0.008580364}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
     scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
   - boneName: RightHandFinger01_01
     mode: 0
-    positionOffset: {x: -0, y: 0, z: -0.008580364}
+    positionOffset: {x: -0.0037127733, y: -0.0010758638, z: -0.008580364}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
     scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
@@ -208,25 +208,73 @@ MonoBehaviour:
     includeChildren: 1
   - boneName: SpineAdjust
     mode: 0
-    positionOffset: {x: 0, y: 0, z: -0.0113791}
+    positionOffset: {x: 0, y: 0, z: -0.013214856}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
     scaleOffset: {x: 0.9324452, y: 1, z: 0.8200837}
     includeChildren: 1
   - boneName: LowerBackAdjust
     mode: 0
-    positionOffset: {x: 0, y: 0, z: -0.004859168}
+    positionOffset: {x: 0, y: 0, z: 0.0027605258}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
-    scaleOffset: {x: 1.0170475, y: 1, z: 0.9155807}
+    scaleOffset: {x: 0.9820075, y: 1, z: 0.9465256}
     includeChildren: 1
   - boneName: RightForeArmTwistAdjust
     mode: 0
-    positionOffset: {x: -0.0042827725, y: -0.005313754, z: 0}
+    positionOffset: {x: -0.0042827725, y: -0.005313754, z: -0.0029789507}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
-    scaleOffset: {x: 1, y: 1, z: 1}
+    scaleOffset: {x: 1.3169008, y: 1, z: 1.0740799}
     includeChildren: 1
   - boneName: LeftForeArmTwistAdjust
     mode: 0
-    positionOffset: {x: 0.0042827725, y: -0.005313754, z: 0}
+    positionOffset: {x: 0.0042827725, y: -0.005313754, z: -0.0029789507}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1.3169008, y: 1, z: 1.0740799}
+    includeChildren: 1
+  - boneName: LeftHandFinger04_02
+    mode: 0
+    positionOffset: {x: 0.0030235648, y: -0.00832963, z: -0.0035974234}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1, z: 1}
+    includeChildren: 1
+  - boneName: RightHandFinger04_02
+    mode: 0
+    positionOffset: {x: -0.0030235648, y: -0.00832963, z: -0.0035974234}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1, z: 1}
+    includeChildren: 1
+  - boneName: LeftHandFinger02_03
+    mode: 0
+    positionOffset: {x: 0.0035051107, y: -0.0012530088, z: -0.001185067}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1, z: 1}
+    includeChildren: 1
+  - boneName: RightHandFinger02_03
+    mode: 0
+    positionOffset: {x: -0.0035051107, y: -0.0012530088, z: -0.001185067}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1, z: 1}
+    includeChildren: 1
+  - boneName: LeftHandFinger02_02
+    mode: 0
+    positionOffset: {x: -0.0018677115, y: 0.001119256, z: -0.002891317}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1, z: 1}
+    includeChildren: 1
+  - boneName: RightHandFinger02_02
+    mode: 0
+    positionOffset: {x: 0.0018677115, y: 0.001119256, z: -0.002891317}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1, z: 1}
+    includeChildren: 1
+  - boneName: LeftHandFinger01_02
+    mode: 0
+    positionOffset: {x: -0.0021971464, y: 0.00009787083, z: -0.0012322962}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1, z: 1}
+    includeChildren: 1
+  - boneName: RightHandFinger01_02
+    mode: 0
+    positionOffset: {x: 0.0021971464, y: 0.00009787083, z: -0.0012322962}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
     scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1

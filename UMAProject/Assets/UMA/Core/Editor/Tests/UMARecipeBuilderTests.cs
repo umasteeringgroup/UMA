@@ -647,6 +647,31 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void ProcessCanWriteOnlySomeOfTheRecipes()
+        {
+            UMARecipeBuilderPlan plan = Plan(new[] { "F_RBTest Top", "F_RBTest Neck" }, new[] { "F_RBTest Top", "F_RBTest Top Color" });
+            tempFolder = "Assets/__UMARecipeBuilderTests_" + System.Guid.NewGuid().ToString("N");
+            plan.outputFolder = tempFolder + "/Recipes";
+            plan.addToGlobalLibrary = false;
+            RecipeBuilderRecipe top = Recipe(plan, "F_RBTest Top_Recipe");
+            RecipeBuilderRecipe neck = Recipe(plan, "F_RBTest Neck_Recipe");
+
+            RecipeBuilderResult result = plan.Process(false, new List<RecipeBuilderRecipe> { top });
+            Assert.AreEqual(1, result.Created.Count);
+            Assert.AreEqual(1, result.Recipes.Count);
+            Assert.IsNotNull(top.asset);
+            Assert.IsNull(neck.asset, "the recipe that was not chosen is not written");
+            Assert.IsFalse(File.Exists(plan.AssetPath(neck)));
+
+            // The rest follows with its own run, and the first is left as it is.
+            result = plan.Process(false, new List<RecipeBuilderRecipe> { neck });
+            Assert.AreEqual(1, result.Created.Count);
+            Assert.AreEqual(0, result.Unchanged.Count + result.Updated.Count);
+            Assert.IsNotNull(neck.asset);
+            Assert.AreEqual(2, plan.Process().Unchanged.Count);
+        }
+
+        [Test]
         public void ProcessCanLeaveOutRecipesThatAreNotCompleteAndUpdatesAFileAlreadyThere()
         {
             UMARecipeBuilderPlan plan = Plan(new[] { "F_RBTest Top", "F_RBTest Neck" }, new[] { "F_RBTest Top" });
@@ -1171,6 +1196,179 @@ namespace UMA.Editors.Tests
         }
 
         // --- the UMA 3 race ----------------------------------------------------------------------------
+
+        [Test]
+        public void ASuppressedSlotAddedByProcessCanBeKeptOff()
+        {
+            UMARecipeBuilderPlan plan = Plan(new[] { "M_RBTest Top" }, new[] { "M_RBTest Top" });
+            RecipeBuilderRecipe top = Recipe(plan, "M_RBTest Top_Recipe");
+            UMARecipeBuilderPlan.SetSuppressed(top, "Underwear", true);
+            CollectionAssert.AreEqual(new[] { "TopUnderlayer", "BottomUnderlayer" }, plan.SuppressionsToAdd(top));
+
+            Assert.IsTrue(UMARecipeBuilderPlan.SetDeclinedSuppress(top, "TopUnderlayer", true));
+            Assert.IsFalse(UMARecipeBuilderPlan.SetDeclinedSuppress(top, "TopUnderlayer", true), "it is off already");
+            CollectionAssert.AreEqual(new[] { "BottomUnderlayer" }, plan.SuppressionsToAdd(top));
+            CollectionAssert.AreEqual(new[] { "TopUnderlayer", "BottomUnderlayer" }, plan.SuppressionsToAdd(top, null, true));
+            CollectionAssert.AreEqual(new[] { "TopUnderlayer" }, plan.SuppressionsDeclined(top));
+
+            // As Process writes it and a test shows it: the slot stays off, and the recipe says so.
+            UMAWardrobeRecipe built = UMARecipeBuilderPlan.BuildRecipe(top);
+            created.Add(built);
+            CollectionAssert.AreEqual(new[] { "TopUnderlayer" }, built.declinedSuppressSlots);
+            CollectionAssert.AreEqual(new[] { "BottomUnderlayer" }, plan.ApplySuppressions(top, built));
+            CollectionAssert.AreEqual(new[] { "Underwear", "BottomUnderlayer" }, built.suppressWardrobeSlots);
+
+            // It is kept with the window's list.
+            var kept = new UMARecipeBuilderPlan();
+            EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(plan), kept);
+            CollectionAssert.AreEqual(new[] { "TopUnderlayer" }, kept.recipes.Find(r => r.name == top.name).declinedSuppresses);
+
+            Assert.IsTrue(UMARecipeBuilderPlan.SetDeclinedSuppress(top, "TopUnderlayer", false));
+            CollectionAssert.AreEqual(new[] { "TopUnderlayer", "BottomUnderlayer" }, plan.SuppressionsToAdd(top));
+
+            // Chosen by hand: no longer kept off.
+            UMARecipeBuilderPlan.SetDeclinedSuppress(top, "BottomUnderlayer", true);
+            UMARecipeBuilderPlan.SetSuppressed(top, "BottomUnderlayer", true);
+            Assert.AreEqual(0, top.declinedSuppresses.Count);
+        }
+
+        [Test]
+        public void HiddenSlotsAndTagsCanBeSetForARecipe()
+        {
+            UMARecipeBuilderPlan plan = Plan(new[] { "M_RBTest Top" }, new[] { "M_RBTest Top" });
+            RecipeBuilderRecipe top = Recipe(plan, "M_RBTest Top_Recipe");
+            Assert.AreEqual(0, UMARecipeBuilderPlan.Hides(top).Count);
+            Assert.AreEqual(0, UMARecipeBuilderPlan.HideTags(top).Count);
+
+            Assert.IsTrue(UMARecipeBuilderPlan.SetHidden(top, "RBTestTorso", true));
+            Assert.IsFalse(UMARecipeBuilderPlan.SetHidden(top, "RBTestTorso", true), "it is hidden already");
+            Assert.IsTrue(UMARecipeBuilderPlan.SetHidden(top, "RBTestArms", true));
+            Assert.IsTrue(UMARecipeBuilderPlan.SetHideTag(top, "Hair", true));
+            Assert.IsFalse(UMARecipeBuilderPlan.SetHideTag(top, "Hair", true));
+            CollectionAssert.AreEqual(new[] { "RBTestTorso", "RBTestArms" }, UMARecipeBuilderPlan.Hides(top));
+            CollectionAssert.AreEqual(new[] { "Hair" }, UMARecipeBuilderPlan.HideTags(top));
+
+            // Process writes them.
+            UMAWardrobeRecipe built = UMARecipeBuilderPlan.BuildRecipe(top);
+            created.Add(built);
+            CollectionAssert.AreEqual(new[] { "RBTestTorso", "RBTestArms" }, built.Hides);
+            CollectionAssert.AreEqual(new[] { "Hair" }, built.HideTags);
+
+            // They are kept with the window's list.
+            var kept = new UMARecipeBuilderPlan();
+            EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(plan), kept);
+            RecipeBuilderRecipe keptTop = kept.recipes.Find(r => r.name == top.name);
+            CollectionAssert.AreEqual(new[] { "RBTestTorso", "RBTestArms" }, UMARecipeBuilderPlan.Hides(keptTop));
+            CollectionAssert.AreEqual(new[] { "Hair" }, UMARecipeBuilderPlan.HideTags(keptTop));
+
+            Assert.IsTrue(UMARecipeBuilderPlan.SetHidden(top, "RBTestTorso", false));
+            Assert.IsTrue(UMARecipeBuilderPlan.SetHideTag(top, "Hair", false));
+            CollectionAssert.AreEqual(new[] { "RBTestArms" }, UMARecipeBuilderPlan.Hides(top));
+            Assert.AreEqual(0, UMARecipeBuilderPlan.HideTags(top).Count);
+
+            // A saved recipe: its own lists count until they are changed here, and it is not changed before Process.
+            var saved = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            created.Add(saved);
+            saved.Hides = new List<string> { "RBTestFeet" };
+            saved.HideTags = new List<string> { "Beard" };
+            var entry = new RecipeBuilderRecipe { name = "RBTest Saved", asset = saved };
+            CollectionAssert.AreEqual(new[] { "RBTestFeet" }, UMARecipeBuilderPlan.Hides(entry));
+            CollectionAssert.AreEqual(new[] { "Beard" }, UMARecipeBuilderPlan.HideTags(entry));
+            Assert.IsTrue(UMARecipeBuilderPlan.SetHidden(entry, "RBTestFeet", false));
+            Assert.AreEqual(0, UMARecipeBuilderPlan.Hides(entry).Count);
+            CollectionAssert.AreEqual(new[] { "RBTestFeet" }, saved.Hides);
+            CollectionAssert.AreEqual(new[] { "Beard" }, UMARecipeBuilderPlan.HideTags(entry), "the tags were not touched");
+        }
+
+        [Test]
+        public void TestAllPutsSavedRecipesOnAfterPlannedOnes()
+        {
+            var savedAsset = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            created.Add(savedAsset);
+            var pants = new RecipeBuilderRecipe { name = "RBTest Pants", wardrobeSlot = "Legs", asset = savedAsset };
+            var shoes = new RecipeBuilderRecipe { name = "RBTest Shoes", wardrobeSlot = "Feet", asset = savedAsset };
+            var plannedLegs = new RecipeBuilderRecipe { name = "RBTest Lowerbody_Recipe", wardrobeSlot = "Legs" };
+            var plannedHat = new RecipeBuilderRecipe { name = "RBTest Hat_Recipe", wardrobeSlot = "Helmet" };
+
+            // The last one put on has the wardrobe slot: the saved pants, not the recipe planned for a slot without one.
+            List<RecipeBuilderRecipe> order = UMARecipeBuilderWindow.TestOrder(new[] { pants, plannedLegs, null, shoes, plannedHat });
+            CollectionAssert.AreEqual(new[] { plannedLegs, plannedHat, pants, shoes }, order);
+        }
+
+        [Test]
+        public void SuppressedWardrobeSlotsCanBeSetForARecipe()
+        {
+            UMARecipeBuilderPlan plan = Plan(new[] { "M_RBTest Top" }, new[] { "M_RBTest Top" });
+            RecipeBuilderRecipe top = Recipe(plan, "M_RBTest Top_Recipe");
+            Assert.AreEqual(0, UMARecipeBuilderPlan.Suppresses(top).Count);
+            Assert.IsFalse(UMARecipeBuilderPlan.SetSuppressed(top, "None", true));
+
+            Assert.IsTrue(UMARecipeBuilderPlan.SetSuppressed(top, "Legs", true));
+            Assert.IsFalse(UMARecipeBuilderPlan.SetSuppressed(top, "Legs", true), "it is suppressed already");
+            Assert.IsTrue(UMARecipeBuilderPlan.SetSuppressed(top, "Underwear", true));
+            CollectionAssert.AreEqual(new[] { "Legs", "Underwear" }, UMARecipeBuilderPlan.Suppresses(top));
+            CollectionAssert.AreEqual(UMARecipeBuilderPlan.UnderlayerSlots, plan.SuppressionsToAdd(top), "Underwear set here brings the UMA 3 underlayers");
+
+            // Process writes it.
+            UMAWardrobeRecipe built = UMARecipeBuilderPlan.BuildRecipe(top);
+            created.Add(built);
+            CollectionAssert.AreEqual(new[] { "Legs", "Underwear" }, built.suppressWardrobeSlots);
+
+            // It is kept with the window's list.
+            var kept = new UMARecipeBuilderPlan();
+            EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(plan), kept);
+            CollectionAssert.AreEqual(new[] { "Legs", "Underwear" }, UMARecipeBuilderPlan.Suppresses(kept.recipes.Find(r => r.name == top.name)));
+
+            // A saved recipe: its own list counts until it is changed here, and what is not changed here is not written.
+            var saved = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            created.Add(saved);
+            saved.suppressWardrobeSlots = new List<string> { "Feet" };
+            var entry = new RecipeBuilderRecipe { name = "RBTest Saved", asset = saved };
+            CollectionAssert.AreEqual(new[] { "Feet" }, UMARecipeBuilderPlan.Suppresses(entry));
+            Assert.IsFalse(entry.ownSuppresses);
+            Assert.IsTrue(UMARecipeBuilderPlan.SetSuppressed(entry, "Hands", true));
+            Assert.IsTrue(UMARecipeBuilderPlan.SetSuppressed(entry, "Feet", false));
+            CollectionAssert.AreEqual(new[] { "Hands" }, UMARecipeBuilderPlan.Suppresses(entry));
+            CollectionAssert.AreEqual(new[] { "Feet" }, saved.suppressWardrobeSlots, "the recipe is not changed before Process");
+            Assert.IsTrue(UMARecipeBuilderPlan.ClearSuppressed(entry));
+            Assert.AreEqual(0, UMARecipeBuilderPlan.Suppresses(entry).Count);
+        }
+
+        [Test]
+        public void ARaceRemovedFromTheRacesToAddStaysOff()
+        {
+            UMARecipeBuilderPlan plan = Plan(new[] { "M_RBTest Top" }, new[] { "M_RBTest Top" });
+            ((FakeRaces)plan.Races).replacements["RBTestMale"] = "RBTestMale3";
+            plan.racePairs.Add(new RecipeBuilderRacePair { legacyRace = "RBTestMale", newRace = "RBTestOrc" });
+            RecipeBuilderRecipe male = Recipe(plan, "M_RBTest Top_Recipe");
+            CollectionAssert.AreEqual(new[] { "RBTestMale3", "RBTestOrc" }, plan.RacesToAdd(male));
+            Assert.AreEqual(0, plan.RacesDeclined(male).Count);
+
+            Assert.IsTrue(UMARecipeBuilderPlan.SetDeclinedRace(male, "RBTestMale3", true));
+            Assert.IsFalse(UMARecipeBuilderPlan.SetDeclinedRace(male, "RBTestMale3", true), "it is off already");
+            CollectionAssert.AreEqual(new[] { "RBTestOrc" }, plan.RacesToAdd(male));
+            CollectionAssert.AreEqual(new[] { "RBTestMale3", "RBTestOrc" }, plan.RacesToAdd(male, true));
+            CollectionAssert.AreEqual(new[] { "RBTestMale3" }, plan.RacesDeclined(male));
+            CollectionAssert.AreEqual(new[] { "RBTestMale", "RBTestOrc" }, plan.RacesAfterProcess(male));
+
+            // Process writes the list of races kept off to the recipe.
+            UMAWardrobeRecipe built = UMARecipeBuilderPlan.BuildRecipe(male);
+            created.Add(built);
+            CollectionAssert.AreEqual(new[] { "RBTestMale3" }, built.declinedRaces);
+
+            // It is kept with the window's list.
+            var kept = new UMARecipeBuilderPlan();
+            EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(plan), kept);
+            CollectionAssert.AreEqual(new[] { "RBTestMale3" }, kept.recipes.Find(r => r.name == male.name).declinedRaces);
+
+            Assert.IsTrue(UMARecipeBuilderPlan.SetDeclinedRace(male, "RBTestMale3", false));
+            CollectionAssert.AreEqual(new[] { "RBTestMale3", "RBTestOrc" }, plan.RacesToAdd(male));
+
+            // Chosen by hand as a compatible race: no longer kept off.
+            UMARecipeBuilderPlan.SetDeclinedRace(male, "RBTestOrc", true);
+            UMARecipeBuilderPlan.SetRace(male, "RBTestOrc", true);
+            Assert.AreEqual(0, male.declinedRaces.Count);
+        }
 
         [Test]
         public void ARecipeForAUma2RaceGetsTheUma3RaceThatReplacesIt()

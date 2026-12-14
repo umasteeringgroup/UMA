@@ -305,7 +305,9 @@ namespace UMA.Editors
         /// cross-compatible with, for example Human Female 3.0, whose recipes ElfFemale30 and SpriteFemale30 wear.
         /// When no single race is that, the UMA 2 race is left out and reported. Only a race's own Legacy Rig counts
         /// here: a race that leaves it empty and uses a cross-compatible race's (<see cref="RaceData.GetLegacyRig(out UMASlotRigConversionProfile)"/>)
-        /// does not claim the UMA 2 race.
+        /// does not claim the UMA 2 race. Nor does a race that is cross-compatible with the UMA 2 race itself
+        /// (HumanFemale2, which is built on the UMA 2 female rig and names it as its Legacy Rig so its Legacy Rig
+        /// Profile can reshape UMA 2 clothing): it wears that race's recipes as they are, and replaces nothing.
         /// </summary>
         public static Dictionary<string, RaceData> GetRaceMap(IEnumerable<RaceData> races, List<string> problems = null)
         {
@@ -320,6 +322,8 @@ namespace UMA.Editors
                 if (race == null || race.legacyRig == null) continue;
                 string legacy = race.legacyRig.sourceRaceName;
                 if (string.IsNullOrEmpty(legacy) || legacy == race.raceName) continue;
+                // It wears the UMA 2 race's recipes already: nothing is to be added for it.
+                if (race.IsCrossCompatibleWith(legacy)) continue;
                 if (!claims.TryGetValue(legacy, out List<RaceData> claimants))
                 {
                     claimants = new List<RaceData>();
@@ -564,6 +568,10 @@ namespace UMA.Editors
                 {
                     activeLegacyRaces.Add(legacy);
                 }
+                else if (recipe.declinedRaces != null && recipe.declinedRaces.Contains(newRace))
+                {
+                    // Removed from the recipe on purpose (UMATextRecipe.declinedRaces): not added, and no hides for it.
+                }
                 else if (result.UsesLegacyHead)
                 {
                     if (!result.RacesSkipped.Contains(newRace)) result.RacesSkipped.Add(newRace);
@@ -592,7 +600,11 @@ namespace UMA.Editors
             result.RacesRemoved.AddRange(RetiredRacesToRemove(recipe.compatibleRaces, legacyRaces.Contains, libraryRaceNames.Contains));
 
             // A recipe that takes the UMA 2 underwear off takes it off a UMA 3 race too.
-            result.SuppressionsAdded.AddRange(UnderlayersToSuppress(recipe.suppressWardrobeSlots));
+            foreach (string slot in UnderlayersToSuppress(recipe.suppressWardrobeSlots))
+            {
+                // One that was removed from the recipe on purpose (UMATextRecipe.declinedSuppressSlots) stays off.
+                if (recipe.declinedSuppressSlots == null || !recipe.declinedSuppressSlots.Contains(slot)) result.SuppressionsAdded.Add(slot);
+            }
 
             if (!result.Changed) return result;
 

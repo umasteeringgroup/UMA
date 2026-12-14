@@ -62,6 +62,26 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void ARaceThatWearsTheUma2RacesRecipesAlreadyDoesNotClaimIt()
+        {
+            UMARigRestPoseAsset femaleRig = Rig("HumanFemale");
+            // HumanFemale2 is built on the UMA 2 female rig and names it, for its Legacy Rig Profile.
+            RaceData female2 = Race("HumanFemale2", femaleRig, "HumanFemale");
+            RaceData female3 = Race("Human Female 3.0", femaleRig);
+            var problems = new List<string>();
+
+            Dictionary<string, RaceData> map = UMALegacyRecipeLibraryHook.GetRaceMap(new[] { female2, female3 }, problems);
+
+            Assert.That(map.Count, Is.EqualTo(1));
+            Assert.That(map["HumanFemale"], Is.SameAs(female3), "the UMA 3 race still replaces HumanFemale");
+            Assert.That(problems, Is.Empty);
+
+            // Alone, it replaces nothing.
+            Assert.That(UMALegacyRecipeLibraryHook.GetRaceMap(new[] { female2 }, problems), Is.Empty);
+            Assert.That(problems, Is.Empty);
+        }
+
+        [Test]
         public void SharedLegacyRigGoesToTheRaceTheOthersAreCrossCompatibleWith()
         {
             UMARigRestPoseAsset femaleRig = Rig("HumanFemale");

@@ -245,7 +245,9 @@ namespace UMA
                     "Hands",
                     "Waist",
                     "Legs",
-                    "Feet"
+                    "Feet",
+                    "Weapon",
+                    "Shield"
                 };
             }
         }

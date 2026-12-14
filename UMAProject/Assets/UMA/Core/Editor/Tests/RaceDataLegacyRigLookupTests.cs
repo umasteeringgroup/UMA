@@ -123,6 +123,67 @@ namespace UMA.Editors.Tests
         }
 
         [Test]
+        public void ProfileActsOnLegacyClothingOfARaceWhoseRigIsItsLegacyRig()
+        {
+            UMAAssetIndexer indexer = UMAAssetIndexer.Instance;
+            RaceData human = indexer != null ? indexer.GetRace("HumanFemale2") : null;
+            SlotDataAsset top = indexer != null ? indexer.GetAsset<SlotDataAsset>("FemaleTankTop") : null;
+            UMARigRestPoseAsset rigAsset = human != null ? human.GetLegacyRig(out _) : null;
+            UMARigRestPose own = null;
+            if (rigAsset == null || top == null || !top.isLegacySlot || !UMARigRestPose.TryFromRace(human, out own, out _))
+            {
+                Assert.Ignore("Needs HumanFemale2 with a Legacy Rig and the UMA 2 'FemaleTankTop' slot in the Global Library.");
+            }
+            UMARigRestPose legacy = rigAsset.GetRestPose();
+            Assert.IsFalse(UMALegacySlotConverter.IsBuiltForLegacyRig(top.meshData, legacy, own), "the race's rig is the legacy rig, so there is nothing to convert");
+            Assert.IsTrue(UMALegacySlotConverter.IsSameRigLegacySlot(top.meshData, legacy, own));
+
+            // The race with a profile of its own for the test: empty first, then with one bone moved.
+            RaceData race = Track(Object.Instantiate(human));
+            race.name = human.name;
+            UMASlotRigConversionProfile profile = Profile("SameRigTest Profile");
+            race.legacyRig = rigAsset;
+            race.legacyRigProfile = profile;
+
+            var worn = new[] { new SlotData(top) };
+            UMALegacySlotConverter.ClearCache();
+            try
+            {
+                Assert.IsFalse(profile.HasWorkFor(top.slotName));
+                Assert.AreEqual(0, UMALegacySlotConverter.ConvertLegacySlots(worn, race), "a profile that changes nothing leaves the slot as it is");
+                Assert.AreSame(top, worn[0].asset);
+
+                // A mode alone changes nothing between two rigs that are the same.
+                profile.boneCorrections.Add(new UMARigBoneCorrection { boneName = "Spine1", mode = UMARigBoneCorrectionMode.TranslateOnly });
+                Assert.IsFalse(profile.HasWorkFor(top.slotName));
+                profile.boneCorrections[0].positionOffset = new Vector3(0f, 0f, 0.02f);
+                profile.InvalidateLookup();
+                Assert.IsTrue(profile.HasWorkFor(top.slotName));
+                UMALegacySlotConverter.ClearCache();
+                Assert.AreEqual(1, UMALegacySlotConverter.ConvertLegacySlots(worn, race), "the profile reshapes the slot");
+                Assert.AreNotSame(top, worn[0].asset);
+                Assert.IsFalse(worn[0].asset.isLegacySlot);
+                Assert.IsTrue(top.isLegacySlot, "the slot asset is not changed");
+
+                // The race's own body is never reshaped by its profile.
+                UMAData.UMARecipe baseRecipe = race.baseRaceRecipe != null ? race.baseRaceRecipe.GetCachedRecipe(true) : null;
+                SlotData[] body = baseRecipe != null ? baseRecipe.GetAllSlots() : null;
+                for (int i = 0; body != null && i < body.Length; i++)
+                {
+                    SlotDataAsset part = body[i] != null ? body[i].asset : null;
+                    if (part == null || !part.isLegacySlot) continue;
+                    var onBody = new[] { new SlotData(part) };
+                    Assert.AreEqual(0, UMALegacySlotConverter.ConvertLegacySlots(onBody, race), part.slotName + " is part of the body");
+                }
+            }
+            finally
+            {
+                UMALegacySlotConverter.ClearCache();
+                if (worn[0].asset != null && worn[0].asset != top && !EditorUtility.IsPersistent(worn[0].asset)) Object.DestroyImmediate(worn[0].asset);
+            }
+        }
+
+        [Test]
         public void ConverterUsesTheLegacyRigOfTheCrossCompatibleRace()
         {
             UMAAssetIndexer indexer = UMAAssetIndexer.Instance;

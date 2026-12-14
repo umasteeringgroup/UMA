@@ -773,7 +773,9 @@ namespace UMA.Editors
         {
             var preview = new PreviewSlot { Original = original, SlotData = slotData };
             UMAMeshData mesh = original.meshData;
-            if (UMALegacySlotConverter.IsBuiltForLegacyRig(mesh, LegacyRig, TargetRig))
+            // A race whose own rig is the same as its legacy rig: the slot needs no conversion, and the profile acts on it alone.
+            bool sameRig = !UMALegacySlotConverter.IsBuiltForLegacyRig(mesh, LegacyRig, TargetRig) && UMALegacySlotConverter.IsSameRigLegacySlot(mesh, LegacyRig, TargetRig);
+            if (sameRig || UMALegacySlotConverter.IsBuiltForLegacyRig(mesh, LegacyRig, TargetRig))
             {
                 if (UMASlotRigConverter.CanConvert(mesh, out string blocker))
                 {

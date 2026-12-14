@@ -177,6 +177,37 @@ namespace UMA
             return slot != null && HasActive(slot.effectors, false);
         }
 
+        /// <summary>
+        /// True when the profile changes a slot by itself, whatever the two rigs are: a bone entry that moves,
+        /// rotates or scales (a general one, or one of the slot's own), or a switched-on effector that acts on the
+        /// slot. A race whose own rig is the same as its legacy rig converts a legacy slot only then.
+        /// </summary>
+        public bool HasWorkFor(string slotName)
+        {
+            if (HasOffsets(boneCorrections) || HasAnyEffectors(slotName))
+            {
+                return true;
+            }
+            UMARigSlotOverride slot = GetSlotOverride(slotName);
+            return slot != null && HasOffsets(slot.boneCorrections);
+        }
+
+        private static bool HasOffsets(List<UMARigBoneCorrection> list)
+        {
+            if (list == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i] != null && !string.IsNullOrEmpty(list[i].boneName) && list[i].HasOffsets)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>True when an effector acting on the slot clears the body, and so needs the body's surface.</summary>
         public bool NeedsBodySurface(string slotName)
         {

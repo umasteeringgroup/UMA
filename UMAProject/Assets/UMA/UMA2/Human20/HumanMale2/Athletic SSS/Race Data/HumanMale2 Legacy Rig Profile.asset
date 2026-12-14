@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ffe80c855b19dfa4690373ac280f2a6b, type: 3}
+  m_Name: HumanMale2 Legacy Rig Profile
+  m_EditorClassIdentifier: UMA_Core::UMA.UMASlotRigConversionProfile
+  defaultMode: 0
+  boneCorrections:
+  - boneName: Spine1Adjust
+    mode: 0
+    positionOffset: {x: 0, y: 0.011535883, z: 0.010008641}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1.0086583, y: 1.1127939, z: 1.171812}
+    includeChildren: 1
+  - boneName: LeftShoulder
+    mode: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1.0504869, z: 1}
+    includeChildren: 1
+  - boneName: RightShoulder
+    mode: 0
+    positionOffset: {x: -0, y: 0, z: 0}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1.0504869, z: 1}
+    includeChildren: 1
+  - boneName: SpineAdjust
+    mode: 0
+    positionOffset: {x: 0, y: 0, z: 0.005060347}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1.0250975, z: 1}
+    includeChildren: 1
+  - boneName: LowerBackAdjust
+    mode: 0
+    positionOffset: {x: 0, y: 0, z: 0.0030638175}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1.0500132, z: 1.0340072}
+    includeChildren: 1
+  - boneName: LeftUpLegAdjust
+    mode: 0
+    positionOffset: {x: -0.0012393147, y: 0, z: 0.005804619}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1.0273522, z: 1.0542868}
+    includeChildren: 1
+  - boneName: RightUpLegAdjust
+    mode: 0
+    positionOffset: {x: 0.0012393147, y: 0, z: 0.005804619}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1.0273522, z: 1.0542868}
+    includeChildren: 1
+  - boneName: LeftArmAdjust
+    mode: 0
+    positionOffset: {x: -0.0071234107, y: 0.009500504, z: -0.0013029128}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1.213577, z: 1.082136}
+    includeChildren: 1
+  - boneName: RightArmAdjust
+    mode: 0
+    positionOffset: {x: 0.0071234107, y: 0.009500504, z: -0.0013029128}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1.213577, z: 1.082136}
+    includeChildren: 1
+  - boneName: LeftHand
+    mode: 0
+    positionOffset: {x: -0.004945636, y: 0.013096094, z: -0.000031761825}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1.0801202, z: 1.1733292}
+    includeChildren: 1
+  - boneName: RightHand
+    mode: 0
+    positionOffset: {x: 0.004945636, y: 0.013096094, z: -0.000031761825}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1.0801202, z: 1.1733292}
+    includeChildren: 1
+  - boneName: LeftForeArmAdjust
+    mode: 0
+    positionOffset: {x: -0.004383564, y: 0.00610888, z: 0.005754411}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1, z: 1.1643863}
+    includeChildren: 1
+  - boneName: RightForeArmAdjust
+    mode: 0
+    positionOffset: {x: 0.004383564, y: 0.00610888, z: 0.005754411}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1, z: 1.1643863}
+    includeChildren: 1
+  - boneName: LeftForeArmTwistAdjust
+    mode: 0
+    positionOffset: {x: -0.008318186, y: -0.0018304586, z: 0.003534533}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1.3215934, z: 1.15213}
+    includeChildren: 1
+  - boneName: RightForeArmTwistAdjust
+    mode: 0
+    positionOffset: {x: 0.008318186, y: -0.0018304586, z: 0.003534533}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1.3215934, z: 1.15213}
+    includeChildren: 1
+  - boneName: RightFoot
+    mode: 0
+    positionOffset: {x: -0.0042559206, y: 0.0037314668, z: 0}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1.0069458, y: 1.0779268, z: 1}
+    includeChildren: 1
+  - boneName: LeftFoot
+    mode: 0
+    positionOffset: {x: 0.0042559206, y: 0.0037314668, z: 0}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1.0069458, y: 1.0779268, z: 1}
+    includeChildren: 1
+  favoriteBones: []
+  slotOverrides: []
+  effectors: []

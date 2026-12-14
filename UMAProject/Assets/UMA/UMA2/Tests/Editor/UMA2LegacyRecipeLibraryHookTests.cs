@@ -153,6 +153,24 @@ namespace UMA.Editors.Tests
             return recipe;
         }
 
+        /// <summary>
+        /// A copy of a shipped UMA 2 recipe as it was before it was brought to UMA 3: without the UMA 3 races and
+        /// the shared "Legacy..." mesh hides the shipped recipes now carry. Saved, so the hook has all of it to do.
+        /// </summary>
+        UMAWardrobeRecipe CopyUma2Recipe(string source)
+        {
+            UMAWardrobeRecipe recipe = CopyRecipe(source);
+            var uma3Races = new HashSet<string>(UMALegacyRecipeLibraryHook.GetRaceMap().Values.Where(r => r != null).Select(r => r.raceName));
+            recipe.compatibleRaces.RemoveAll(uma3Races.Contains);
+            if (recipe.MeshHideAssets != null) recipe.MeshHideAssets.RemoveAll(h => h == null || h.name.StartsWith("Legacy", StringComparison.Ordinal));
+            if (recipe.declinedRaces != null) recipe.declinedRaces.Clear();
+            if (recipe.declinedMeshHideSlots != null) recipe.declinedMeshHideSlots.Clear();
+            EditorUtility.SetDirty(recipe);
+            AssetDatabase.SaveAssetIfDirty(recipe);
+            Assert.That(EditorUtility.IsDirty(recipe), Is.False);
+            return recipe;
+        }
+
         static string Hash(string path)
         {
             using (SHA256 sha = SHA256.Create()) return Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(path)));
@@ -223,7 +241,7 @@ namespace UMA.Editors.Tests
         [Test]
         public void SwappedFaceGetsTheRaceAndHeadHidesAndReportsTheEyebrows()
         {
-            UMAWardrobeRecipe recipe = CopyRecipe(FemaleSwappedFace);
+            UMAWardrobeRecipe recipe = CopyUma2Recipe(FemaleSwappedFace);
 
             UMALegacyRecipeFixResult r = UMALegacyRecipeLibraryHook.Apply(recipe, true);
             Debug.Log("UMA2LegacyRecipeLibraryHookTests: " + r.Describe());
@@ -307,7 +325,7 @@ namespace UMA.Editors.Tests
         [Test]
         public void RecipeWithUnsavedEditsIsChangedButNotSaved()
         {
-            UMAWardrobeRecipe recipe = CopyRecipe(MaleHandsMid);
+            UMAWardrobeRecipe recipe = CopyUma2Recipe(MaleHandsMid);
             string before = DiskText(recipe);
             recipe.DisplayValue = "Unsaved edit " + id;
             EditorUtility.SetDirty(recipe);
@@ -377,7 +395,7 @@ namespace UMA.Editors.Tests
         [Test]
         public void EvilAddAssetBringsTheRecipeToUma3OnceAndSavesOnlyIt()
         {
-            UMAWardrobeRecipe recipe = CopyRecipe(MaleHandsMid);
+            UMAWardrobeRecipe recipe = CopyUma2Recipe(MaleHandsMid);
             UMALegacyRecipeLibraryHook.AllowDuringTestRuns = true;
             int saves = UMALegacyRecipeLibraryHook.SaveCount;
 
@@ -450,7 +468,7 @@ namespace UMA.Editors.Tests
         [Test]
         public void Uma2RecipeWornInTheEditorIsBroughtToUma3BeforeTheRaceCheck()
         {
-            UMAWardrobeRecipe recipe = CopyRecipe(MaleHandsMid);
+            UMAWardrobeRecipe recipe = CopyUma2Recipe(MaleHandsMid);
             UMALegacyRecipeLibraryHook.AllowDuringTestRuns = true;
             RaceData race = UMALegacyRecipeLibraryHook.GetRaceMap()["HumanMale"];
             Assert.That(recipe.compatibleRaces, Does.Not.Contain(race.raceName));

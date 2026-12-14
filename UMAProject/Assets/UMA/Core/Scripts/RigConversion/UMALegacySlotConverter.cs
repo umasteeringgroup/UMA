@@ -14,6 +14,10 @@ namespace UMA
     /// The flag alone is not trusted: many slots that are native to the newer rigs still carry it.
     /// What decides is the slot's own bone table (<see cref="UMAMeshData.umaBones"/>), which records
     /// the skeleton the slot was built from: it must match the legacy rig and not the race's rig.
+    /// A race whose own rig is the same as its legacy rig (HumanFemale2 and the UMA 2 female rig) has nothing
+    /// to convert, but its Legacy Rig Profile can still reshape the legacy clothing: there a slot is given a
+    /// copy only when the profile changes it (<see cref="UMASlotRigConversionProfile.HasWorkFor"/>) and it is
+    /// not part of the race's own body (<see cref="IsSameRigLegacySlot"/>).
     /// The slot asset itself is never changed. Converted copies are made once per slot and race,
     /// kept for reuse, and destroyed when no recipe uses them any more.
     /// </remarks>
@@ -45,6 +49,8 @@ namespace UMA
             public int PruneAt = 256;
             public readonly Dictionary<SlotDataAsset, SlotDataAsset> Converted = new Dictionary<SlotDataAsset, SlotDataAsset>();
             public readonly HashSet<SlotDataAsset> LeftAlone = new HashSet<SlotDataAsset>();
+            /// <summary>The names of the slots in the race's base recipe (its body), looked up when first needed.</summary>
+            public HashSet<string> BodySlotNames;
 
             /// <summary>
             /// Slots UMA bakes at runtime come and go. Drop the entries of slots that were destroyed
@@ -187,6 +193,18 @@ namespace UMA
         }
 
         /// <summary>
+        /// True when the slot's bone table matches both rigs: the race's own rig is the same as its legacy rig
+        /// where the slot is concerned (HumanFemale2 and the UMA 2 female rig). Such a slot needs no
+        /// conversion (converting it without a profile gives the same skinned result), so the race's Legacy
+        /// Rig Profile acts on it alone.
+        /// </summary>
+        public static bool IsSameRigLegacySlot(UMAMeshData mesh, UMARigRestPose legacyRig, UMARigRestPose ownRig)
+        {
+            float legacyMatch = GetBoneMatch(mesh, legacyRig, out int compared);
+            return compared > 0 && legacyMatch >= LegacyRigMatch && GetBoneMatch(mesh, ownRig, out _) >= OwnRigMatch;
+        }
+
+        /// <summary>
         /// Forgets every converted copy and every decision. Copies still worn by a character stay
         /// alive until that character lets go of them; the next build converts afresh. Call after
         /// changing a slot, a race's legacy rig or a conversion profile in code.
@@ -281,6 +299,36 @@ namespace UMA
             return UMARigBodySurface.FromSlots(baseSlots.Values, entry.TargetRig);
         }
 
+        /// <summary>
+        /// True for a legacy slot on a race whose rig is the same as its legacy rig, when the profile changes
+        /// it: clothing only, never a slot of the race's own body (or a baked copy of one).
+        /// </summary>
+        private static bool IsForProfileAlone(RaceEntry entry, SlotDataAsset asset, RaceData race)
+        {
+            if (entry.Profile == null || !entry.Profile.HasWorkFor(asset.slotName))
+            {
+                return false;
+            }
+            if (entry.BodySlotNames == null)
+            {
+                entry.BodySlotNames = new HashSet<string>(System.StringComparer.Ordinal);
+                UMAData.UMARecipe recipe = race.baseRaceRecipe != null ? race.baseRaceRecipe.GetCachedRecipe(loadSlots: true) : null;
+                SlotData[] body = recipe != null ? recipe.GetAllSlots() : null;
+                for (int i = 0; body != null && i < body.Length; i++)
+                {
+                    if (body[i] != null && body[i].asset != null && !string.IsNullOrEmpty(body[i].asset.slotName))
+                    {
+                        entry.BodySlotNames.Add(body[i].asset.slotName);
+                    }
+                }
+            }
+            if (entry.BodySlotNames.Contains(asset.slotName) || (asset.isBaked && !string.IsNullOrEmpty(asset.sourceSlot) && entry.BodySlotNames.Contains(asset.sourceSlot)))
+            {
+                return false;
+            }
+            return IsSameRigLegacySlot(asset.meshData, entry.LegacyRig, entry.TargetRig);
+        }
+
         private static SlotDataAsset GetConverted(RaceEntry entry, SlotDataAsset asset, RaceData race, SlotData[] wornSlots)
         {
             if (entry.LeftAlone.Contains(asset))
@@ -299,7 +347,7 @@ namespace UMA
 
             entry.PruneIfLarge();
             UMAMeshData mesh = asset.meshData;
-            if (!IsBuiltForLegacyRig(mesh, entry.LegacyRig, entry.TargetRig))
+            if (!IsBuiltForLegacyRig(mesh, entry.LegacyRig, entry.TargetRig) && !IsForProfileAlone(entry, asset, race))
             {
                 entry.LeftAlone.Add(asset);
                 return null;

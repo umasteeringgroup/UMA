@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ffe80c855b19dfa4690373ac280f2a6b, type: 3}
+  m_Name: HumanFemale2 Legacy Rig Profile
+  m_EditorClassIdentifier: UMA_Core::UMA.UMASlotRigConversionProfile
+  defaultMode: 0
+  boneCorrections:
+  - boneName: LeftShoulderAdjust
+    mode: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+    rotationOffsetEuler: {x: -0, y: 0, z: 1.902315}
+    scaleOffset: {x: 1, y: 1, z: 1.0663623}
+    includeChildren: 1
+  - boneName: RightShoulderAdjust
+    mode: 0
+    positionOffset: {x: -0, y: 0, z: 0}
+    rotationOffsetEuler: {x: -0, y: -0, z: -1.902315}
+    scaleOffset: {x: 1, y: 1, z: 1.0663623}
+    includeChildren: 1
+  - boneName: LeftArmAdjust
+    mode: 0
+    positionOffset: {x: 0.00406985, y: 0.008375168, z: -0.0077723265}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1.3327296, z: 1.0952052}
+    includeChildren: 1
+  - boneName: RightArmAdjust
+    mode: 0
+    positionOffset: {x: -0.00406985, y: 0.008375168, z: -0.0077723265}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1.3327296, z: 1.0952052}
+    includeChildren: 1
+  - boneName: Spine1Adjust
+    mode: 0
+    positionOffset: {x: 0, y: 0, z: -0.002936624}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1.045955, z: 1.0398891}
+    includeChildren: 1
+  - boneName: LeftLeg
+    mode: 0
+    positionOffset: {x: 0, y: 0, z: 0}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1.0705112, z: 1.0616535}
+    includeChildren: 1
+  - boneName: RightLeg
+    mode: 0
+    positionOffset: {x: -0, y: 0, z: 0}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1.0705112, z: 1.0616535}
+    includeChildren: 1
+  favoriteBones:
+  - LeftShoulderAdjust
+  slotOverrides: []
+  effectors: []

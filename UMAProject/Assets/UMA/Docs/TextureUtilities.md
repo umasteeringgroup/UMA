@@ -8,6 +8,8 @@ The editor works on an RGBA32 working copy. A `*` beside the dimensions indicate
 
 Resizing imports, converting to PNG, changing import settings and checking them against UMA Materials for many textures at once are in [Texture Tools](TextureTools.md): select textures and right-click **UMA > Texture Tools**.
 
+To build one texture out of channels from several others (a packed mask map, for example), use the [Texture Channel Combiner](TextureChannelCombiner.md).
+
 ## Loading, Queue, and Saving
 
 - Assign a Project `Texture2D`, load an image from disk, or drag Project textures into the preview.

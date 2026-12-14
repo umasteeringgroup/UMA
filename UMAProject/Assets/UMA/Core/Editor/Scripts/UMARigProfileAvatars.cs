@@ -49,7 +49,8 @@ namespace UMA.Editors
 
         /// <summary>
         /// The recipes the avatar wears now that hold a slot built for its race's legacy rig, in wardrobe
-        /// order. A recipe that is only being tried on (an object that is not an asset) counts too.
+        /// order. On a race whose own rig is the same as its legacy rig, that is a slot the profile can
+        /// reshape (<see cref="UMALegacySlotConverter.IsSameRigLegacySlot"/>). A recipe that is only being tried on (an object that is not an asset) counts too.
         /// </summary>
         public static List<UMATextRecipe> LegacyRecipes(DynamicCharacterAvatar avatar)
         {
@@ -78,7 +79,9 @@ namespace UMA.Editors
                 }
                 foreach (SlotData slot in cached.slotDataList)
                 {
-                    if (slot != null && slot.asset != null && UMALegacySlotConverter.IsBuiltForLegacyRig(slot.asset.meshData, legacyRig, target))
+                    if (slot != null && slot.asset != null &&
+                        (UMALegacySlotConverter.IsBuiltForLegacyRig(slot.asset.meshData, legacyRig, target) ||
+                         UMALegacySlotConverter.IsSameRigLegacySlot(slot.asset.meshData, legacyRig, target)))
                     {
                         found.Add(recipe);
                         break;

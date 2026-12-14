@@ -107,6 +107,52 @@ namespace UMA.Editors.RecipeBuilder
         public List<RecipeBuilderSlot> slots = new List<RecipeBuilderSlot>();
 
         /// <summary>
+        /// Races Process is not to add to this recipe (<see cref="UMARecipeBuilderPlan.RacesToAdd"/>): removed from
+        /// the list of races to add on purpose. Kept on the saved recipe as <see cref="UMATextRecipe.declinedRaces"/>.
+        /// </summary>
+        public List<string> declinedRaces = new List<string>();
+
+        /// <summary>
+        /// The wardrobe slots this recipe suppresses, once that was changed here (<see cref="ownSuppresses"/>).
+        /// Until then the saved recipe's own list counts. Read it with <see cref="UMARecipeBuilderPlan.Suppresses"/>.
+        /// </summary>
+        public List<string> suppresses = new List<string>();
+
+        /// <summary>True when <see cref="suppresses"/> was set here and Process is to write it to the recipe.</summary>
+        public bool ownSuppresses;
+
+        /// <summary>
+        /// The slots this recipe hides (by slot name), once that was changed here (<see cref="ownHides"/>). Until
+        /// then the saved recipe's own list counts. Read it with <see cref="UMARecipeBuilderPlan.Hides"/>.
+        /// </summary>
+        public List<string> hides = new List<string>();
+
+        /// <summary>True when <see cref="hides"/> was set here and Process is to write it to the recipe.</summary>
+        public bool ownHides;
+
+        /// <summary>
+        /// The tags this recipe hides (every slot with the tag is hidden), once that was changed here
+        /// (<see cref="ownHideTags"/>). Read it with <see cref="UMARecipeBuilderPlan.HideTags"/>.
+        /// </summary>
+        public List<string> hideTags = new List<string>();
+
+        /// <summary>True when <see cref="hideTags"/> was set here and Process is to write it to the recipe.</summary>
+        public bool ownHideTags;
+
+        /// <summary>
+        /// Slots Process is not to add to this recipe's hides (<see cref="UMARecipeBuilderPlan.HidesToAdd"/>):
+        /// removed on purpose. Kept on the saved recipe as <see cref="UMATextRecipe.declinedHides"/>.
+        /// </summary>
+        public List<string> declinedHides = new List<string>();
+
+        /// <summary>
+        /// Wardrobe slots Process is not to add to what this recipe suppresses
+        /// (<see cref="UMARecipeBuilderPlan.SuppressionsToAdd"/>): removed on purpose. Kept on the saved recipe as
+        /// <see cref="UMATextRecipe.declinedSuppressSlots"/>.
+        /// </summary>
+        public List<string> declinedSuppresses = new List<string>();
+
+        /// <summary>
         /// The UMA Material for this recipe's slots, when it is to differ from the plan's
         /// (<see cref="UMARecipeBuilderPlan.material"/>). See <see cref="UMARecipeBuilderPlan.MaterialFor"/>.
         /// </summary>
@@ -186,7 +232,7 @@ namespace UMA.Editors.RecipeBuilder
         /// <summary>Used when none of a recipe's races is in the library.</summary>
         public static readonly string[] StandardWardrobeSlots =
         {
-            "None", "Face", "Hair", "Complexion", "Eyebrows", "Beard", "Ears", "Helmet", "Shoulders", "Chest", "Arms", "Hands", "Waist", "Cape", "Legs", "Feet"
+            "None", "Face", "Hair", "Complexion", "Eyebrows", "Beard", "Ears", "Helmet", "Shoulders", "Chest", "Arms", "Hands", "Waist", "Cape", "Legs", "Feet", "Weapon", "Shield"
         };
 
         private Dictionary<string, RaceData> races;
@@ -786,6 +832,9 @@ namespace UMA.Editors.RecipeBuilder
                 asset = saved,
             };
             if (saved.compatibleRaces != null) entry.races.AddRange(saved.compatibleRaces);
+            if (saved.declinedRaces != null) entry.declinedRaces.AddRange(saved.declinedRaces);
+            if (saved.declinedSuppressSlots != null) entry.declinedSuppresses.AddRange(saved.declinedSuppressSlots);
+            if (saved.declinedHides != null) entry.declinedHides.AddRange(saved.declinedHides);
 
             UMAPackedRecipeBase.PackedSlotDataV3[] packed = null;
             try
@@ -1051,11 +1100,15 @@ namespace UMA.Editors.RecipeBuilder
         /// that material. An overlay that is in two recipes with different materials gets the material of the
         /// recipe that comes first; <see cref="Issues"/> reports it on both.
         /// </summary>
-        public List<KeyValuePair<OverlayDataAsset, UMAMaterial>> MaterialChanges()
+        /// <param name="only">The recipes to look at (a Process of part of the list), or null for all of them.</param>
+        public List<KeyValuePair<OverlayDataAsset, UMAMaterial>> MaterialChanges(ICollection<RecipeBuilderRecipe> only = null)
         {
             var changes = new List<KeyValuePair<OverlayDataAsset, UMAMaterial>>();
             var seen = new HashSet<OverlayDataAsset>();
-            foreach (RecipeBuilderRecipe recipe in recipes) MaterialChanges(recipe, seen, changes);
+            foreach (RecipeBuilderRecipe recipe in recipes)
+            {
+                if (only == null || only.Contains(recipe)) MaterialChanges(recipe, seen, changes);
+            }
             return changes;
         }
 
@@ -1304,6 +1357,181 @@ namespace UMA.Editors.RecipeBuilder
             bool has = recipe.races.Contains(raceName);
             if (compatible && !has) recipe.races.Add(raceName);
             if (!compatible && has) recipe.races.Remove(raceName);
+            // Chosen by hand: it is wanted after all.
+            if (compatible && recipe.declinedRaces != null) recipe.declinedRaces.Remove(raceName);
+        }
+
+        /// <summary>
+        /// The slots a recipe hides, by slot name (while it is worn, those slots of the character are left out):
+        /// the list set here (<see cref="SetHidden"/>), or else the saved recipe's own. A copy.
+        /// </summary>
+        public static List<string> Hides(RecipeBuilderRecipe recipe)
+        {
+            if (recipe == null) return new List<string>();
+            if (recipe.ownHides) return new List<string>(recipe.hides ?? new List<string>());
+            return recipe.asset != null && recipe.asset.Hides != null ? new List<string>(recipe.asset.Hides) : new List<string>();
+        }
+
+        /// <summary>The tags a recipe hides (every slot that has the tag is left out): the list set here (<see cref="SetHideTag"/>), or else the saved recipe's own. A copy.</summary>
+        public static List<string> HideTags(RecipeBuilderRecipe recipe)
+        {
+            if (recipe == null) return new List<string>();
+            if (recipe.ownHideTags) return new List<string>(recipe.hideTags ?? new List<string>());
+            return recipe.asset != null && recipe.asset.HideTags != null ? new List<string>(recipe.asset.HideTags) : new List<string>();
+        }
+
+        /// <summary>Makes a recipe hide a slot, or not. Kept with the list; Process writes it to the recipe. Returns true when the list changed.</summary>
+        public static bool SetHidden(RecipeBuilderRecipe recipe, string slotName, bool hidden)
+        {
+            if (recipe == null || string.IsNullOrEmpty(slotName)) return false;
+            List<string> list = Hides(recipe);
+            bool has = list.Contains(slotName);
+            if (has == hidden) return false;
+            if (hidden) list.Add(slotName);
+            else list.RemoveAll(s => s == slotName);
+            recipe.hides = list;
+            recipe.ownHides = true;
+            // Chosen by hand: it is wanted after all.
+            if (hidden && recipe.declinedHides != null) recipe.declinedHides.Remove(slotName);
+            return true;
+        }
+
+        /// <summary>Makes a recipe hide every slot with a tag, or not. Kept with the list; Process writes it to the recipe. Returns true when the list changed.</summary>
+        public static bool SetHideTag(RecipeBuilderRecipe recipe, string tag, bool hidden)
+        {
+            if (recipe == null || string.IsNullOrEmpty(tag)) return false;
+            List<string> list = HideTags(recipe);
+            bool has = list.Contains(tag);
+            if (has == hidden) return false;
+            if (hidden) list.Add(tag);
+            else list.RemoveAll(s => s == tag);
+            recipe.hideTags = list;
+            recipe.ownHideTags = true;
+            return true;
+        }
+
+        /// <summary>
+        /// Keeps a slot Process would add to a recipe's hides off it (<paramref name="declined"/>), or lets it be
+        /// added again. A saved recipe gets the same list (<see cref="UMATextRecipe.declinedHides"/>) and is saved.
+        /// Returns true when the list changed.
+        /// </summary>
+        public static bool SetDeclinedHide(RecipeBuilderRecipe recipe, string slotName, bool declined)
+        {
+            if (recipe == null || string.IsNullOrEmpty(slotName)) return false;
+            if (recipe.declinedHides == null) recipe.declinedHides = new List<string>();
+            bool has = recipe.declinedHides.Contains(slotName);
+            if (has == declined) return false;
+            if (declined) recipe.declinedHides.Add(slotName);
+            else recipe.declinedHides.Remove(slotName);
+
+            UMAWardrobeRecipe asset = recipe.asset;
+            if (asset != null && !string.IsNullOrEmpty(AssetDatabase.GetAssetPath(asset)))
+            {
+                asset.declinedHides = new List<string>(recipe.declinedHides);
+                EditorUtility.SetDirty(asset);
+                AssetDatabase.SaveAssetIfDirty(asset);
+            }
+            return true;
+        }
+
+        // The slots a recipe hides, for planning: the list set here for the entry's own asset (or without one), else the asset's.
+        private static List<string> HiddenOn(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset)
+        {
+            if (asset == null || (asset == entry.asset && entry.ownHides)) return Hides(entry);
+            return asset.Hides != null ? new List<string>(asset.Hides) : new List<string>();
+        }
+
+        /// <summary>
+        /// The wardrobe slots a recipe suppresses (while it is worn, the recipes in those slots are taken off): the
+        /// list set here (<see cref="SetSuppressed"/>), or else the saved recipe's own. A copy.
+        /// </summary>
+        public static List<string> Suppresses(RecipeBuilderRecipe recipe)
+        {
+            if (recipe == null) return new List<string>();
+            if (recipe.ownSuppresses) return new List<string>(recipe.suppresses ?? new List<string>());
+            return recipe.asset != null && recipe.asset.suppressWardrobeSlots != null ? new List<string>(recipe.asset.suppressWardrobeSlots) : new List<string>();
+        }
+
+        /// <summary>
+        /// Makes a recipe suppress a wardrobe slot, or not. Kept with the list; Process writes it to the recipe.
+        /// Returns true when the list changed.
+        /// </summary>
+        public static bool SetSuppressed(RecipeBuilderRecipe recipe, string wardrobeSlot, bool suppressed)
+        {
+            if (recipe == null || IsNone(wardrobeSlot)) return false;
+            List<string> list = Suppresses(recipe);
+            bool has = list.Contains(wardrobeSlot);
+            if (has == suppressed) return false;
+            if (suppressed) list.Add(wardrobeSlot);
+            else list.RemoveAll(s => s == wardrobeSlot);
+            recipe.suppresses = list;
+            recipe.ownSuppresses = true;
+            // Chosen by hand: it is wanted after all.
+            if (suppressed && recipe.declinedSuppresses != null) recipe.declinedSuppresses.Remove(wardrobeSlot);
+            return true;
+        }
+
+        /// <summary>
+        /// Keeps a wardrobe slot Process would add to what a recipe suppresses off it (<paramref name="declined"/>),
+        /// or lets it be added again. A saved recipe gets the same list
+        /// (<see cref="UMATextRecipe.declinedSuppressSlots"/>) and is saved, so the Global Library does not add the
+        /// slot either. Returns true when the list changed.
+        /// </summary>
+        public static bool SetDeclinedSuppress(RecipeBuilderRecipe recipe, string wardrobeSlot, bool declined)
+        {
+            if (recipe == null || string.IsNullOrEmpty(wardrobeSlot)) return false;
+            if (recipe.declinedSuppresses == null) recipe.declinedSuppresses = new List<string>();
+            bool has = recipe.declinedSuppresses.Contains(wardrobeSlot);
+            if (has == declined) return false;
+            if (declined) recipe.declinedSuppresses.Add(wardrobeSlot);
+            else recipe.declinedSuppresses.Remove(wardrobeSlot);
+
+            UMAWardrobeRecipe asset = recipe.asset;
+            if (asset != null && !string.IsNullOrEmpty(AssetDatabase.GetAssetPath(asset)))
+            {
+                asset.declinedSuppressSlots = new List<string>(recipe.declinedSuppresses);
+                EditorUtility.SetDirty(asset);
+                AssetDatabase.SaveAssetIfDirty(asset);
+            }
+            return true;
+        }
+
+        /// <summary>Makes a recipe suppress nothing. Returns true when the list changed.</summary>
+        public static bool ClearSuppressed(RecipeBuilderRecipe recipe)
+        {
+            if (recipe == null || Suppresses(recipe).Count == 0) return false;
+            recipe.suppresses = new List<string>();
+            recipe.ownSuppresses = true;
+            return true;
+        }
+
+        /// <summary>
+        /// Keeps a race Process would add off a recipe (<paramref name="declined"/>), or lets it be added again.
+        /// A saved recipe gets the same list (<see cref="UMATextRecipe.declinedRaces"/>) and is saved, so the
+        /// Global Library does not add the race either. Returns true when the list changed.
+        /// </summary>
+        public static bool SetDeclinedRace(RecipeBuilderRecipe recipe, string raceName, bool declined)
+        {
+            if (recipe == null || string.IsNullOrEmpty(raceName)) return false;
+            if (recipe.declinedRaces == null) recipe.declinedRaces = new List<string>();
+            bool has = recipe.declinedRaces.Contains(raceName);
+            if (has == declined) return false;
+            if (declined) recipe.declinedRaces.Add(raceName);
+            else recipe.declinedRaces.Remove(raceName);
+
+            UMAWardrobeRecipe asset = recipe.asset;
+            if (asset != null && !string.IsNullOrEmpty(AssetDatabase.GetAssetPath(asset)))
+            {
+                asset.declinedRaces = new List<string>(recipe.declinedRaces);
+                EditorUtility.SetDirty(asset);
+                AssetDatabase.SaveAssetIfDirty(asset);
+            }
+            return true;
+        }
+
+        private static bool IsDeclined(RecipeBuilderRecipe entry, string raceName)
+        {
+            return entry.declinedRaces != null && entry.declinedRaces.Contains(raceName);
         }
 
         public static bool IsNone(string wardrobeSlot)
@@ -1480,13 +1708,16 @@ namespace UMA.Editors.RecipeBuilder
         /// own Hides stay. Each pair is the hidden slot and the body slot added for it.
         /// </summary>
         /// <param name="asset">The recipe to look at instead of the entry's own asset (a test copy).</param>
-        public List<KeyValuePair<string, string>> HidesToAdd(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset = null)
+        /// <param name="withDeclined">Also the slots that were removed for the recipe (<see cref="RecipeBuilderRecipe.declinedHides"/>).</param>
+        public List<KeyValuePair<string, string>> HidesToAdd(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset = null, bool withDeclined = false)
         {
             var add = new List<KeyValuePair<string, string>>();
-            if (entry != null && asset == null) asset = entry.asset;
-            if (entry == null || asset == null || asset.Hides == null || asset.Hides.Count == 0) return add;
+            if (entry == null) return add;
+            if (asset == null) asset = entry.asset;
+            List<string> hiddenNow = HiddenOn(entry, asset);
+            if (hiddenNow.Count == 0) return add;
             string legacy = LegacyRaceToAdd(entry);
-            if (legacy == null) return add;
+            if (legacy == null || IsDeclined(entry, legacy)) return add;
             var races = new List<string> { legacy };
             races.AddRange(OwnBodyRaces(entry, legacy));
 
@@ -1494,7 +1725,7 @@ namespace UMA.Editors.RecipeBuilder
             {
                 List<string> body = LegacyBodies.BodySlots(race);
                 if (body == null || body.Count == 0) continue;
-                foreach (string hidden in asset.Hides)
+                foreach (string hidden in hiddenNow)
                 {
                     if (string.IsNullOrEmpty(hidden) || ContainsName(body, hidden)) continue;
                     string part = LastWord(hidden);
@@ -1507,7 +1738,8 @@ namespace UMA.Editors.RecipeBuilder
                         match = slot;
                         count++;
                     }
-                    if (count != 1 || ContainsName(asset.Hides, match) || add.Exists(pair => pair.Value == match)) continue;
+                    if (count != 1 || ContainsName(hiddenNow, match) || add.Exists(pair => pair.Value == match)) continue;
+                    if (!withDeclined && entry.declinedHides != null && entry.declinedHides.Contains(match)) continue;
                     add.Add(new KeyValuePair<string, string>(hidden, match));
                 }
             }
@@ -1556,12 +1788,16 @@ namespace UMA.Editors.RecipeBuilder
         /// done. Then, with <see cref="addUma3Race"/> on, for each UMA 2 race it is (or becomes) compatible with,
         /// the UMA 3 race that replaces it, when the recipe does not list that one yet. A recipe that puts a slot
         /// on the UMA 2 head gets no UMA 3 race: on a UMA 3 character it would add a second, UMA 2 head.
+        /// A race that was removed from this list for the recipe (<see cref="RecipeBuilderRecipe.declinedRaces"/>)
+        /// is left out, and so is a race that would only come from it.
         /// </summary>
-        public List<string> RacesToAdd(RecipeBuilderRecipe entry)
+        /// <param name="withDeclined">Also the races that were removed for the recipe: what the list would be without that.</param>
+        public List<string> RacesToAdd(RecipeBuilderRecipe entry, bool withDeclined = false)
         {
             var add = new List<string>();
             if (entry == null || entry.races.Count == 0) return add;
             string builtFor = LegacyRaceToAdd(entry);
+            if (builtFor != null && !withDeclined && IsDeclined(entry, builtFor)) builtFor = null;
             if (builtFor != null) add.Add(builtFor);
             if (!addUma3Race || UsesLegacyHead(entry)) return add;
             var from = new List<string>(entry.races);
@@ -1570,10 +1806,18 @@ namespace UMA.Editors.RecipeBuilder
             {
                 foreach (string replacement in ReplacementsFor(race))
                 {
+                    if (!withDeclined && IsDeclined(entry, replacement)) continue;
                     if (!entry.races.Contains(replacement) && !add.Contains(replacement)) add.Add(replacement);
                 }
             }
             return add;
+        }
+
+        /// <summary>The races that were removed from <see cref="RacesToAdd"/> for a recipe and would be added otherwise.</summary>
+        public List<string> RacesDeclined(RecipeBuilderRecipe entry)
+        {
+            if (entry == null || entry.declinedRaces == null || entry.declinedRaces.Count == 0) return new List<string>();
+            return RacesToAdd(entry, true).FindAll(entry.declinedRaces.Contains);
         }
 
         /// <summary>
@@ -1713,9 +1957,10 @@ namespace UMA.Editors.RecipeBuilder
         public List<MeshHideAsset> MeshHidesToAdd(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset = null, List<string> withoutMeshHide = null)
         {
             if (entry != null && asset == null) asset = entry.asset;
-            if (!applyMeshHides || entry == null || asset == null || asset.Hides == null || asset.Hides.Count == 0) return new List<MeshHideAsset>();
+            if (!applyMeshHides || entry == null || asset == null) return new List<MeshHideAsset>();
             // With the body slots Process adds to its Hides for a race that was missing.
-            var hidden = new List<string>(asset.Hides);
+            List<string> hidden = HiddenOn(entry, asset);
+            if (hidden.Count == 0) return new List<MeshHideAsset>();
             foreach (KeyValuePair<string, string> pair in HidesToAdd(entry, asset))
             {
                 if (!hidden.Contains(pair.Value)) hidden.Add(pair.Value);
@@ -1752,10 +1997,24 @@ namespace UMA.Editors.RecipeBuilder
         /// The same rule as the Global Library hook (<see cref="UMALegacyRecipeLibraryHook.UnderlayersToSuppress"/>).
         /// </summary>
         /// <param name="asset">The recipe to look at instead of the entry's own asset (a test copy, or a file found under its name).</param>
-        public List<string> SuppressionsToAdd(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset = null)
+        /// <param name="withDeclined">Also the slots that were removed for the recipe (<see cref="RecipeBuilderRecipe.declinedSuppresses"/>): what the list would be without that.</param>
+        public List<string> SuppressionsToAdd(RecipeBuilderRecipe entry, UMAWardrobeRecipe asset = null, bool withDeclined = false)
         {
-            if (entry != null && asset == null) asset = entry.asset;
-            return asset == null ? new List<string>() : UMALegacyRecipeLibraryHook.UnderlayersToSuppress(asset.suppressWardrobeSlots);
+            if (entry == null) return new List<string>();
+            if (asset == null) asset = entry.asset;
+            // Without a recipe to look at: what the entry will suppress, which is the list set here when there is one.
+            List<string> add = asset == null || (asset == entry.asset && entry.ownSuppresses)
+                ? UMALegacyRecipeLibraryHook.UnderlayersToSuppress(Suppresses(entry))
+                : UMALegacyRecipeLibraryHook.UnderlayersToSuppress(asset.suppressWardrobeSlots);
+            if (!withDeclined && entry.declinedSuppresses != null && entry.declinedSuppresses.Count > 0) add.RemoveAll(entry.declinedSuppresses.Contains);
+            return add;
+        }
+
+        /// <summary>The wardrobe slots that were removed from <see cref="SuppressionsToAdd"/> for a recipe and would be added otherwise.</summary>
+        public List<string> SuppressionsDeclined(RecipeBuilderRecipe entry)
+        {
+            if (entry == null || entry.declinedSuppresses == null || entry.declinedSuppresses.Count == 0) return new List<string>();
+            return SuppressionsToAdd(entry, null, true).FindAll(entry.declinedSuppresses.Contains);
         }
 
         /// <summary>Adds <see cref="SuppressionsToAdd"/> to a recipe's suppressed slots. Returns what was added. Does not save.</summary>
@@ -1866,6 +2125,43 @@ namespace UMA.Editors.RecipeBuilder
             if (!SameNames(asset.compatibleRaces, entry.races))
             {
                 asset.compatibleRaces = new List<string>(entry.races);
+                changed = true;
+            }
+            // The suppressed wardrobe slots, when they were set here.
+            if (entry.ownSuppresses && !SameNames(asset.suppressWardrobeSlots ?? new List<string>(), entry.suppresses ?? new List<string>()))
+            {
+                asset.suppressWardrobeSlots = new List<string>(entry.suppresses ?? new List<string>());
+                changed = true;
+            }
+            // The hidden slots and tags, when they were set here, and the hides kept off it.
+            if (entry.ownHides && !SameNames(asset.Hides ?? new List<string>(), entry.hides ?? new List<string>()))
+            {
+                asset.Hides = new List<string>(entry.hides ?? new List<string>());
+                changed = true;
+            }
+            if (entry.ownHideTags && !SameNames(asset.HideTags ?? new List<string>(), entry.hideTags ?? new List<string>()))
+            {
+                asset.HideTags = new List<string>(entry.hideTags ?? new List<string>());
+                changed = true;
+            }
+            var declinedHides = entry.declinedHides ?? new List<string>();
+            if (!SameNames(asset.declinedHides ?? new List<string>(), declinedHides))
+            {
+                asset.declinedHides = new List<string>(declinedHides);
+                changed = true;
+            }
+            // The suppressed slots kept off it go with the recipe too.
+            var declinedSlots = entry.declinedSuppresses ?? new List<string>();
+            if (!SameNames(asset.declinedSuppressSlots ?? new List<string>(), declinedSlots))
+            {
+                asset.declinedSuppressSlots = new List<string>(declinedSlots);
+                changed = true;
+            }
+            // The races kept off it go with the recipe, so the Global Library does not add them either.
+            var declined = entry.declinedRaces ?? new List<string>();
+            if (!SameNames(asset.declinedRaces ?? new List<string>(), declined))
+            {
+                asset.declinedRaces = new List<string>(declined);
                 changed = true;
             }
 
@@ -2017,7 +2313,12 @@ namespace UMA.Editors.RecipeBuilder
         /// slots and overlays that are missing from the Global Library are added to it.
         /// </summary>
         /// <param name="skipIncomplete">Leave out recipes that have <see cref="Issues"/>.</param>
-        public RecipeBuilderResult Process(bool skipIncomplete = false)
+        /// <param name="only">
+        /// The recipes to write (the ones under a set, for example), or null for the whole list. The others are
+        /// left exactly as they are: not written, not renamed, not added to the Global Library, and what was
+        /// changed on them in the list is still waiting for their own Process.
+        /// </param>
+        public RecipeBuilderResult Process(bool skipIncomplete = false, ICollection<RecipeBuilderRecipe> only = null)
         {
             var result = new RecipeBuilderResult();
             if (recipes.Count == 0) return result;
@@ -2026,6 +2327,7 @@ namespace UMA.Editors.RecipeBuilder
 
             foreach (RecipeBuilderRecipe entry in recipes)
             {
+                if (only != null && !only.Contains(entry)) continue;
                 if ((entry.slots.Count == 0 || entry.slots.TrueForAll(s => s.slot == null)) && !OnlyWildcardSlots(entry))
                 {
                     result.Skipped.Add(entry.name + ": no slots");
@@ -2051,7 +2353,7 @@ namespace UMA.Editors.RecipeBuilder
                 if (newRaces.Count > 0)
                 {
                     entry.races.AddRange(newRaces);
-                    if (builtFor != null) result.MissingRacesFixed.Add(entry.name + ": +" + builtFor);
+                    if (builtFor != null && newRaces.Contains(builtFor)) result.MissingRacesFixed.Add(entry.name + ": +" + builtFor);
                     List<string> uma3 = newRaces.FindAll(r => r != builtFor);
                     if (uma3.Count > 0) result.RacesAdded.Add(entry.name + ": +" + string.Join(", +", uma3));
                 }
@@ -2141,6 +2443,13 @@ namespace UMA.Editors.RecipeBuilder
                     result.Created.Add(path);
                 }
                 entry.asset = asset;
+                // Written: the recipe's own list counts again (with what Process added to it).
+                entry.ownSuppresses = false;
+                entry.suppresses = new List<string>();
+                entry.ownHides = false;
+                entry.hides = new List<string>();
+                entry.ownHideTags = false;
+                entry.hideTags = new List<string>();
                 entry.savedContent = Content(entry);
                 entry.savedName = entry.name;
                 result.Recipes.Add(asset);

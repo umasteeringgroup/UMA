@@ -47,6 +47,30 @@ namespace UMA
 		[SerializeField]
 		public List<string> declinedMeshHideSlots = new List<string>();
 
+		/// <summary>
+		/// Races (by race name) this recipe is not to be made compatible with: a race the Content Doctor or the
+		/// Global Library would add (the UMA 3 race that replaces its UMA 2 race, for example) and that was removed
+		/// on purpose. They do not add it again.
+		/// </summary>
+		[SerializeField]
+		public List<string> declinedRaces = new List<string>();
+
+		/// <summary>
+		/// Wardrobe slots this recipe is not to suppress although the Content Doctor or the Global Library would add
+		/// them (the UMA 3 underlayers, for a recipe that suppresses Underwear): removed on purpose. They do not add
+		/// them again.
+		/// </summary>
+		[SerializeField]
+		public List<string> declinedSuppressSlots = new List<string>();
+
+		/// <summary>
+		/// Slots (by slot name) this recipe is not to hide although the Content Doctor would add them to
+		/// <see cref="Hides"/> (the body slot of a race that was missing from the recipe): removed on purpose. It
+		/// does not add them again.
+		/// </summary>
+		[SerializeField]
+		public List<string> declinedHides = new List<string>();
+
 		[SerializeField]
 		public List<WardrobeSettings> activeWardrobeSet = new List<WardrobeSettings>();//used in the editor to draw 'DynamicCharacterSystem' type recipe assets, in a different way to 'Standard' or 'Wardrobe' assets
 
