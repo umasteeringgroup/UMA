@@ -409,6 +409,12 @@ namespace UMA
             return saved;
         }
 
+        // A shorthand used by "Export all blendshapes from all slots" button
+        public bool RunMeshModifierSaveWithBlendShapeName(string blendShapeName) {
+            sculptModifierName = blendShapeName;
+            return RunSave(SaveMethod.MeshModifier);
+        }
+
         private bool SaveSculptModifier()
         {
             if (modifierEditor == null)
