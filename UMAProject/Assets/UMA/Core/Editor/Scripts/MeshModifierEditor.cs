@@ -1435,6 +1435,21 @@ namespace UMA
                 dnaList.Insert(0, "Manual");
                 dnaNames = dnaList.ToArray();
             }
+
+            if(GUILayout.Button("Export ALL blendshapes from ALL slots")) {
+                List<bool> allSlots = new List<bool>(blendShapeSlots.Count);
+                foreach(string blendShapeName in strBlendShapes)
+                    allSlots.Add(true);
+                foreach(string blendShapeName in strBlendShapes) {
+                    Modifiers.Clear();
+                    Debug.Log($">>> Extracting {blendShapeName}...");
+                    ExtractBlendshapes(blendShapeName, "Manual", allSlots, blendShapeSlots, null);
+                    if(!vertexEditorStage.RunMeshModifierSaveWithBlendShapeName(blendShapeName)) {
+                        Debug.LogWarning("Export all blendshape from all slots was interrupted!");
+                        break;
+                    }
+                }
+            }
             
             int newCurrentBlendshape = EditorGUILayout.Popup("Select Blendshape", currentBlendshape, strBlendShapes);
             if (newCurrentBlendshape != currentBlendshape)
