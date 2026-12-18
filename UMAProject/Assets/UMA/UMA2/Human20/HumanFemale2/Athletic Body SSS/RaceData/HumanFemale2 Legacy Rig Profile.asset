@@ -40,9 +40,9 @@ MonoBehaviour:
     includeChildren: 1
   - boneName: Spine1Adjust
     mode: 0
-    positionOffset: {x: 0, y: 0, z: -0.002936624}
+    positionOffset: {x: 0, y: 0.0063886642, z: -0.009861812}
     rotationOffsetEuler: {x: 0, y: 0, z: 0}
-    scaleOffset: {x: 1, y: 1.045955, z: 1.0398891}
+    scaleOffset: {x: 1, y: 1.045955, z: 1.1118594}
     includeChildren: 1
   - boneName: LeftLeg
     mode: 0
@@ -55,6 +55,24 @@ MonoBehaviour:
     positionOffset: {x: -0, y: 0, z: 0}
     rotationOffsetEuler: {x: 0, y: -0, z: -0}
     scaleOffset: {x: 1, y: 1.0705112, z: 1.0616535}
+    includeChildren: 1
+  - boneName: HeadAdjust
+    mode: 0
+    positionOffset: {x: 0, y: 0, z: 0.0009203926}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1, z: 1.0408126}
+    includeChildren: 1
+  - boneName: LeftFoot
+    mode: 0
+    positionOffset: {x: -0.0039792955, y: -0.012317814, z: 0.005935408}
+    rotationOffsetEuler: {x: 0, y: 0, z: 0}
+    scaleOffset: {x: 1, y: 1, z: 1}
+    includeChildren: 1
+  - boneName: RightFoot
+    mode: 0
+    positionOffset: {x: 0.0039792955, y: -0.012317814, z: 0.005935408}
+    rotationOffsetEuler: {x: 0, y: -0, z: -0}
+    scaleOffset: {x: 1, y: 1, z: 1}
     includeChildren: 1
   favoriteBones:
   - LeftShoulderAdjust

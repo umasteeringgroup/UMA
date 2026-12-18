@@ -23,6 +23,9 @@ MonoBehaviour:
   - race: HumanFemale
     filename: 
     thumb: {fileID: 0}
+  - race: Human Female 3.0
+    filename: Assets/UMA/UMA3/Wearables/Icons/Hands/Human Female 3.0/FemaleHandsMid_00ebafe9.png
+    thumb: {fileID: 21300000, guid: 6e965e8c50ff51e4d8a1f61dafcb888c, type: 3}
   thumbnailFromTexture: 0
   thumbnailRect:
     serializedVersion: 2
@@ -37,6 +40,9 @@ MonoBehaviour:
   HideTags: []
   suppressWardrobeSlots: []
   declinedMeshHideSlots: []
+  declinedRaces: []
+  declinedSuppressSlots: []
+  declinedHides: []
   activeWardrobeSet: []
   MeshHideAssets:
   - {fileID: 11400000, guid: fd10b8e4d4c0260418ef44cecbb471dd, type: 2}

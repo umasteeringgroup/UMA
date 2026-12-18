@@ -505,11 +505,15 @@ namespace UMA
                     var oldParent = umaTransform.parent;
                     var originalRot = umaTransform.localRotation;
                     var originalPos = umaTransform.localPosition;
+                    var originalScale = umaTransform.localScale;
                     var animator = umaData.animator;
 
+                    // The humanoid Avatar is built from the character's own transform as well as its bones:
+                    // a scaled character would get a scaled humanScale and float or sink once rebuilt.
                     umaTransform.SetParent(null, false);
                     umaTransform.localRotation = Quaternion.identity;
                     umaTransform.localPosition = Vector3.zero;
+                    umaTransform.localScale = Vector3.one;
                     if (animator == null)
                     {
                         animator = umaData.gameObject.GetComponent<Animator>();
@@ -525,6 +529,7 @@ namespace UMA
                         umaTransform.SetParent(oldParent, false);
                         umaTransform.localRotation = originalRot;
                         umaTransform.localPosition = originalPos;
+                        umaTransform.localScale = originalScale;
                     }
                     else
                     {
@@ -559,6 +564,7 @@ namespace UMA
                         umaTransform.SetParent(oldParent, false);
                         umaTransform.localRotation = originalRot;
                         umaTransform.localPosition = originalPos;
+                        umaTransform.localScale = originalScale;
 
                         if (animator.runtimeAnimatorController != null)
                         {

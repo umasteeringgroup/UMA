@@ -85,6 +85,78 @@ namespace UMA.Editors.Tests
             return rendered;
         }
 
+        [TestCase("Assets/UMA/Docs/!GettingStarted.md", true, false, true)]
+        [TestCase("Assets/Folder With Spaces/Guide.MD", true, false, true)]
+        [TestCase("Assets/Notes/readme.markdown", true, false, true)]
+        [TestCase("Assets/UMA/Docs/!GettingStarted.md", false, false, false)]
+        [TestCase("Assets/UMA/Docs/!GettingStarted.md", true, true, false)]
+        [TestCase("Assets/UMA/Core/Scripts/UMASettings.cs", true, false, false)]
+        [TestCase("Assets/Notes/readme.txt", true, false, false)]
+        [TestCase("", true, false, false)]
+        [TestCase(null, true, false, false)]
+        [Category("UMA")]
+        [Category("MarkdownViewer")]
+        public void OpenFromProjectWindowGoesToViewerOnlyForMarkdownWithSettingOn(
+            string path,
+            bool settingEnabled,
+            bool textEditorRequested,
+            bool expected)
+        {
+            MethodInfo shouldOpen = typeof(UMAMarkdownViewer).GetMethod(
+                "ShouldOpenInViewer",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.NotNull(shouldOpen);
+
+            bool actual = (bool)shouldOpen.Invoke(
+                null,
+                new object[] { path, settingEnabled, textEditorRequested });
+
+            Assert.AreEqual(expected, actual);
+        }
+
+        [Test]
+        [Category("UMA")]
+        [Category("MarkdownViewer")]
+        public void OpenMarkdownInViewerSettingIsOnByDefault()
+        {
+            UMASettings settings = UnityEngine.ScriptableObject.CreateInstance<UMASettings>();
+            try
+            {
+                Assert.IsTrue(settings.openMarkdownInViewer);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        [Category("UMA")]
+        [Category("MarkdownViewer")]
+        public void ViewerRegistersAnOpenAssetHandler()
+        {
+            MethodInfo handler = typeof(UMAMarkdownViewer).GetMethod(
+                "OpenMarkdownAsset",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.NotNull(handler);
+            Assert.AreEqual(typeof(bool), handler.ReturnType);
+            Assert.IsTrue(
+                handler.IsDefined(typeof(UnityEditor.Callbacks.OnOpenAssetAttribute), false),
+                "Double-click and Open reach the viewer through OnOpenAsset.");
+
+            bool found = false;
+            foreach (MethodInfo registered in UnityEditor.TypeCache.GetMethodsWithAttribute<UnityEditor.Callbacks.OnOpenAssetAttribute>())
+            {
+                if (registered.DeclaringType == typeof(UMAMarkdownViewer) && registered.Name == handler.Name)
+                {
+                    found = true;
+                    break;
+                }
+            }
+
+            Assert.IsTrue(found, "Unity must list the viewer's handler among its open-asset callbacks.");
+        }
+
         private static string PresentLinks(
             string richText,
             int linkCount,

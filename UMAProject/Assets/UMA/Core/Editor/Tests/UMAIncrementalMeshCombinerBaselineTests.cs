@@ -117,6 +117,108 @@ namespace UMA.Editors.Tests
             }
         }
 
+#if UMA_BURSTCOMPILE
+        [TestCase("MeshData", true, "S_", true, false)]
+        [TestCase("MeshData", true, "", true, true)]
+        [TestCase("MeshData", false, "S_", false, false)]
+        [TestCase("MeshData", true, "s_", false, false)]
+        [TestCase("Incremental", true, "S_", true, false)]
+        [TestCase("Legacy", true, "S_", true, false)]
+        public void RecalculationSkipsOnlyCoveredFrameChannels(
+            string path, bool enabled, string prefix, bool skipBody, bool skipFace)
+        {
+            var root = new GameObject("root");
+            var slot = ScriptableObject.CreateInstance<SlotDataAsset>();
+            var asset = ScriptableObject.CreateInstance<UMARendererAsset>();
+            var renderer = root.AddComponent<SkinnedMeshRenderer>();
+            try
+            {
+                var settings = new UnityEditor.SerializedObject(asset);
+                settings.FindProperty("_RecalculateNormals").boolValue = enabled;
+                settings.FindProperty("blendShapeNameStartsWith").stringValue = prefix;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+
+                slot.name = "FrameChannels";
+                slot.meshData = CreateTrianglePairMeshData(slot.name, Vector3.zero, true);
+                var body = new UMABlendShape { shapeName = "S_Body", frames = new[] {
+                    CreateBlendFrame(25, .01f, true, true), CreateBlendFrame(100, .04f, true, true) } };
+                var face = new UMABlendShape { shapeName = "Blink", frames = new[] {
+                    CreateBlendFrame(100, -.02f, true, true) } };
+                slot.meshData.blendShapes = new[] { body, face };
+                var sources = new[] { CreateSource(slot.meshData, new SlotData(slot), new[] { 0 }) };
+                var data = root.AddComponent<UMAData>();
+                data.umaRoot = root;
+                data.skeleton = new UMASkeleton(root.transform);
+                data.umaRecipe = new UMAData.UMARecipe();
+                data.blendShapeSettings = new BlendShapeSettings { loadAllFrames = true, loadNormals = true, loadTangents = true };
+                data.SetRenderers(new[] { renderer });
+                renderer.rootBone = root.transform;
+                var baked = new Dictionary<string, float>();
+                if (path == "Incremental")
+                {
+                    // The detached batch has its own asset before the live renderers change.
+                    var batch = new SkinnedMeshCombinerMeshAPI.RendererBatch {
+                        Renderer = renderer, Sources = sources, AtlasResolution = 512,
+                        HasRendererAssetOverride = true, RendererAsset = asset };
+                    renderer.sharedMesh = new Mesh();
+                    using var pending = SkinnedMeshCombinerMeshAPI.PrepareIncrementalCombine(
+                        batch, data, baked, false, false, Quaternion.identity);
+                    using var loader = pending.CreateIncrementalBlendShapeLoader();
+                    pending.CompleteJobs();
+                    pending.ApplyPreparedBaseMesh(renderer.sharedMesh);
+                    while (!loader.IsComplete)
+                    {
+                        loader.CompletePreparation();
+                        loader.Step(renderer.sharedMesh);
+                    }
+                    pending.FinalizePreparedRendererWithoutBlendShapes(renderer.sharedMesh);
+                }
+                else if (path == "Legacy")
+                {
+                    data.SetRendererAssets(new[] { asset });
+                    slot.meshData.ApplyDataToUnityMesh(renderer, data.skeleton, data);
+                }
+                else
+                {
+                    data.defaultRendererAsset = asset;
+                    SkinnedMeshCombinerMeshAPI.CombineIntoRenderer(renderer, sources, data, 0, 512,
+                        baked, Quaternion.identity, false, false);
+                }
+
+                Mesh mesh = renderer.sharedMesh;
+                foreach (var shape in slot.meshData.blendShapes)
+                {
+                    int index = mesh.GetBlendShapeIndex(shape.shapeName);
+                    Assert.That(index, Is.GreaterThanOrEqualTo(0));
+                    Assert.AreEqual(shape.frames.Length, mesh.GetBlendShapeFrameCount(index));
+                    bool skip = shape == body ? skipBody : skipFace;
+                    for (int i = 0; i < shape.frames.Length; i++)
+                    {
+                        var frame = shape.frames[i];
+                        var positions = new Vector3[4];
+                        var normals = new Vector3[4];
+                        var tangents = new Vector3[4];
+                        mesh.GetBlendShapeFrameVertices(index, i, positions, normals, tangents);
+                        Assert.AreEqual(frame.frameWeight, mesh.GetBlendShapeFrameWeight(index, i));
+                        Assert.AreEqual(frame.deltaVertices, positions);
+                        Assert.AreNotEqual(Vector3.zero, frame.deltaNormals[0]);
+                        Assert.AreNotEqual(Vector3.zero, frame.deltaTangents[0]);
+                        Assert.AreEqual(skip ? new Vector3[4] : frame.deltaNormals, normals);
+                        Assert.AreEqual(skip ? new Vector3[4] : frame.deltaTangents, tangents);
+                    }
+                }
+            }
+            finally
+            {
+                DisposeTriangles(slot.meshData);
+                if (renderer.sharedMesh != null) UnityEngine.Object.DestroyImmediate(renderer.sharedMesh);
+                UnityEngine.Object.DestroyImmediate(root);
+                UnityEngine.Object.DestroyImmediate(slot);
+                UnityEngine.Object.DestroyImmediate(asset);
+            }
+        }
+#endif
+
         private static SkinnedMeshCombiner.CombineInstance CreateSource(
             UMAMeshData meshData,
             SlotData slotData,

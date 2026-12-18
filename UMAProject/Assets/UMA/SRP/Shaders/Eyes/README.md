@@ -1,6 +1,6 @@
 # UMA Eye Iris — URP
 
-`UMA/URP/Eye Iris` (`UMA3EyeIris.shader`) colours the iris of a UMA 3 eye with more than one colour, the way real irises are coloured: a colour around the pupil, a ring (collarette), a ring at the outer edge (limbal ring), and borders that follow the radial fibres. The sclera and the pupil are not changed. For Unity 6.3 / URP 17.3 and newer.
+`UMA/URP/Eye Iris` (`UMA3EyeIris.shader`) colours the iris of a UMA 3 eye with more than one colour, the way real irises are coloured: a colour around the pupil, a ring (collarette), a ring at the outer edge (limbal ring), and borders that follow the radial fibres. The colour of the sclera and the pupil is not changed. The shader also shades the eye where the socket and the upper lid keep light off it (see [Eye socket shading](#eye-socket-shading)). For Unity 6.3 / URP 17.3 and newer.
 
 The UMA 3 eye overlays (`UMA30_Eyes_Fem_Eyes` and `UMA30_Eyes_Iris`) use this shader through the UMA Material `UMA3_EyeIris`, so every UMA 3 race has it. An `Eyes` color with no iris parameters looks as it did before.
 
@@ -67,6 +67,20 @@ With `_IrisPattern` at 0 the pattern comes from these properties of the `UMA3_Ey
 
 Two properties apply to every pattern: `_IrisSeed` gives a different arrangement of the streaks and ring breaks, and `_IrisFibreInfluence` sets how much the borders follow the bright fibres of the iris texture.
 
+## Eye socket shading
+
+A real eye sits in its socket under a lid and lashes, so the eye white is darker than the skin around it, most of all in the corners and under the upper lid. The eye mesh has nothing that casts that shadow, and an evenly lit eye white comes out brighter than the face, which makes a character stare. The shader darkens the eye itself to stand in for it. These properties of the `UMA3_EyeIris` material set how much; they can also be added to a color as Float parameters. Distances are in iris radii from the centre of the iris (1 is the edge of the iris).
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `_EyeSocketShade` | 0.8 | How dark the eye gets toward the corners. 0 turns it off. |
+| `_EyeSocketShadeStart` | 0.8 | Where that darkening starts. |
+| `_EyeSocketShadeEnd` | 1.7 | Where it reaches full strength. |
+| `_EyeLidShade` | 0.5 | How dark the top of the eye gets, under the upper lid. 0 turns it off. |
+| `_EyeLowerLidShade` | 0.35 | How dark the bottom of the eye gets, against the lower lid. 0 turns it off. With the top shaded and the bottom not, the eye white shows as a bright crescent along the lower lid. |
+
+Set `_EyeSocketShade`, `_EyeLidShade` and `_EyeLowerLidShade` to 0 for an eye lit as it was before this was added. The shade darkens the lit result (colour and highlight), not the albedo: the **Albedo** view and baked lighting are unchanged. It is fixed to the eyeball, so it turns with the eye rather than staying under the lid; for the small angles of a normal gaze that does not show.
+
 ## How it works
 
 `UMA3_EyeIris` is a UMA Material in **Use Existing Textures** mode, so the eyes are not put on a texture atlas: the mesh keeps the eye slot's own UVs, where the iris is a circle around the centre of the texture. The shader lays the iris overlay over the eye base itself, as UMA's atlas does: `base × (1 − iris alpha) + (iris × colour + additive) × iris alpha`. UMA fills in the inputs from the recipe:
@@ -80,7 +94,7 @@ Two properties apply to every pattern: `_IrisSeed` gives a different arrangement
 | `_UV_Offset1` | The second overlay's rectangle on the slot. |
 | `_OverlayCount` | The number of overlays. With one overlay the shader draws the eye base only. |
 
-The iris area is the alpha of the iris texture. Nothing is coloured outside it, which is what keeps the sclera and pupil untouched.
+The iris area is the alpha of the iris texture. Nothing is coloured outside it, which is what keeps the colour of the sclera and pupil untouched.
 
 `_IrisRadii` describes the iris texture: X is the pupil radius, Y the iris radius and Z, W the centre, in the iris texture's UV. The default fits `Fem_Eyes_Iris`. Change it on the material when you use an iris texture with a different layout.
 

@@ -13,6 +13,16 @@ namespace UMA.Editors
         private PreviewRenderUtility overlayPreview;
         private Mesh overlayPreviewCube;
         private Material overlayPreviewMaterial, overlayPreviewSecondPass;
+        private Material overlayPreviewLineMaterial;
+
+        /// <summary>
+        /// Lines drawn over the cube of the preview, in the cube's own space: the outlines of the UV islands of
+        /// a slot (<see cref="CreateCubeUVOutline"/>), so it shows whether the overlay was painted for that slot.
+        /// Set by the tool that shows the preview, which also owns the mesh. Null draws no lines.
+        /// </summary>
+        internal Mesh previewLines;
+        /// <summary>The color of <see cref="previewLines"/>.</summary>
+        internal Color previewLineColor = new Color(0.15f, 1f, 0.35f, 1f);
         private Vector2 overlayPreviewRotation = new Vector2(-20, -30);
         private float overlayPreviewZoom = 1f;
         private readonly List<string> overlayPreviewMessages = new List<string>();
@@ -88,6 +98,8 @@ namespace UMA.Editors
                 overlayPreview.DrawMesh(overlayPreviewCube, matrix, overlayPreviewMaterial, 0);
                 if (overlayPreviewSecondPass != null)
                     overlayPreview.DrawMesh(overlayPreviewCube, matrix, overlayPreviewSecondPass, 0);
+                Material lines = previewLines != null ? OverlayPreviewLineMaterial() : null;
+                if (lines != null) overlayPreview.DrawMesh(previewLines, matrix, lines, 0);
                 overlayPreview.Render(true);
             }
             finally { result = overlayPreview.EndPreview(); }
@@ -216,6 +228,124 @@ namespace UMA.Editors
             if (messages != null && !messages.Contains(message)) messages.Add(message);
         }
 
+        // An unlit one-color material that every pipeline draws, for the lines over the cube.
+        private Material OverlayPreviewLineMaterial()
+        {
+            if (overlayPreviewLineMaterial == null)
+            {
+                Shader shader = Shader.Find("Hidden/Internal-Colored");
+                if (shader == null) return null;
+                overlayPreviewLineMaterial = new Material(shader) { name = "UMA overlay preview lines", hideFlags = HideFlags.HideAndDontSave };
+                overlayPreviewLineMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                overlayPreviewLineMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                overlayPreviewLineMaterial.SetInt("_ZWrite", 0);
+                overlayPreviewLineMaterial.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.LessEqual);
+                overlayPreviewLineMaterial.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+                overlayPreviewLineMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            }
+            overlayPreviewLineMaterial.SetColor("_Color", previewLineColor);
+            return overlayPreviewLineMaterial;
+        }
+
+        /// <summary>
+        /// The outlines of the UV islands of a mesh as lines on the six faces of the preview cube, each face
+        /// being the whole texture as the cube shows it. Only the edges around an island are drawn: an edge with
+        /// a triangle on each side of it in the texture is inside an island and left out. Edges are matched by
+        /// where they lie in the texture, not by vertex, so a vertex that is split for its normal does not make
+        /// an outline, and islands that lie on top of each other (the left and the right boot on one picture)
+        /// keep theirs. UVs outside 0 to 1 (another tile) are brought back into the texture, edge by edge. The
+        /// lines lie just above the faces. Null when there is nothing to draw. The caller destroys the mesh.
+        /// </summary>
+        internal static Mesh CreateCubeUVOutline(Vector2[] uv, IList<int[]> triangleLists, float lift = 0.004f)
+        {
+            if (uv == null || uv.Length == 0 || triangleLists == null) return null;
+            // Each edge by the two places it joins, with the sides of it that have a triangle: 1 left, 2 right.
+            var sides = new Dictionary<(long, long), int>();
+            var ends = new List<(long, long)>();
+            var endUVs = new List<(Vector2, Vector2)>();
+            foreach (int[] triangles in triangleLists)
+            {
+                if (triangles == null) continue;
+                for (int t = 0; t + 2 < triangles.Length; t += 3)
+                {
+                    for (int e = 0; e < 3; e++)
+                    {
+                        int a = triangles[t + e], b = triangles[t + (e + 1) % 3], c = triangles[t + (e + 2) % 3];
+                        if (a < 0 || b < 0 || c < 0 || a >= uv.Length || b >= uv.Length || c >= uv.Length) continue;
+                        long placeA = UVPlace(uv[a]), placeB = UVPlace(uv[b]);
+                        if (placeA == placeB) continue;
+                        // One direction for the edge whichever triangle names it, so the sides can be compared.
+                        Vector2 first = uv[a], second = uv[b];
+                        if (placeA > placeB)
+                        {
+                            (placeA, placeB) = (placeB, placeA);
+                            (first, second) = (second, first);
+                        }
+                        Vector2 along = second - first, across = uv[c] - first;
+                        float cross = along.x * across.y - along.y * across.x;
+                        int side = cross > 0f ? 1 : cross < 0f ? 2 : 0;
+                        var key = (placeA, placeB);
+                        if (sides.TryGetValue(key, out int known)) sides[key] = known | side;
+                        else
+                        {
+                            sides[key] = side;
+                            ends.Add(key);
+                            endUVs.Add((first, second));
+                        }
+                    }
+                }
+            }
+            var from = new List<Vector2>();
+            var to = new List<Vector2>();
+            for (int i = 0; i < ends.Count; i++)
+            {
+                // A triangle on both sides: inside an island.
+                if (sides[ends[i]] == 3) continue;
+                // The tile the edge is in, from its middle, so an edge along the border of a tile stays whole.
+                Vector2 middle = (endUVs[i].Item1 + endUVs[i].Item2) * 0.5f;
+                var tile = new Vector2(Mathf.Floor(middle.x), Mathf.Floor(middle.y));
+                if (middle.x == tile.x && middle.x > 0f) tile.x -= 1f;
+                if (middle.y == tile.y && middle.y > 0f) tile.y -= 1f;
+                from.Add(endUVs[i].Item1 - tile);
+                to.Add(endUVs[i].Item2 - tile);
+            }
+            if (from.Count == 0) return null;
+
+            var directions = new[] { Vector3.forward, Vector3.back, Vector3.right, Vector3.left, Vector3.up, Vector3.down };
+            var vertices = new Vector3[from.Count * 2 * directions.Length];
+            var indices = new int[vertices.Length];
+            int v = 0;
+            foreach (Vector3 normal in directions)
+            {
+                // The same face layout as CreateOverlayPreviewCube.
+                Vector3 up = Mathf.Abs(normal.y) > 0.5f ? Vector3.forward : Vector3.up;
+                Vector3 right = Vector3.Cross(up, normal);
+                Vector3 origin = normal * (0.5f + lift);
+                for (int i = 0; i < from.Count; i++)
+                {
+                    vertices[v] = origin + right * (from[i].x - 0.5f) + up * (from[i].y - 0.5f);
+                    indices[v] = v;
+                    v++;
+                    vertices[v] = origin + right * (to[i].x - 0.5f) + up * (to[i].y - 0.5f);
+                    indices[v] = v;
+                    v++;
+                }
+            }
+            var mesh = new Mesh { name = "UMA overlay preview UV outline", hideFlags = HideFlags.HideAndDontSave };
+            mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = vertices;
+            mesh.SetIndices(indices, MeshTopology.Lines, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // A place in the texture as one number, to a 65536th of the texture: vertices that lie together there match.
+        private static long UVPlace(Vector2 uv)
+        {
+            long x = Mathf.RoundToInt(uv.x * 65536f), y = Mathf.RoundToInt(uv.y * 65536f);
+            return (x << 32) ^ (y & 0xffffffffL);
+        }
+
         internal static Mesh CreateOverlayPreviewCube()
         {
             var vertices = new Vector3[24];
@@ -255,7 +385,8 @@ namespace UMA.Editors
             if (overlayPreviewCube != null) DestroyImmediate(overlayPreviewCube);
             if (overlayPreviewMaterial != null) DestroyImmediate(overlayPreviewMaterial);
             if (overlayPreviewSecondPass != null) DestroyImmediate(overlayPreviewSecondPass);
-            overlayPreviewCube = null; overlayPreviewMaterial = overlayPreviewSecondPass = null;
+            if (overlayPreviewLineMaterial != null) DestroyImmediate(overlayPreviewLineMaterial);
+            overlayPreviewCube = null; overlayPreviewMaterial = overlayPreviewSecondPass = overlayPreviewLineMaterial = null;
             overlayPreviewMessages.Clear();
             overlayPreviewMessageScroll = Vector2.zero;
         }

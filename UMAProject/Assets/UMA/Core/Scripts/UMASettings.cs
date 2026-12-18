@@ -61,6 +61,8 @@ namespace UMA
         public bool ignoreBackupFolders = false;
         [Tooltip("Add new slots, overlays and races to the Global Library when they are created, imported, duplicated or moved into the project, and remove them when they are deleted. The library is saved once each import has finished. Assets with 'No Auto Add' set are skipped.")]
         public bool autoAddToGlobalLibrary = true;
+        [Tooltip("Double-clicking a Markdown file in the Project window, or choosing Open on it, opens it in the UMA Markdown Viewer. Turn this off to open Markdown files in the external text editor. The viewer's Edit button always opens the text editor.")]
+        public bool openMarkdownInViewer = true;
 
         public bool addrUseSharedGroup = true;
         public string addrDefaultLabel = "UMA_Default";
@@ -655,6 +657,19 @@ namespace UMA
             {
                 var settings = GetOrCreateSettings();
                 return settings != null && settings.autoAddToGlobalLibrary;
+            }
+        }
+
+        /// <summary>
+        /// When true (the default), opening a Markdown file from the Project window (double-click
+        /// or Open) shows it in the UMA Markdown Viewer and not in the external text editor.
+        /// </summary>
+        public static bool OpenMarkdownInViewer
+        {
+            get
+            {
+                var settings = GetOrCreateSettings();
+                return settings == null || settings.openMarkdownInViewer;
             }
         }
         public static string TexturePaintRecoveryFolder

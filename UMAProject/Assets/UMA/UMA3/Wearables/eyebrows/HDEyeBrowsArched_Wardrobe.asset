@@ -34,6 +34,10 @@ MonoBehaviour:
   Hides: []
   HideTags: []
   suppressWardrobeSlots: []
+  declinedMeshHideSlots: []
+  declinedRaces: []
+  declinedSuppressSlots: []
+  declinedHides: []
   activeWardrobeSet: []
   MeshHideAssets: []
   MeshHideAssetCollections: []
@@ -45,6 +49,7 @@ MonoBehaviour:
   forceKeep: 0
   labelLocalFiles: 0
   noAutoAdd: 0
+  editorGraphData: 
   IncompatibleRecipes: []
   UserField: 
   replaces: Nothing

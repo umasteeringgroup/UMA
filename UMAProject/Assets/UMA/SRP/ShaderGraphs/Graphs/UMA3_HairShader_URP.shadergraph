@@ -113,6 +113,18 @@
         },
         {
             "m_Id": "3baf14eb685845b48310dfe01cbe9037"
+        },
+        {
+            "m_Id": "9edb835be4414816ae1c57a52e01fd99"
+        },
+        {
+            "m_Id": "83141d574ab54759a7fd6a26d059a406"
+        },
+        {
+            "m_Id": "c1373ec18fb2436b8002c5f88211c059"
+        },
+        {
+            "m_Id": "26cbef8211cd44e69ef0ef9c513dea8f"
         }
     ],
     "m_Keywords": [],
@@ -123,6 +135,9 @@
         },
         {
             "m_Id": "2868402811254ec59f09ef00cd236c76"
+        },
+        {
+            "m_Id": "de624ec834004f64be9332820f722f4d"
         }
     ],
     "m_Nodes": [
@@ -488,6 +503,27 @@
         },
         {
             "m_Id": "709e8a8798614b5daa01029b0aac58ef"
+        },
+        {
+            "m_Id": "1c1538a785ac47d8b99b106d2df7b77c"
+        },
+        {
+            "m_Id": "ed0df28e24c04321876237de3ed9a0e7"
+        },
+        {
+            "m_Id": "b78b4ff5ac9f4802976107c533e279d4"
+        },
+        {
+            "m_Id": "22f09e8f41d3474b89dc5dc3109de9a7"
+        },
+        {
+            "m_Id": "5f42f94505cd41d8bec09a93d0172510"
+        },
+        {
+            "m_Id": "ece278996ca047bfa50cad993f27661b"
+        },
+        {
+            "m_Id": "0a09cd2c9a364ea7b37b7d53219fbbfd"
         }
     ],
     "m_GroupDatas": [
@@ -526,6 +562,9 @@
         },
         {
             "m_Id": "3cda46c1d2934759a9c5d30b2f53968e"
+        },
+        {
+            "m_Id": "425cacfeb60c49c88d75e632a7e1c132"
         }
     ],
     "m_StickyNoteDatas": [
@@ -868,9 +907,9 @@
         {
             "m_OutputSlot": {
                 "m_Node": {
-                    "m_Id": "30206174106b46bfae9bba719fa85b34"
+                    "m_Id": "0a09cd2c9a364ea7b37b7d53219fbbfd"
                 },
-                "m_SlotId": 3
+                "m_SlotId": 7
             },
             "m_InputSlot": {
                 "m_Node": {
@@ -2305,6 +2344,118 @@
                     "m_Id": "95be6df4230b486e94283f0091026f94"
                 },
                 "m_SlotId": 1
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "fe251668acaf4cc1a186f88895925031"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "0a09cd2c9a364ea7b37b7d53219fbbfd"
+                },
+                "m_SlotId": 1
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "5f42f94505cd41d8bec09a93d0172510"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "0a09cd2c9a364ea7b37b7d53219fbbfd"
+                },
+                "m_SlotId": 2
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "1c1538a785ac47d8b99b106d2df7b77c"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "0a09cd2c9a364ea7b37b7d53219fbbfd"
+                },
+                "m_SlotId": 3
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "ed0df28e24c04321876237de3ed9a0e7"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "0a09cd2c9a364ea7b37b7d53219fbbfd"
+                },
+                "m_SlotId": 4
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "b78b4ff5ac9f4802976107c533e279d4"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "0a09cd2c9a364ea7b37b7d53219fbbfd"
+                },
+                "m_SlotId": 5
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "22f09e8f41d3474b89dc5dc3109de9a7"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "0a09cd2c9a364ea7b37b7d53219fbbfd"
+                },
+                "m_SlotId": 6
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "30206174106b46bfae9bba719fa85b34"
+                },
+                "m_SlotId": 3
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "0a09cd2c9a364ea7b37b7d53219fbbfd"
+                },
+                "m_SlotId": 0
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "ece278996ca047bfa50cad993f27661b"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "0a09cd2c9a364ea7b37b7d53219fbbfd"
+                },
+                "m_SlotId": 8
             }
         }
     ],
@@ -8495,7 +8646,7 @@
     "m_FunctionName": "UMA_HairVolumeShading",
     "m_FunctionSource": "",
     "m_FunctionSourceUsePragmas": true,
-    "m_FunctionBody": "// Mesh center, in object space. By default it is the middle of the renderer bounds, moved by Center Offset.\n// On a skinned character those bounds cover the whole body, so the UMAHairControl component writes\n// the head position (world space, w = 1) into HairCenterWS and that is used instead. Center Offset is left\n// out then: it corrects the bounds center, and the component has an offset of its own.\nfloat hasCenter = saturate(HairCenterWS.w);\nfloat3 centerWS = lerp((BoundsMin + BoundsMax) * 0.5, HairCenterWS.xyz, hasCenter);\nfloat3 centerOS = TransformWorldToObject(centerWS) + CenterOffset * (1.0 - hasCenter);\nfloat3 fromCenter = PositionOS - centerOS;\nfloat dist = length(fromCenter);\n\nNormal = NormalOS;\nTangent = TangentOS;\n// Measure the influence region in object space so it scales with the mesh.\nfloat influence = 1.0;\nif (NormalRadius > 0.0)\n{\n    float beyondRadius = dist - NormalRadius;\n    influence = NormalFalloff > 0.0\n        ? 1.0 - smoothstep(0.0, max(NormalFalloff, 1e-6), beyondRadius)\n        : (beyondRadius <= 0.0 ? 1.0 : 0.0);\n}\nif (Recalculate > 0.5 && influence > 0.0 && dist > 1e-5)\n{\n    // Point the normal out from the center, so the cards shade as one volume\n    // instead of as separate flat cards facing every way.\n    float3 outward = fromCenter / max(dist, 1e-5);\n    // A card can face the center, so that its back is what you see. Turn its normal to the outer side first:\n    // left as it is, it cancels against the outward direction at a blend near 0.5 and the card goes dark.\n    float3 meshNormal = dot(NormalOS, outward) < 0.0 ? -NormalOS : NormalOS;\n    float3 n = lerp(meshNormal, outward, NormalBlend);\n    Normal = n * rsqrt(max(dot(n, n), 1e-8));\n    if (influence < 1.0)\n    {\n        // Blend back to the actual card front, including cards facing into the head.\n        // Rotate through an intermediate direction so opposing normals cannot cancel.\n        float cosine = clamp(dot(NormalOS, Normal), -1.0, 1.0);\n        float3 perpendicular = Normal - NormalOS * cosine;\n        float lenSq = dot(perpendicular, perpendicular);\n        perpendicular = lenSq > 1e-8 ? perpendicular * rsqrt(max(lenSq, 1e-8)) : normalize(cross(NormalOS, TangentOS));\n        float sine, cosineAngle;\n        sincos(acos(cosine) * influence, sine, cosineAngle);\n        Normal = NormalOS * cosineAngle + perpendicular * sine;\n    }\n    // Keep the tangent perpendicular to the new normal (normal map and anisotropy use it).\n    float3 t = TangentOS - Normal * dot(TangentOS, Normal);\n    if (dot(t, t) < 1e-8)\n        t = cross(cross(NormalOS, TangentOS), Normal);\n    Tangent = t * rsqrt(max(dot(t, t), 1e-8));\n}\n\n// Cards near the center lie under other cards: darken them a little.\n// Runs per vertex and reaches the fragment stage through the HairShade interpolator.\nfloat outer = saturate((dist - DarkenStart) / max(DarkenEnd - DarkenStart, 1e-5));\nShade = 1.0 - Darken * (1.0 - outer);\n"
+    "m_FunctionBody": "// Mesh center, in object space. By default it is the middle of the renderer bounds, moved by Center Offset.\n// On a skinned character those bounds cover the whole body, so the UMAHairControl component writes\n// the head position (world space, w = 1) into HairCenterWS and that is used instead. Center Offset is left\n// out then: it corrects the bounds center, and the component has an offset of its own.\nfloat hasCenter = saturate(HairCenterWS.w);\nfloat3 centerWS = lerp((BoundsMin + BoundsMax) * 0.5, HairCenterWS.xyz, hasCenter);\nfloat3 centerOS = TransformWorldToObject(centerWS) + CenterOffset * (1.0 - hasCenter);\nfloat3 fromCenter = PositionOS - centerOS;\nfloat dist = length(fromCenter);\n\nNormal = NormalOS;\nTangent = TangentOS;\n// Measure the influence region in object space so it scales with the mesh. The radius is measured from the head\n// center that UMAHairControl writes; without it the center is the middle of the renderer bounds (on a character,\n// the whole body), where a head-sized radius means nothing, so there is no limit then.\nfloat influence = 1.0;\nif (NormalRadius > 0.0 && hasCenter > 0.5)\n{\n    float beyondRadius = dist - NormalRadius;\n    influence = NormalFalloff > 0.0\n        ? 1.0 - smoothstep(0.0, max(NormalFalloff, 1e-6), beyondRadius)\n        : (beyondRadius <= 0.0 ? 1.0 : 0.0);\n}\n// Beyond the radius (a ponytail, pigtails) the hair is not part of the head volume and shades as cards. The\n// fragment stage does not flip back faces while Recalculate is on, so the card normal is turned to the camera here.\nfloat3 cardNormal = NormalOS;\nif (Recalculate > 0.5 && influence < 1.0)\n{\n    float3 toCamera = TransformWorldToObject(GetCameraPositionWS()) - PositionOS;\n    cardNormal = dot(NormalOS, toCamera) < 0.0 ? -NormalOS : NormalOS;\n    Normal = cardNormal;\n}\nif (Recalculate > 0.5 && influence > 0.0 && dist > 1e-5)\n{\n    // Point the normal out from the center, so the cards shade as one volume\n    // instead of as separate flat cards facing every way.\n    float3 outward = fromCenter / max(dist, 1e-5);\n    // A card can face the center, so that its back is what you see. Turn its normal to the outer side first:\n    // left as it is, it cancels against the outward direction at a blend near 0.5 and the card goes dark.\n    float3 meshNormal = dot(NormalOS, outward) < 0.0 ? -NormalOS : NormalOS;\n    float3 n = lerp(meshNormal, outward, NormalBlend);\n    Normal = n * rsqrt(max(dot(n, n), 1e-8));\n    if (influence < 1.0)\n    {\n        // Blend back to the actual card front, including cards facing into the head.\n        // Rotate through an intermediate direction so opposing normals cannot cancel.\n        float cosine = clamp(dot(cardNormal, Normal), -1.0, 1.0);\n        float3 perpendicular = Normal - cardNormal * cosine;\n        float lenSq = dot(perpendicular, perpendicular);\n        perpendicular = lenSq > 1e-8 ? perpendicular * rsqrt(max(lenSq, 1e-8)) : normalize(cross(cardNormal, TangentOS));\n        float sine, cosineAngle;\n        sincos(acos(cosine) * influence, sine, cosineAngle);\n        Normal = cardNormal * cosineAngle + perpendicular * sine;\n    }\n    // Keep the tangent perpendicular to the new normal (normal map and anisotropy use it).\n    float3 t = TangentOS - Normal * dot(TangentOS, Normal);\n    if (dot(t, t) < 1e-8)\n        t = cross(cross(NormalOS, TangentOS), Normal);\n    Tangent = t * rsqrt(max(dot(t, t), 1e-8));\n}\n\n// Cards near the center lie under other cards: darken them a little.\n// Runs per vertex and reaches the fragment stage through the HairShade interpolator.\nfloat outer = saturate((dist - DarkenStart) / max(DarkenEnd - DarkenStart, 1e-5));\nShade = 1.0 - Darken * (1.0 - outer);\n"
 }
 
 {
@@ -16756,4 +16907,825 @@
     "m_DefaultValue": 1.0,
     "m_Labels": [],
     "m_LiteralMode": false
+}
+
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.GroupData",
+    "m_ObjectId": "425cacfeb60c49c88d75e632a7e1c132",
+    "m_Title": "Strand variation: lighter and darker strands, and white strands mixed in (Gray Mix)",
+    "m_Position": {
+        "x": -1560.0,
+        "y": 380.0
+    }
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
+    "m_ObjectId": "9edb835be4414816ae1c57a52e01fd99",
+    "m_Guid": {
+        "m_GuidSerialized": "5b04c7c4-b5ae-4090-80d2-6b8658d0a625"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Strand Variation",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Strand Variation",
+    "m_DefaultReferenceName": "_Strand_Variation",
+    "m_OverrideReferenceName": "_StrandVariation",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "hideConnector": false,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": 0.0,
+    "m_FloatType": 1,
+    "m_LiteralFloatMode": false,
+    "m_RangeValues": {
+        "x": 0.0,
+        "y": 1.0
+    },
+    "m_SliderType": 0,
+    "m_SliderPower": 3.0,
+    "m_EnumType": 0,
+    "m_CSharpEnumString": "",
+    "m_EnumNames": [
+        "Default"
+    ],
+    "m_EnumValues": [
+        0
+    ]
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
+    "m_ObjectId": "83141d574ab54759a7fd6a26d059a406",
+    "m_Guid": {
+        "m_GuidSerialized": "9d5e5f05-f2aa-42c3-8d34-de38ca855834"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Gray Mix",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Gray Mix",
+    "m_DefaultReferenceName": "_Gray_Mix",
+    "m_OverrideReferenceName": "_GrayMix",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "hideConnector": false,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": 0.0,
+    "m_FloatType": 1,
+    "m_LiteralFloatMode": false,
+    "m_RangeValues": {
+        "x": 0.0,
+        "y": 1.0
+    },
+    "m_SliderType": 0,
+    "m_SliderPower": 3.0,
+    "m_EnumType": 0,
+    "m_CSharpEnumString": "",
+    "m_EnumNames": [
+        "Default"
+    ],
+    "m_EnumValues": [
+        0
+    ]
+}
+
+{
+    "m_SGVersion": 3,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.ColorShaderProperty",
+    "m_ObjectId": "c1373ec18fb2436b8002c5f88211c059",
+    "m_Guid": {
+        "m_GuidSerialized": "1d9c55ca-bdda-4f1e-9427-1f8b8dc614c4"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Gray Color",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Gray Color",
+    "m_DefaultReferenceName": "_Gray_Color",
+    "m_OverrideReferenceName": "_GrayColor",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "hideConnector": false,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": {
+        "r": 0.85,
+        "g": 0.85,
+        "b": 0.87,
+        "a": 1.0
+    },
+    "isMainColor": false,
+    "m_ColorMode": 0
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
+    "m_ObjectId": "26cbef8211cd44e69ef0ef9c513dea8f",
+    "m_Guid": {
+        "m_GuidSerialized": "673a9a0f-9db5-47d1-b061-e1b9ddaff32c"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Strand Density",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Strand Density",
+    "m_DefaultReferenceName": "_Strand_Density",
+    "m_OverrideReferenceName": "_StrandDensity",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "hideConnector": false,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": 400.0,
+    "m_FloatType": 1,
+    "m_LiteralFloatMode": false,
+    "m_RangeValues": {
+        "x": 50.0,
+        "y": 1500.0
+    },
+    "m_SliderType": 0,
+    "m_SliderPower": 3.0,
+    "m_EnumType": 0,
+    "m_CSharpEnumString": "",
+    "m_EnumNames": [
+        "Default"
+    ],
+    "m_EnumValues": [
+        0
+    ]
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "992acc42d20b42768ca4a5a8f4d6219e",
+    "m_Id": 0,
+    "m_DisplayName": "Strand Variation",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": 0.0,
+    "m_DefaultValue": 0.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "1c1538a785ac47d8b99b106d2df7b77c",
+    "m_Group": {
+        "m_Id": "425cacfeb60c49c88d75e632a7e1c132"
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -1530.0,
+            "y": 560.0,
+            "width": 190.0,
+            "height": 34.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "992acc42d20b42768ca4a5a8f4d6219e"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": true,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "9edb835be4414816ae1c57a52e01fd99"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "af4345f05da64b0fba1a2c07c5f47f68",
+    "m_Id": 0,
+    "m_DisplayName": "Gray Mix",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": 0.0,
+    "m_DefaultValue": 0.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "ed0df28e24c04321876237de3ed9a0e7",
+    "m_Group": {
+        "m_Id": "425cacfeb60c49c88d75e632a7e1c132"
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -1530.0,
+            "y": 604.0,
+            "width": 190.0,
+            "height": 34.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "af4345f05da64b0fba1a2c07c5f47f68"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": true,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "83141d574ab54759a7fd6a26d059a406"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot",
+    "m_ObjectId": "b5af1b4ac1d8429a99c144c8fbab23ab",
+    "m_Id": 0,
+    "m_DisplayName": "Gray Color",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "b78b4ff5ac9f4802976107c533e279d4",
+    "m_Group": {
+        "m_Id": "425cacfeb60c49c88d75e632a7e1c132"
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -1530.0,
+            "y": 648.0,
+            "width": 190.0,
+            "height": 34.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "b5af1b4ac1d8429a99c144c8fbab23ab"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": true,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "c1373ec18fb2436b8002c5f88211c059"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "a72aeea26cb74dab9c10108a29cc35c9",
+    "m_Id": 0,
+    "m_DisplayName": "Strand Density",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": 0.0,
+    "m_DefaultValue": 0.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "22f09e8f41d3474b89dc5dc3109de9a7",
+    "m_Group": {
+        "m_Id": "425cacfeb60c49c88d75e632a7e1c132"
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -1530.0,
+            "y": 692.0,
+            "width": 190.0,
+            "height": 34.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "a72aeea26cb74dab9c10108a29cc35c9"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": true,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "26cbef8211cd44e69ef0ef9c513dea8f"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot",
+    "m_ObjectId": "949502934d2548ad921d340b8504e8f0",
+    "m_Id": 0,
+    "m_DisplayName": "Out",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.UVNode",
+    "m_ObjectId": "5f42f94505cd41d8bec09a93d0172510",
+    "m_Group": {
+        "m_Id": "425cacfeb60c49c88d75e632a7e1c132"
+    },
+    "m_Name": "UV",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -1530.0,
+            "y": 440.0,
+            "width": 145.0,
+            "height": 130.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "949502934d2548ad921d340b8504e8f0"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_OutputChannel": 0
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "39af800d190b4814bf7c612f2bdc47a5",
+    "m_Id": 0,
+    "m_DisplayName": "Out",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.PositionNode",
+    "m_ObjectId": "ece278996ca047bfa50cad993f27661b",
+    "m_Group": {
+        "m_Id": "425cacfeb60c49c88d75e632a7e1c132"
+    },
+    "m_Name": "Position",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -1530.0,
+            "y": 740.0,
+            "width": 206.0,
+            "height": 131.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "39af800d190b4814bf7c612f2bdc47a5"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 2,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Space": 2,
+    "m_PositionSource": 0
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "68e6b81c04f54dfb915b162184dc77c3",
+    "m_Id": 0,
+    "m_DisplayName": "Color",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Color",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "df94baea28554947813aef1ea0d0a0fa",
+    "m_Id": 1,
+    "m_DisplayName": "Tex",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Tex",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot",
+    "m_ObjectId": "a982ea84ead049059e2a80497c10441e",
+    "m_Id": 2,
+    "m_DisplayName": "UV",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "UV",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "f3ae7c81e2d7443d9c2c8ec04b59c8d0",
+    "m_Id": 3,
+    "m_DisplayName": "Variation",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Variation",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": 1.0,
+    "m_DefaultValue": 1.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "be09ca28aa5f48f782d918b44a85195a",
+    "m_Id": 4,
+    "m_DisplayName": "GrayMix",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "GrayMix",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": 1.0,
+    "m_DefaultValue": 1.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "aefd4395384c4e5bbea3a879517fffbc",
+    "m_Id": 5,
+    "m_DisplayName": "GrayColor",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "GrayColor",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "7bf270b5a7f948b2942b43dcb664c00c",
+    "m_Id": 6,
+    "m_DisplayName": "Density",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Density",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": 1.0,
+    "m_DefaultValue": 1.0,
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "e999064cc0fa44edb3dff13094a8d83d",
+    "m_Id": 7,
+    "m_DisplayName": "Out",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "f14b41a24666432fb52fd6f3ce2f6ead",
+    "m_Id": 8,
+    "m_DisplayName": "Position",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_HideConnector": false,
+    "m_ShaderOutputName": "Position",
+    "m_StageCapability": 3,
+    "m_CustomBinding": "",
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.CustomFunctionNode",
+    "m_ObjectId": "0a09cd2c9a364ea7b37b7d53219fbbfd",
+    "m_Group": {
+        "m_Id": "425cacfeb60c49c88d75e632a7e1c132"
+    },
+    "m_Name": "UMA_HairStrandVariation (Custom Function)",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -1290.0,
+            "y": 440.0,
+            "width": 260.0,
+            "height": 230.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "68e6b81c04f54dfb915b162184dc77c3"
+        },
+        {
+            "m_Id": "df94baea28554947813aef1ea0d0a0fa"
+        },
+        {
+            "m_Id": "a982ea84ead049059e2a80497c10441e"
+        },
+        {
+            "m_Id": "f3ae7c81e2d7443d9c2c8ec04b59c8d0"
+        },
+        {
+            "m_Id": "be09ca28aa5f48f782d918b44a85195a"
+        },
+        {
+            "m_Id": "aefd4395384c4e5bbea3a879517fffbc"
+        },
+        {
+            "m_Id": "7bf270b5a7f948b2942b43dcb664c00c"
+        },
+        {
+            "m_Id": "e999064cc0fa44edb3dff13094a8d83d"
+        },
+        {
+            "m_Id": "f14b41a24666432fb52fd6f3ce2f6ead"
+        }
+    ],
+    "synonyms": [
+        "code",
+        "HLSL"
+    ],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_SourceType": 1,
+    "m_FunctionName": "UMA_HairStrandVariation",
+    "m_FunctionSource": "",
+    "m_FunctionSourceUsePragmas": true,
+    "m_FunctionBody": "// Strand variation. The strands of a hair atlas run along V, so a noise that only changes across U\n// follows them. It has three sizes: a cell of the first is about one strand (Density cells across the\n// atlas), six of those make a lock, and four locks make a clump.\n// Variation makes strands lighter and darker. Gray Mix swaps that share of the strands for Gray Color,\n// root to tip, the way white hairs grow in between pigmented ones.\n// With both at zero the color passes through unchanged.\nfloat2 uv = UV.xy;\n// Strands waver a little along their length, so the streaks are not ruler-straight.\nfloat xs = (uv.x + 0.0012 * sin(uv.y * 31.0 + uv.x * 9.0)) * Density;\nfloat3 x3 = xs * float3(1.0, 1.0 / 6.0, 1.0 / 24.0);\n// Cells per pixel. A size that gets smaller than two pixels per cell would shimmer, so it fades out;\n// from far away only the clumps are left, and then the plain average.\nfloat3 present = saturate(2.0 - 2.0 * fwidth(xs) * float3(1.0, 1.0 / 6.0, 1.0 / 24.0));\n// Strand width guard. Some hair meshes have triangles whose UVs are collapsed or badly stretched across\n// the strands; there one strand would cover the whole triangle as a wide flat ribbon. The real width of a\n// cell on the surface comes from how fast U changes per millimetre. Cells wider than a few millimetres\n// are not strands, so they fade to the plain average color.\nfloat3 px = ddx(Position) * 1000.0;\nfloat3 py = ddy(Position) * 1000.0;\nfloat3 pn = cross(px, py);\nfloat3 grad = (ddx(uv.x) * cross(py, pn) + ddy(uv.x) * cross(pn, px)) / max(dot(pn, pn), 1e-12);\npresent *= smoothstep(1.0 / 6.0, 1.0 / 3.0, length(grad) * Density);\nfloat3 cell = floor(x3);\nfloat3 h0 = frac(cell * 0.1031);\nh0 *= h0 + 33.33;\nh0 *= h0 + h0;\nh0 = frac(h0);\nfloat3 h1 = frac((cell + 1.0) * 0.1031);\nh1 *= h1 + 33.33;\nh1 *= h1 + h1;\nh1 = frac(h1);\nfloat3 f = frac(x3);\nf = f * f * (3.0 - 2.0 * f);\nfloat3 noise = lerp(h0, h1, f);\nfloat3 weight = float3(0.45, 0.35, 0.2) * present;\n// -0.5 to 0.5.\nfloat n = dot(noise - 0.5, weight);\n// Gray Mix. Locks and clumps only shift how many strands are gray in their part of the hair, softly;\n// each strand is then gray or not. So up close single white hairs show, and from far away, where\n// strands are smaller than a pixel, the hair keeps soft lighter and darker locks instead of stripes.\nfloat local = dot(noise.yz - 0.5, float2(0.6, 0.4) * present.yz);\nfloat share = saturate(GrayMix + local * 0.8 * min(GrayMix, 1.0 - GrayMix));\nfloat edge = clamp(fwidth(noise.x), 0.05, 0.5);\nfloat single = 1.0 - smoothstep(share - edge, share + edge, lerp(-edge, 1.0 + edge, noise.x));\nfloat mask = GrayMix > 0.0 ? lerp(share, single, present.x) : 0.0;\nfloat3 c = lerp(Color, Tex * GrayColor, mask);\nOut = c * (1.0 + n * 2.0 * Variation);\n"
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.CategoryData",
+    "m_ObjectId": "de624ec834004f64be9332820f722f4d",
+    "m_Name": "Strand Variation",
+    "m_ChildObjectList": [
+        {
+            "m_Id": "9edb835be4414816ae1c57a52e01fd99"
+        },
+        {
+            "m_Id": "83141d574ab54759a7fd6a26d059a406"
+        },
+        {
+            "m_Id": "c1373ec18fb2436b8002c5f88211c059"
+        },
+        {
+            "m_Id": "26cbef8211cd44e69ef0ef9c513dea8f"
+        }
+    ]
 }

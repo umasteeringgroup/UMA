@@ -31,7 +31,9 @@ namespace UMA.Editors.RecipeBuilder
         // Tree ids: recipes and slots use their own ids (positive, from the plan).
         private const int OverlayIdBase = 1 << 24;
         // Not -1: the tree gives -1 as the parent when a drop lands between root rows.
+        // The two headings of the Not used list: its slots and its overlays.
         private const int UnusedGroupId = -2;
+        private const int UnusedOverlaysGroupId = -3;
         private const int UnusedSlotIdBase = -1000;
         private const int UnusedOverlayIdBase = -1000000;
         // A set's row: SetIdBase minus the set's place in setPaths.
@@ -48,6 +50,8 @@ namespace UMA.Editors.RecipeBuilder
             public OverlayDataAsset overlay;
             public SlotDataAsset slotAsset;
             public RecipeBuilderSet set;
+            /// <summary>The text of a heading in the Not used list.</summary>
+            public string title;
         }
 
         /// <summary>What is being dragged in the tree: recipes, slots (with their overlays) or overlays.</summary>
@@ -74,6 +78,11 @@ namespace UMA.Editors.RecipeBuilder
         [SerializeField] private UMARecipeBuilderPlan plan = new UMARecipeBuilderPlan();
         // The avatars recipes are tried on. Scene objects: kept while the window is open, never between sessions.
         [SerializeField] private List<DynamicCharacterAvatar> avatars = new List<DynamicCharacterAvatar>();
+        // Where each of them is in its scene (a GlobalObjectId as text, empty for an object its scene has not
+        // saved yet), in the same order. Unity builds the window again from a layout file when a window is
+        // maximized and restored, or a layout is loaded, and a reloaded scene has new objects: both lose the
+        // references above, and these find the avatars again.
+        [SerializeField] private List<string> avatarIds = new List<string>();
         // True for a window opened from the menu: its settings are read from, and saved to, the project's
         // preferences (UMARecipeBuilderSettings). A window made by a test leaves them alone.
         [SerializeField] private bool usesSettings;
@@ -105,11 +114,22 @@ namespace UMA.Editors.RecipeBuilder
         private readonly Dictionary<int, string> rowKeys = new Dictionary<int, string>();
 
         private TreeView tree;
+        // The slots and overlays that are in no recipe, beside the list of recipes.
+        private TreeView unusedTree;
+        private Label unusedTitle;
+        private Label unusedEmpty;
         private ScrollView detail;
         private Label statusLabel;
         private Label countLabel;
         private Label dropHint;
         private VisualElement workArea;
+        // The list and the detail of what is selected in it are two tabs of the work area: side by side they
+        // left too little room for either.
+        private VisualElement listPane;
+        private Button recipesTab;
+        private Button detailTab;
+        /// <summary>The tab that is shown: 0 for Recipes, 1 for Recipe Detail.</summary>
+        [SerializeField] private int tab;
         private ObjectField folderField;
         private TextField outputField;
         private ObjectField materialField;
@@ -138,9 +158,18 @@ namespace UMA.Editors.RecipeBuilder
         private RecipeBuilderSet sets = new RecipeBuilderSet();
         private List<string> overlayChoices = new List<string>();
         private DragPayload activeDrag;
+        // The strips at the top and bottom of the list that scroll it while a row is dragged over them.
+        internal const float DragScrollStripHeight = 12f;
+        private const float DragScrollSpeed = 500f; // pixels a second
+        private VisualElement dragScrollUp;
+        private VisualElement dragScrollDown;
+        private int dragScrollDirection;
+        private double dragScrollTime;
 
         internal UMARecipeBuilderPlan Plan => plan;
         internal TreeView Tree => tree;
+        /// <summary>The Not used list beside the recipes: a heading for the slots and one for the overlays, each with its rows.</summary>
+        internal TreeView UnusedTree => unusedTree;
         internal RecipeBuilderSet Sets => sets;
 
         [MenuItem("UMA/Content Creation/Content Doctor", priority = 100)]
@@ -185,6 +214,64 @@ namespace UMA.Editors.RecipeBuilder
             DestroyPreviews();
             EditorApplication.hierarchyChanged -= OnHierarchyChanged;
             EditorApplication.hierarchyChanged += OnHierarchyChanged;
+            ResumeHideStage();
+        }
+
+        // A window that was built again (script reload, maximize and restore, a loaded layout) while it had a
+        // hide open in the Mesh Hide Editor has forgotten that. Still open: it waits for the editor to close
+        // again. Closed meanwhile: it stops saying that a hide is being edited.
+        private void ResumeHideStage()
+        {
+            if (hideStage != null || status == null || !status.StartsWith(EditingStatus, StringComparison.Ordinal)) return;
+            hideStage = UnityEditor.SceneManagement.StageUtility.GetCurrentStage() as FaceEditorStage;
+            hideStageAvatar = hideStage != null ? hideStage.thisDCA : null;
+            if (hideStage == null) status = "The Mesh Hide Editor was closed.";
+            // Not now: the window's controls are not made yet.
+            EditorApplication.update -= WatchHideStage;
+            EditorApplication.update += WatchHideStage;
+        }
+
+        private const string EditingStatus = "Editing '";
+
+        // A folder that was moved while the window was in the background: the list follows it when the window is used again.
+        private void OnFocus()
+        {
+            if (tree != null && FolderIsGone()) RefreshAll(false);
+        }
+
+        private bool FolderIsGone()
+        {
+            return !string.IsNullOrEmpty(plan.folder) && !AssetDatabase.IsValidFolder(plan.folder);
+        }
+
+        /// <summary>
+        /// When the scanned folder is no longer where it was (moved or renamed in the project), finds where it is
+        /// now from the slots, overlays and recipes of the list (<see cref="UMARecipeBuilderSets.MovedFolder"/>)
+        /// and makes the list follow it: the folder, and where the recipes are saved when that was inside it.
+        /// The list itself is kept as it is. Returns true when the folder was changed.
+        /// </summary>
+        internal bool FollowMovedFolder()
+        {
+            if (!FolderIsGone()) return false;
+            var paths = new List<string>();
+            void Note(Object asset)
+            {
+                string path = asset != null ? AssetDatabase.GetAssetPath(asset) : null;
+                if (!string.IsNullOrEmpty(path)) paths.Add(path);
+            }
+            foreach (SlotDataAsset slot in plan.allSlots) Note(slot);
+            foreach (OverlayDataAsset overlay in plan.allOverlays) Note(overlay);
+            foreach (RecipeBuilderRecipe recipe in plan.recipes) Note(recipe.asset);
+            string moved = UMARecipeBuilderSets.MovedFolder(plan.folder, paths);
+            if (!IsProjectFolder(moved) || !AssetDatabase.IsValidFolder(moved)) return false;
+            string old = plan.folder;
+            plan.folder = moved;
+            string output = plan.outputFolder ?? string.Empty;
+            if (output == old || output.StartsWith(old + "/", StringComparison.Ordinal)) plan.outputFolder = moved + output.Substring(old.Length);
+            SaveSettings();
+            SavePlanState();
+            status = "The folder was moved: '" + old + "' is now '" + moved + "'. The list follows it, with your changes to it.";
+            return true;
         }
 
         private void OnDisable()
@@ -253,6 +340,7 @@ namespace UMA.Editors.RecipeBuilder
         private void OnDestroy()
         {
             EditorApplication.update -= WatchHideStage;
+            if (addOverlaysWindow != null) addOverlaysWindow.Close();
             if (previews.Count > 0 && HasAvatars && !EditorApplication.isCompiling)
             {
                 try { RestoreAvatar(); }
@@ -453,13 +541,28 @@ namespace UMA.Editors.RecipeBuilder
             workArea = new VisualElement();
             workArea.AddToClassList("rb-split");
             root.Add(workArea);
-            var split = new TwoPaneSplitView(0, 470f, TwoPaneSplitViewOrientation.Horizontal);
-            split.viewDataKey = "uma-recipe-builder-split"; // the divider stays where it was put
-            workArea.Add(split);
+            var tabs = Row(workArea, "rb-tabs");
+            recipesTab = new Button(() => SelectTab(0))
+            {
+                text = "Recipes",
+                name = "recipesTab",
+                tooltip = "The list of recipes, with their slots and overlays. Double-click a row to see it on the Recipe Detail tab."
+            };
+            recipesTab.AddToClassList("rb-tab");
+            tabs.Add(recipesTab);
+            detailTab = new Button(() => SelectTab(1))
+            {
+                text = "Recipe Detail",
+                name = "detailTab",
+                tooltip = "What is selected in the list: its name, wardrobe slot, races, overlays and mesh hides."
+            };
+            detailTab.AddToClassList("rb-tab");
+            tabs.Add(detailTab);
 
             var left = new VisualElement();
             left.AddToClassList("rb-left");
-            split.Add(left);
+            listPane = left;
+            workArea.Add(left);
             var toolbar = Row(left, "rb-toolbar");
             mergeButton = new Button(MergeSelected)
             {
@@ -467,12 +570,6 @@ namespace UMA.Editors.RecipeBuilder
                 tooltip = "Makes one recipe of the selected recipes. You can also drag a recipe onto another."
             };
             toolbar.Add(mergeButton);
-            unusedButton = new Button(NewRecipesForUnusedSlots)
-            {
-                text = "Recipes for unused slots",
-                tooltip = "Makes a recipe for every slot under Not used, each with the overlays that fit its name."
-            };
-            toolbar.Add(unusedButton);
             removeAllButton = new Button(RemoveAllTests)
             {
                 text = "Remove all",
@@ -486,14 +583,32 @@ namespace UMA.Editors.RecipeBuilder
                 name = "collapseAll",
                 tooltip = "Closes every row of the list, down to the top folders. What is collapsed is remembered."
             });
+            toolbar.Add(new Button(() => UMARecipeBuilderSuppressRulesWindow.Open(this))
+            {
+                text = "Add suppresses",
+                name = "addSuppresses",
+                tooltip = "Opens a dialog with rules that say which wardrobe slots the recipes of a wardrobe slot suppress (Chest suppresses Underwear and TopUnderlayer, for example), and adds them to the recipes of the list."
+            });
             countLabel = Text(string.Empty, "rb-count");
             toolbar.Add(countLabel);
+
+            // The recipes on the left, what is in none of them on the right. The bar between them can be dragged.
+            var split = new TwoPaneSplitView(1, 340f, TwoPaneSplitViewOrientation.Horizontal) { name = "listSplit", viewDataKey = "UMAContentDoctor.recipesAndNotUsed" };
+            split.AddToClassList("rb-list-split");
+            left.Add(split);
+            var recipesPane = new VisualElement { name = "recipesPane" };
+            recipesPane.AddToClassList("rb-recipes-pane");
+            split.Add(recipesPane);
+            VisualElement unusedPane = MakeUnusedPane();
+            split.Add(unusedPane);
 
             tree = new TreeView { fixedItemHeight = 22f, selectionType = SelectionType.Multiple, reorderable = true };
             tree.AddToClassList("rb-tree");
             tree.makeItem = MakeRow;
-            tree.bindItem = BindRow;
+            tree.bindItem = (row, index) => BindRow(tree, row, index);
             tree.selectionChanged += _ => OnSelectionChanged();
+            // A double-click (or Enter) on a row goes to its detail.
+            tree.itemsChosen += _ => SelectTab(1);
             tree.canStartDrag += args => BuildPayload(args.selectedIds) != null;
             tree.setupDragAndDrop += SetupDrag;
             tree.dragAndDropUpdate += args => TreeDrag(args, false);
@@ -507,7 +622,8 @@ namespace UMA.Editors.RecipeBuilder
                 }
             });
             tree.AddManipulator(new ContextualMenuManipulator(BuildContextMenu));
-            left.Add(tree);
+            recipesPane.Add(tree);
+            AddDragScrollStrips();
 
             Label newRecipe = Text("Drop slots here to start a new recipe", "rb-new-recipe");
             newRecipe.RegisterCallback<DragUpdatedEvent>(e =>
@@ -532,15 +648,26 @@ namespace UMA.Editors.RecipeBuilder
                 AfterEdit();
                 e.StopPropagation();
             });
-            left.Add(newRecipe);
+            recipesPane.Add(newRecipe);
 
             detail = new ScrollView();
             detail.AddToClassList("rb-right");
             detail.AddToClassList("rb-detail");
-            split.Add(detail);
+            workArea.Add(detail);
+            SelectTab(tab);
 
+            // Warnings and errors are said here; what Test all did, recipe by recipe, is behind the button.
+            var statusRow = Row(root, "rb-status-row");
             statusLabel = Text(status, "rb-status");
-            root.Add(statusLabel);
+            statusRow.Add(statusLabel);
+            viewNotesButton = new Button(() => UMARecipeBuilderTestNotesWindow.Open(this))
+            {
+                text = "View test notes",
+                name = "viewTestNotes",
+                tooltip = "Lists what the last Test all did with each recipe: worn, not shown because another recipe has its wardrobe slot, or not tested."
+            };
+            statusRow.Add(viewNotesButton);
+            RefreshNotesButton();
 
             var footer = Row(root, "rb-footer");
             var spacer = new VisualElement();
@@ -577,6 +704,164 @@ namespace UMA.Editors.RecipeBuilder
 
             RefreshAll(true);
         }
+
+        // The Not used list: the slots and overlays of the folder that are in no recipe. Its rows are dragged
+        // into the recipes on its left, and a slot or overlay dropped here comes out of its recipe.
+        private VisualElement MakeUnusedPane()
+        {
+            var pane = new VisualElement { name = "unusedPane" };
+            pane.AddToClassList("rb-unused-pane");
+            var header = Row(pane, "rb-unused-header");
+            unusedTitle = Text("Not used", "rb-unused-title");
+            unusedTitle.tooltip = "Slots and overlays from the folder that are in no recipe. Drag them into a recipe on the left, or drop a slot or overlay here to take it out of its recipe.";
+            header.Add(unusedTitle);
+            unusedButton = new Button(NewRecipesForUnusedSlots)
+            {
+                text = "Recipes for all",
+                name = "recipesForUnused",
+                tooltip = "Makes a recipe for every slot under Not used, each with the overlays that fit its name."
+            };
+            header.Add(unusedButton);
+
+            unusedEmpty = Text("Everything is in a recipe. Drop a slot or an overlay here to take it out of its recipe.", "rb-unused-empty");
+            pane.Add(unusedEmpty);
+
+            unusedTree = new TreeView { name = "unusedTree", fixedItemHeight = 22f, selectionType = SelectionType.Multiple, reorderable = true };
+            unusedTree.AddToClassList("rb-tree");
+            unusedTree.makeItem = MakeRow;
+            unusedTree.bindItem = (row, index) => BindRow(unusedTree, row, index);
+            unusedTree.canStartDrag += args => BuildPayload(args.selectedIds) != null;
+            unusedTree.setupDragAndDrop += SetupDrag;
+            unusedTree.dragAndDropUpdate += args => UnusedDrag(args, false);
+            unusedTree.handleDrop += args => UnusedDrag(args, true);
+            unusedTree.AddManipulator(new ContextualMenuManipulator(BuildUnusedContextMenu));
+            pane.Add(unusedTree);
+
+            // A drop beside the rows (on the heading, or on the note of an empty list) counts as well.
+            pane.RegisterCallback<DragUpdatedEvent>(e =>
+            {
+                if (ResolveDrop(CurrentDrag(), DragAndDropPosition.OverItem, UnusedTarget, -1) == null) return;
+                DragAndDrop.visualMode = DragAndDropVisualMode.Move;
+                pane.AddToClassList("hover");
+                e.StopPropagation();
+            });
+            pane.RegisterCallback<DragLeaveEvent>(e => pane.RemoveFromClassList("hover"));
+            pane.RegisterCallback<DragExitedEvent>(e => pane.RemoveFromClassList("hover"));
+            pane.RegisterCallback<DragPerformEvent>(e =>
+            {
+                pane.RemoveFromClassList("hover");
+                Action drop = ResolveDrop(CurrentDrag(), DragAndDropPosition.OverItem, UnusedTarget, -1);
+                if (drop == null) return;
+                DragAndDrop.AcceptDrag();
+                activeDrag = null;
+                drop();
+                AfterEdit();
+                e.StopPropagation();
+            });
+            return pane;
+        }
+
+        // What a drop anywhere on the Not used list lands on.
+        private static readonly Node UnusedTarget = new Node { kind = NodeKind.UnusedGroup };
+
+        // A drag over the rows of the Not used list: a slot or overlay of a recipe comes out of it. The list's
+        // own rows cannot be put in another order.
+        private DragVisualMode UnusedDrag(HandleDragAndDropArgs args, bool drop)
+        {
+            DragPayload payload = args.dragAndDropData != null ? args.dragAndDropData.GetGenericData(DragKey) as DragPayload : null;
+            if (payload == null && args.dragAndDropData != null && (ReferenceEquals(args.dragAndDropData.source, tree) || ReferenceEquals(args.dragAndDropData.source, unusedTree))) payload = activeDrag;
+            if (payload == null)
+            {
+                // Not from this window: a folder from the Project window.
+                string folder = DraggedFolder();
+                if (folder == null) return DragVisualMode.Rejected;
+                if (drop) SetFolder(folder);
+                return DragVisualMode.Copy;
+            }
+            Action action = ResolveDrop(payload, DragAndDropPosition.OverItem, UnusedTarget, -1);
+            if (!drop) return action != null ? DragVisualMode.Move : DragVisualMode.Rejected;
+            activeDrag = null;
+            if (action != null) action();
+            AfterEdit();
+            return action != null ? DragVisualMode.Move : DragVisualMode.Rejected;
+        }
+
+        /// <summary>The slots selected in the Not used list.</summary>
+        internal List<SlotDataAsset> SelectedUnusedSlots()
+        {
+            var slots = new List<SlotDataAsset>();
+            if (unusedTree == null) return slots;
+            foreach (int index in unusedTree.selectedIndices)
+            {
+                Node node = unusedTree.GetItemDataForIndex<Node>(index);
+                if (node != null && node.kind == NodeKind.UnusedSlot && node.slotAsset != null && !slots.Contains(node.slotAsset)) slots.Add(node.slotAsset);
+            }
+            return slots;
+        }
+
+        /// <summary>
+        /// Makes a recipe for each of these slots that is in none, or one recipe for all of them. The new
+        /// recipes are selected and the list of recipes scrolls to the first.
+        /// </summary>
+        internal void NewRecipesFor(IList<SlotDataAsset> slots, bool together)
+        {
+            var made = new List<int>();
+            RecipeBuilderRecipe into = null;
+            foreach (SlotDataAsset slot in slots)
+            {
+                if (!plan.UnusedSlots().Contains(slot)) continue;
+                RecipeBuilderSlot added = plan.AddSlot(slot, together ? into : null);
+                if (added == null) continue;
+                into = plan.RecipeOf(added);
+                if (!made.Contains(into.id)) made.Add(into.id);
+            }
+            if (made.Count == 0) return;
+            Select(made.ToArray());
+            AfterEdit();
+            ShowInList(made[0]);
+        }
+
+        // Scrolls the list of recipes to a row.
+        private void ShowInList(int id)
+        {
+            if (tree == null || tree.viewController == null) return;
+            try
+            {
+                if (tree.viewController.Exists(id)) tree.ScrollToItemById(id);
+            }
+            catch (Exception)
+            {
+                // A list that is not laid out yet: the row is selected all the same.
+            }
+        }
+
+        private void BuildUnusedContextMenu(ContextualMenuPopulateEvent e)
+        {
+            List<SlotDataAsset> slots = SelectedUnusedSlots();
+            AppendInspect(e.menu, SelectedAssets(true));
+            e.menu.AppendSeparator();
+            e.menu.AppendAction(slots.Count > 1 ? "New recipe for each selected slot" : "New recipe", _ => NewRecipesFor(slots, false),
+                slots.Count > 0 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+            e.menu.AppendAction("One new recipe with the selected slots", _ => NewRecipesFor(slots, true),
+                slots.Count > 1 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+            e.menu.AppendSeparator();
+            e.menu.AppendAction("Recipes for all unused slots", _ => NewRecipesForUnusedSlots(),
+                plan.UnusedSlots().Count > 0 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+        }
+
+        /// <summary>Shows one of the two tabs of the work area: 0 for Recipes (the list), 1 for Recipe Detail.</summary>
+        internal void SelectTab(int which)
+        {
+            tab = which == 1 ? 1 : 0;
+            if (listPane == null || detail == null) return;
+            listPane.style.display = tab == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            detail.style.display = tab == 1 ? DisplayStyle.Flex : DisplayStyle.None;
+            recipesTab.EnableInClassList("rb-tab--on", tab == 0);
+            detailTab.EnableInClassList("rb-tab--on", tab == 1);
+        }
+
+        /// <summary>The tab that is shown: 0 for Recipes, 1 for Recipe Detail.</summary>
+        internal int ShownTab => tab;
 
         private static VisualElement Row(VisualElement parent, string className)
         {
@@ -653,6 +938,7 @@ namespace UMA.Editors.RecipeBuilder
         private void RefreshAll(bool expandAll)
         {
             if (tree == null) return;
+            FollowMovedFolder();
             overlayChoices = BuildOverlayChoices();
             folderField.SetValueWithoutNotify(string.IsNullOrEmpty(plan.folder) ? null : AssetDatabase.LoadAssetAtPath<DefaultAsset>(plan.folder));
             outputField.SetValueWithoutNotify(plan.outputFolder);
@@ -679,6 +965,64 @@ namespace UMA.Editors.RecipeBuilder
             RebuildTree(false);
             RefreshDetail();
             SavePlanState();
+        }
+
+        /// <summary>One row of the test notes: what the last Test all did with a recipe (or with an avatar it could not build).</summary>
+        [Serializable]
+        internal sealed class TestNote
+        {
+            public const int Info = 0, Warning = 1, Error = 2;
+            public string name;
+            public string wardrobeSlot;
+            public string result;
+            public string detail;
+            public int level;
+
+            public TestNote(string name, string wardrobeSlot, string result, string detail, int level)
+            {
+                this.name = name;
+                this.wardrobeSlot = wardrobeSlot;
+                this.result = result;
+                this.detail = detail;
+                this.level = level;
+            }
+        }
+
+        [SerializeField] private List<TestNote> testNotes = new List<TestNote>();
+        [SerializeField] private string testNotesSummary = string.Empty;
+        private Button viewNotesButton;
+
+        /// <summary>What the last Test all did, a row per recipe, problems first. Empty before the first one and after Remove all.</summary>
+        internal IList<TestNote> TestNotes => testNotes;
+        /// <summary>The line above the rows: how many recipes are on which avatars.</summary>
+        internal string TestNotesSummary => testNotesSummary;
+        /// <summary>The note at the bottom of the window.</summary>
+        internal string Status => status;
+
+        private void SetTestNotes(List<TestNote> notes, string summary)
+        {
+            testNotes = notes ?? new List<TestNote>();
+            // Problems first; the order of the list within each.
+            var sorted = new List<TestNote>();
+            for (int level = TestNote.Error; level >= TestNote.Info; level--)
+            {
+                sorted.AddRange(testNotes.FindAll(n => n.level == level && n.result != "Worn"));
+            }
+            sorted.AddRange(testNotes.FindAll(n => n.result == "Worn"));
+            testNotes = sorted;
+            testNotesSummary = summary ?? string.Empty;
+            RefreshNotesButton();
+            UMARecipeBuilderTestNotesWindow.Refresh(this);
+        }
+
+        private void RefreshNotesButton()
+        {
+            if (viewNotesButton != null) viewNotesButton.style.display = testNotes.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private static string RecipeCount(int count)
+        {
+            return count == 1 ? "1 recipe" : count + " recipes";
         }
 
         private void SetStatus(string text)
@@ -1262,6 +1606,7 @@ namespace UMA.Editors.RecipeBuilder
             Select(made.ToArray());
             SetStatus((made.Count == 1 ? "1 recipe" : made.Count + " recipes") + " made for the slots that were in none.");
             AfterEdit();
+            ShowInList(made[0]);
         }
 
         // Overlay names for the dropdowns, in the order of plan.allOverlays. Equal names get a number.
@@ -1317,7 +1662,6 @@ namespace UMA.Editors.RecipeBuilder
                         if (IsCollapsed(slot.id)) collapsed.Add(slot.id);
                     }
                 }
-                if (IsCollapsed(UnusedGroupId)) collapsed.Add(UnusedGroupId);
                 for (int i = 0; i < setPaths.Count; i++)
                 {
                     if (IsCollapsed(SetIdBase - i)) collapsed.Add(SetIdBase - i);
@@ -1330,25 +1674,7 @@ namespace UMA.Editors.RecipeBuilder
 
             List<SlotDataAsset> unusedSlots = plan.UnusedSlots();
             List<OverlayDataAsset> unusedOverlays = plan.UnusedOverlays();
-            if (unusedSlots.Count + unusedOverlays.Count > 0)
-            {
-                var unusedItems = new List<TreeViewItemData<Node>>();
-                foreach (SlotDataAsset slot in unusedSlots)
-                {
-                    int id = UnusedSlotIdBase - plan.allSlots.IndexOf(slot);
-                    known.Add(id);
-                    unusedItems.Add(new TreeViewItemData<Node>(id, new Node { kind = NodeKind.UnusedSlot, slotAsset = slot }));
-                }
-                foreach (OverlayDataAsset overlay in unusedOverlays)
-                {
-                    int id = UnusedOverlayIdBase - plan.allOverlays.IndexOf(overlay);
-                    known.Add(id);
-                    unusedItems.Add(new TreeViewItemData<Node>(id, new Node { kind = NodeKind.UnusedOverlay, overlay = overlay }));
-                }
-                known.Add(UnusedGroupId);
-                rowKeys[UnusedGroupId] = "unused";
-                items.Add(new TreeViewItemData<Node>(UnusedGroupId, new Node { kind = NodeKind.UnusedGroup }, unusedItems));
-            }
+            RebuildUnused(unusedSlots, unusedOverlays, expandAll);
 
             // The list stays where it is scrolled to: a full Rebuild would jump back to the top on every edit.
             ScrollView scroller = tree.Q<ScrollView>();
@@ -1379,6 +1705,65 @@ namespace UMA.Editors.RecipeBuilder
                               (unusedSlots.Count + unusedOverlays.Count > 0 ? ", " + (unusedSlots.Count + unusedOverlays.Count) + " not used" : string.Empty);
             countLabel.tooltip = countLabel.text;
             RefreshButtons();
+        }
+
+        // The Not used list: a heading with the slots, a heading with the overlays. A heading that was closed
+        // stays closed, and the list stays where it is scrolled to.
+        private void RebuildUnused(List<SlotDataAsset> unusedSlots, List<OverlayDataAsset> unusedOverlays, bool expandAll)
+        {
+            if (unusedTree == null) return;
+            bool slotsClosed = !expandAll && IsCollapsed(unusedTree, UnusedGroupId);
+            bool overlaysClosed = !expandAll && IsCollapsed(unusedTree, UnusedOverlaysGroupId);
+            var keep = new List<int>();
+            try
+            {
+                foreach (int index in unusedTree.selectedIndices) keep.Add(unusedTree.GetIdForIndex(index));
+            }
+            catch (Exception)
+            {
+                keep.Clear();
+            }
+
+            var items = new List<TreeViewItemData<Node>>();
+            var ids = new HashSet<int>();
+            if (unusedSlots.Count > 0)
+            {
+                var rows = new List<TreeViewItemData<Node>>();
+                foreach (SlotDataAsset slot in unusedSlots)
+                {
+                    int id = UnusedSlotIdBase - plan.allSlots.IndexOf(slot);
+                    ids.Add(id);
+                    rows.Add(new TreeViewItemData<Node>(id, new Node { kind = NodeKind.UnusedSlot, slotAsset = slot }));
+                }
+                items.Add(new TreeViewItemData<Node>(UnusedGroupId, new Node { kind = NodeKind.UnusedGroup, title = "Slots (" + unusedSlots.Count + ")" }, rows));
+            }
+            if (unusedOverlays.Count > 0)
+            {
+                var rows = new List<TreeViewItemData<Node>>();
+                foreach (OverlayDataAsset overlay in unusedOverlays)
+                {
+                    int id = UnusedOverlayIdBase - plan.allOverlays.IndexOf(overlay);
+                    ids.Add(id);
+                    rows.Add(new TreeViewItemData<Node>(id, new Node { kind = NodeKind.UnusedOverlay, overlay = overlay }));
+                }
+                items.Add(new TreeViewItemData<Node>(UnusedOverlaysGroupId, new Node { kind = NodeKind.UnusedGroup, title = "Overlays (" + unusedOverlays.Count + ")" }, rows));
+            }
+
+            ScrollView scroller = unusedTree.Q<ScrollView>();
+            Vector2 offset = scroller != null && !expandAll ? scroller.scrollOffset : Vector2.zero;
+            unusedTree.SetRootItems(items);
+            unusedTree.ExpandAll();
+            if (slotsClosed && unusedSlots.Count > 0) unusedTree.CollapseItem(UnusedGroupId);
+            if (overlaysClosed && unusedOverlays.Count > 0) unusedTree.CollapseItem(UnusedOverlaysGroupId);
+            unusedTree.RefreshItems();
+            if (scroller != null) scroller.scrollOffset = offset;
+            keep.RemoveAll(id => !ids.Contains(id));
+            unusedTree.SetSelectionByIdWithoutNotify(keep);
+
+            int total = unusedSlots.Count + unusedOverlays.Count;
+            unusedTitle.text = total > 0 ? "Not used (" + total + ")" : "Not used";
+            Show(unusedEmpty, total == 0);
+            Show(unusedTree, total > 0);
         }
 
         // The rows of a set: the sets under it, then its own recipes.
@@ -1428,9 +1813,14 @@ namespace UMA.Editors.RecipeBuilder
 
         private bool IsCollapsed(int id)
         {
+            return IsCollapsed(tree, id);
+        }
+
+        private static bool IsCollapsed(TreeView view, int id)
+        {
             try
             {
-                return tree.viewController != null && tree.viewController.Exists(id) && !tree.IsExpanded(id);
+                return view != null && view.viewController != null && view.viewController.Exists(id) && !view.IsExpanded(id);
             }
             catch (Exception)
             {
@@ -1438,11 +1828,17 @@ namespace UMA.Editors.RecipeBuilder
             }
         }
 
+        /// <summary>The row with this id: one of the list of recipes, or one of the Not used list.</summary>
         internal Node NodeFor(int id)
+        {
+            return NodeFor(tree, id) ?? NodeFor(unusedTree, id);
+        }
+
+        private static Node NodeFor(TreeView view, int id)
         {
             try
             {
-                return tree.viewController != null && tree.viewController.Exists(id) ? tree.GetItemDataForId<Node>(id) : null;
+                return view != null && view.viewController != null && view.viewController.Exists(id) ? view.GetItemDataForId<Node>(id) : null;
             }
             catch (Exception)
             {
@@ -1466,17 +1862,22 @@ namespace UMA.Editors.RecipeBuilder
             var warn = new Label("!") { name = "warn" };
             warn.AddToClassList("rb-row-warn");
             row.Add(warn);
-            var add = new DropdownField { name = "add" };
-            add.AddToClassList("rb-row-add");
-            add.RegisterValueChangedCallback(e =>
+            // Its own tooltip (the full names), not the cut-off text Unity would show instead.
+            var races = new Button { name = "races", displayTooltipWhenElided = false };
+            races.AddToClassList("rb-row-races");
+            races.clicked += () =>
             {
                 var node = row.userData as Node;
-                int index = add.index;
-                add.SetValueWithoutNotify(node != null && node.slot != null && node.slot.overlays.Count == 0 ? ChooseOverlayText : AddOverlayText);
-                if (node == null || node.slot == null || index < 0 || index >= plan.allOverlays.Count) return;
-                plan.AddOverlay(node.slot, plan.allOverlays[index]);
-                AfterEdit();
-            });
+                if (node != null && node.kind == NodeKind.Recipe) ShowRaceMenu(new List<RecipeBuilderRecipe> { node.recipe }, races);
+            };
+            row.Add(races);
+            var add = new Button { name = "add" };
+            add.AddToClassList("rb-row-add");
+            add.clicked += () =>
+            {
+                var node = row.userData as Node;
+                if (node != null && node.slot != null) ShowAddOverlays(node.slot);
+            };
             row.Add(add);
             var action = new Button { name = "action" };
             action.AddToClassList("rb-row-button");
@@ -1505,15 +1906,17 @@ namespace UMA.Editors.RecipeBuilder
             return row;
         }
 
-        private void BindRow(VisualElement row, int index)
+        private void BindRow(TreeView view, VisualElement row, int index)
         {
-            Node node = tree.GetItemDataForIndex<Node>(index);
+            Node node = view.GetItemDataForIndex<Node>(index);
             row.userData = node;
+            var races = row.Q<Button>("races");
+            Show(races, false);
             var icon = row.Q<Image>("icon");
             var name = row.Q<Label>("name");
             var info = row.Q<Label>("info");
             var warn = row.Q<Label>("warn");
-            var add = row.Q<DropdownField>("add");
+            var add = row.Q<Button>("add");
             var action = row.Q<Button>("action");
             var untest = row.Q<Button>("untest");
             var tint = row.Q<Button>("tint");
@@ -1541,18 +1944,20 @@ namespace UMA.Editors.RecipeBuilder
                     icon.image = EditorGUIUtility.ObjectContent(null, typeof(UMAWardrobeRecipe)).image;
                     name.text = node.recipe.name;
                     List<string> newRaces = plan.RacesToAdd(node.recipe);
-                    info.text = node.recipe.wardrobeSlot + (node.recipe.races.Count > 0 ? "  ·  " + string.Join(", ", node.recipe.races) : "  ·  any race") +
-                                (newRaces.Count > 0 ? ", +" + string.Join(", +", newRaces) : string.Empty);
+                    info.text = node.recipe.wardrobeSlot;
                     string builtFor = plan.LegacyRaceToAdd(node.recipe);
                     if (builtFor != null) row.tooltip = MissingRaceNote(node.recipe, builtFor, plan.OwnBodyRaces(node.recipe, builtFor), newRaces);
                     else if (newRaces.Count > 0) row.tooltip = "Process adds " + string.Join(", ", newRaces) + ": the UMA 3 race that replaces this recipe's UMA 2 race.";
                     List<string> retiredRaces = plan.RacesToRemove(node.recipe);
                     if (retiredRaces.Count > 0)
                     {
-                        info.text += ", −" + string.Join(", −", retiredRaces);
                         row.tooltip = (row.tooltip.Length > 0 ? row.tooltip + " " : string.Empty) + "Process takes off " + string.Join(", ", retiredRaces) +
                                       ": the retired name of a UMA 2 race this recipe also lists.";
                     }
+                    // The races in short, in a column of their own; the button opens the list of races to tick.
+                    Show(races, true);
+                    races.text = RacesShort(node.recipe.races, newRaces, retiredRaces);
+                    races.tooltip = RacesLong(node.recipe.races, newRaces, retiredRaces) + "\n\nClick to choose the races this recipe is for.";
                     List<KeyValuePair<string, string>> newHideNames = plan.HidesToAdd(node.recipe);
                     if (newHideNames.Count > 0)
                     {
@@ -1620,9 +2025,8 @@ namespace UMA.Editors.RecipeBuilder
                         }
                     }
                     Show(add, true);
-                    add.choices = overlayChoices;
-                    add.SetValueWithoutNotify(missing ? ChooseOverlayText : AddOverlayText);
-                    add.tooltip = "Adds an overlay from the folder on top of this slot's overlays.";
+                    add.text = missing ? ChooseOverlayText : AddOverlayText;
+                    add.tooltip = AddOverlaysTooltip;
                     Show(remove, true);
                     remove.tooltip = "Takes the slot out of the recipe. It stays available under Not used.";
                     break;
@@ -1672,12 +2076,13 @@ namespace UMA.Editors.RecipeBuilder
                     break;
                 }
                 case NodeKind.UnusedGroup:
-                    name.text = "Not used";
-                    row.tooltip = "Slots and overlays from the folder that are in no recipe. Drag them into a recipe, or drop something here to take it out.";
+                    name.text = string.IsNullOrEmpty(node.title) ? "Not used" : node.title;
+                    row.tooltip = "From the folder, and in no recipe. Drag them into a recipe on the left, or drop a slot or overlay here to take it out of its recipe.";
                     break;
                 case NodeKind.UnusedSlot:
                     icon.image = AssetPreview.GetMiniThumbnail(node.slotAsset);
                     name.text = UMARecipeBuilderPlan.SlotName(node.slotAsset);
+                    row.tooltip = name.text + "\nA slot that is in no recipe. Drag it onto a recipe, or between recipes for a recipe of its own.";
                     Show(action, true);
                     action.text = "New recipe";
                     action.tooltip = "Makes a recipe for this slot.";
@@ -1686,6 +2091,7 @@ namespace UMA.Editors.RecipeBuilder
                 case NodeKind.UnusedOverlay:
                     icon.image = AssetPreview.GetMiniThumbnail(node.overlay);
                     name.text = UMARecipeBuilderPlan.OverlayName(node.overlay);
+                    row.tooltip = name.text + "\nAn overlay that is on no slot. Drag it onto a slot on the left.";
                     break;
             }
         }
@@ -1693,6 +2099,74 @@ namespace UMA.Editors.RecipeBuilder
         private static void Show(VisualElement element, bool visible)
         {
             element.EnableInClassList("rb-hidden", !visible);
+        }
+
+        /// <summary>How many races a row of the list names before it says how many more there are.</summary>
+        internal const int RacesShown = 4;
+
+        [NonSerialized] private Dictionary<string, string> raceShortNames;
+        [NonSerialized] private int raceShortNamesFor = -1;
+        // Races a row named that are neither in the Global Library nor on a recipe of the list.
+        [NonSerialized] private readonly List<string> otherRaces = new List<string>();
+
+        // Every race the list may name, with its short name: those of the Global Library and those of the recipes.
+        private Dictionary<string, string> RaceShortNames()
+        {
+            if (raceShortNames != null && raceShortNamesFor == plan.recipes.Count) return raceShortNames;
+            var names = new List<string>();
+            try { names.AddRange(plan.Races.AllRaceNames()); }
+            catch (Exception) { /* no library: the recipes' own races still get short names */ }
+            foreach (RecipeBuilderRecipe recipe in plan.recipes)
+            {
+                foreach (string race in recipe.races) if (!names.Contains(race)) names.Add(race);
+            }
+            foreach (string race in otherRaces) if (!names.Contains(race)) names.Add(race);
+            names.Sort(StringComparer.Ordinal);
+            raceShortNames = UMARecipeBuilderNames.RaceAbbreviations(names);
+            raceShortNamesFor = plan.recipes.Count;
+            return raceShortNames;
+        }
+
+        private string ShortRace(string race)
+        {
+            if (string.IsNullOrEmpty(race)) return string.Empty;
+            if (!RaceShortNames().TryGetValue(race, out string found))
+            {
+                // A race named since the names were made (ticked in the menu, added by Process).
+                if (!string.IsNullOrEmpty(race) && !otherRaces.Contains(race)) otherRaces.Add(race);
+                raceShortNames = null;
+                if (!RaceShortNames().TryGetValue(race ?? string.Empty, out found)) found = race;
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// The races of a recipe in short, for its row ("HM, −HMDCS, +HM3"): those it lists, with a minus
+        /// before one Process takes off, then with a plus those Process adds. After <see cref="RacesShown"/>
+        /// it says how many more there are. See <see cref="UMARecipeBuilderNames.RaceAbbreviations"/>.
+        /// </summary>
+        internal string RacesShort(IList<string> races, IList<string> added, IList<string> removed)
+        {
+            var parts = new List<string>();
+            foreach (string race in races) parts.Add((removed.Contains(race) ? "−" : string.Empty) + ShortRace(race));
+            foreach (string race in added) parts.Add("+" + ShortRace(race));
+            if (parts.Count == 0) return "any race";
+            if (parts.Count > RacesShown + 1)
+            {
+                int more = parts.Count - RacesShown;
+                parts.RemoveRange(RacesShown, more);
+                parts.Add("… " + more + " more");
+            }
+            return string.Join(", ", parts);
+        }
+
+        /// <summary>The same races by their full names, a line each, for the tooltip.</summary>
+        internal string RacesLong(IList<string> races, IList<string> added, IList<string> removed)
+        {
+            var lines = new List<string>();
+            foreach (string race in races) lines.Add((removed.Contains(race) ? "−" : string.Empty) + ShortRace(race) + "  =  " + race + (removed.Contains(race) ? "  (Process takes it off)" : string.Empty));
+            foreach (string race in added) lines.Add("+" + ShortRace(race) + "  =  " + race + "  (added by Process)");
+            return lines.Count == 0 ? "Any race can wear this recipe." : string.Join("\n", lines);
         }
 
         private void RowAction(Node node)
@@ -1709,9 +2183,7 @@ namespace UMA.Editors.RecipeBuilder
             }
             else if (node.kind == NodeKind.UnusedSlot)
             {
-                RecipeBuilderSlot added = plan.AddSlot(node.slotAsset, null);
-                if (added != null) Select(plan.RecipeOf(added).id);
-                AfterEdit();
+                NewRecipesFor(new List<SlotDataAsset> { node.slotAsset }, false);
             }
         }
 
@@ -1833,6 +2305,8 @@ namespace UMA.Editors.RecipeBuilder
                 if (node != null && node.kind == NodeKind.Slot) slots.Add(node.slot);
             }
 
+            AppendInspect(e.menu, SelectedAssets(false));
+            e.menu.AppendSeparator();
             e.menu.AppendAction("Merge selected recipes", _ => MergeSelected(),
                 recipes.Count > 1 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
             e.menu.AppendAction("Move slot to a new recipe", _ =>
@@ -1861,6 +2335,54 @@ namespace UMA.Editors.RecipeBuilder
             e.menu.AppendSeparator();
             e.menu.AppendAction("Remove", _ => RemoveSelected(),
                 selectedIds.Count > 0 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+        }
+
+        /// <summary>
+        /// The slot and overlay assets of the selected slot and overlay rows, each once: those of the list of
+        /// recipes, or with <paramref name="unused"/> those of the Not used list. A slot that was not found has none.
+        /// </summary>
+        internal List<Object> SelectedAssets(bool unused)
+        {
+            var assets = new List<Object>();
+            var nodes = new List<Node>();
+            if (unused)
+            {
+                if (unusedTree != null)
+                {
+                    foreach (int index in unusedTree.selectedIndices) nodes.Add(unusedTree.GetItemDataForIndex<Node>(index));
+                }
+            }
+            else
+            {
+                foreach (int id in selectedIds) nodes.Add(NodeFor(tree, id));
+            }
+            foreach (Node node in nodes)
+            {
+                if (node == null) continue;
+                Object asset = null;
+                if (node.kind == NodeKind.Slot) asset = node.slot != null ? node.slot.slot : null;
+                else if (node.kind == NodeKind.UnusedSlot) asset = node.slotAsset;
+                else if (node.kind == NodeKind.Overlay || node.kind == NodeKind.UnusedOverlay) asset = node.overlay;
+                if (asset != null && !assets.Contains(asset)) assets.Add(asset);
+            }
+            return assets;
+        }
+
+        // "Inspect" at the top of a list's menu: an Inspector window of its own for each selected slot or overlay
+        // asset. The selection of the Editor stays as it is.
+        private static void AppendInspect(DropdownMenu menu, List<Object> assets)
+        {
+            menu.AppendAction(assets.Count > 1 ? "Inspect (" + assets.Count + ")" : "Inspect", _ => Inspect(assets),
+                assets.Count > 0 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+        }
+
+        /// <summary>Opens an Inspector window for each of these assets.</summary>
+        internal static void Inspect(IList<Object> assets)
+        {
+            foreach (Object asset in assets)
+            {
+                if (asset != null) EditorUtility.OpenPropertyEditor(asset);
+            }
         }
 
         /// <summary>
@@ -1964,7 +2486,14 @@ namespace UMA.Editors.RecipeBuilder
                 }
                 clone = Instantiate(hide);
                 clone.name = name;
+                // The copy is this recipe's own, whatever recipes the shared one was made for.
+                clone.madeForRecipes = new List<string> { asset.name };
                 AssetDatabase.CreateAsset(clone, path);
+            }
+            else if (clone.AddMadeFor(asset.name))
+            {
+                EditorUtility.SetDirty(clone);
+                AssetDatabase.SaveAssetIfDirty(clone);
             }
             if (asset.MeshHideAssets == null) asset.MeshHideAssets = new List<MeshHideAsset>();
             int at = asset.MeshHideAssets.IndexOf(hide);
@@ -2063,7 +2592,7 @@ namespace UMA.Editors.RecipeBuilder
             dca.ignoreMeshHideAssets = true;
             buildFailures.Clear();
             WearOn(dca);
-            SetStatus("Editing '" + hide.name + "' on " + dca.name + ". Save in the Mesh Hide Editor, then leave it to come back here." + BuildFailureNote());
+            SetStatus(EditingStatus + hide.name + "' on " + dca.name + ". Save in the Mesh Hide Editor, then leave it to come back here." + BuildFailureNote());
             // A stage that fails to open is destroyed. The avatar then gets its hides back.
             FaceEditorStage stage = FaceEditorStage.ShowStage(dca, hide);
             if (stage == null)
@@ -2098,7 +2627,19 @@ namespace UMA.Editors.RecipeBuilder
             hideStage = null;
             hideStageAvatar = null;
             hideStageHide = null;
-            if (dca == null || Application.isPlaying) return;
+            if (dca == null)
+            {
+                // Nothing to build again (the window lost track of the avatar, or it is gone), but the
+                // window must not go on saying that a hide is being edited.
+                if (status != null && status.StartsWith(EditingStatus, StringComparison.Ordinal)) SetStatus("The Mesh Hide Editor was closed.");
+                if (statusLabel != null)
+                {
+                    RefreshTestState();
+                    RefreshDetail();
+                }
+                return;
+            }
+            if (Application.isPlaying) return;
             dca.CancelQueuedEditorGeneration();
             dca.ignoreMeshHideAssets = false;
             buildFailures.Clear();
@@ -2203,6 +2744,53 @@ namespace UMA.Editors.RecipeBuilder
         }
 
         /// <summary>
+        /// Adds a Mesh Hide Asset of the recipe's own that hides every triangle of one body slot (saved in the
+        /// recipe's folder, added to the recipe, the recipe saved): the slot is gone under the recipe on the race
+        /// that has it, and on no other race. A hide the recipe has of its own for that slot is set to hide all
+        /// of it, unless it is locked. It is not opened in the Mesh Hide Editor. Returns the hide.
+        /// </summary>
+        internal MeshHideAsset AddFullHide(RecipeBuilderRecipe recipe, UMAMeshHideAutoGenerator.BodySlot body)
+        {
+            UMAWardrobeRecipe asset = recipe != null ? recipe.asset : null;
+            if (asset == null || body == null || body.BaseSlot == null || body.Triangles == null) return null;
+            var counts = new int[body.Triangles.Length];
+            int total = 0;
+            for (int s = 0; s < counts.Length; s++)
+            {
+                counts[s] = body.Triangles[s] != null ? body.Triangles[s].Length / 3 : 0;
+                total += counts[s];
+            }
+            MeshHideAsset hide = UMAMeshHideAutoGenerator.GetOrCreateHide(asset, body.BaseSlot, counts, true, true);
+            if (hide == null) return null;
+            if (hide.HiddenCount < total)
+            {
+                // One the recipe had already: everything is hidden in it now.
+                if (hide.autoGenerationLocked)
+                {
+                    RefreshDetail();
+                    SetStatus("'" + hide.name + "' is locked and was left as it is (" + hide.HiddenCount.ToString("N0") + " of " + total.ToString("N0") + " triangles hidden). Untick Auto Generation Locked in its Inspector to change it.");
+                    return hide;
+                }
+                hide.asset = body.BaseSlot;
+                hide.SaveSelectionForLOD(AllHidden(counts), 0);
+                hide.UpdateEditorHashAndUVMaskFromFlags(body.BaseSlot);
+                EditorUtility.SetDirty(hide);
+                AssetDatabase.SaveAssetIfDirty(hide);
+            }
+            AfterHideListChanged(recipe);
+            SetStatus("'" + hide.name + "' hides all of " + body.BaseSlot.slotName + " (" + total.ToString("N0") + " triangles) under '" + asset.name + "'. The recipe was saved.");
+            return hide;
+        }
+
+        /// <summary>Hide flags with every triangle of every submesh set: one array per submesh, sized by its triangle count.</summary>
+        internal static System.Collections.BitArray[] AllHidden(int[] triangleCounts)
+        {
+            var flags = new System.Collections.BitArray[triangleCounts != null ? triangleCounts.Length : 0];
+            for (int s = 0; s < flags.Length; s++) flags[s] = new System.Collections.BitArray(Mathf.Max(0, triangleCounts[s]), true);
+            return flags;
+        }
+
+        /// <summary>
         /// Takes a Mesh Hide Asset off a saved recipe and saves the recipe. The hide's body slot is noted on the
         /// recipe (<see cref="UMATextRecipe.declinedMeshHideSlots"/>) when a shared hide would otherwise come
         /// (back) for it, so it stays off. The Mesh Hide Asset file itself is not deleted.
@@ -2241,6 +2829,525 @@ namespace UMA.Editors.RecipeBuilder
             return true;
         }
 
+        /// <summary>
+        /// The Mesh Hide Assets a recipe would get from other recipes: every hide of each of them (for a recipe of
+        /// the list also those Process adds to it) that the recipe does not have yet, each once. The recipe itself
+        /// is not a source.
+        /// </summary>
+        internal List<MeshHideAsset> HidesToCopy(RecipeBuilderRecipe recipe, IList<UMATextRecipe> sources)
+        {
+            var found = new List<MeshHideAsset>();
+            UMAWardrobeRecipe asset = recipe != null ? recipe.asset : null;
+            if (asset == null || sources == null) return found;
+            foreach (UMATextRecipe source in sources)
+            {
+                if (source == null || source == asset) continue;
+                RecipeBuilderRecipe listed = plan.recipes.Find(r => r.asset == source);
+                List<MeshHideAsset> theirs = listed != null ? HidesOf(listed) : source.MeshHideAssets;
+                if (theirs == null) continue;
+                foreach (MeshHideAsset hide in theirs)
+                {
+                    if (hide == null || found.Contains(hide)) continue;
+                    if (asset.MeshHideAssets != null && asset.MeshHideAssets.Contains(hide)) continue;
+                    found.Add(hide);
+                }
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// Copies the mesh hides of other recipes onto a saved recipe and saves it: the same Mesh Hide Assets are
+        /// put on it (<see cref="HidesToCopy"/>), no new files are made, so they are shared with the recipes they
+        /// came from until one is cloned. A body slot whose shared hide was removed from the recipe before is no
+        /// longer kept off when a copied hide is for it. Returns how many were added.
+        /// </summary>
+        internal int CopyHidesFrom(RecipeBuilderRecipe recipe, IList<UMATextRecipe> sources)
+        {
+            UMAWardrobeRecipe asset = recipe != null ? recipe.asset : null;
+            if (asset == null || string.IsNullOrEmpty(AssetDatabase.GetAssetPath(asset)))
+            {
+                SetStatus("The recipe is not saved yet: press Process first, so the mesh hides have a recipe to go on.");
+                return 0;
+            }
+            var named = new List<string>();
+            foreach (UMATextRecipe source in sources ?? new List<UMATextRecipe>())
+            {
+                if (source != null && source != asset && !named.Contains(source.name)) named.Add(source.name);
+            }
+            if (named.Count == 0)
+            {
+                SetStatus("Drop another recipe: '" + asset.name + "' has its own mesh hides already.");
+                return 0;
+            }
+            List<MeshHideAsset> hides = HidesToCopy(recipe, sources);
+            string from = named.Count == 1 ? "'" + named[0] + "'" : named.Count + " recipes";
+            if (hides.Count == 0)
+            {
+                SetStatus(from + (named.Count == 1 ? " has" : " have") + " no Mesh Hide Asset that '" + asset.name + "' does not have already. Nothing was changed.");
+                return 0;
+            }
+            if (asset.MeshHideAssets == null) asset.MeshHideAssets = new List<MeshHideAsset>();
+            foreach (MeshHideAsset hide in hides)
+            {
+                asset.MeshHideAssets.Add(hide);
+                if (asset.declinedMeshHideSlots != null) asset.declinedMeshHideSlots.Remove(UMAMeshHideAutoGenerator.BaseSlotName(hide.AssetSlotName));
+            }
+            EditorUtility.SetDirty(asset);
+            AssetDatabase.SaveAssetIfDirty(asset);
+            AfterHideListChanged(recipe);
+            SetStatus((hides.Count == 1 ? "1 Mesh Hide Asset was" : hides.Count + " Mesh Hide Assets were") + " copied from " + from + " to '" + asset.name +
+                      "' and the recipe was saved. They are shared with " + (named.Count == 1 ? "that recipe" : "those recipes") + ": use Clone on one to change it for this recipe only.");
+            return hides.Count;
+        }
+
+        /// <summary>
+        /// True when a Mesh Hide Asset was made for a recipe: the recipe's name is noted on it
+        /// (<see cref="MeshHideAsset.madeForRecipes"/>), or, for a hide made before that was noted, its file is
+        /// named after the recipe ("&lt;recipe&gt;_&lt;slot label&gt;"), in whatever folder it is.
+        /// </summary>
+        internal static bool IsMadeFor(MeshHideAsset hide, string recipeName, string hideFileName)
+        {
+            if (hide == null || string.IsNullOrEmpty(recipeName)) return false;
+            if (hide.IsMadeFor(recipeName)) return true;
+            return !string.IsNullOrEmpty(hideFileName) && hideFileName.StartsWith(recipeName + "_", StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// The Mesh Hide Assets among <paramref name="candidates"/> that were made for a recipe
+        /// (<see cref="IsMadeFor"/>) and that it does not have, by name.
+        /// </summary>
+        internal static List<MeshHideAsset> HidesMadeFor(UMAWardrobeRecipe asset, IEnumerable<MeshHideAsset> candidates)
+        {
+            var found = new List<MeshHideAsset>();
+            if (asset == null || candidates == null) return found;
+            foreach (MeshHideAsset hide in candidates)
+            {
+                if (hide == null || found.Contains(hide)) continue;
+                if (asset.MeshHideAssets != null && asset.MeshHideAssets.Contains(hide)) continue;
+                string path = AssetDatabase.GetAssetPath(hide);
+                string file = string.IsNullOrEmpty(path) ? hide.name : System.IO.Path.GetFileNameWithoutExtension(path);
+                if (IsMadeFor(hide, asset.name, file)) found.Add(hide);
+            }
+            found.Sort((a, b) => string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase));
+            return found;
+        }
+
+        /// <summary>The Mesh Hide Assets of the whole project that were made for a saved recipe and that it does not have.</summary>
+        internal List<MeshHideAsset> FindHidesMadeFor(RecipeBuilderRecipe recipe)
+        {
+            UMAWardrobeRecipe asset = recipe != null ? recipe.asset : null;
+            var all = new List<MeshHideAsset>();
+            if (asset == null) return all;
+            foreach (string guid in AssetDatabase.FindAssets("t:MeshHideAsset"))
+            {
+                var hide = AssetDatabase.LoadAssetAtPath<MeshHideAsset>(AssetDatabase.GUIDToAssetPath(guid));
+                if (hide != null) all.Add(hide);
+            }
+            return HidesMadeFor(asset, all);
+        }
+
+        /// <summary>
+        /// Puts Mesh Hide Assets that were made for a saved recipe back on it and saves it. The recipe's name is
+        /// noted on a hide that was found by its file name alone, so it is found by the note from then on. A body
+        /// slot whose shared hide was removed before is no longer kept off when one of the hides is for it.
+        /// Returns how many were added.
+        /// </summary>
+        internal int AddFoundHides(RecipeBuilderRecipe recipe, IList<MeshHideAsset> hides)
+        {
+            UMAWardrobeRecipe asset = recipe != null ? recipe.asset : null;
+            if (asset == null || string.IsNullOrEmpty(AssetDatabase.GetAssetPath(asset)) || hides == null) return 0;
+            if (asset.MeshHideAssets == null) asset.MeshHideAssets = new List<MeshHideAsset>();
+            var names = new List<string>();
+            foreach (MeshHideAsset hide in hides)
+            {
+                if (hide == null || asset.MeshHideAssets.Contains(hide)) continue;
+                asset.MeshHideAssets.Add(hide);
+                if (asset.declinedMeshHideSlots != null) asset.declinedMeshHideSlots.Remove(UMAMeshHideAutoGenerator.BaseSlotName(hide.AssetSlotName));
+                if (hide.AddMadeFor(asset.name))
+                {
+                    EditorUtility.SetDirty(hide);
+                    AssetDatabase.SaveAssetIfDirty(hide);
+                }
+                names.Add("'" + hide.name + "'");
+            }
+            if (names.Count == 0) return 0;
+            EditorUtility.SetDirty(asset);
+            AssetDatabase.SaveAssetIfDirty(asset);
+            AfterHideListChanged(recipe);
+            SetStatus((names.Count == 1 ? "The Mesh Hide Asset " + names[0] + " was" : names.Count + " Mesh Hide Assets (" + string.Join(", ", names) + ") were") +
+                      " put back on '" + asset.name + "' and the recipe was saved.");
+            return names.Count;
+        }
+
+        // The menu of "Find mesh hides by recipe": the hides made for the recipe that are not on it.
+        private void ShowFindHidesMenu(RecipeBuilderRecipe recipe, VisualElement anchor)
+        {
+            List<MeshHideAsset> found = FindHidesMadeFor(recipe);
+            if (found.Count == 0)
+            {
+                SetStatus("No Mesh Hide Asset made for '" + recipe.name + "' was found that the recipe does not have already.");
+                return;
+            }
+            var menu = new GenericMenu();
+            if (found.Count > 1)
+            {
+                menu.AddItem(new GUIContent("Add all " + found.Count), false, () => AddFoundHides(recipe, found));
+                menu.AddSeparator(string.Empty);
+            }
+            foreach (MeshHideAsset hide in found)
+            {
+                MeshHideAsset current = hide;
+                string label = UMAMeshHideAutoGenerator.SlotLabel(UMAMeshHideAutoGenerator.SlotOf(current));
+                string folder = System.IO.Path.GetDirectoryName(AssetDatabase.GetAssetPath(current)).Replace('\\', '/');
+                menu.AddItem(new GUIContent(MenuName(current.name) + "  (" + (label.Length > 0 ? label : current.AssetSlotName) + ", " + current.HiddenCount + " hidden, in " + MenuName(System.IO.Path.GetFileName(folder)) + ")"),
+                             false, () => AddFoundHides(recipe, new[] { current }));
+            }
+            menu.DropDown(anchor.worldBound);
+        }
+
+        // The recipes of a drag over the Mesh hides box: recipe assets from the Project window, or the saved
+        // recipes of rows dragged in this window.
+        private List<UMATextRecipe> DraggedRecipeAssets()
+        {
+            var recipes = new List<UMATextRecipe>();
+            foreach (Object dragged in DragAndDrop.objectReferences ?? new Object[0])
+            {
+                if (dragged is UMATextRecipe recipe && !recipes.Contains(recipe)) recipes.Add(recipe);
+            }
+            DragPayload payload = recipes.Count == 0 ? CurrentDrag() : null;
+            if (payload != null)
+            {
+                foreach (RecipeBuilderRecipe row in payload.recipes)
+                {
+                    if (row != null && row.asset != null && !recipes.Contains(row.asset)) recipes.Add(row.asset);
+                }
+            }
+            return recipes;
+        }
+
+        // "Drop recipe here to copy mesh hides", at the foot of the Mesh hides box.
+        private void AddCopyHidesDrop(VisualElement box, RecipeBuilderRecipe recipe)
+        {
+            Label drop = Text("Drop recipe here to copy mesh hides", "rb-new-recipe");
+            drop.name = "copyHidesDrop";
+            drop.AddToClassList("rb-copy-hides");
+            bool saved = recipe.asset != null;
+            drop.tooltip = saved
+                ? "Drag a wardrobe recipe here from the Project window: its Mesh Hide Assets are put on this recipe as well, and this recipe is saved. " +
+                  "No new files are made, so the hides are shared with that recipe; Clone gives this recipe a copy of its own. Hides this recipe has already are skipped."
+                : "The recipe is not saved yet: press Process first, so the mesh hides have a recipe to go on.";
+            drop.SetEnabled(saved);
+            box.Add(drop);
+            if (!saved) return;
+            drop.RegisterCallback<DragUpdatedEvent>(e =>
+            {
+                List<UMATextRecipe> sources = DraggedRecipeAssets();
+                sources.Remove(recipe.asset);
+                if (sources.Count == 0) return;
+                DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
+                drop.AddToClassList("hover");
+                e.StopPropagation();
+            });
+            drop.RegisterCallback<DragLeaveEvent>(e => drop.RemoveFromClassList("hover"));
+            drop.RegisterCallback<DragExitedEvent>(e => drop.RemoveFromClassList("hover"));
+            drop.RegisterCallback<DragPerformEvent>(e =>
+            {
+                drop.RemoveFromClassList("hover");
+                List<UMATextRecipe> sources = DraggedRecipeAssets();
+                if (sources.Count == 0) return;
+                DragAndDrop.AcceptDrag();
+                activeDrag = null;
+                e.StopPropagation();
+                CopyHidesFrom(recipe, sources);
+            });
+        }
+
+        // The mesh hides ticked Ignore, each with the recipe it is ignored on. For testing only: they are left out
+        // of the recipe on the test avatars and never written to the recipe asset. Nothing is ignored to start with.
+        [NonSerialized] private readonly List<KeyValuePair<RecipeBuilderRecipe, MeshHideAsset>> ignoredHides = new List<KeyValuePair<RecipeBuilderRecipe, MeshHideAsset>>();
+
+        /// <summary>True when the hide is ticked Ignore on this recipe: the test avatars wear the recipe without it.</summary>
+        internal bool IsHideIgnored(RecipeBuilderRecipe recipe, MeshHideAsset hide)
+        {
+            return recipe != null && hide != null && ignoredHides.Exists(e => e.Key == recipe && e.Value == hide);
+        }
+
+        /// <summary>
+        /// Ignores a Mesh Hide Asset of a recipe on the test avatars, or includes it again, and builds the avatars
+        /// again when the recipe is on them. For testing only: the recipe asset is not changed, and Process writes
+        /// the recipe with all its hides. Returns true when the avatars were built again.
+        /// </summary>
+        internal bool SetHideIgnored(RecipeBuilderRecipe recipe, MeshHideAsset hide, bool ignore)
+        {
+            if (recipe == null || hide == null || IsHideIgnored(recipe, hide) == ignore) return false;
+            // Recipes of an earlier scan and hides that were deleted are forgotten.
+            ignoredHides.RemoveAll(e => e.Value == null || !plan.recipes.Contains(e.Key) || (e.Key == recipe && e.Value == hide));
+            if (ignore) ignoredHides.Add(new KeyValuePair<RecipeBuilderRecipe, MeshHideAsset>(recipe, hide));
+            bool rebuilt = IsTested(recipe) && !Application.isPlaying && Test(recipe, false);
+            string what = "'" + hide.name + "' is " + (ignore ? "ignored on" : "included again on") + " '" + recipe.name + "'";
+            SetStatus(rebuilt ? what + " and the test avatars were built again. For testing only: the recipe is not changed."
+                : Application.isPlaying && IsTested(recipe) ? what + ". Leave Play mode and test the recipe again to see it."
+                : what + ". Press Test on avatars to see it. For testing only: the recipe is not changed.");
+            if (detail != null) RefreshDetail();
+            return rebuilt;
+        }
+
+        /// <summary>Takes the hides ticked Ignore on a recipe off the copy of it that the test avatars wear.</summary>
+        internal void ApplyIgnoredHides(RecipeBuilderRecipe recipe, UMAWardrobeRecipe preview)
+        {
+            if (recipe == null || preview == null || preview.MeshHideAssets == null || ignoredHides.Count == 0) return;
+            preview.MeshHideAssets.RemoveAll(h => IsHideIgnored(recipe, h));
+        }
+
+        /// <summary>Shows a Mesh Hide Asset in the Project window (a click on its row).</summary>
+        internal void PingHide(MeshHideAsset hide)
+        {
+            if (hide == null) return;
+            lastPinged = hide;
+            EditorGUIUtility.PingObject(hide);
+        }
+
+        /// <summary>The Mesh Hide Asset a row click showed last (for tests).</summary>
+        internal MeshHideAsset lastPinged;
+
+        /// <summary>One race in the Convert to dialog of a Mesh Hide Asset.</summary>
+        internal sealed class ConvertHideChoice
+        {
+            public string race;
+            /// <summary>True when the bodies are matched by where they lie, as their UV layouts differ.</summary>
+            public bool bySurface;
+            /// <summary>True when the recipe is for the race (after Process).</summary>
+            public bool ofRecipe;
+            /// <summary>Triangles the conversion hides on the race's body with the strategy asked about.</summary>
+            public int hidden;
+            /// <summary>"Hands 310 of 3,900 triangles", or why nothing comes of it.</summary>
+            public string note;
+        }
+
+        // The slot a hide's flags were made for (a baked copy when it names one), and a race whose body has it:
+        // one of the recipe's when there is one.
+        private RaceData HideSource(RecipeBuilderRecipe recipe, MeshHideAsset hide, out SlotDataAsset slot)
+        {
+            slot = hide.asset;
+            if (slot == null) slot = UMAMeshHideAutoGenerator.SlotOf(hide);
+            if (slot == null) return null;
+            var names = new List<string>(plan.RacesAfterProcess(recipe));
+            foreach (string other in plan.Races.AllRaceNames())
+            {
+                if (!names.Contains(other)) names.Add(other);
+            }
+            // A hide that names a race's baked copy is that race's.
+            foreach (string raceName in names)
+            {
+                if (!string.IsNullOrEmpty(raceName) && hide.AssetSlotName.EndsWith("_baked_" + raceName, StringComparison.Ordinal)) return plan.Races.Find(raceName);
+            }
+            foreach (string raceName in names)
+            {
+                RaceData race = string.IsNullOrEmpty(raceName) ? null : plan.Races.Find(raceName);
+                if (race != null && UMAMeshHideUVConverter.HasSlot(race, slot.slotName)) return race;
+            }
+            return null;
+        }
+
+        // Pairs of bodies put in one pose for the surface match, by "race\trace"; null for a pair that cannot be.
+        // Kept while one Convert to dialog is open: placing a pair builds a character.
+        private readonly Dictionary<string, UMAMeshHideSurfaceConverter.Placement> hidePlacements = new Dictionary<string, UMAMeshHideSurfaceConverter.Placement>();
+
+        /// <summary>Forgets the placed bodies, so the next conversion sees the races and rig profiles as they are now.</summary>
+        internal void ClearHidePlacements()
+        {
+            hidePlacements.Clear();
+            hideMatches.Clear();
+            hideMatchProblems.Clear();
+        }
+
+        // What the surface match found for a hide on a race: it does not depend on the strategy, so the dialog
+        // can show all three without matching again.
+        private readonly Dictionary<(MeshHideAsset, string), List<UMAMeshHideSurfaceConverter.Match>> hideMatches = new Dictionary<(MeshHideAsset, string), List<UMAMeshHideSurfaceConverter.Match>>();
+        private readonly Dictionary<(MeshHideAsset, string), string> hideMatchProblems = new Dictionary<(MeshHideAsset, string), string>();
+
+        // What converting a hide to one race gives: by texture coordinates when the two bodies share a UV layout,
+        // else by where the bodies lie (a UMA 3 body and the UMA 2 body it replaces). Nothing is saved.
+        private List<UMAMeshHideUVConverter.SlotResult> ConvertFor(MeshHideAsset hide, SlotDataAsset sourceSlot, RaceData sourceRace, RaceData race,
+            MeshHideAsset.TriangleHideStrategy strategy, out string problem, out bool bySurface)
+        {
+            bySurface = false;
+            List<UMAMeshHideUVConverter.SlotResult> results = UMAMeshHideUVConverter.Convert(hide, sourceSlot, sourceRace, race, strategy, out problem);
+            if (problem == null || sourceRace == null || sourceRace == race) return results;
+            string key = sourceRace.raceName + "\t" + race.raceName;
+            if (!hidePlacements.TryGetValue(key, out UMAMeshHideSurfaceConverter.Placement placement))
+            {
+                UMAMeshHideSurfaceConverter.TryPlace(sourceRace, race, out placement, out _);
+                hidePlacements[key] = placement;
+            }
+            // Neither way: the texture's reason stands.
+            if (placement == null) return results;
+            bySurface = true;
+            var matchKey = (hide, key);
+            if (!hideMatches.TryGetValue(matchKey, out List<UMAMeshHideSurfaceConverter.Match> matches))
+            {
+                matches = UMAMeshHideSurfaceConverter.FindMatches(hide, sourceSlot, placement, race, out string matchProblem);
+                hideMatches[matchKey] = matches;
+                hideMatchProblems[matchKey] = matchProblem;
+            }
+            problem = hideMatchProblems[matchKey];
+            return UMAMeshHideSurfaceConverter.Apply(matches, strategy);
+        }
+
+        // True when the hide hides triangles on the race's body as it is: nothing to convert for that race.
+        private static bool ActsOn(MeshHideAsset hide, RaceData race)
+        {
+            string name = hide.AssetSlotName;
+            if (string.IsNullOrEmpty(name)) return false;
+            if (name.EndsWith("_baked_" + race.raceName, StringComparison.Ordinal)) return true;
+            // A hide that names a base slot follows it into every race's body.
+            return name == UMAMeshHideAutoGenerator.BaseSlotName(name) && UMAMeshHideUVConverter.HasSlot(race, name);
+        }
+
+        /// <summary>
+        /// The races a Mesh Hide Asset can be converted to: every race in the Global Library whose body has the UV
+        /// layout of the hide's slot, or can be put in one pose with the hide's own race (a UMA 3 race and the
+        /// UMA 2 race it replaces), and that the hide does not act on already. The recipe's own races come first.
+        /// Each says what the conversion would hide with <paramref name="strategy"/>. Nothing is saved.
+        /// </summary>
+        internal List<ConvertHideChoice> ConvertHideChoices(RecipeBuilderRecipe recipe, MeshHideAsset hide, MeshHideAsset.TriangleHideStrategy strategy)
+        {
+            var choices = new List<ConvertHideChoice>();
+            if (recipe == null || hide == null) return choices;
+            RaceData sourceRace = HideSource(recipe, hide, out SlotDataAsset sourceSlot);
+            if (sourceSlot == null) return choices;
+            List<string> own = plan.RacesAfterProcess(recipe);
+            var names = new List<string>(own);
+            foreach (string other in plan.Races.AllRaceNames())
+            {
+                if (!names.Contains(other)) names.Add(other);
+            }
+            foreach (string raceName in names)
+            {
+                RaceData race = string.IsNullOrEmpty(raceName) ? null : plan.Races.Find(raceName);
+                if (race == null || ActsOn(hide, race)) continue;
+                List<UMAMeshHideUVConverter.SlotResult> results = ConvertFor(hide, sourceSlot, sourceRace, race, strategy, out string problem, out bool bySurface);
+                if (problem != null) continue;
+                var parts = new List<string>();
+                int hidden = 0;
+                foreach (UMAMeshHideUVConverter.SlotResult result in results)
+                {
+                    hidden += result.Hidden;
+                    string label = UMAMeshHideAutoGenerator.SlotLabel(result.Slot);
+                    parts.Add((label.Length > 0 ? label : result.Slot.slotName) + " " + result.Hidden.ToString("N0") + " of " + result.Total.ToString("N0") + " triangles");
+                }
+                choices.Add(new ConvertHideChoice
+                {
+                    race = raceName, ofRecipe = own.Contains(raceName), hidden = hidden, bySurface = bySurface,
+                    note = (parts.Count > 0 ? string.Join(", ", parts) : "nothing to hide: no triangle of its body lies where the hidden ones do") +
+                           (bySurface ? "  -  matched by position" : string.Empty) +
+                           (own.Contains(raceName) ? string.Empty : "  -  not a race of this recipe"),
+                });
+            }
+            return choices;
+        }
+
+        /// <summary>
+        /// Makes Mesh Hide Assets for other races from one of a saved recipe's (<see cref="UMAMeshHideUVConverter"/>,
+        /// or <see cref="UMAMeshHideSurfaceConverter"/> for a body with another UV layout),
+        /// saves them in the recipe's folder, adds them to the recipe and saves the recipe. A hide of the recipe's
+        /// own for the same slot is written over, unless it is locked. Returns the hides made or updated.
+        /// </summary>
+        internal List<MeshHideAsset> ConvertHide(RecipeBuilderRecipe recipe, MeshHideAsset hide, IList<string> races, MeshHideAsset.TriangleHideStrategy strategy)
+        {
+            var made = new List<MeshHideAsset>();
+            UMAWardrobeRecipe asset = recipe != null ? recipe.asset : null;
+            string recipePath = asset != null ? AssetDatabase.GetAssetPath(asset) : null;
+            if (hide == null || races == null) return made;
+            if (string.IsNullOrEmpty(recipePath))
+            {
+                SetStatus("The recipe is not saved yet: press Process first, so the new Mesh Hide Assets have a recipe to go on and a folder to be saved in.");
+                return made;
+            }
+            RaceData sourceRace = HideSource(recipe, hide, out SlotDataAsset sourceSlot);
+            if (sourceSlot == null)
+            {
+                SetStatus("'" + hide.name + "' cannot be converted: its slot '" + hide.AssetSlotName + "' is not in the Global Library.");
+                return made;
+            }
+            string folder = System.IO.Path.GetDirectoryName(recipePath).Replace('\\', '/');
+            var notes = new List<string>();
+            foreach (string raceName in races)
+            {
+                RaceData race = string.IsNullOrEmpty(raceName) ? null : plan.Races.Find(raceName);
+                if (race == null) continue;
+                List<UMAMeshHideUVConverter.SlotResult> results = ConvertFor(hide, sourceSlot, sourceRace, race, strategy, out string problem, out _);
+                if (problem != null)
+                {
+                    notes.Add(raceName + ": nothing made, " + problem);
+                    continue;
+                }
+                if (results.Count == 0)
+                {
+                    notes.Add(raceName + ": nothing to hide");
+                    continue;
+                }
+                foreach (UMAMeshHideUVConverter.SlotResult result in results)
+                {
+                    SlotDataAsset slot = result.Slot;
+                    MeshHideAsset target = asset.MeshHideAssets != null
+                        ? asset.MeshHideAssets.Find(h => h != null && h != hide && IsOwnHide(asset, h) && h.AssetSlotName == slot.slotName)
+                        : null;
+                    if (made.Contains(target))
+                    {
+                        // Two of the races build from the same slot: the hide made for the first is the second's too.
+                        notes.Add(raceName + ": '" + target.name + "' acts on its body too");
+                        continue;
+                    }
+                    if (target != null && target.autoGenerationLocked)
+                    {
+                        notes.Add(raceName + ": '" + target.name + "' is locked and was left as it is");
+                        continue;
+                    }
+                    bool isNew = target == null;
+                    if (isNew) target = CreateInstance<MeshHideAsset>();
+                    target.asset = slot;
+                    target.SaveSelectionForLOD(result.Flags, 0);
+                    target.UpdateEditorHashAndUVMaskFromFlags(slot);
+                    target.AddMadeFor(asset.name);
+                    if (isNew)
+                    {
+                        // Written complete: a hide filled in after its file was made can come back empty.
+                        string path = UMAMeshHideAutoGenerator.GetHidePath(asset, slot, true);
+                        if (path == null || AssetDatabase.LoadMainAssetAtPath(path) != null)
+                        {
+                            string label = UMAMeshHideAutoGenerator.SlotLabel(slot);
+                            string file = asset.name + "_" + label + "_" + raceName;
+                            foreach (char invalid in System.IO.Path.GetInvalidFileNameChars()) file = file.Replace(invalid, '_');
+                            path = AssetDatabase.GenerateUniqueAssetPath(folder + "/" + file + ".asset");
+                        }
+                        AssetDatabase.CreateAsset(target, path);
+                    }
+                    else
+                    {
+                        EditorUtility.SetDirty(target);
+                        AssetDatabase.SaveAssetIfDirty(target);
+                    }
+                    made.Add(target);
+                    notes.Add(raceName + ": '" + target.name + "' " + (isNew ? "made" : "updated") + ", " + result.Hidden.ToString("N0") + " of " + result.Total.ToString("N0") + " triangles hidden");
+                }
+            }
+            if (made.Count > 0)
+            {
+                if (asset.MeshHideAssets == null) asset.MeshHideAssets = new List<MeshHideAsset>();
+                foreach (MeshHideAsset target in made)
+                {
+                    if (!asset.MeshHideAssets.Contains(target)) asset.MeshHideAssets.Add(target);
+                }
+                EditorUtility.SetDirty(asset);
+                AssetDatabase.SaveAssetIfDirty(asset);
+                AfterHideListChanged(recipe);
+            }
+            ClearHidePlacements();
+            SetStatus((made.Count > 0 ? "Converted '" + hide.name + "' (" + strategy + ") and saved '" + asset.name + "'. " : "'" + hide.name + "' was not converted. ") + string.Join("; ", notes) + ".");
+            return made;
+        }
+
         // A recipe's hides changed: show it, and on the avatars when the recipe is tested.
         private void AfterHideListChanged(RecipeBuilderRecipe recipe)
         {
@@ -2266,8 +3373,62 @@ namespace UMA.Editors.RecipeBuilder
             return races.Count > 0 ? ", of the body of " + string.Join(", ", races) : string.Empty;
         }
 
-        // The Mesh hides box of a recipe: its Mesh Hide Assets, each with Edit (one of its own) or Clone and edit
-        // (one it shares with other recipes: the copy takes its place on the recipe), and Add new.
+        /// <summary>
+        /// The races a Mesh Hide Asset acts on, by the slot it names: a race's baked copy is that race only; a base
+        /// slot is every race whose body has it or a baked copy of it. The recipe's races (after Process) when it
+        /// acts on one of them (<paramref name="ofRecipe"/> true), else those of the Global Library.
+        /// </summary>
+        internal List<string> HideAffectsRaces(RecipeBuilderRecipe recipe, string slotName, out bool ofRecipe)
+        {
+            var result = new List<string>();
+            ofRecipe = true;
+            if (string.IsNullOrEmpty(slotName)) return result;
+            foreach (string raceName in plan.RacesAfterProcess(recipe))
+            {
+                if (!string.IsNullOrEmpty(raceName) && !result.Contains(raceName) && HideActsOnRace(slotName, raceName)) result.Add(raceName);
+            }
+            if (result.Count > 0) return result;
+            ofRecipe = false;
+            List<string> all;
+            try { all = plan.Races.AllRaceNames(); }
+            catch (Exception) { return result; }
+            foreach (string raceName in all)
+            {
+                if (!string.IsNullOrEmpty(raceName) && !result.Contains(raceName) && HideActsOnRace(slotName, raceName)) result.Add(raceName);
+            }
+            return result;
+        }
+
+        // True when a hide that names the slot acts on the race's body (see MeshHideAsset.FindMatchingSlot).
+        private bool HideActsOnRace(string slotName, string raceName)
+        {
+            if (slotName.EndsWith("_baked_" + raceName, StringComparison.Ordinal)) return true;
+            string baseName = UMAMeshHideAutoGenerator.BaseSlotName(slotName);
+            // Another race's baked copy.
+            if (baseName != slotName) return false;
+            RaceData race = plan.Races.Find(raceName);
+            return race != null && UMAMeshHideUVConverter.BodySlots(race).Exists(s => UMAMeshHideAutoGenerator.BaseSlotName(s.slotName) == baseName);
+        }
+
+        // The race column of a Mesh hides row: the short names of the races the hide acts on, the full names in
+        // the tooltip. Dimmed when it acts on none of the recipe's races.
+        private void AddHideRaceCell(VisualElement row, RecipeBuilderRecipe recipe, string slotName)
+        {
+            List<string> races = HideAffectsRaces(recipe, slotName, out bool ofRecipe);
+            var none = new List<string>();
+            Label cell = Text(races.Count == 0 ? "\u2014" : RacesShort(races, none, none), "rb-hide-race");
+            cell.name = "hideRace";
+            cell.EnableInClassList("rb-hide-race-other", races.Count == 0 || !ofRecipe);
+            cell.tooltip = string.IsNullOrEmpty(slotName) ? "This Mesh Hide Asset names no slot, so it acts on no race."
+                : races.Count == 0 ? "No race in the Global Library has the slot " + slotName + " in its body."
+                : (ofRecipe ? "The race" + (races.Count == 1 ? " this hide acts on:" : "s this hide acts on:")
+                            : "This hide acts on none of the recipe's races, only on:") + "\n" + RacesLong(races, none, none);
+            row.Add(cell);
+        }
+
+        // The Mesh hides box of a recipe: its Mesh Hide Assets, each with Convert to (hides for other races from
+        // it), Edit (one of its own) or Clone (one it shares with other recipes: the copy takes its place on the
+        // recipe and is opened), and Add new. A click on a row shows the asset in the Project window.
         private void AddMeshHideSection(VisualElement parent, RecipeBuilderRecipe recipe)
         {
             UMAWardrobeRecipe asset = recipe.asset;
@@ -2281,11 +3442,27 @@ namespace UMA.Editors.RecipeBuilder
             var titleRow = Row(box, "rb-field-row");
             titleRow.Add(Text("Mesh hides", "rb-slot-title"));
             var add = new Button { text = "Add new", name = "addMeshHide" };
-            add.tooltip = blocked ?? "Adds a Mesh Hide Asset of this recipe's own, saved in the recipe's folder, and opens it in the Mesh Hide Editor: worked out from what the recipe covers on a test avatar, or empty for one body slot of any of the recipe's races. The recipe is saved. A hide for a race with no test avatar is made, and edited once an avatar of that race is added.";
+            add.tooltip = blocked ?? "Adds a Mesh Hide Asset of this recipe's own, saved in the recipe's folder, and opens it in the Mesh Hide Editor: worked out from what the recipe covers on a test avatar, or empty for one body slot of any of the recipe's races. 'Completely hidden, for' makes one that hides the whole body slot, without opening it. The recipe is saved. A hide for a race with no test avatar is made, and edited once an avatar of that race is added.";
             add.AddToClassList("rb-small-button");
             add.SetEnabled(blocked == null);
             add.clicked += () => ShowAddHideMenu(recipe, wearers, add);
             titleRow.Add(add);
+            var copyFrom = new Button { text = "Copy from\u2026", name = "copyHidesFrom" };
+            copyFrom.tooltip = asset == null ? "The recipe is not saved yet: press Process first, so the mesh hides have a recipe to go on."
+                : "Lists the recipes of the list that have a Mesh Hide Asset this recipe does not have. Choosing one puts its mesh hides on this recipe as well and saves this recipe. " +
+                  "No new files are made, so the hides are shared with that recipe; Clone gives this recipe a copy of its own.";
+            copyFrom.AddToClassList("rb-small-button");
+            copyFrom.SetEnabled(asset != null);
+            copyFrom.clicked += () => ShowCopyHidesMenu(recipe, copyFrom);
+            titleRow.Add(copyFrom);
+            var findHides = new Button { text = "Find mesh hides by recipe", name = "findHides" };
+            findHides.tooltip = asset == null ? "The recipe is not saved yet: press Process first, so the mesh hides have a recipe to go on."
+                : "Looks through the whole project for Mesh Hide Assets that were made for this recipe and are not on it: those that have the recipe noted on them (Made For Recipes, in their Inspector), " +
+                  "and older ones whose file is named after the recipe. Choose one, or all, to put them back on the recipe. The recipe is saved.";
+            findHides.AddToClassList("rb-small-button");
+            findHides.SetEnabled(asset != null);
+            findHides.clicked += () => ShowFindHidesMenu(recipe, findHides);
+            titleRow.Add(findHides);
 
             if (blocked != null) box.Add(Text(blocked, "rb-detail-note"));
             if (hides.Count == 0)
@@ -2303,6 +3480,7 @@ namespace UMA.Editors.RecipeBuilder
                     var removedRow = Row(box, "rb-field-row");
                     removedRow.name = "removedHideRow";
                     removedRow.Add(Text(slotLabel.Length > 0 ? slotLabel : slotName, "rb-hide-label"));
+                    AddHideRaceCell(removedRow, recipe, slotName);
                     Label what = Text("removed: no shared mesh hide", "rb-grow");
                     what.AddToClassList("rb-hide-info");
                     what.tooltip = "The shared Mesh Hide Asset for " + slotName + " was removed from this recipe. Process and the Global Library do not add it again.";
@@ -2320,29 +3498,57 @@ namespace UMA.Editors.RecipeBuilder
                 string label = UMAMeshHideAutoGenerator.SlotLabel(UMAMeshHideAutoGenerator.SlotOf(current));
                 var row = Row(box, "rb-field-row");
                 row.name = "meshHideRow";
+                row.AddToClassList("rb-hide-row");
+                // A click on the row (not on one of its buttons) shows the asset.
+                row.RegisterCallback<ClickEvent>(e =>
+                {
+                    for (VisualElement at = e.target as VisualElement; at != null && at != row; at = at.parent)
+                    {
+                        if (at is Button || at is Toggle) return;
+                    }
+                    PingHide(current);
+                });
                 row.Add(Text(label.Length > 0 ? label : current.AssetSlotName, "rb-hide-label"));
+                AddHideRaceCell(row, recipe, current.AssetSlotName);
                 Label name = Text(current.name, "rb-grow");
-                name.tooltip = AssetDatabase.GetAssetPath(current) + "\nActs on the slot " + current.AssetSlotName + HideRaceNote(recipe, current) + ".";
+                name.tooltip = AssetDatabase.GetAssetPath(current) + "\nActs on the slot " + current.AssetSlotName + HideRaceNote(recipe, current) +
+                               ".\nClick the row to show it in the Project window.";
                 row.Add(name);
                 row.Add(Text(current.HiddenCount + " hidden" + (pending ? "  ·  added by Process" : own ? string.Empty : "  ·  shared"), "rb-hide-info"));
+                bool ignored = IsHideIgnored(recipe, current);
+                row.EnableInClassList("rb-hide-ignored", ignored);
+                var ignore = new Toggle("Ignore") { name = "ignoreHide" };
+                ignore.SetValueWithoutNotify(ignored);
+                ignore.AddToClassList("rb-hide-ignore");
+                ignore.tooltip = "Ticked: the test avatars wear this recipe without this Mesh Hide Asset, so the body it hides shows again. " +
+                                 "The avatars are built again when you change it. For testing only: the recipe is not changed, and Process writes it with all its mesh hides.";
+                ignore.RegisterValueChangedCallback(e => SetHideIgnored(recipe, current, e.newValue));
+                row.Add(ignore);
+                var convert = new Button(() => UMARecipeBuilderConvertHideWindow.Open(this, recipe, current))
+                {
+                    text = "Convert to",
+                    name = "convertHide",
+                    tooltip = "Makes Mesh Hide Assets for other races from this one, by matching triangles that lie in the same place of the texture, and adds them to the recipe. " +
+                              "Opens a dialog to choose the races and how strictly triangles are matched.",
+                };
+                convert.AddToClassList("rb-small-button");
+                convert.SetEnabled(!Application.isPlaying);
+                row.Add(convert);
                 var edit = new Button(() =>
                 {
                     if (own) EditHide(recipe, current);
                     else CloneHideAndEdit(recipe, current);
                 })
                 {
-                    text = own ? "Edit" : "Clone and edit",
+                    text = own ? "Edit" : "Clone",
                     name = "editHide",
                     tooltip = blocked ?? (own
                         ? "Opens this Mesh Hide Asset, which is this recipe's own, in the Mesh Hide Editor on a test avatar."
-                        : "This Mesh Hide Asset is shared with other recipes. Saves a copy in the recipe's folder, puts the copy on the recipe in place of this one and opens it in the Mesh Hide Editor, so a change shows on this recipe only. The recipe is saved.")
+                        : "Clone and edit. This Mesh Hide Asset is shared with other recipes: saves a copy in the recipe's folder, puts the copy on the recipe in place of this one and opens it in the Mesh Hide Editor, so a change shows on this recipe only. The recipe is saved.")
                 };
                 edit.AddToClassList("rb-small-button");
                 edit.SetEnabled(blocked == null);
                 row.Add(edit);
-                var show = new Button(() => { if (current != null) EditorGUIUtility.PingObject(current); }) { text = "Show", tooltip = "Shows the Mesh Hide Asset in the Project window." };
-                show.AddToClassList("rb-small-button");
-                row.Add(show);
                 var remove = new Button(() => RemoveHide(recipe, current))
                 {
                     text = "\u00d7",
@@ -2354,6 +3560,7 @@ namespace UMA.Editors.RecipeBuilder
                 remove.AddToClassList("rb-small-button");
                 row.Add(remove);
             }
+            AddCopyHidesDrop(box, recipe);
         }
 
         /// <summary>One entry under "Empty, for" in the Add new menu of the Mesh hides box: a body slot of one race.</summary>
@@ -2413,6 +3620,16 @@ namespace UMA.Editors.RecipeBuilder
             return choices;
         }
 
+        /// <summary>The menu path of a body slot under "Completely hidden, for": as under "Empty, for", and a slot the recipe has a hide for says that hide is changed.</summary>
+        internal static string FullHidePath(EmptyHideChoice choice)
+        {
+            const string emptyGroup = "Empty, for/";
+            const string hasOne = "  -  has one: opens it";
+            string path = choice.path.StartsWith(emptyGroup, StringComparison.Ordinal) ? choice.path.Substring(emptyGroup.Length) : choice.path;
+            if (path.EndsWith(hasOne, StringComparison.Ordinal)) path = path.Substring(0, path.Length - hasOne.Length);
+            return "Completely hidden, for/" + path + (choice.hasOne ? "  -  has one: hides all of it" : string.Empty);
+        }
+
         // A race's body slots: as a character of the race is built (a test avatar's race), or straight from the
         // race's base recipe, which needs no character and is enough to size an empty hide.
         private static List<UMAMeshHideAutoGenerator.BodySlot> BodySlotsOf(RaceData race, bool asBuilt)
@@ -2440,7 +3657,7 @@ namespace UMA.Editors.RecipeBuilder
             return result;
         }
 
-        // Add new: from what the recipe covers on a test avatar, or an empty hide for one body slot of one of its races.
+        // Add new: from what the recipe covers on a test avatar, or an empty or a completely hidden hide for one body slot of one of its races.
         private void ShowAddHideMenu(RecipeBuilderRecipe recipe, List<DynamicCharacterAvatar> wearers, VisualElement anchor)
         {
             var menu = new GenericMenu();
@@ -2454,6 +3671,240 @@ namespace UMA.Editors.RecipeBuilder
                 EmptyHideChoice current = choice;
                 menu.AddItem(new GUIContent(current.path), false, () => AddEmptyHideAndEdit(recipe, current.body));
             }
+            foreach (EmptyHideChoice choice in EmptyHideChoices(recipe, wearers))
+            {
+                EmptyHideChoice current = choice;
+                menu.AddItem(new GUIContent(FullHidePath(current)), false, () => AddFullHide(recipe, current.body));
+            }
+            menu.DropDown(anchor.worldBound);
+        }
+
+        // --- add overlays ------------------------------------------------------------------------------
+
+        private const string AddOverlaysTooltip = "Opens a list of the folder's overlays, with a filter and a preview of each. Tick one or more to put them on top of this slot's overlays.";
+
+        /// <summary>The Add Overlays dialog that is open, if any (for tests).</summary>
+        internal UMARecipeBuilderAddOverlaysWindow addOverlaysWindow;
+
+        // Opens the Add Overlays dialog for a slot: to add overlays, or with replaceAt to replace the overlay at
+        // that place of the slot. One at a time: an open one is closed first.
+        private void ShowAddOverlays(RecipeBuilderSlot slot, int replaceAt = -1)
+        {
+            if (slot == null) return;
+            if (addOverlaysWindow != null) addOverlaysWindow.Close();
+            addOverlaysWindow = UMARecipeBuilderAddOverlaysWindow.Open(this, slot, replaceAt);
+        }
+
+        /// <summary>
+        /// Builds the test avatars again with a recipe as it is now, when it is on them (and not in Play mode):
+        /// a change to its overlays shows at once. Returns true when they were built again.
+        /// </summary>
+        internal bool RetestIfTested(RecipeBuilderRecipe recipe)
+        {
+            return recipe != null && IsTested(recipe) && !Application.isPlaying && Test(recipe, true);
+        }
+
+        private static string RebuiltNote(bool rebuilt)
+        {
+            return rebuilt ? " The test avatars were built again." : string.Empty;
+        }
+
+        /// <summary>
+        /// Puts another overlay in the place of one of a slot's overlays. One the slot has already is refused.
+        /// The test avatars are built again when the recipe is on them. Nothing is written before Process.
+        /// </summary>
+        internal bool ReplaceOverlay(RecipeBuilderSlot slot, int index, OverlayDataAsset overlay)
+        {
+            RecipeBuilderRecipe recipe = slot != null ? plan.RecipeOf(slot) : null;
+            if (recipe == null || overlay == null || index < 0 || index >= slot.overlays.Count)
+            {
+                SetStatus("The overlay is no longer on a slot of the list: nothing was replaced.");
+                return false;
+            }
+            if (slot.overlays.Contains(overlay)) return false;
+            OverlayDataAsset was = slot.overlays[index];
+            slot.overlays[index] = overlay;
+            AfterEdit();
+            bool rebuilt = RetestIfTested(recipe);
+            SetStatus("'" + UMARecipeBuilderPlan.OverlayName(was) + "' was replaced with '" + UMARecipeBuilderPlan.OverlayName(overlay) + "' on '" +
+                      (slot.slot != null ? UMARecipeBuilderPlan.SlotName(slot.slot) : "the slot") + "' of '" + recipe.name + "'." + RebuiltNote(rebuilt) + " Nothing is written before Process.");
+            return true;
+        }
+
+        /// <summary>
+        /// Puts overlays on top of a slot's overlays, in the order given. One the slot has already stays where
+        /// it is. The test avatars are built again when the recipe is on them. Returns how many were added.
+        /// Nothing is written before Process.
+        /// </summary>
+        internal int AddOverlays(RecipeBuilderSlot slot, IList<OverlayDataAsset> overlays)
+        {
+            RecipeBuilderRecipe recipe = slot != null ? plan.RecipeOf(slot) : null;
+            if (recipe == null || overlays == null)
+            {
+                SetStatus("The slot is no longer in a recipe of the list: nothing was added.");
+                return 0;
+            }
+            int added = 0;
+            foreach (OverlayDataAsset overlay in overlays)
+            {
+                if (overlay == null || slot.overlays.Contains(overlay)) continue;
+                plan.AddOverlay(slot, overlay);
+                added++;
+            }
+            if (added == 0) return 0;
+            AfterEdit();
+            bool rebuilt = RetestIfTested(recipe);
+            SetStatus((added == 1 ? "1 overlay was" : added + " overlays were") + " added to '" + (slot.slot != null ? UMARecipeBuilderPlan.SlotName(slot.slot) : "the slot") +
+                      "' of '" + recipe.name + "'." + RebuiltNote(rebuilt) + " Nothing is written before Process.");
+            return added;
+        }
+
+        // --- copy from another recipe ------------------------------------------------------------------
+
+        /// <summary>One entry of a Copy from menu: a recipe of the list, or one slot of it.</summary>
+        internal sealed class CopyChoice
+        {
+            public RecipeBuilderRecipe recipe;
+            /// <summary>The slot whose overlays are copied. Null in the menu of the Mesh hides box.</summary>
+            public RecipeBuilderSlot slot;
+            /// <summary>How many mesh hides or overlays choosing it adds.</summary>
+            public int count;
+            /// <summary>The menu path: "Cleric/Female/ClericShirtF  (+3)".</summary>
+            public string path;
+        }
+
+        // A name as one level of a menu path.
+        private static string MenuName(string name)
+        {
+            return string.IsNullOrEmpty(name) ? "(no name)" : name.Replace('/', '\u2215');
+        }
+
+        // Every recipe of the list with the menu path of its set ("Cleric/Female/"), in the order of the list.
+        private List<KeyValuePair<RecipeBuilderRecipe, string>> RecipesBySet()
+        {
+            var found = new List<KeyValuePair<RecipeBuilderRecipe, string>>();
+            RecipeBuilderSet root = null;
+            try { root = UMARecipeBuilderSets.Build(plan); }
+            catch (Exception) { /* no sets: the recipes are listed flat */ }
+            var open = new List<RecipeBuilderSet>();
+            if (root != null) open.Add(root);
+            for (int i = 0; i < open.Count; i++)
+            {
+                RecipeBuilderSet set = open[i];
+                string prefix = string.Empty;
+                foreach (string part in (set.path ?? string.Empty).Split('/'))
+                {
+                    if (part.Trim().Length > 0) prefix += MenuName(part.Trim()) + "/";
+                }
+                foreach (RecipeBuilderRecipe recipe in set.recipes)
+                {
+                    if (recipe != null && !found.Exists(f => f.Key == recipe)) found.Add(new KeyValuePair<RecipeBuilderRecipe, string>(recipe, prefix));
+                }
+                open.InsertRange(i + 1, set.children);
+            }
+            foreach (RecipeBuilderRecipe recipe in plan.recipes)
+            {
+                if (!found.Exists(f => f.Key == recipe)) found.Add(new KeyValuePair<RecipeBuilderRecipe, string>(recipe, string.Empty));
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// The recipes a saved recipe can copy mesh hides from: every other saved recipe of the list with a Mesh
+        /// Hide Asset it does not have (<see cref="HidesToCopy"/>), by set.
+        /// </summary>
+        internal List<CopyChoice> CopyHideChoices(RecipeBuilderRecipe recipe)
+        {
+            var choices = new List<CopyChoice>();
+            if (recipe == null || recipe.asset == null) return choices;
+            foreach (KeyValuePair<RecipeBuilderRecipe, string> entry in RecipesBySet())
+            {
+                RecipeBuilderRecipe other = entry.Key;
+                if (other == recipe || other.asset == null || other.asset == recipe.asset) continue;
+                int count = HidesToCopy(recipe, new UMATextRecipe[] { other.asset }).Count;
+                if (count == 0) continue;
+                choices.Add(new CopyChoice { recipe = other, count = count, path = entry.Value + MenuName(other.name) + "  (+" + count + ")" });
+            }
+            return choices;
+        }
+
+        private void ShowCopyHidesMenu(RecipeBuilderRecipe recipe, VisualElement anchor)
+        {
+            var menu = new GenericMenu();
+            List<CopyChoice> choices = CopyHideChoices(recipe);
+            foreach (CopyChoice choice in choices)
+            {
+                CopyChoice current = choice;
+                menu.AddItem(new GUIContent(current.path), false, () => CopyHidesFrom(recipe, new UMATextRecipe[] { current.recipe.asset }));
+            }
+            if (choices.Count == 0) menu.AddDisabledItem(new GUIContent("No other recipe of the list has a mesh hide this one does not have"));
+            menu.DropDown(anchor.worldBound);
+        }
+
+        /// <summary>The overlays of a slot that another slot does not have yet, in the order they have on the first.</summary>
+        internal static List<OverlayDataAsset> OverlaysToCopy(RecipeBuilderSlot slot, RecipeBuilderSlot source)
+        {
+            var found = new List<OverlayDataAsset>();
+            if (slot == null || source == null || source == slot) return found;
+            foreach (OverlayDataAsset overlay in source.overlays)
+            {
+                if (overlay != null && !slot.overlays.Contains(overlay) && !found.Contains(overlay)) found.Add(overlay);
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// The slots a slot can copy overlays from: every other slot of the list's recipes (those of its own
+        /// recipe too) with an overlay it does not have, by set and recipe.
+        /// </summary>
+        internal List<CopyChoice> CopyOverlayChoices(RecipeBuilderSlot slot)
+        {
+            var choices = new List<CopyChoice>();
+            if (slot == null) return choices;
+            foreach (KeyValuePair<RecipeBuilderRecipe, string> entry in RecipesBySet())
+            {
+                RecipeBuilderRecipe other = entry.Key;
+                foreach (RecipeBuilderSlot source in other.slots)
+                {
+                    int count = OverlaysToCopy(slot, source).Count;
+                    if (count == 0) continue;
+                    // A recipe with one slot is one entry; one with more has an entry for each.
+                    string slotName = source.slot != null ? UMARecipeBuilderPlan.SlotName(source.slot) : "(missing slot)";
+                    string path = entry.Value + MenuName(other.name) + (other.slots.Count > 1 ? "/" + MenuName(slotName) : string.Empty) + "  (+" + count + ")";
+                    choices.Add(new CopyChoice { recipe = other, slot = source, count = count, path = path });
+                }
+            }
+            return choices;
+        }
+
+        /// <summary>
+        /// Adds the overlays of another slot that a slot does not have, on top of its own and in the order they
+        /// have there. Its own overlays are left as they are. Returns how many were added. A change of the plan
+        /// only: nothing is written before Process.
+        /// </summary>
+        internal int CopyOverlaysFrom(RecipeBuilderSlot slot, RecipeBuilderSlot source)
+        {
+            List<OverlayDataAsset> overlays = OverlaysToCopy(slot, source);
+            foreach (OverlayDataAsset overlay in overlays) plan.AddOverlay(slot, overlay);
+            return overlays.Count;
+        }
+
+        private void ShowCopyOverlaysMenu(RecipeBuilderRecipe recipe, RecipeBuilderSlot slot, VisualElement anchor)
+        {
+            var menu = new GenericMenu();
+            List<CopyChoice> choices = CopyOverlayChoices(slot);
+            foreach (CopyChoice choice in choices)
+            {
+                CopyChoice current = choice;
+                menu.AddItem(new GUIContent(current.path), false, () =>
+                {
+                    int added = CopyOverlaysFrom(slot, current.slot);
+                    AfterEdit();
+                    bool rebuilt = RetestIfTested(recipe);
+                    SetStatus((added == 1 ? "1 overlay was" : added + " overlays were") + " added from '" + current.recipe.name + "'." + RebuiltNote(rebuilt) + " Nothing is written before Process.");
+                });
+            }
+            if (choices.Count == 0) menu.AddDisabledItem(new GUIContent("No other slot has an overlay this one does not have"));
             menu.DropDown(anchor.worldBound);
         }
 
@@ -2483,6 +3934,111 @@ namespace UMA.Editors.RecipeBuilder
             return kinds == 1 || kinds == 2 || kinds == 4 ? payload : null;
         }
 
+        // ---- Scrolling the list while dragging ----------------------------------------------------
+        // A row dragged to a place that is out of view: the list has a strip along its top and one along its
+        // bottom, and holding the dragged row over a strip scrolls the list that way. The strips only take the
+        // pointer while one of the list's own rows is being dragged, so they never cover a row otherwise.
+
+        private void AddDragScrollStrips()
+        {
+            dragScrollUp = MakeDragScrollStrip(-1);
+            dragScrollDown = MakeDragScrollStrip(1);
+            tree.hierarchy.Add(dragScrollUp);
+            tree.hierarchy.Add(dragScrollDown);
+            tree.RegisterCallback<DragUpdatedEvent>(e => SetDragScrollStripsActive(CurrentDrag() != null), TrickleDown.TrickleDown);
+            tree.RegisterCallback<DragPerformEvent>(e => SetDragScrollStripsActive(false), TrickleDown.TrickleDown);
+            tree.RegisterCallback<DragExitedEvent>(e => SetDragScrollStripsActive(false), TrickleDown.TrickleDown);
+            rootVisualElement.RegisterCallback<DragExitedEvent>(e => SetDragScrollStripsActive(false), TrickleDown.TrickleDown);
+            // Keeps scrolling while the pointer is held still over a strip.
+            tree.schedule.Execute(AdvanceDragScroll).Every(16);
+        }
+
+        private VisualElement MakeDragScrollStrip(int direction)
+        {
+            var strip = new VisualElement { name = direction < 0 ? "dragScrollUp" : "dragScrollDown", pickingMode = PickingMode.Ignore };
+            strip.AddToClassList("rb-drag-scroll");
+            strip.AddToClassList(direction < 0 ? "rb-drag-scroll--up" : "rb-drag-scroll--down");
+            strip.style.height = DragScrollStripHeight;
+            strip.RegisterCallback<DragEnterEvent>(e => BeginDragScroll(direction));
+            strip.RegisterCallback<DragUpdatedEvent>(e =>
+            {
+                if (CurrentDrag() == null) return;
+                BeginDragScroll(direction);
+                AdvanceDragScroll();
+                DragAndDrop.visualMode = DragAndDropVisualMode.Move;
+                e.StopPropagation();
+            });
+            strip.RegisterCallback<DragLeaveEvent>(e => EndDragScroll());
+            strip.RegisterCallback<DragExitedEvent>(e => EndDragScroll());
+            // A drop on a strip places nothing.
+            strip.RegisterCallback<DragPerformEvent>(e => { EndDragScroll(); e.StopPropagation(); });
+            // The pointer moving over a strip without a drag: the drag ended somewhere that did not say so.
+            strip.RegisterCallback<PointerMoveEvent>(e => SetDragScrollStripsActive(false));
+            return strip;
+        }
+
+        /// <summary>Shows the two strips and lets them take the pointer, or puts them away.</summary>
+        internal void SetDragScrollStripsActive(bool active)
+        {
+            if (dragScrollUp == null || dragScrollDown == null) return;
+            PickingMode mode = active ? PickingMode.Position : PickingMode.Ignore;
+            if (dragScrollUp.pickingMode == mode) return;
+            dragScrollUp.pickingMode = mode;
+            dragScrollDown.pickingMode = mode;
+            dragScrollUp.EnableInClassList("active", active);
+            dragScrollDown.EnableInClassList("active", active);
+            if (!active) EndDragScroll();
+        }
+
+        /// <summary>Starts scrolling the list: -1 up, 1 down. The strip of that side lights up.</summary>
+        internal void BeginDragScroll(int direction)
+        {
+            if (dragScrollDirection != direction)
+            {
+                dragScrollDirection = direction;
+                dragScrollTime = EditorApplication.timeSinceStartup;
+            }
+            if (dragScrollUp != null) dragScrollUp.EnableInClassList("hover", direction < 0);
+            if (dragScrollDown != null) dragScrollDown.EnableInClassList("hover", direction > 0);
+        }
+
+        internal void EndDragScroll()
+        {
+            dragScrollDirection = 0;
+            if (dragScrollUp != null) dragScrollUp.RemoveFromClassList("hover");
+            if (dragScrollDown != null) dragScrollDown.RemoveFromClassList("hover");
+        }
+
+        // Scrolls by the time passed since the last call, so the speed is the same whether the calls come from
+        // the drag's own events or from the timer.
+        private void AdvanceDragScroll()
+        {
+            if (dragScrollDirection == 0) return;
+            if (CurrentDrag() == null)
+            {
+                SetDragScrollStripsActive(false);
+                return;
+            }
+            double now = EditorApplication.timeSinceStartup;
+            float seconds = Mathf.Clamp((float)(now - dragScrollTime), 0f, 0.1f);
+            dragScrollTime = now;
+            ScrollTreeBy(dragScrollDirection * DragScrollSpeed * seconds);
+        }
+
+        /// <summary>Scrolls the list down by a number of pixels (up when negative), as far as it goes.</summary>
+        /// <returns>True when the list moved.</returns>
+        internal bool ScrollTreeBy(float pixels)
+        {
+            ScrollView scroller = tree != null ? tree.Q<ScrollView>() : null;
+            if (scroller == null) return false;
+            Vector2 offset = scroller.scrollOffset;
+            float max = Mathf.Max(0f, scroller.verticalScroller.highValue);
+            float y = Mathf.Clamp(offset.y + pixels, 0f, max);
+            if (Mathf.Approximately(y, offset.y)) return false;
+            scroller.scrollOffset = new Vector2(offset.x, y);
+            return true;
+        }
+
         private StartDragArgs SetupDrag(SetupDragAndDropArgs args)
         {
             DragPayload payload = BuildPayload(args.selectedIds) ?? new DragPayload();
@@ -2502,7 +4058,7 @@ namespace UMA.Editors.RecipeBuilder
         private DragVisualMode TreeDrag(HandleDragAndDropArgs args, bool drop)
         {
             DragPayload payload = args.dragAndDropData != null ? args.dragAndDropData.GetGenericData(DragKey) as DragPayload : null;
-            if (payload == null && args.dragAndDropData != null && ReferenceEquals(args.dragAndDropData.source, tree)) payload = activeDrag;
+            if (payload == null && args.dragAndDropData != null && (ReferenceEquals(args.dragAndDropData.source, tree) || ReferenceEquals(args.dragAndDropData.source, unusedTree))) payload = activeDrag;
             if (payload == null)
             {
                 // Not from this tree: a folder from the Project window.
@@ -2743,7 +4299,7 @@ namespace UMA.Editors.RecipeBuilder
             var suppressButton = new Button { name = "suppresses", text = !sameSuppressed ? MixedText : firstSuppressed.Count == 0 ? "Nothing" : string.Join(", ", firstSuppressed) };
             suppressButton.AddToClassList("rb-grow");
             suppressButton.AddToClassList("rb-races-button");
-            suppressButton.tooltip = "The wardrobe slots this recipe suppresses: while it is worn, the recipes in those slots are taken off (a dress that takes off the legs piece, for example). Process writes it to the recipe.";
+            suppressButton.tooltip = "The wardrobe slots this recipe suppresses: while it is worn, the recipes in those slots are taken off (a dress that takes off the legs piece, for example). A saved recipe is saved at once; a new one is written by Process.";
             suppressButton.clicked += () => ShowSuppressMenu(recipes, suppressButton);
             suppressRow.Add(suppressButton);
             if (recipes.Count == 1) AddSuppressSection(detail, recipes[0]);
@@ -2911,6 +4467,12 @@ namespace UMA.Editors.RecipeBuilder
                 var locate = new Button(() => { if (current.slot != null) EditorGUIUtility.PingObject(current.slot); }) { text = "Show", tooltip = "Shows the slot asset in the Project window." };
                 locate.AddToClassList("rb-small-button");
                 titleRow.Add(locate);
+                var copyOverlays = new Button { text = "Copy overlays from\u2026", name = "copyOverlaysFrom" };
+                copyOverlays.tooltip = "Lists the slots of the other recipes that have an overlay this slot does not have. Choosing one adds those overlays on top of this slot's, " +
+                                       "in the order they have there. The overlays this slot has stay as they are. Nothing is written before Process.";
+                copyOverlays.AddToClassList("rb-small-button");
+                copyOverlays.clicked += () => ShowCopyOverlaysMenu(recipe, current, copyOverlays);
+                titleRow.Add(copyOverlays);
                 if (recipe.slots.Count > 1)
                 {
                     var split = new Button(() =>
@@ -2929,27 +4491,20 @@ namespace UMA.Editors.RecipeBuilder
                     OverlayDataAsset overlay = current.overlays[i];
                     var overlayRow = Row(box, "rb-field-row");
                     overlayRow.Add(Text((i + 1).ToString(), "rb-overlay-index"));
-                    var choice = new DropdownField { choices = overlayChoices };
-                    choice.SetValueWithoutNotify(OverlayChoice(overlay));
+                    var choice = new Button(() => ShowAddOverlays(current, index)) { name = "replaceOverlay", text = OverlayChoice(overlay) };
                     choice.AddToClassList("rb-grow");
-                    choice.tooltip = i == 0 ? "The base overlay." : "Drawn over the overlays above it in this list.";
-                    choice.RegisterValueChangedCallback(e =>
-                    {
-                        int chosen = choice.index;
-                        if (chosen < 0 || chosen >= plan.allOverlays.Count) return;
-                        OverlayDataAsset replacement = plan.allOverlays[chosen];
-                        if (!current.overlays.Contains(replacement)) current.overlays[index] = replacement;
-                        AfterEdit();
-                    });
+                    choice.AddToClassList("rb-add-overlay");
+                    choice.tooltip = (i == 0 ? "The base overlay." : "Drawn over the overlays above it in this list.") +
+                                     " Click to replace it: opens the list of the folder's overlays, with a filter and a preview of each.";
                     overlayRow.Add(choice);
                     var swatch = new Button();
                     swatch.AddToClassList("rb-swatch");
                     StyleSwatch(swatch, current, overlay);
                     swatch.clicked += () => ShowTestColorPopup(current, overlay, swatch);
                     overlayRow.Add(swatch);
-                    AddSmallButton(overlayRow, "↑", "Move down the stack (drawn earlier).", index > 0, () => { plan.AddOverlay(current, overlay, index - 1); AfterEdit(); });
-                    AddSmallButton(overlayRow, "↓", "Move up the stack (drawn later).", index < current.overlays.Count - 1, () => { plan.AddOverlay(current, overlay, index + 2); AfterEdit(); });
-                    AddSmallButton(overlayRow, "×", "Takes the overlay off this slot.", true, () => { plan.RemoveOverlay(current, overlay); AfterEdit(); });
+                    AddSmallButton(overlayRow, "↑", "Move down the stack (drawn earlier).", index > 0, () => { plan.AddOverlay(current, overlay, index - 1); AfterEdit(); RetestIfTested(recipe); });
+                    AddSmallButton(overlayRow, "↓", "Move up the stack (drawn later).", index < current.overlays.Count - 1, () => { plan.AddOverlay(current, overlay, index + 2); AfterEdit(); RetestIfTested(recipe); });
+                    AddSmallButton(overlayRow, "×", "Takes the overlay off this slot.", true, () => { plan.RemoveOverlay(current, overlay); AfterEdit(); RetestIfTested(recipe); });
                 }
 
                 for (int i = 1; i < current.overlays.Count; i++)
@@ -2961,17 +4516,10 @@ namespace UMA.Editors.RecipeBuilder
                 }
 
                 var addRow = Row(box, "rb-field-row");
-                var add = new DropdownField { name = "addOverlay", choices = overlayChoices };
-                add.SetValueWithoutNotify(current.overlays.Count == 0 ? ChooseOverlayText : AddOverlayText);
+                var add = new Button(() => ShowAddOverlays(current)) { name = "addOverlay", text = current.overlays.Count == 0 ? ChooseOverlayText : AddOverlayText };
                 add.AddToClassList("rb-grow");
-                add.tooltip = "Adds an overlay from the folder on top.";
-                add.RegisterValueChangedCallback(e =>
-                {
-                    int chosen = add.index;
-                    if (chosen < 0 || chosen >= plan.allOverlays.Count) return;
-                    plan.AddOverlay(current, plan.allOverlays[chosen]);
-                    AfterEdit();
-                });
+                add.AddToClassList("rb-add-overlay");
+                add.tooltip = AddOverlaysTooltip;
                 addRow.Add(add);
             }
 
@@ -3196,7 +4744,7 @@ namespace UMA.Editors.RecipeBuilder
             var addSlot = new DropdownField("Hide slot") { name = "addHideSlot", choices = slotChoices };
             addSlot.SetValueWithoutNotify(slotChoices.Count > 0 ? "Choose a slot..." : "The base recipe has no slots");
             addSlot.SetEnabled(slotChoices.Count > 0);
-            addSlot.tooltip = "Adds a slot of the race's base recipe to what this recipe hides: while the recipe is worn, that slot of the character is left out. Process writes it to the recipe.";
+            addSlot.tooltip = "Adds a slot of the race's base recipe to what this recipe hides: while the recipe is worn, that slot of the character is left out. A saved recipe is saved at once; a new one is written by Process.";
             // "UMA30_Body_UDIM1005" says little: the list shows what the slot is, too.
             addSlot.formatListItemCallback = name => SlotChoice(name) + (hidden.Contains(name) ? "   (hidden already)" : string.Empty);
             addSlot.RegisterValueChangedCallback(e => AddHide(recipe, e.newValue, false));
@@ -3206,7 +4754,7 @@ namespace UMA.Editors.RecipeBuilder
             var addTag = new DropdownField("Hide tag") { name = "addHideTag", choices = tagChoices };
             addTag.SetValueWithoutNotify(tagChoices.Count > 0 ? "Choose a tag..." : "No tag to hide");
             addTag.SetEnabled(tagChoices.Count > 0);
-            addTag.tooltip = "Adds a tag to what this recipe hides: while the recipe is worn, every slot of the character that has the tag is left out. The tags are those on the slots of the race's base recipe. Process writes it to the recipe.";
+            addTag.tooltip = "Adds a tag to what this recipe hides: while the recipe is worn, every slot of the character that has the tag is left out. The tags are those on the slots of the race's base recipe. A saved recipe is saved at once; a new one is written by Process.";
             addTag.formatListItemCallback = name => name + (hiddenTags.Contains(name) ? "   (hidden already)" : string.Empty);
             addTag.RegisterValueChangedCallback(e => AddHide(recipe, e.newValue, true));
             box.Add(addTag);
@@ -3218,7 +4766,7 @@ namespace UMA.Editors.RecipeBuilder
                 row.name = "hideRow";
                 row.Add(Text("Slot", "rb-hide-label"));
                 row.Add(Text(SlotChoice(name), "rb-grow"));
-                AddSmallButton(row, "\u00d7", "The recipe no longer hides the slot " + name + ". Process writes it to the recipe.", true, () => SetHidden(recipe, name, false, false));
+                AddSmallButton(row, "\u00d7", "The recipe no longer hides the slot " + name + ". A saved recipe is saved at once; a new one is written by Process.", true, () => SetHidden(recipe, name, false, false));
             }
             foreach (string tag in hiddenTags)
             {
@@ -3227,7 +4775,7 @@ namespace UMA.Editors.RecipeBuilder
                 row.name = "hideTagRow";
                 row.Add(Text("Tag", "rb-hide-label"));
                 row.Add(Text(name, "rb-grow"));
-                AddSmallButton(row, "\u00d7", "The recipe no longer hides the slots tagged " + name + ". Process writes it to the recipe.", true, () => SetHidden(recipe, name, false, true));
+                AddSmallButton(row, "\u00d7", "The recipe no longer hides the slots tagged " + name + ". A saved recipe is saved at once; a new one is written by Process.", true, () => SetHidden(recipe, name, false, true));
             }
             foreach (KeyValuePair<string, string> pair in toAdd)
             {
@@ -3269,8 +4817,9 @@ namespace UMA.Editors.RecipeBuilder
         }
 
         /// <summary>
-        /// Makes a recipe hide a slot, or every slot with a tag (<paramref name="tag"/>), or not. Kept with the
-        /// list; Process writes it to the recipe. A slot taken off that Process would add again is kept off too.
+        /// Makes a recipe hide a slot, or every slot with a tag (<paramref name="tag"/>), or not. A saved recipe
+        /// is saved at once; a new one keeps it with the list for Process. A slot taken off that Process would
+        /// add again is kept off too.
         /// </summary>
         internal bool SetHidden(RecipeBuilderRecipe recipe, string name, bool hidden, bool tag)
         {
@@ -3279,7 +4828,7 @@ namespace UMA.Editors.RecipeBuilder
             if (!tag && !hidden && plan.HidesToAdd(recipe, null, true).Exists(p => p.Value == name)) UMARecipeBuilderPlan.SetDeclinedHide(recipe, name, true);
             if (IsTested(recipe) && !Application.isPlaying) Test(recipe, false);
             AfterEdit();
-            SetStatus("'" + recipe.name + "' " + (hidden ? "will hide " : "will no longer hide ") + (tag ? "the slots tagged " : "the slot ") + name + ". Press Process to write the recipe.");
+            SetStatus("'" + recipe.name + "' " + (hidden ? "will hide " : "will no longer hide ") + (tag ? "the slots tagged " : "the slot ") + name + (UMARecipeBuilderPlan.IsSaved(recipe) ? ". The recipe was saved." : ". Press Process to write the recipe."));
             return true;
         }
 
@@ -3318,7 +4867,7 @@ namespace UMA.Editors.RecipeBuilder
                 {
                     text = "\u00d7",
                     name = "removeSuppressed",
-                    tooltip = "The recipe no longer suppresses " + slotName + ". Process writes it to the recipe."
+                    tooltip = "The recipe no longer suppresses " + slotName + ". A saved recipe is saved at once; a new one is written by Process."
                 };
                 remove.AddToClassList("rb-small-button");
                 row.Add(remove);
@@ -3395,7 +4944,7 @@ namespace UMA.Editors.RecipeBuilder
             return names;
         }
 
-        /// <summary>Makes recipes suppress a wardrobe slot, or not (the Suppresses menu). Kept with the list; Process writes it.</summary>
+        /// <summary>Makes recipes suppress a wardrobe slot, or not (the Suppresses menu). Saved recipes are saved at once; new ones keep it with the list for Process.</summary>
         internal void SetSuppressed(List<RecipeBuilderRecipe> recipes, string wardrobeSlot, bool suppressed)
         {
             bool changed = false;
@@ -3409,7 +4958,37 @@ namespace UMA.Editors.RecipeBuilder
             if (!changed) return;
             AfterEdit();
             SetStatus((recipes.Count == 1 ? "'" + recipes[0].name + "'" : recipes.Count + " recipes") + (suppressed ? " will suppress " : " will no longer suppress ") +
-                      wardrobeSlot + ". Press Process to write " + (recipes.Count == 1 ? "the recipe." : "the recipes."));
+                      wardrobeSlot + (recipes.TrueForAll(UMARecipeBuilderPlan.IsSaved) ? (recipes.Count == 1 ? ". The recipe was saved." : ". The recipes were saved.")
+                          : ". Press Process to write " + (recipes.Count == 1 ? "the recipe." : "the recipes that are not saved yet.")));
+        }
+
+        /// <summary>
+        /// Applies the rules of the Add Suppresses dialog to recipes (<see cref="UMARecipeBuilderSuppressRules.Apply"/>):
+        /// each recipe in a rule's wardrobe slot suppresses the rule's wardrobe slots too. Recipes that are being
+        /// tested are put on the avatars again.
+        /// </summary>
+        internal RecipeBuilderSuppressResult ApplySuppressRules(IList<RecipeBuilderSuppressRule> rules, IList<RecipeBuilderRecipe> recipes)
+        {
+            RecipeBuilderSuppressResult result = UMARecipeBuilderSuppressRules.Apply(rules, recipes);
+            string keptOff = result.keptOff > 0 ? " " + result.keptOff + (result.keptOff == 1 ? " was left off: it was taken off its recipe and is kept off." : " were left off: they were taken off their recipes and are kept off.") : string.Empty;
+            if (result.changed.Count == 0)
+            {
+                SetStatus("Add suppresses: nothing to add, the recipes suppress all of it already." + keptOff);
+                return result;
+            }
+            if (!Application.isPlaying)
+            {
+                foreach (RecipeBuilderRecipe recipe in result.changed)
+                {
+                    if (IsTested(recipe)) Test(recipe, false);
+                }
+            }
+            AfterEdit();
+            bool allSaved = result.changed.TrueForAll(UMARecipeBuilderPlan.IsSaved);
+            SetStatus("Add suppresses: " + result.added + (result.added == 1 ? " suppressed wardrobe slot was" : " suppressed wardrobe slots were") + " added to " +
+                      result.changed.Count + (result.changed.Count == 1 ? " recipe." : " recipes.") + keptOff +
+                      (allSaved ? (result.changed.Count == 1 ? " The recipe was saved." : " The recipes were saved.") : " Press Process to write the recipes that are not saved yet."));
+            return result;
         }
 
         private void ShowSuppressMenu(List<RecipeBuilderRecipe> recipes, VisualElement anchor)
@@ -3419,7 +4998,10 @@ namespace UMA.Editors.RecipeBuilder
             {
                 bool changed = false;
                 foreach (RecipeBuilderRecipe recipe in recipes) changed |= UMARecipeBuilderPlan.ClearSuppressed(recipe);
-                if (changed) AfterEdit();
+                if (!changed) return;
+                AfterEdit();
+                SetStatus((recipes.Count == 1 ? "'" + recipes[0].name + "' suppresses" : recipes.Count + " recipes suppress") + " nothing now." +
+                          (recipes.TrueForAll(UMARecipeBuilderPlan.IsSaved) ? (recipes.Count == 1 ? " The recipe was saved." : " The recipes were saved.") : " Press Process to write the recipes that are not saved yet."));
             });
             menu.AddSeparator(string.Empty);
             foreach (string name in SuppressChoices(recipes))
@@ -3461,10 +5043,36 @@ namespace UMA.Editors.RecipeBuilder
         // --- test avatars ------------------------------------------------------------------------------
 
         // The test avatars that still exist: one that was deleted, or left behind with its scene, drops out.
+        // One whose reference was lost while it is still in its scene is found again by its id.
         private List<DynamicCharacterAvatar> Avatars()
         {
-            avatars.RemoveAll(a => a == null);
+            if (avatarIds.Count != avatars.Count) avatarIds = avatars.ConvertAll(AvatarId);
+            for (int i = avatars.Count - 1; i >= 0; i--)
+            {
+                if (avatars[i] != null) continue;
+                DynamicCharacterAvatar found = AvatarById(avatarIds[i]);
+                if (found != null && !avatars.Contains(found))
+                {
+                    avatars[i] = found;
+                    continue;
+                }
+                avatars.RemoveAt(i);
+                avatarIds.RemoveAt(i);
+            }
             return avatars;
+        }
+
+        private static string AvatarId(DynamicCharacterAvatar dca)
+        {
+            if (dca == null) return string.Empty;
+            GlobalObjectId id = GlobalObjectId.GetGlobalObjectIdSlow(dca);
+            return id.targetObjectId != 0 ? id.ToString() : string.Empty;
+        }
+
+        private static DynamicCharacterAvatar AvatarById(string text)
+        {
+            if (string.IsNullOrEmpty(text) || !GlobalObjectId.TryParse(text, out GlobalObjectId id)) return null;
+            return GlobalObjectId.GlobalObjectIdentifierToObjectSlow(id) as DynamicCharacterAvatar;
         }
 
         private bool HasAvatars => Avatars().Count > 0;
@@ -3553,6 +5161,7 @@ namespace UMA.Editors.RecipeBuilder
                 {
                     if (dca == null || Avatars().Contains(dca)) continue;
                     avatars.Add(dca);
+                    avatarIds.Add(AvatarId(dca));
                     added.Add(dca);
                 }
             }
@@ -3579,7 +5188,9 @@ namespace UMA.Editors.RecipeBuilder
                 RestoreTestMaterials();
                 RestoreOne(dca);
             }
-            avatars.Remove(dca);
+            int at = avatars.IndexOf(dca);
+            avatars.RemoveAt(at);
+            if (at < avatarIds.Count) avatarIds.RemoveAt(at);
             if (!HasAvatars)
             {
                 DestroyPreviews();
@@ -3596,7 +5207,43 @@ namespace UMA.Editors.RecipeBuilder
             RefreshTestState();
         }
 
-        // The avatars under the settings: a name (click to show it in the Hierarchy), its race and a cross.
+        /// <summary>
+        /// What a Scene view frames to show a test avatar: the bounds of its renderers, or, for a character that
+        /// is not built yet, a box of a person's height standing on its position.
+        /// </summary>
+        internal static Bounds FrameBounds(DynamicCharacterAvatar avatar)
+        {
+            bool any = false;
+            var bounds = new Bounds();
+            foreach (Renderer renderer in avatar.GetComponentsInChildren<Renderer>())
+            {
+                if (renderer == null || !renderer.enabled) continue;
+                if (!any) bounds = renderer.bounds;
+                else bounds.Encapsulate(renderer.bounds);
+                any = true;
+            }
+            if (!any || bounds.size.sqrMagnitude < 1e-6f)
+            {
+                bounds = new Bounds(avatar.transform.position + Vector3.up * 0.9f, new Vector3(1f, 1.8f, 1f));
+            }
+            return bounds;
+        }
+
+        /// <summary>
+        /// Shows a test avatar: highlights it in the Hierarchy and frames it in the Scene view (the one last
+        /// used). The selection is left as it is. Returns true when a Scene view framed it.
+        /// </summary>
+        internal static bool ShowAvatar(DynamicCharacterAvatar avatar)
+        {
+            if (avatar == null) return false;
+            EditorGUIUtility.PingObject(avatar);
+            SceneView view = SceneView.lastActiveSceneView;
+            if (view == null) return false;
+            view.Frame(FrameBounds(avatar), false);
+            return true;
+        }
+
+        // The avatars under the settings: a name (click to show it in the Hierarchy and the Scene view), its race and a cross.
         private void RebuildAvatarList()
         {
             if (avatarList == null) return;
@@ -3606,10 +5253,10 @@ namespace UMA.Editors.RecipeBuilder
                 DynamicCharacterAvatar current = dca;
                 var chip = new VisualElement();
                 chip.AddToClassList("rb-avatar");
-                var show = new Button(() => { if (current != null) EditorGUIUtility.PingObject(current); })
+                var show = new Button(() => ShowAvatar(current))
                 {
                     text = current.name + "  ·  " + RaceOf(current),
-                    tooltip = "A test avatar and its race. Click to show it in the Hierarchy."
+                    tooltip = "A test avatar and its race. Click to show it in the Hierarchy and frame it in the Scene view."
                 };
                 show.AddToClassList("rb-avatar-name");
                 chip.Add(show);
@@ -3809,6 +5456,7 @@ namespace UMA.Editors.RecipeBuilder
             preview.compatibleRaces.RemoveAll(plan.RacesToRemove(recipe).Contains);
             plan.ApplyHides(recipe, preview);
             plan.ApplyMeshHides(recipe, preview);
+            ApplyIgnoredHides(recipe, preview);
             // Its Underwear suppression takes the underwear off a UMA 3 avatar too.
             List<string> suppressed = plan.ApplySuppressions(recipe, preview);
             preview.hideFlags = HideFlags.HideAndDontSave;
@@ -3820,7 +5468,8 @@ namespace UMA.Editors.RecipeBuilder
         /// <summary>
         /// Shows several recipes (a set) on the test avatars at once. Each goes on every avatar whose race can
         /// wear it, and the avatars are built once. Where two of them have the same wardrobe slot on an avatar,
-        /// the later one in the list has it. Recipes tested before stay on. Returns how many of them are on an
+        /// the later one in the list has it. Recipes tested before come off first (unlike <see cref="Test"/>,
+        /// which adds to them), so the avatars wear these and nothing else. Returns how many of them are on an
         /// avatar afterwards.
         /// </summary>
         /// <param name="setName">The set's name for the status line, or null for a selection.</param>
@@ -3834,22 +5483,36 @@ namespace UMA.Editors.RecipeBuilder
                 return 0;
             }
 
+            // The note at the bottom only gets what went wrong, in numbers; the rows behind View test notes
+            // say what happened to each recipe.
+            var notes = new List<TestNote>();
             var wearable = new List<RecipeBuilderRecipe>();
-            var noSlot = new List<string>();
-            var noAvatar = new List<string>();
+            var seen = new List<RecipeBuilderRecipe>();
+            int noSlot = 0, noAvatar = 0;
             foreach (RecipeBuilderRecipe recipe in recipes)
             {
-                if (recipe == null || wearable.Contains(recipe)) continue;
+                if (recipe == null || seen.Contains(recipe)) continue;
+                seen.Add(recipe);
                 List<string> races = plan.RacesAfterProcess(recipe);
                 if (all.Exists(dca => CanTestOn(dca, recipe.wardrobeSlot, races, out _))) wearable.Add(recipe);
-                else if (UMARecipeBuilderPlan.IsNone(recipe.wardrobeSlot)) noSlot.Add(recipe.name);
-                else noAvatar.Add(recipe.name);
+                else if (UMARecipeBuilderPlan.IsNone(recipe.wardrobeSlot))
+                {
+                    noSlot++;
+                    notes.Add(new TestNote(recipe.name, string.Empty, "Not tested", "It has no wardrobe slot yet.", TestNote.Warning));
+                }
+                else
+                {
+                    noAvatar++;
+                    notes.Add(new TestNote(recipe.name, recipe.wardrobeSlot, "Not tested", "No test avatar can wear it.", TestNote.Warning));
+                }
             }
-            string skipped = (noSlot.Count > 0 ? " Not tested, as " + (noSlot.Count == 1 ? "it has" : "they have") + " no wardrobe slot yet: " + Names(noSlot) + "." : string.Empty) +
-                             (noAvatar.Count > 0 ? " No test avatar can wear " + Names(noAvatar) + "." : string.Empty);
+            string skipped = (noSlot > 0 ? " " + RecipeCount(noSlot) + " not tested: no wardrobe slot yet." : string.Empty) +
+                             (noAvatar > 0 ? " No test avatar can wear " + RecipeCount(noAvatar) + "." : string.Empty);
+            const string seeNotes = " View test notes lists them.";
             if (wearable.Count == 0)
             {
-                SetStatus(lead + "nothing was put on the avatars." + skipped);
+                SetTestNotes(notes, lead + "nothing was put on the avatars.");
+                SetStatus(lead + "nothing was put on the avatars." + skipped + (notes.Count > 0 ? seeNotes : string.Empty));
                 return 0;
             }
 
@@ -3868,6 +5531,14 @@ namespace UMA.Editors.RecipeBuilder
             }
 
             var old = new List<UMAWardrobeRecipe>();
+            // What was tested before comes off. The avatars are built once, below, with the new ones only; in
+            // Play mode that build also gives a wardrobe slot nothing uses any more back what the avatar wore.
+            foreach (UMAWardrobeRecipe preview in previews)
+            {
+                if (preview != null) old.Add(preview);
+            }
+            previews.Clear();
+            previewIds.Clear();
             var suppressed = new List<string>();
             foreach (RecipeBuilderRecipe recipe in TestOrder(wearable))
             {
@@ -3882,19 +5553,29 @@ namespace UMA.Editors.RecipeBuilder
             foreach (UMAWardrobeRecipe gone in old) DestroyImmediate(gone);
 
             int worn = wearable.FindAll(IsTested).Count;
-            // What another recipe of the same wardrobe slot replaced, by name, with the one that has the slot.
-            var notShown = new List<string>();
             foreach (RecipeBuilderRecipe recipe in wearable)
             {
-                if (IsTested(recipe)) continue;
+                if (IsTested(recipe))
+                {
+                    List<string> races = plan.RacesAfterProcess(recipe);
+                    List<DynamicCharacterAvatar> on = all.FindAll(dca => CanTestOn(dca, recipe.wardrobeSlot, races, out _));
+                    notes.Add(new TestNote(recipe.name, recipe.wardrobeSlot, "Worn", "On " + string.Join(", ", on.ConvertAll(a => a.name)) + ".", TestNote.Info));
+                    continue;
+                }
+                // What another recipe of the same wardrobe slot replaced, with the one that has the slot.
                 RecipeBuilderRecipe winner = wearable.Find(r => r != recipe && IsTested(r) && r.wardrobeSlot == recipe.wardrobeSlot);
-                notShown.Add("'" + recipe.name + "'" + (winner != null ? " ('" + winner.name + "' has its wardrobe slot, " + recipe.wardrobeSlot + ")" : string.Empty));
+                notes.Add(new TestNote(recipe.name, recipe.wardrobeSlot, "Not shown",
+                    winner != null ? "'" + winner.name + "' has its wardrobe slot." : "Another recipe has its wardrobe slot.", TestNote.Info));
             }
-            SetStatus(lead + (worn == 1 ? "1 recipe is" : worn + " recipes are") + " on " + string.Join(", ", all.ConvertAll(a => a.name)) + "." +
-                      (notShown.Count > 0 ? " Not shown: " + string.Join(", ", notShown) + "." : string.Empty) +
-                      skipped +
-                      (suppressed.Count > 0 ? " " + string.Join(" and ", suppressed) + (suppressed.Count == 1 ? " is" : " are") + " suppressed too, with Underwear." : string.Empty) +
-                      BuildFailureNote() + " Nothing is saved; Remove all takes them off again.");
+            foreach (string failure in buildFailures)
+            {
+                notes.Add(new TestNote(failure, string.Empty, "Not built", "This avatar could not be built: see the Console.", TestNote.Error));
+            }
+            SetTestNotes(notes, lead + (worn == 1 ? "1 recipe is" : worn + " recipes are") + " on " + string.Join(", ", all.ConvertAll(a => a.name)) + "." +
+                                (suppressed.Count > 0 ? " " + string.Join(" and ", suppressed) + (suppressed.Count == 1 ? " is" : " are") + " suppressed too, with Underwear." : string.Empty) +
+                                " Nothing is saved; Remove all takes them off again.");
+            string problems = (skipped + BuildFailureNote()).Trim();
+            SetStatus(problems.Length > 0 ? lead + problems + (skipped.Length > 0 ? seeNotes : string.Empty) : string.Empty);
             RefreshTestState();
             return worn;
         }
@@ -3935,6 +5616,7 @@ namespace UMA.Editors.RecipeBuilder
         internal void RemoveAllTests()
         {
             RestoreAvatar();
+            SetTestNotes(null, null);
             RefreshTestState();
         }
 
@@ -4186,7 +5868,10 @@ namespace UMA.Editors.RecipeBuilder
             if (usesSettings) return;
             usesSettings = true;
             UMARecipeBuilderSettings.Load(plan, out string folder, out string outputFolder);
-            if (restoreFolder && string.IsNullOrEmpty(plan.folder) && !string.IsNullOrEmpty(folder) && AssetDatabase.IsValidFolder(folder))
+            // A folder that was moved since has no list to scan, but the list that was kept for it is still
+            // good: its assets are found wherever they are now, and the folder follows them (RefreshAll).
+            bool there = !string.IsNullOrEmpty(folder) && AssetDatabase.IsValidFolder(folder);
+            if (restoreFolder && string.IsNullOrEmpty(plan.folder) && !string.IsNullOrEmpty(folder))
             {
                 if (UMARecipeBuilderSettings.TryLoadPlan(plan, folder))
                 {
@@ -4197,11 +5882,11 @@ namespace UMA.Editors.RecipeBuilder
                     setPaths.Clear();
                     status = "The list of " + plan.folder + " is as you left it, with your changes to it. Rescan reads the folder again and drops them.";
                 }
-                else
+                else if (there)
                 {
                     SetFolder(folder);
                 }
-                if (IsProjectFolder(outputFolder))
+                if (!string.IsNullOrEmpty(plan.folder) && IsProjectFolder(outputFolder))
                 {
                     plan.outputFolder = outputFolder;
                     SaveSettings();
@@ -4319,7 +6004,7 @@ namespace UMA.Editors.RecipeBuilder
 
         /// <summary>
         /// Selects a saved recipe in the list, scrolls to it and puts it on the test avatars that can wear it, ready
-        /// to be fine-tuned in the pane on the right. False when the recipe is not in the list.
+        /// to be fine-tuned on the Recipe Detail tab, which it shows. False when the recipe is not in the list.
         /// </summary>
         internal bool EditRecipe(UMAWardrobeRecipe asset)
         {
@@ -4337,6 +6022,7 @@ namespace UMA.Editors.RecipeBuilder
                 tree.ScrollToItemById(entry.id);
                 RefreshDetail();
                 RefreshButtons();
+                SelectTab(1);
             }
             Focus();
             return true;

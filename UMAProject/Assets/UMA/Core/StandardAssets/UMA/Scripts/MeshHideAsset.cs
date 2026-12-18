@@ -322,6 +322,28 @@ namespace UMA
         [Tooltip("The automatic mesh hide generator leaves a locked hide exactly as it is. Tick this after finishing a hide by hand.")]
         public bool autoGenerationLocked;
 
+        [Tooltip("The wardrobe recipes this Mesh Hide Asset was made for, by name. Written by the tools that make a hide for a recipe (Content Doctor, the automatic generator). Content Doctor's 'Find mesh hides by recipe' reads it to put the hide back on its recipe.")]
+        public List<string> madeForRecipes = new List<string>();
+
+        /// <summary>True when the hide was made for the wardrobe recipe of this name (<see cref="madeForRecipes"/>).</summary>
+        public bool IsMadeFor(string recipeName)
+        {
+            return !string.IsNullOrEmpty(recipeName) && madeForRecipes != null && madeForRecipes.Contains(recipeName);
+        }
+
+        /// <summary>
+        /// Notes that the hide was made for the wardrobe recipe of this name. Returns true when the name was
+        /// added (the asset then needs saving), false when it was there already.
+        /// </summary>
+        public bool AddMadeFor(string recipeName)
+        {
+            if (string.IsNullOrEmpty(recipeName)) return false;
+            if (madeForRecipes == null) madeForRecipes = new List<string>();
+            if (madeForRecipes.Contains(recipeName)) return false;
+            madeForRecipes.Add(recipeName);
+            return true;
+        }
+
         [Tooltip("Triangles the automatic generator never hides in this asset, however covered they are. Painted in the Rig Profile Editor.")]
         [HideInInspector]
         public List<int> autoKeepVisible = new List<int>();

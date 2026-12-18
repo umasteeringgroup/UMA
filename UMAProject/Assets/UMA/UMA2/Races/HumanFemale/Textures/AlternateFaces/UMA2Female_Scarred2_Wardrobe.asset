@@ -19,7 +19,10 @@ MonoBehaviour:
   compatibleRaces:
   - HumanFemale
   - Human Female 3.0
-  wardrobeRecipeThumbs: []
+  wardrobeRecipeThumbs:
+  - race: Human Female 3.0
+    filename: Assets/UMA/UMA3/Wearables/Icons/Face/Human Female 3.0/UMA2Female_Scarred2_Wardrobe_7bd7a7ff.png
+    thumb: {fileID: 21300000, guid: d05afdb45e19efd40adf5cb83f1ef3b7, type: 3}
   thumbnailFromTexture: 0
   thumbnailRect:
     serializedVersion: 2
@@ -33,6 +36,9 @@ MonoBehaviour:
   HideTags: []
   suppressWardrobeSlots: []
   declinedMeshHideSlots: []
+  declinedRaces: []
+  declinedSuppressSlots: []
+  declinedHides: []
   activeWardrobeSet: []
   MeshHideAssets: []
   MeshHideAssetCollections: []

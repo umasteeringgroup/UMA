@@ -244,8 +244,10 @@ namespace UMA
                     "Arms",
                     "Hands",
                     "Waist",
+                    "Cape",
                     "Legs",
                     "Feet",
+                    "Accessory",
                     "Weapon",
                     "Shield"
                 };

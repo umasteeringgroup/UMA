@@ -68,7 +68,7 @@ namespace UMA
         [Tooltip("The angle to use when recalculating normals.")]
         [SerializeField] private float _NormalAngle = 60f;
 #if UMA_BURSTCOMPILE
-        [Tooltip("The name of the blendshape to use when recalculating normals.")]
+        [Tooltip("Case-sensitive prefix of blendshapes included in recalculation. Empty matches all. Rebuild the mesh after changing this or Recalculate Normals.")]
         [SerializeField] private string blendShapeNameStartsWith = "";
 #endif
 #endregion
@@ -168,6 +168,17 @@ namespace UMA
                 }
             }
             return data != null ? data.defaultRendererAsset : null;
+        }
+
+        // Null disables filtering. An empty prefix includes every live frame, just as in
+        // UMARendererNormals.ReadWeights. Unity adds any frame deltas to the rebuilt base.
+        internal static string RecalculationPrefix(UMARendererAsset asset)
+        {
+#if UMA_BURSTCOMPILE
+            if (asset != null && asset._RecalculateNormals)
+                return asset.blendShapeNameStartsWith ?? string.Empty;
+#endif
+            return null;
         }
 
         /// <summary>

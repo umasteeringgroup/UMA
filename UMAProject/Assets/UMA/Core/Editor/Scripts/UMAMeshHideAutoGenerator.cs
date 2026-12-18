@@ -604,6 +604,7 @@ namespace UMA.Editors
                 asset.asset = body.BaseSlot;
                 asset.SaveSelectionForLOD(flags, 0);
                 asset.UpdateEditorHashAndUVMaskFromFlags(body.BaseSlot);
+                asset.AddMadeFor(recipe.name);
                 // The file always holds what the object holds. Unity can import a new asset's file again
                 // before the next save, which reloads the object from it; a hide filled in after its
                 // file was written came back empty when that happened.
@@ -815,7 +816,8 @@ namespace UMA.Editors
         /// </summary>
         /// <param name="triangleCounts">Triangles in each submesh of the slot, to size a new hide.</param>
         /// <param name="besideRecipe">True to save a new hide in the recipe's own folder instead of the "MeshHides" folder in it.</param>
-        public static MeshHideAsset GetOrCreateHide(UMATextRecipe recipe, SlotDataAsset baseSlot, int[] triangleCounts, bool besideRecipe = false)
+        /// <param name="allHidden">True to make a new hide with every triangle hidden instead of none. A hide that exists is left as it is.</param>
+        public static MeshHideAsset GetOrCreateHide(UMATextRecipe recipe, SlotDataAsset baseSlot, int[] triangleCounts, bool besideRecipe = false, bool allHidden = false)
         {
             string path = GetHidePath(recipe, baseSlot);
             if (path == null || triangleCounts == null)
@@ -834,13 +836,20 @@ namespace UMA.Editors
                 var flags = new BitArray[triangleCounts.Length];
                 for (int s = 0; s < flags.Length; s++)
                 {
-                    flags[s] = new BitArray(Mathf.Max(0, triangleCounts[s]));
+                    flags[s] = new BitArray(Mathf.Max(0, triangleCounts[s]), allHidden);
                 }
                 asset.SaveSelectionForLOD(flags, 0);
                 asset.UpdateEditorHashAndUVMaskFromFlags(baseSlot);
+                asset.AddMadeFor(recipe.name);
                 // Written complete, like the generator's own hides.
                 EnsureFolder(Path.GetDirectoryName(path).Replace('\\', '/'));
                 AssetDatabase.CreateAsset(asset, path);
+            }
+            else if (asset.AddMadeFor(recipe.name))
+            {
+                // A hide made before the recipes were noted on it.
+                EditorUtility.SetDirty(asset);
+                AssetDatabase.SaveAssetIfDirty(asset);
             }
             if (recipe.MeshHideAssets == null)
             {

@@ -612,6 +612,7 @@ namespace UMA
             base.OnOpenStage();
 
             EnsureEditorEvents();
+            LoadToolPrefs();
 
             // centeredLabel is made where it is drawn: GUI.skin can only be read inside OnGUI, and the stage is
             // also opened from UI Toolkit buttons and from code, outside of it.
@@ -965,6 +966,7 @@ namespace UMA
 
         protected override void OnCloseStage()
         {
+            SaveToolPrefsIfChanged();
             base.OnCloseStage();
             closing = true;
 
@@ -1972,6 +1974,9 @@ namespace UMA
                 return;
             }
 
+            // Every way of changing the tool or a setting ends in a Scene view repaint, which comes through here.
+            SaveToolPrefsIfChanged();
+
             StageFloatingToolbar toolbar = FaceToolbar;
             float height = StageFloatingToolbar.HeightFor(FaceToolbarButtonCount, FaceToolbarSeparatorCount);
             toolbar.Layout(GetSceneViewUsableRect(sceneView), leftPanelRect, height, LeftPanelPadding);
@@ -2443,6 +2448,8 @@ namespace UMA
             raycastOcclusionInward = EditorPrefs.GetFloat(RaycastPrefKeyPrefix + "Inward", RaycastDefaultInward);
             raycastOcclusionAdd = EditorPrefs.GetBool(RaycastPrefKeyPrefix + "Add", false);
             raycastOcclusionStrategy = (MeshHideAsset.TriangleHideStrategy)EditorPrefs.GetInt(RaycastPrefKeyPrefix + "Strategy", (int)MeshHideAsset.TriangleHideStrategy.Conservative);
+            raycastDrawDebugRays = EditorPrefs.GetBool(RaycastPrefKeyPrefix + "DebugRays", raycastDrawDebugRays);
+            raycastDebugRayCount = Mathf.Clamp(EditorPrefs.GetInt(RaycastPrefKeyPrefix + "DebugRayCount", raycastDebugRayCount), 0, 65536);
         }
 
         private void SaveRaycastPrefs()
@@ -2451,6 +2458,8 @@ namespace UMA
             EditorPrefs.SetFloat(RaycastPrefKeyPrefix + "Inward", raycastOcclusionInward);
             EditorPrefs.SetBool(RaycastPrefKeyPrefix + "Add", raycastOcclusionAdd);
             EditorPrefs.SetInt(RaycastPrefKeyPrefix + "Strategy", (int)raycastOcclusionStrategy);
+            EditorPrefs.SetBool(RaycastPrefKeyPrefix + "DebugRays", raycastDrawDebugRays);
+            EditorPrefs.SetInt(RaycastPrefKeyPrefix + "DebugRayCount", raycastDebugRayCount);
         }
 
         private void RaycastOcclusionToMeshHideAssets()
@@ -4020,6 +4029,91 @@ namespace UMA
                 // Show the soloed slot, as Frame Slots does, after any rebuild above has put it on the mesh.
                 ResetCameraToSelectedSlots();
             }
+        }
+
+        // The tool and its settings are kept between sessions (EditorPrefs, so for every project on this machine,
+        // as the panels and the raycast settings are). The fields are plain private ones, which a script reload keeps.
+        private const string ToolPrefKeyPrefix = "UMA.FaceEditorStage.Tool.";
+        private bool toolPrefsLoaded;
+        private FaceTool savedTool;
+        private float savedBrushRadius;
+        private Texture2D savedBrushTexture;
+        private bool savedMirrorX;
+        private bool savedCullBackfaces;
+        private bool savedAddMode;
+        private MeshHideAsset.TriangleHideStrategy savedLodStrategy;
+
+        private void LoadToolPrefs()
+        {
+            int tool = EditorPrefs.GetInt(ToolPrefKeyPrefix + "Tool", (int)CurrentFaceTool);
+            if (Enum.IsDefined(typeof(FaceTool), tool))
+            {
+                SetFaceTool((FaceTool)tool);
+            }
+            paintBrushRadius = Mathf.Clamp(
+                EditorPrefs.GetFloat(ToolPrefKeyPrefix + "Radius", paintBrushRadius),
+                StageBrushSize.MinRadiusMm / 1000f, StageBrushSize.MaxRadiusMm / 1000f);
+            paintMirrorX = EditorPrefs.GetBool(ToolPrefKeyPrefix + "MirrorX", paintMirrorX);
+            rubberBandCullBackfaces = EditorPrefs.GetBool(ToolPrefKeyPrefix + "CullBackfaces", rubberBandCullBackfaces);
+            paintAddMode = EditorPrefs.GetBool(ToolPrefKeyPrefix + "HideFaces", paintAddMode);
+            int lodStrategy = EditorPrefs.GetInt(ToolPrefKeyPrefix + "CopyLODMode", (int)lodGenerationStrategy);
+            if (Enum.IsDefined(typeof(MeshHideAsset.TriangleHideStrategy), lodStrategy))
+            {
+                lodGenerationStrategy = (MeshHideAsset.TriangleHideStrategy)lodStrategy;
+            }
+
+            // The brush texture is kept by GUID, so it is found again after the file is moved or renamed.
+            string textureGuid = EditorPrefs.GetString(ToolPrefKeyPrefix + "BrushTexture", string.Empty);
+            if (!string.IsNullOrEmpty(textureGuid))
+            {
+                Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(textureGuid));
+                if (texture != null)
+                {
+                    paintBrushTexture = texture;
+                    InvalidatePaintBrushCache();
+                }
+            }
+
+            RememberToolPrefs();
+            toolPrefsLoaded = true;
+        }
+
+        private void RememberToolPrefs()
+        {
+            savedTool = CurrentFaceTool;
+            savedBrushRadius = paintBrushRadius;
+            savedBrushTexture = paintBrushTexture;
+            savedMirrorX = paintMirrorX;
+            savedCullBackfaces = rubberBandCullBackfaces;
+            savedAddMode = paintAddMode;
+            savedLodStrategy = lodGenerationStrategy;
+        }
+
+        /// <summary>Writes the tool and its settings when one of them has changed since they were last written.</summary>
+        private void SaveToolPrefsIfChanged()
+        {
+            // A stage that was never opened (a test builds one by hand) has loaded nothing and writes nothing.
+            if (!toolPrefsLoaded)
+            {
+                return;
+            }
+            if (savedTool == CurrentFaceTool && savedBrushRadius == paintBrushRadius && savedBrushTexture == paintBrushTexture &&
+                savedMirrorX == paintMirrorX && savedCullBackfaces == rubberBandCullBackfaces &&
+                savedAddMode == paintAddMode && savedLodStrategy == lodGenerationStrategy)
+            {
+                return;
+            }
+
+            EditorPrefs.SetInt(ToolPrefKeyPrefix + "Tool", (int)CurrentFaceTool);
+            EditorPrefs.SetFloat(ToolPrefKeyPrefix + "Radius", paintBrushRadius);
+            EditorPrefs.SetBool(ToolPrefKeyPrefix + "MirrorX", paintMirrorX);
+            EditorPrefs.SetBool(ToolPrefKeyPrefix + "CullBackfaces", rubberBandCullBackfaces);
+            EditorPrefs.SetBool(ToolPrefKeyPrefix + "HideFaces", paintAddMode);
+            EditorPrefs.SetInt(ToolPrefKeyPrefix + "CopyLODMode", (int)lodGenerationStrategy);
+            string texturePath = paintBrushTexture != null ? AssetDatabase.GetAssetPath(paintBrushTexture) : string.Empty;
+            EditorPrefs.SetString(ToolPrefKeyPrefix + "BrushTexture",
+                string.IsNullOrEmpty(texturePath) ? string.Empty : AssetDatabase.AssetPathToGUID(texturePath));
+            RememberToolPrefs();
         }
 
         private void LoadCollapsePrefsIfNeeded()

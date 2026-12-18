@@ -31,7 +31,28 @@ namespace UMA
 
         public string rootFolder = string.Empty;
 
+        [Tooltip("Optional project folder (for example Assets/MyContent/Recipes). When set, 'Render Now' and 'Generate All Icons' render only the wardrobe recipes in it. Leave empty to render every recipe the race can wear.")]
+        public string recipeFolder = string.Empty;
+
+        [Tooltip("When enabled, recipes in subfolders of the Recipe Folder are rendered too.")]
+        public bool includeRecipeSubfolders = true;
+
         public DynamicCharacterAvatar avatar;
+
+        [Tooltip("Races to make icons for. 'Render Now' and 'Generate All Icons' change the avatar to each race in turn, render it, then move on to the next. Empty: only the avatar's active race is rendered.")]
+        public List<string> racesToRender = new List<string>();
+
+        [Tooltip("In Play Mode, scale the avatar once per race so its bare body (feet to top of head) is Target Character Height tall. All races then fit the same camera framing.")]
+        public bool normalizeCharacterHeight = true;
+
+        [Tooltip("Height in metres the avatar's bare body is scaled to when Normalize Character Height is on.")]
+        [Min(0.01f)]
+        public float targetCharacterHeight = 2.0f;
+
+        private string normalizedRaceName = null;
+        private Mesh heightMeasureMesh = null;
+        // Counts finished avatar builds, so a race change can wait for the build it started.
+        private int avatarUpdateCount = 0;
 
         // A list of RegionToCamera instances, allowing the user to specify multiple region-camera pairs for icon creation.
         public List<CameraRegions> regionToCameraList = new List<CameraRegions>();
@@ -117,6 +138,11 @@ namespace UMA
             {
                 DestroyImmediate(flatActive);
                 flatActive = null;
+            }
+            if (heightMeasureMesh != null)
+            {
+                DestroyImmediate(heightMeasureMesh);
+                heightMeasureMesh = null;
             }
         }
 
@@ -225,8 +251,10 @@ namespace UMA
             GUILayout.Label("Icon Creation", GUI.skin.box);
             GUILayout.Label("Select the region to render, and click 'Render Now' to generate icons for the current wearable items in that region");
             GUILayout.Label("Click 'Generate All Icons' to render icons for all wearable items across all regions.");
-            GUILayout.Label("Icons will be saved to: " + GetOutputBaseFolder());
-            GUILayout.Label("(This can be changed by modifying the root folder field on the Icon Creator component)", GUILayout.ExpandWidth(false));
+            GUILayout.Label("When a Recipe Folder is set on the Icon Creator, both buttons render only the wearable recipes in that folder.");
+            GUILayout.Label("When Races To Render lists races, both buttons change the avatar to each race in turn and render it, then change back.");
+            GUILayout.Label("Icons will be saved to: " + GetIconRootDisplayPath() + "/<Region>/<Race>");
+            GUILayout.Label("(The Icons folder inside the Recipe Folder when one is set, otherwise the Root Folder of the Icon Creator component)", GUILayout.ExpandWidth(false));
         
             GUILayout.BeginHorizontal();
             GUILayout.Label("Region to Render", GUILayout.Width(110f));
@@ -257,6 +285,9 @@ namespace UMA
             GUI.enabled = true;
             GUILayout.EndHorizontal();
 
+            DrawRaceControls();
+            DrawRecipeFolderControls();
+
             if (!hasRaceRegions)
             {
                 GUILayout.Label("Assign an avatar with active race data to select a region.");
@@ -279,6 +310,47 @@ namespace UMA
                     GUILayout.EndHorizontal();
                 }
                 GUILayout.EndVertical();
+            }
+        }
+
+        private void DrawRaceControls()
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Races", GUILayout.Width(110f));
+            List<string> races = GetRacesToRender();
+            string activeRace = avatar != null && avatar.activeRace != null ? avatar.activeRace.name : string.Empty;
+            GUILayout.Label(races.Count == 0
+                ? $"Active race only ('{activeRace}'). Add races to Races To Render on the Icon Creator to render several, one after another."
+                : $"Each in turn: {string.Join(", ", races)}");
+            GUILayout.EndHorizontal();
+        }
+
+        private void DrawRecipeFolderControls()
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Recipe Folder", GUILayout.Width(110f));
+#if UNITY_EDITOR
+            string folderLabel;
+            if (string.IsNullOrWhiteSpace(recipeFolder))
+            {
+                folderLabel = "Not set: every recipe the race can wear is rendered.";
+            }
+            else
+            {
+                string folderAssetPath = GetRecipeFolderAssetPath();
+                folderLabel = string.IsNullOrEmpty(folderAssetPath)
+                    ? $"'{recipeFolder}' is not a project folder: nothing will be rendered until it is fixed or cleared."
+                    : $"Only recipes in {folderAssetPath}{(includeRecipeSubfolders ? " (and its subfolders)" : string.Empty)} are rendered.";
+            }
+            GUILayout.Label(folderLabel);
+#else
+            GUILayout.Label("Not used in a player build: every recipe the race can wear is rendered.");
+#endif
+            GUILayout.EndHorizontal();
+
+            if (!string.IsNullOrEmpty(currentStatus))
+            {
+                GUILayout.Label(currentStatus);
             }
         }
 
@@ -396,65 +468,239 @@ namespace UMA
 
         private IEnumerator RenderRegion(string region)
         {
-            if (isRendering)
-            {
-                yield break;
-            }
             if (string.IsNullOrEmpty(region))
             {
                 currentStatus = "No region selected for rendering.";
-                yield break;
+                return EmptyRoutine();
             }
-
-            isRendering = true;
-            ThumbnailGenerationSession session = null;
-            try
-            {
-                Dictionary<string, List<ThumbnailGenerationItem>> preparedRecipes =
-                    PrepareThumbnailGeneration(new List<string> { region }, out session);
-#if UNITY_EDITOR
-                yield return Resources.UnloadUnusedAssets();
-                AssetDatabase.ReleaseCachedFileHandles();
-#endif
-                if (preparedRecipes.TryGetValue(region, out List<ThumbnailGenerationItem> regionRecipes))
-                {
-                    IEnumerator renderer = RenderPreparedRegion(
-                        region,
-                        regionRecipes,
-                        session);
-                    while (renderer.MoveNext())
-                    {
-                        yield return renderer.Current;
-                    }
-                }
-            }
-            finally
-            {
-                session?.Dispose();
-                isRendering = false;
-            }
+            return RenderForEachRace(() => new List<string> { region }, $"region '{region}'");
         }
 
         private IEnumerator RenderAllRegions()
         {
-            if (isRendering)
+            return RenderForEachRace(
+                () =>
+                {
+                    Dictionary<string, List<UMATextRecipe>> availableRecipes = avatar != null ? avatar.AvailableRecipes : null;
+                    return availableRecipes != null ? new List<string>(availableRecipes.Keys) : new List<string>();
+                },
+                "all regions");
+        }
+
+        private static IEnumerator EmptyRoutine()
+        {
+            yield break;
+        }
+
+        private sealed class RenderRunResult
+        {
+            public int RecipeCount;
+            public string Message = string.Empty;
+        }
+
+        private sealed class RaceChangeResult
+        {
+            public bool Succeeded;
+            public string Message = string.Empty;
+        }
+
+        /// <summary>
+        /// Runs a render for the active race, or, when Races To Render lists races, for each of them in turn: change
+        /// the avatar to the race, wait for it to build (and be scaled to the target height), render, then move on.
+        /// The avatar is put back on its original race at the end.
+        /// </summary>
+        private IEnumerator RenderForEachRace(Func<List<string>> getRegions, string scopeLabel)
+        {
+            if (isRendering || avatar == null)
             {
                 yield break;
             }
-
-            Dictionary<string, List<UMATextRecipe>> availableRecipes = avatar.AvailableRecipes;
-            if (availableRecipes == null)
+            if (!CheckRecipeFolderUsable())
             {
                 yield break;
             }
 
             isRendering = true;
+            try
+            {
+                List<string> races = GetRacesToRender();
+                if (races.Count == 0)
+                {
+                    var single = new RenderRunResult();
+                    IEnumerator run = RenderRegionsForActiveRace(getRegions(), single);
+                    while (run.MoveNext())
+                    {
+                        yield return run.Current;
+                    }
+                    currentStatus = single.Message;
+                    yield break;
+                }
+
+                string originalRace = avatar.activeRace != null ? avatar.activeRace.name : string.Empty;
+                int totalRecipes = 0;
+                var rendered = new List<string>();
+                var notRendered = new List<string>();
+                for (int i = 0; i < races.Count; i++)
+                {
+                    string race = races[i];
+                    currentStatus = $"Race {i + 1}/{races.Count}: changing to '{race}'...";
+                    var change = new RaceChangeResult();
+                    IEnumerator changing = ChangeRaceAndWait(race, change);
+                    while (changing.MoveNext())
+                    {
+                        yield return changing.Current;
+                    }
+                    if (!change.Succeeded)
+                    {
+                        notRendered.Add($"{race}: {change.Message}");
+                        Debug.LogWarning($"IconCreator: race '{race}' skipped: {change.Message}");
+                        continue;
+                    }
+
+                    var result = new RenderRunResult();
+                    IEnumerator run = RenderRegionsForActiveRace(getRegions(), result);
+                    while (run.MoveNext())
+                    {
+                        if (!string.IsNullOrEmpty(currentStatus) && !currentStatus.StartsWith("Race "))
+                        {
+                            currentStatus = $"Race {i + 1}/{races.Count} '{race}': {currentStatus}";
+                        }
+                        yield return run.Current;
+                    }
+                    if (result.RecipeCount > 0)
+                    {
+                        totalRecipes += result.RecipeCount;
+                        rendered.Add($"{race} ({result.RecipeCount})");
+                    }
+                    else
+                    {
+                        notRendered.Add($"{race}: {result.Message}");
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(originalRace) && avatar.activeRace != null && avatar.activeRace.name != originalRace)
+                {
+                    currentStatus = $"Changing back to '{originalRace}'...";
+                    IEnumerator restoring = ChangeRaceAndWait(originalRace, new RaceChangeResult());
+                    while (restoring.MoveNext())
+                    {
+                        yield return restoring.Current;
+                    }
+                }
+
+                string summary = $"Finished {scopeLabel} for {rendered.Count} of {races.Count} race(s): {totalRecipes} recipe(s)" +
+                    (rendered.Count > 0 ? " - " + string.Join(", ", rendered) : string.Empty) + ".";
+                if (notRendered.Count > 0)
+                {
+                    summary += $" Nothing rendered for {notRendered.Count} race(s), see Console.";
+                    Debug.LogWarning("IconCreator: nothing rendered for:\n- " + string.Join("\n- ", notRendered));
+                }
+                currentStatus = summary;
+                Debug.Log("IconCreator: " + summary);
+            }
+            finally
+            {
+                isRendering = false;
+            }
+        }
+
+        /// <summary>The valid races of Races To Render, in order and without repeats. Empty: use the active race.</summary>
+        private List<string> GetRacesToRender()
+        {
+            var races = new List<string>();
+            if (racesToRender == null)
+            {
+                return races;
+            }
+            var seen = new HashSet<string>();
+            for (int i = 0; i < racesToRender.Count; i++)
+            {
+                string race = racesToRender[i];
+                if (!string.IsNullOrWhiteSpace(race) && seen.Add(race))
+                {
+                    races.Add(race);
+                }
+            }
+            return races;
+        }
+
+        /// <summary>Changes the avatar to a race and waits until it is built (and scaled) as that race.</summary>
+        private IEnumerator ChangeRaceAndWait(string raceName, RaceChangeResult result)
+        {
+            const float timeoutSeconds = 120f;
+            float deadline = Time.realtimeSinceStartup + timeoutSeconds;
+            while (avatar.UpdatePending())
+            {
+                if (Time.realtimeSinceStartup > deadline)
+                {
+                    result.Message = "the avatar was still building after " + timeoutSeconds + " s";
+                    yield break;
+                }
+                yield return null;
+            }
+
+            if (avatar.activeRace != null && avatar.activeRace.name == raceName && avatar.activeRace.data != null)
+            {
+                result.Succeeded = true;
+                yield break;
+            }
+            if (UMAAssetIndexer.Instance == null || UMAAssetIndexer.Instance.GetRace(raceName) == null)
+            {
+                result.Message = "no race with that name is in the library";
+                yield break;
+            }
+
+            int updatesBefore = avatarUpdateCount;
+            if (!avatar.ChangeRace(raceName, DynamicCharacterAvatar.ChangeRaceOptions.useDefaults, true))
+            {
+                result.Message = "the avatar refused the race change (a build was still pending)";
+                yield break;
+            }
+            while (avatarUpdateCount == updatesBefore || avatar.UpdatePending())
+            {
+                if (Time.realtimeSinceStartup > deadline)
+                {
+                    result.Message = "the avatar did not finish building as this race within " + timeoutSeconds + " s";
+                    yield break;
+                }
+                yield return null;
+            }
+            if (avatar.activeRace == null || avatar.activeRace.name != raceName)
+            {
+                result.Message = "the avatar did not change to this race";
+                yield break;
+            }
+
+            // One more frame so the cameras see the character at its new size.
+            yield return null;
+            result.Succeeded = true;
+        }
+
+        // Renders every recipe of the given regions that the active race can wear. When a Recipe Folder is set,
+        // only the recipes in that folder are rendered, whichever button started the run.
+        private IEnumerator RenderRegionsForActiveRace(List<string> regions, RenderRunResult result)
+        {
+            if (regions == null || regions.Count == 0)
+            {
+                result.Message = "the race has no regions with recipes";
+                yield break;
+            }
+            if (!TryGetRecipeFolderFilter(regions, out Predicate<UMAWardrobeRecipe> recipeFilter, out string folderNote))
+            {
+                result.Message = currentStatus;
+                yield break;
+            }
+
             ThumbnailGenerationSession session = null;
             try
             {
-                List<string> regions = new List<string>(availableRecipes.Keys);
                 Dictionary<string, List<ThumbnailGenerationItem>> preparedRecipes =
-                    PrepareThumbnailGeneration(regions, out session);
+                    PrepareThumbnailGeneration(regions, out session, recipeFilter);
+                int recipeCount = 0;
+                foreach (List<ThumbnailGenerationItem> items in preparedRecipes.Values)
+                {
+                    recipeCount += items.Count;
+                }
 #if UNITY_EDITOR
                 yield return Resources.UnloadUnusedAssets();
                 AssetDatabase.ReleaseCachedFileHandles();
@@ -462,7 +708,8 @@ namespace UMA
                 for (int i = 0; i < regions.Count; i++)
                 {
                     string region = regions[i];
-                    if (preparedRecipes.TryGetValue(region, out List<ThumbnailGenerationItem> regionRecipes))
+                    if (preparedRecipes.TryGetValue(region, out List<ThumbnailGenerationItem> regionRecipes) &&
+                        regionRecipes.Count > 0)
                     {
                         IEnumerator renderer = RenderPreparedRegion(
                             region,
@@ -474,17 +721,199 @@ namespace UMA
                         }
                     }
                 }
+
+                string scope = regions.Count == 1 ? $"region '{regions[0]}'" : $"{regions.Count} regions";
+                string raceName = avatar.activeRace != null ? avatar.activeRace.name : string.Empty;
+                result.RecipeCount = recipeCount;
+                result.Message = recipeCount > 0
+                    ? $"Finished rendering {recipeCount} recipe(s) in {scope} for '{raceName}'{folderNote}."
+                    : $"No recipe in {scope} is available to '{raceName}'.";
             }
             finally
             {
                 session?.Dispose();
-                isRendering = false;
             }
         }
 
+        /// <summary>
+        /// When a Recipe Folder is set, checks it is a project folder holding wardrobe recipes; otherwise sets the
+        /// status and returns false, so a bad folder renders nothing (for any race) rather than everything.
+        /// </summary>
+        private bool CheckRecipeFolderUsable()
+        {
+#if UNITY_EDITOR
+            if (string.IsNullOrWhiteSpace(recipeFolder))
+            {
+                return true;
+            }
+            string folderAssetPath = GetRecipeFolderAssetPath();
+            if (string.IsNullOrEmpty(folderAssetPath))
+            {
+                currentStatus = $"Recipe Folder '{recipeFolder}' is not a folder in this project. Nothing was rendered: fix or clear the Recipe Folder.";
+                Debug.LogWarning("IconCreator: " + currentStatus);
+                return false;
+            }
+            if (FindWardrobeRecipePathsInFolder(folderAssetPath, includeRecipeSubfolders).Count == 0)
+            {
+                currentStatus = $"No wardrobe recipes found in {folderAssetPath}. Nothing was rendered.";
+                Debug.LogWarning("IconCreator: " + currentStatus);
+                return false;
+            }
+#endif
+            return true;
+        }
+
+        /// <summary>
+        /// Builds the recipe filter for a run. Returns true with a null filter when no Recipe Folder is set (every
+        /// recipe is rendered). With a Recipe Folder set, the filter keeps only the recipes in it; when the folder is
+        /// not usable or holds nothing for these regions, returns false so nothing is rendered, never everything.
+        /// </summary>
+        private bool TryGetRecipeFolderFilter(
+            List<string> regions,
+            out Predicate<UMAWardrobeRecipe> recipeFilter,
+            out string folderNote)
+        {
+            recipeFilter = null;
+            folderNote = string.Empty;
+#if UNITY_EDITOR
+            if (string.IsNullOrWhiteSpace(recipeFolder))
+            {
+                return true;
+            }
+
+            string folderAssetPath = GetRecipeFolderAssetPath();
+            if (string.IsNullOrEmpty(folderAssetPath))
+            {
+                currentStatus = $"Recipe Folder '{recipeFolder}' is not a folder in this project. Nothing was rendered: fix or clear the Recipe Folder.";
+                Debug.LogWarning("IconCreator: " + currentStatus);
+                return false;
+            }
+
+            HashSet<string> folderRecipePaths = FindWardrobeRecipePathsInFolder(folderAssetPath, includeRecipeSubfolders);
+            if (folderRecipePaths.Count == 0)
+            {
+                currentStatus = $"No wardrobe recipes found in {folderAssetPath}. Nothing was rendered.";
+                Debug.LogWarning("IconCreator: " + currentStatus);
+                return false;
+            }
+
+            // Recipes in the folder that the active race cannot wear are listed, so it is clear why they get no icon.
+            string raceName = avatar.activeRace != null ? avatar.activeRace.name : string.Empty;
+            var regionSet = new HashSet<string>(regions);
+            var availablePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int inRegions = 0;
+            Dictionary<string, List<UMATextRecipe>> availableRecipes = avatar.AvailableRecipes;
+            if (availableRecipes != null)
+            {
+                foreach (KeyValuePair<string, List<UMATextRecipe>> pair in availableRecipes)
+                {
+                    for (int i = 0; i < pair.Value.Count; i++)
+                    {
+                        UMAWardrobeRecipe recipe = pair.Value[i] as UMAWardrobeRecipe;
+                        string recipePath = recipe != null ? AssetDatabase.GetAssetPath(recipe) : null;
+                        if (string.IsNullOrEmpty(recipePath) || !folderRecipePaths.Contains(recipePath))
+                        {
+                            continue;
+                        }
+                        availablePaths.Add(recipePath);
+                        if (regionSet.Contains(pair.Key))
+                        {
+                            inRegions++;
+                        }
+                    }
+                }
+            }
+
+            var skipped = new List<string>();
+            foreach (string recipePath in folderRecipePaths)
+            {
+                if (!availablePaths.Contains(recipePath))
+                {
+                    skipped.Add(Path.GetFileNameWithoutExtension(recipePath));
+                }
+            }
+            if (skipped.Count > 0)
+            {
+                skipped.Sort(StringComparer.OrdinalIgnoreCase);
+                Debug.LogWarning(
+                    $"IconCreator: {skipped.Count} wardrobe recipe(s) in {folderAssetPath} are not available to race '{raceName}' " +
+                    "(not indexed, or not compatible with the race) and get no icon:\n- " + string.Join("\n- ", skipped));
+            }
+
+            if (inRegions == 0)
+            {
+                currentStatus = regions.Count == 1
+                    ? $"No recipe in {folderAssetPath} for region '{regions[0]}' is available to race '{raceName}'. Nothing was rendered."
+                    : $"None of the {folderRecipePaths.Count} recipe(s) in {folderAssetPath} are available to race '{raceName}'. Nothing was rendered.";
+                return false;
+            }
+
+            recipeFilter = recipe => recipe != null && folderRecipePaths.Contains(AssetDatabase.GetAssetPath(recipe));
+            folderNote = $" from {folderAssetPath}" +
+                (skipped.Count > 0 ? $" ({skipped.Count} in the folder not available to '{raceName}', see Console)" : string.Empty);
+#endif
+            return true;
+        }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// Returns the Recipe Folder as a project-relative path (Assets/... or Packages/...),
+        /// or null when it is empty or not an existing project folder.
+        /// </summary>
+        public string GetRecipeFolderAssetPath()
+        {
+            return ToProjectFolderAssetPath(recipeFolder);
+        }
+
+        public static string ToProjectFolderAssetPath(string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+            {
+                return null;
+            }
+
+            string normalizedFolder = folder.Replace('\\', '/').Trim().TrimEnd('/');
+            string projectPath = Path.GetDirectoryName(Application.dataPath).Replace('\\', '/');
+            if (normalizedFolder.StartsWith(projectPath + "/", StringComparison.OrdinalIgnoreCase))
+            {
+                normalizedFolder = normalizedFolder.Substring(projectPath.Length + 1);
+            }
+
+            return AssetDatabase.IsValidFolder(normalizedFolder) ? normalizedFolder : null;
+        }
+
+        public static HashSet<string> FindWardrobeRecipePathsInFolder(string folderAssetPath, bool includeSubfolders)
+        {
+            var recipePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(folderAssetPath))
+            {
+                return recipePaths;
+            }
+
+            string[] guids = AssetDatabase.FindAssets("t:" + nameof(UMAWardrobeRecipe), new[] { folderAssetPath });
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string assetPath = AssetDatabase.GUIDToAssetPath(guids[i]);
+                if (string.IsNullOrEmpty(assetPath))
+                {
+                    continue;
+                }
+                if (!includeSubfolders &&
+                    !string.Equals(Path.GetDirectoryName(assetPath).Replace('\\', '/'), folderAssetPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                recipePaths.Add(assetPath);
+            }
+            return recipePaths;
+        }
+#endif
+
         private Dictionary<string, List<ThumbnailGenerationItem>> PrepareThumbnailGeneration(
             List<string> regions,
-            out ThumbnailGenerationSession session)
+            out ThumbnailGenerationSession session,
+            Predicate<UMAWardrobeRecipe> recipeFilter = null)
         {
             session = null;
             var result = new Dictionary<string, List<ThumbnailGenerationItem>>();
@@ -510,7 +939,7 @@ namespace UMA
                 for (int recipeIndex = 0; recipeIndex < regionRecipes.Count; recipeIndex++)
                 {
                     UMAWardrobeRecipe sourceRecipe = regionRecipes[recipeIndex] as UMAWardrobeRecipe;
-                    if (sourceRecipe == null)
+                    if (sourceRecipe == null || (recipeFilter != null && !recipeFilter(sourceRecipe)))
                     {
                         continue;
                     }
@@ -943,17 +1372,74 @@ namespace UMA
 
         private string GetOutputFolder(string region, string race)
         {
-            string baseFolder = GetOutputBaseFolder();
-            string sanitizedRootFolder = NormalizeRootFolder(rootFolder);
-            string sanitizedRegion = SanitizePathSegment(region);
-            string sanitizedRace = SanitizePathSegment(race);
-            string outputFolder = string.IsNullOrEmpty(sanitizedRootFolder)
-                ? Path.Combine(baseFolder, sanitizedRegion, sanitizedRace)
-                : Path.Combine(baseFolder, sanitizedRootFolder, sanitizedRegion, sanitizedRace);
+            string outputFolder = Path.Combine(
+                GetIconRootFolder(),
+                SanitizePathSegment(region),
+                SanitizePathSegment(race));
 
             Directory.CreateDirectory(outputFolder);
             return outputFolder;
         }
+
+        /// <summary>The folder made under a Recipe Folder for its icons.</summary>
+        public const string RecipeFolderIconsFolderName = "Icons";
+
+        /// <summary>
+        /// Absolute folder that region/race icon folders are written under: "Icons" inside the Recipe Folder when one
+        /// is set inside Assets, otherwise the Root Folder.
+        /// </summary>
+        private string GetIconRootFolder()
+        {
+#if UNITY_EDITOR
+            string recipeIconFolder = GetRecipeFolderIconAssetFolder();
+            if (!string.IsNullOrEmpty(recipeIconFolder))
+            {
+                return Path.Combine(Application.dataPath, recipeIconFolder.Substring("Assets/".Length));
+            }
+#endif
+            string baseFolder = GetOutputBaseFolder();
+            string sanitizedRootFolder = NormalizeRootFolder(rootFolder);
+            return string.IsNullOrEmpty(sanitizedRootFolder)
+                ? baseFolder
+                : Path.Combine(baseFolder, sanitizedRootFolder);
+        }
+
+        /// <summary>Where icons are written, for display: an Assets/... path in the Editor.</summary>
+        public string GetIconRootDisplayPath()
+        {
+#if UNITY_EDITOR
+            string recipeIconFolder = GetRecipeFolderIconAssetFolder();
+            if (!string.IsNullOrEmpty(recipeIconFolder))
+            {
+                return recipeIconFolder;
+            }
+            string sanitizedRootFolder = NormalizeRootFolder(rootFolder).Replace('\\', '/').Trim('/');
+            return string.IsNullOrEmpty(sanitizedRootFolder) ? "Assets" : "Assets/" + sanitizedRootFolder;
+#else
+            return GetIconRootFolder();
+#endif
+        }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// "&lt;Recipe Folder&gt;/Icons" as an Assets/... path when a Recipe Folder inside Assets is set; null otherwise
+        /// (no folder, not a project folder, or a package folder, which cannot be written to).
+        /// </summary>
+        public string GetRecipeFolderIconAssetFolder()
+        {
+            if (string.IsNullOrWhiteSpace(recipeFolder))
+            {
+                return null;
+            }
+            string folderAssetPath = GetRecipeFolderAssetPath();
+            if (string.IsNullOrEmpty(folderAssetPath) ||
+                !folderAssetPath.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+            return folderAssetPath + "/" + RecipeFolderIconsFolderName;
+        }
+#endif
 
         private string GetOutputBaseFolder()
         {
@@ -1441,10 +1927,198 @@ namespace UMA
         }
 
 
-        // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
         {
-        
+            if (avatar != null && avatar.CharacterUpdated != null)
+            {
+                avatar.CharacterUpdated.AddListener(OnAvatarUpdated);
+                // The avatar may already have finished its first build before this listener was added.
+                SkinnedMeshRenderer[] renderers = avatar.umaData != null ? avatar.umaData.GetRenderers() : null;
+                if (renderers != null && renderers.Length > 0 && renderers[0] != null &&
+                    renderers[0].sharedMesh != null && !avatar.UpdatePending())
+                {
+                    OnAvatarUpdated(avatar.umaData);
+                }
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (avatar != null && avatar.CharacterUpdated != null)
+            {
+                avatar.CharacterUpdated.RemoveListener(OnAvatarUpdated);
+            }
+        }
+
+        private void OnAvatarUpdated(UMAData umaData)
+        {
+            avatarUpdateCount++;
+            if (!normalizeCharacterHeight || avatar == null || avatar.activeRace == null || avatar.activeRace.data == null)
+            {
+                return;
+            }
+
+            // Measured once per race: wardrobe changes while icons render must not change the scale.
+            string raceName = avatar.activeRace.data.raceName;
+            if (raceName == normalizedRaceName)
+            {
+                return;
+            }
+
+            if (!TryMeasureBodyHeight(umaData, out float height))
+            {
+                Debug.LogWarning($"IconCreator: could not measure the height of race '{raceName}'; the avatar is not scaled.");
+                return;
+            }
+
+            float factor = Mathf.Max(0.01f, targetCharacterHeight) / height;
+            avatar.transform.localScale *= factor;
+            normalizedRaceName = raceName;
+            Debug.Log($"IconCreator: race '{raceName}' measured {height:F3} m; avatar scaled by {factor:F4} to {targetCharacterHeight:F2} m " +
+                $"(scale {avatar.transform.localScale.y:F4}).");
+        }
+
+        /// <summary>
+        /// World-space height of the built character's bare body: the slots of the race's base recipe,
+        /// so hair, hats and other wardrobe do not count. Falls back to every slot when no base-recipe slot is built.
+        /// </summary>
+        private bool TryMeasureBodyHeight(UMAData umaData, out float height)
+        {
+            height = 0f;
+            if (umaData == null || umaData.umaRecipe == null || umaData.umaRecipe.slotDataList == null)
+            {
+                return false;
+            }
+
+            var baseSlotNames = new HashSet<string>();
+            RaceData race = umaData.umaRecipe.raceData;
+            if (race != null && race.baseRaceRecipe != null)
+            {
+                UMAData.UMARecipe baseRecipe = race.baseRaceRecipe.GetCachedRecipe();
+                if (baseRecipe != null && baseRecipe.slotDataList != null)
+                {
+                    for (int i = 0; i < baseRecipe.slotDataList.Length; i++)
+                    {
+                        if (baseRecipe.slotDataList[i] != null)
+                        {
+                            baseSlotNames.Add(baseRecipe.slotDataList[i].slotName);
+                        }
+                    }
+                }
+            }
+
+            // Measure standing, not mid-animation: the idle pose moves the feet below the floor and changes
+            // with the frame. The animator's default values are the bound pose (rest pose with DNA applied);
+            // the animator writes its own pose again on its next update.
+            Animator animator = umaData.animator != null ? umaData.animator : avatar.GetComponent<Animator>();
+            if (animator != null && animator.isActiveAndEnabled && animator.avatar != null)
+            {
+                animator.WriteDefaultValues();
+            }
+
+            if (MeasureSlotHeight(umaData, baseSlotNames, out height))
+            {
+                return true;
+            }
+            return MeasureSlotHeight(umaData, null, out height);
+        }
+
+        private bool MeasureSlotHeight(UMAData umaData, HashSet<string> slotNames, out float height)
+        {
+            height = 0f;
+            SkinnedMeshRenderer[] renderers = umaData.GetRenderers();
+            if (renderers == null || renderers.Length == 0)
+            {
+                return false;
+            }
+            UMARendererAsset[] rendererAssets = umaData.GetRendererAssets();
+
+            if (heightMeasureMesh == null)
+            {
+                heightMeasureMesh = new Mesh { name = "IconCreator Height Measure", hideFlags = HideFlags.HideAndDontSave };
+            }
+
+            float minY = float.MaxValue;
+            float maxY = float.MinValue;
+            var vertices = new List<Vector3>();
+            for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
+            {
+                SkinnedMeshRenderer renderer = renderers[rendererIndex];
+                if (renderer == null || renderer.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                // BakeMesh without useScale already carries the hierarchy's scale in its vertices, so only
+                // position and rotation take them to world space (localToWorldMatrix would scale them twice).
+                renderer.BakeMesh(heightMeasureMesh);
+                heightMeasureMesh.GetVertices(vertices);
+                Matrix4x4 toWorld = Matrix4x4.TRS(renderer.transform.position, renderer.transform.rotation, Vector3.one);
+
+                SlotData[] slots = umaData.umaRecipe.slotDataList;
+                for (int slotIndex = 0; slotIndex < slots.Length; slotIndex++)
+                {
+                    SlotData slot = slots[slotIndex];
+                    if (slot == null || slot.asset == null || slot.asset.meshData == null)
+                    {
+                        continue;
+                    }
+                    if (slotNames != null && !slotNames.Contains(GetUnbakedSlotName(slot.slotName)))
+                    {
+                        continue;
+                    }
+                    if (GetSlotRendererIndex(slot, rendererAssets) != rendererIndex)
+                    {
+                        continue;
+                    }
+
+                    int start = slot.vertexOffset;
+                    int end = start + slot.asset.meshData.vertexCount;
+                    if (start < 0 || end > vertices.Count)
+                    {
+                        continue;
+                    }
+                    for (int v = start; v < end; v++)
+                    {
+                        float y = toWorld.MultiplyPoint3x4(vertices[v]).y;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+
+            if (maxY <= minY)
+            {
+                return false;
+            }
+            height = maxY - minY;
+            return height > 0.01f;
+        }
+
+        // A race can build a base slot as a race-baked copy named "<slot>_baked_<race>".
+        private static string GetUnbakedSlotName(string slotName)
+        {
+            if (string.IsNullOrEmpty(slotName))
+            {
+                return slotName;
+            }
+            int bakedIndex = slotName.IndexOf("_baked_", StringComparison.OrdinalIgnoreCase);
+            return bakedIndex > 0 ? slotName.Substring(0, bakedIndex) : slotName;
+        }
+
+        private static int GetSlotRendererIndex(SlotData slot, UMARendererAsset[] rendererAssets)
+        {
+            if (rendererAssets != null)
+            {
+                for (int i = 0; i < rendererAssets.Length; i++)
+                {
+                    if (rendererAssets[i] == slot.rendererAsset)
+                    {
+                        return i;
+                    }
+                }
+            }
+            return slot.rendererAsset == null ? 0 : -1;
         }
 
         // Update is called once per frame

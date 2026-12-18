@@ -21,8 +21,8 @@ MonoBehaviour:
   - Human Male 3.0
   wardrobeRecipeThumbs:
   - race: Human Female 3.0
-    filename: 
-    thumb: {fileID: 0}
+    filename: Assets/UMA/UMA3/Wearables/Icons/Hair/Human Female 3.0/Hair_VeryShort_Recipe_c8fff4b1.png
+    thumb: {fileID: 21300000, guid: 70134d78d679e314591b6d3d3a0fe5f1, type: 3}
   - race: Human Male 3.0
     filename: 
     thumb: {fileID: 0}
@@ -38,6 +38,10 @@ MonoBehaviour:
   Hides: []
   HideTags: []
   suppressWardrobeSlots: []
+  declinedMeshHideSlots: []
+  declinedRaces: []
+  declinedSuppressSlots: []
+  declinedHides: []
   activeWardrobeSet: []
   MeshHideAssets: []
   MeshHideAssetCollections: []

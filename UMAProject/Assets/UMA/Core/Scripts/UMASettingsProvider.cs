@@ -284,6 +284,7 @@ namespace UMA
                 _ => UMASettings.NotifyProjectWindowTypeDisplayChanged());
 
             DrawBoolProperty("autoAddToGlobalLibrary", "Auto-add to Global Library", "If true, new slots, overlays and races are added to the Global Library when they are created, imported, duplicated or moved into the project, and removed when they are deleted. The library is saved once each import has finished. Assets with 'No Auto Add' set are skipped.");
+            DrawBoolProperty("openMarkdownInViewer", "Open Markdown in UMA Viewer", "If true, double-clicking a Markdown file in the Project window, or choosing Open on it, opens it in the UMA Markdown Viewer. If false, Markdown files open in the external text editor. The viewer's Edit button always opens the text editor.");
             DrawBoolProperty("ignoreBackupFolders","Ignore Backup Folders", "If true, UMA will ignore any folders named 'Backup' when indexing assets. This can help prevent issues with automatic backup systems.");
             DrawBoolProperty("showWelcomeToUMA", "Show Welcome Window", "If true, UMA will show the welcome window when the project is loaded");
             DrawBoolProperty(

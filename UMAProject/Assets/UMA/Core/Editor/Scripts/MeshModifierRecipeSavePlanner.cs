@@ -153,11 +153,57 @@ namespace UMA
             return new List<Plan> { plan };
         }
 
-        private static string SafeFileName(string name)
+        /// <summary>
+        /// Plans "Export All Blendshapes": one Mesh Modifier per blendshape, named after it, in
+        /// <paramref name="folder"/>, in the order given. Shapes with no modifiers (they move no vertex) get no file.
+        /// Names that are not valid file names are made valid, and two shapes never share a file: the later one
+        /// gets " 2", " 3" and so on (compared without case, as on Windows). A path that
+        /// <paramref name="takenByOtherAsset"/> reports as holding something other than a Mesh Modifier is passed
+        /// over the same way; an existing Mesh Modifier is replaced. No plan names a recipe: the export only writes files.
+        /// </summary>
+        public static List<Plan> PlanBlendshapeExport(IList<KeyValuePair<string, List<MeshModifier.Modifier>>> shapes,
+            string folder, Func<string, bool> takenByOtherAsset = null)
         {
+            var plans = new List<Plan>();
+            if (shapes == null)
+            {
+                return plans;
+            }
+            folder = string.IsNullOrEmpty(folder) ? "Assets" : folder.Replace('\\', '/').TrimEnd('/');
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, List<MeshModifier.Modifier>> shape in shapes)
+            {
+                if (shape.Value == null || shape.Value.Count == 0)
+                {
+                    continue;
+                }
+                string baseName = SafeFileName(shape.Key, "Blendshape");
+                string path = folder + "/" + baseName + ".asset";
+                for (int n = 2; used.Contains(path) || (takenByOtherAsset != null && takenByOtherAsset(path)); n++)
+                {
+                    path = folder + "/" + baseName + " " + n + ".asset";
+                }
+                used.Add(path);
+                var plan = new Plan { path = path };
+                foreach (MeshModifier.Modifier modifier in shape.Value)
+                {
+                    if (modifier != null)
+                    {
+                        plan.modifiers.Add(modifier);
+                    }
+                }
+                plans.Add(plan);
+            }
+            return plans;
+        }
+
+        private static string SafeFileName(string name, string fallback = "Recipe")
+        {
+            // Leading or trailing dots and spaces make names Windows will not keep.
+            name = name?.Trim().Trim('.').Trim();
             if (string.IsNullOrEmpty(name))
             {
-                return "Recipe";
+                return fallback;
             }
             char[] invalid = Path.GetInvalidFileNameChars();
             var chars = name.ToCharArray();

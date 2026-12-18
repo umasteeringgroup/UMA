@@ -11448,6 +11448,7 @@ GameObject:
   - component: {fileID: 7675010560257885701}
   - component: {fileID: 7675010560257885700}
   - component: {fileID: 7675010560257885699}
+  - component: {fileID: 287133649}
   m_Layer: 0
   m_Name: UMADynamicCharacterAvatar
   m_TagString: Untagged
@@ -13963,6 +13964,31 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &287133649
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 655638726771555688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbe2258402aa9a40b92b4420206280f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UMA_Core::UMA.UMAHairControl
+  headBoneName: Head
+  centerOffset: {x: 0, y: 0.09, z: 0}
+  sway: 1
+  movementSway: 0.2
+  turnSway: 0.15
+  windSway: 0.5
+  wind: {x: 0, y: 0, z: 0}
+  useWindZones: 1
+  gustiness: 0.5
+  springFrequency: 1.5
+  damping: 0.4
+  ripple: 0.3
+  rippleFrequency: 1.5
 --- !u!114 &7675010560257885694
 MonoBehaviour:
   m_ObjectHideFlags: 0

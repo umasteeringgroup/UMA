@@ -39,6 +39,8 @@ The selected race matters in three ways:
 - The RaceData's wardrobe regions populate the runtime `Region to Render` menu.
 - Each generated Sprite is assigned to the recipe as the thumbnail for this specific race. Existing thumbnails for other races are preserved.
 
+To make icons for several races in one run, list them in `Races To Render` instead (see [Generate Several Races](#generate-several-races)).
+
 ### 2. Establish the Character's Presentation
 
 Treat `DynamicAvatar1` as the neutral presentation character for the batch:
@@ -107,6 +109,8 @@ Custom races may use different region names. Add every custom region to an appro
 | Control | Purpose |
 | --- | --- |
 | `Avatar` | The Dynamic Character Avatar whose race, appearance, and available recipes are used. In the supplied scene this is `DynamicAvatar1`. |
+| `Normalize Character Height` | On by default. In Play Mode, scales the avatar once per race so its bare body is `Target Character Height` tall. See "Character Height" below. |
+| `Target Character Height` | The height in metres the bare body is scaled to. `2` matches the supplied camera framing. |
 | `Icon Dimensions` | Final width and height of camera-generated icons. |
 | `Capture Supersampling` | Renders the camera into a larger temporary texture, then downsamples to Icon Dimensions. `2` is the recommended balance of edge quality and capture cost. |
 | `Resize Texture Derived Thumbnails` | Resamples texture-derived crops to Icon Dimensions. When disabled, those crops retain their native pixel dimensions. |
@@ -119,6 +123,17 @@ Custom races may use different region names. Add every custom region to an appro
 Change **Icon Dimensions** to change the resolution of camera-generated icons. The assigned target
 Render Texture remains useful for camera preview and must use a supported non-None **Depth Stencil
 Format** in Unity 6.3; a 24-bit depth/stencil format is sufficient for thumbnail capture.
+
+### Character Height
+
+Races differ in height (for example, Human Female 3.0 stands about 1.70 m and Human Male 3.0 about 1.73 m). So that one set of cameras frames every race the same way, the Icon Creator scales `DynamicAvatar1` in Play Mode until its bare body, from the soles of the feet to the top of the head, is `Target Character Height` tall (2 m by default).
+
+- The height is measured once, after the first build of each race, from the race's own body slots (its base race recipe). Hair, hats and other wardrobe do not count, and changing wardrobe while icons render does not change the scale.
+- If the race changes during Play Mode, the new race is measured and scaled when it finishes building.
+- The scale is applied to the avatar's transform only in Play Mode, so it is undone when Play Mode ends. In Edit Mode the character shows at its real height, so check framing in Play Mode.
+- The Console logs each race's measured height and the scale used.
+
+Turn off `Normalize Character Height` to photograph characters at their real size.
 
 ## Framing and Art Direction
 
@@ -152,7 +167,7 @@ Use this for testing art direction or updating one category:
 4. Allow the batch to finish before starting another render.
 5. Inspect the generated folder and several updated recipes before processing more regions.
 
-`Render Now` processes every available `UMAWardrobeRecipe` in the selected region. It does not render only the wardrobe item currently worn by the avatar.
+`Render Now` processes every available `UMAWardrobeRecipe` in the selected region (only those in the `Recipe Folder` when one is set; see below). It does not render only the wardrobe item currently worn by the avatar.
 
 ### Generate Every Region
 
@@ -167,6 +182,39 @@ Use this after the race, cameras, lighting, and output folder have been validate
 `Generate All Icons` iterates all recipe regions returned by the UMA Asset Indexer for the active race. A region without a configured camera cannot produce camera-captured icons, so validate custom race mappings first.
 
 For a large library, generate one region as a proof batch before using `Generate All Icons`.
+
+### Limit Generation to a Folder
+
+Use this to make icons for one content pack or one set of new recipes, without touching the rest of the library:
+
+1. Before entering Play Mode, select `IconCreator` and set `Recipe Folder`. Type a project path such as `Assets/MyContent/Recipes`, or click `Browse` and pick a folder inside the project.
+2. Leave `Include Subfolders` on to also use recipes in folders below it, or turn it off to use only the recipes directly in the folder. The inspector shows how many wardrobe recipes it found.
+3. Enter Play Mode. The Game view's `Recipe Folder` line confirms which folder is used.
+4. Click `Render Now` for one region, or `Generate All Icons` for every region.
+
+While `Recipe Folder` is set, both buttons render only the `UMAWardrobeRecipe` assets in that folder that are available to the active race. No recipe from outside the folder is rendered or changed. Recipes in the folder that are not indexed, or are not compatible with the active race, get no icon and are listed in a Console warning. To make icons for other races, list them in `Races To Render`, or change `DynamicAvatar1 > Active Race` and run it again.
+
+The icons are written inside the folder itself, to `<Recipe Folder>/Icons/<Region>/<Race>`, not to `Root Folder`, so a content pack keeps its own icons. A folder inside a package cannot be written to, so its icons go to `Root Folder` instead.
+
+If the folder does not exist in the project, has no wardrobe recipes, or has none for the chosen region, nothing is rendered and the Game view says why. Clear `Recipe Folder` to render every recipe again.
+
+The folder limit applies in the Unity Editor only.
+
+### Generate Several Races
+
+`Races To Render` on the Icon Creator lists the races to make icons for. Leave it empty to render only the avatar's active race.
+
+1. Before entering Play Mode, select `IconCreator`. Under `Races To Render`, click `Add Race` (adds the avatar's active race first, then the next race in the library) or `Add All Races`, and pick each race from its menu. `Up` moves a race earlier in the order, `X` removes it, and `Clear` empties the list.
+2. Enter Play Mode. The Game view's `Races` line lists the races in the order they will run.
+3. Click `Render Now` for the selected region in every listed race, or `Generate All Icons` for every region of every listed race.
+
+For each race in turn, the Photobooth changes the avatar to that race, waits for it to build and be scaled to `Target Character Height`, renders its icons, and then moves on to the next race. The status line shows which race is running. When all races are done, the avatar is changed back to the race it started with, and the status line and Console give the recipe count per race.
+
+`Recipe Folder` still applies to every race. A race that has nothing to render (no recipe in the folder it can wear, or no such region for `Render Now`) is skipped and listed in a Console warning, and the run goes on with the next race. A race that is not in the library or does not finish building within two minutes is skipped the same way.
+
+Changes made to `Races To Render` during Play Mode are lost when Play Mode ends, like any other component change.
+
+You do not have to render every race. A race with no icon of its own shows the icon of a race it is cross-compatible with: `SpriteMale30`, `ElfMale30` and the other UMA 3 male races show the `Human Male 3.0` icon, and the female races show the `Human Female 3.0` icon. The race's own `Cross Compatibility Settings` give the order, and the races those are compatible with come after them. Only when none of those has an icon does the race show the first icon in the recipe's `Thumbnails` list. Render a race of its own when its icon should look different, for example because of its ears or body shape.
 
 ## What Happens During Generation
 

@@ -2164,6 +2164,14 @@ namespace UMA.CharacterSystem
         /// <param name="customChangeRaceOptions">flags for the race change options</param>
         public bool ChangeRace(string racename, ChangeRaceOptions customChangeRaceOptions = ChangeRaceOptions.useDefaults, bool ForceChange = false)
         {
+            // No race: the inspector stores None Set as an empty name. Unload before the race preset shortcut and
+            // before a pending build can refuse the change, so a build still in the queue is cancelled with it.
+            if (string.IsNullOrEmpty(racename) || racename == NO_RACE)
+            {
+                ChangeRace((RaceData)null, customChangeRaceOptions, ForceChange);
+                return true;
+            }
+
             // never been built, just use the race preset.
             if (activeRace.racedata == null && ForceChange == false)
             {
@@ -5310,6 +5318,12 @@ namespace UMA.CharacterSystem
             tm.Stop();
             Ticks_InitializeBuild += tm.ElapsedTicks;
 
+            if (activeRace.racedata == null && serializedRecipe == null)
+            {
+                // No race (Active Race is None Set, it was cleared with ChangeRace, or the name is not in the
+                // library) and no recipe: there is nothing to build, and LoadCharacter would throw.
+                return;
+            }
 
 
             List<string> HiddenSlots = new List<string>();
@@ -7033,7 +7047,9 @@ namespace UMA.CharacterSystem
 
 
         /// <summary>
-        /// Called when setting activeRace.data or name to null- destroys the generated renderer and bone game objects and sets the recipe and umaData to null
+        /// Called when setting activeRace.data or name to null- cancels a build in progress, releases the generated renderers,
+        /// meshes and textures, and empties the wardrobe and the recipe. The avatar object, its skeleton root and the children
+        /// that were added to it by hand are kept, so the avatar can be given a race again.
         /// </summary>
         private void UnloadAvatar()
         {
@@ -7042,18 +7058,23 @@ namespace UMA.CharacterSystem
                 return;
             }
 
-            if (!activeRace.isValid)
-            {
-                foreach (Transform child in gameObject.transform)
-                {
-                    UMAUtils.DestroySceneObject(child.gameObject);
-                }
-            }
+            // The race being left is still the active one here (its state has just been cached), so this cannot
+            // depend on the race being invalid. Only generated output is released: the children belong to the scene.
+            CancelNPCBuild();
+            Cleanup();
+            HideAndCleanup(false);
+            dirty = false;
             ClearSlots();
             serializedRecipe = null;
-            umaRecipe.ClearDna();
-            umaRecipe.SetSlots(new SlotData[0]);
-            umaRecipe.sharedColors = new OverlayColorData[0];
+            if (umaRecipe != null)
+            {
+                umaRecipe.ClearDna();
+                umaRecipe.SetSlots(Array.Empty<SlotData>());
+                umaRecipe.sharedColors = Array.Empty<OverlayColorData>();
+                umaRecipe.raceData = null;
+                // No slots are left, so this stops the bone animators (hair, tails) of the unloaded character.
+                SetupEmbeddedPhysics();
+            }
             animationController = null;
 
             if (gameObject.GetComponent<UMAExpressionPlayer>())

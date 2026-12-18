@@ -240,6 +240,15 @@ namespace UMA
             generator.GenerateSingleUMA(thisDCA.umaData, true);
         }
 
+        /// <summary>
+        /// True when a workflow may change this slot: it is shown, it is on the renderer the stage works on, and
+        /// its Edit box in the Slots panel is ticked.
+        /// </summary>
+        public bool IsSlotEditableByWorkflow(SlotData slot)
+        {
+            return slot != null && IsSlotEditable(slot) && IsSlotOnStageRenderer(slot) && IsSlotDisplayed(slot.slotName);
+        }
+
         /// <summary>Redraws the Scene view and the Vertex Editor window.</summary>
         public void RepaintEditors()
         {

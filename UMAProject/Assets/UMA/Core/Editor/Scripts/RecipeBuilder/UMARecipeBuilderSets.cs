@@ -125,6 +125,54 @@ namespace UMA.Editors.RecipeBuilder
             return string.Join("/", common, 0, length);
         }
 
+        /// <summary>
+        /// Where a scanned folder is now, after it was moved or renamed, going by where its assets are: the
+        /// folder of that name that most of them are under, or, when no folder above them has that name any
+        /// more (it was renamed), the folder they all share. Null when the assets say nothing.
+        /// </summary>
+        /// <param name="oldFolder">The folder as it was scanned ("Assets/Content/Pack").</param>
+        /// <param name="assetPaths">Where the assets that were found in it are now.</param>
+        public static string MovedFolder(string oldFolder, IEnumerable<string> assetPaths)
+        {
+            string old = Normalize(oldFolder);
+            if (old.Length == 0 || assetPaths == null) return null;
+            string name = old.Substring(old.LastIndexOf('/') + 1);
+            var counts = new Dictionary<string, int>();
+            string[] common = null;
+            int length = 0;
+            foreach (string assetPath in assetPaths)
+            {
+                string path = Normalize(assetPath);
+                int cut = path.LastIndexOf('/');
+                if (cut <= 0) continue;
+                string[] parts = path.Substring(0, cut).Split('/');
+                // The first folder of that name on the way down.
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    if (!string.Equals(parts[i], name, StringComparison.OrdinalIgnoreCase)) continue;
+                    string candidate = string.Join("/", parts, 0, i + 1);
+                    counts[candidate] = counts.TryGetValue(candidate, out int count) ? count + 1 : 1;
+                    break;
+                }
+                if (common == null)
+                {
+                    common = parts;
+                    length = parts.Length;
+                    continue;
+                }
+                int same = 0;
+                while (same < length && same < parts.Length && common[same] == parts[same]) same++;
+                length = same;
+            }
+            string best = null;
+            foreach (KeyValuePair<string, int> entry in counts)
+            {
+                if (best == null || entry.Value > counts[best] || (entry.Value == counts[best] && entry.Key.Length < best.Length)) best = entry.Key;
+            }
+            if (best != null) return best;
+            return common != null && length > 0 ? string.Join("/", common, 0, length) : null;
+        }
+
         private static string Normalize(string folder)
         {
             return (folder ?? string.Empty).Replace('\\', '/').Trim().TrimEnd('/');

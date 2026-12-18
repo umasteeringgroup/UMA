@@ -23,6 +23,10 @@ MonoBehaviour:
   - race: HumanFemale
     filename: 
     thumb: {fileID: 0}
+  - race: Human Female 3.0
+    filename: Assets/UMA/UMA3/Wearables/Icons/Hair/Human Female 3.0/woman-haircard
+      4_Recipe_b17a5eaf.png
+    thumb: {fileID: 21300000, guid: de50b13d1778e1c4cada24ae028052f6, type: 3}
   thumbnailFromTexture: 0
   thumbnailRect:
     serializedVersion: 2
@@ -35,6 +39,10 @@ MonoBehaviour:
   Hides: []
   HideTags: []
   suppressWardrobeSlots: []
+  declinedMeshHideSlots: []
+  declinedRaces: []
+  declinedSuppressSlots: []
+  declinedHides: []
   activeWardrobeSet: []
   MeshHideAssets: []
   MeshHideAssetCollections: []

@@ -2003,6 +2003,11 @@ namespace UMA
 			mesh.ClearBlendShapes();
 			if (blendShapes != null && blendShapes.Length > 0)
 			{
+				// Legacy combines can share slot frames. Filter only the arguments sent to Unity.
+				int index = umaData.RendererCount > 0 ? umaData.GetRendererIndex(renderer) : -1;
+				string prefix = index < 0 ? null : UMARendererAsset.RecalculationPrefix(
+					umaData.GetRendererAsset(index) ?? umaData.defaultRendererAsset);
+				bool hasUV0 = mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0);
 				for (int shapeIndex = 0; shapeIndex < blendShapes.Length; shapeIndex++)
 				{
 					if (blendShapes[shapeIndex] == null)
@@ -2030,12 +2035,13 @@ namespace UMA
 						Vector3[] deltaNormals = blendShapes[shapeIndex].frames[frameIndex].deltaNormals;
 						Vector3[] deltaTangents = blendShapes[shapeIndex].frames[frameIndex].deltaTangents;
 
-						if (UMABlendFrame.isAllZero(deltaNormals))
+						bool rebuild = prefix != null && name.StartsWith(prefix, StringComparison.Ordinal);
+						if (rebuild || UMABlendFrame.isAllZero(deltaNormals))
 						{
 							deltaNormals = null;
 						}
 
-						if (UMABlendFrame.isAllZero(deltaTangents))
+						if ((rebuild && hasUV0) || UMABlendFrame.isAllZero(deltaTangents))
 						{
 							deltaTangents = null;
 						}

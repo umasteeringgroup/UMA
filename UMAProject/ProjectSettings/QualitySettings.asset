@@ -219,8 +219,4 @@ QualitySettings:
     terrainMaxTrees: 50
     excludedTargetPlatforms: []
   m_TextureMipmapLimitGroupNames: []
-  m_PerPlatformDefaultQuality:
-    Android: 0
-    Nintendo Switch 2: 0
-    Standalone: 3
-    WebGL: 1
+  m_PerPlatformDefaultQuality: {}

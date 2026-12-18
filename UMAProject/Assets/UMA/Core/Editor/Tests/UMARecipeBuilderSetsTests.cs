@@ -185,6 +185,9 @@ namespace UMA.Editors.Tests
 
             // With no test avatar nothing is tested, and there is nothing to take off.
             Assert.AreEqual(0, window.TestAll(window.Plan.recipes, "Set", false));
+            // That is a warning, so it is said at the bottom of the window; there are no rows to view.
+            StringAssert.Contains("test avatar", window.Status);
+            Assert.AreEqual(0, window.TestNotes.Count);
             Assert.AreEqual(0, window.RemoveTests(window.Plan.recipes, "Set"));
             Assert.IsFalse(window.IsTested(window.Plan.recipes[0]));
         }

@@ -33,12 +33,14 @@ namespace UMA.Editors
         private const string PreviewPrefsPrefix = "UMA.RigProfileEditor.Preview.";
         private const string MirrorPrefsKey = "UMA.RigProfileEditor.Mirror";
         private const string FrameBonePrefsKey = "UMA.RigProfileEditor.FrameBoneOnSelect";
+        private const string MoveLocalPrefsKey = "UMA.RigProfileEditor.MoveLocal";
         // The smallest box a bone is framed with, so one vertex or a short joint does not fill the view.
         private const float MinimumBoneFrameSize = 0.12f;
         private const double MinimumRefreshInterval = 0.03;
         private const int MaximumSceneDots = 80;
         private static readonly string[] FilterLabels = { "All", "Favorites", "Edited", "Used by preview" };
         private static readonly string[] HandleLabels = { "Move", "Rotate", "Scale" };
+        private static readonly string[] MoveSpaceLabels = { "Global", "Local" };
         private static readonly string[] PoseLabels = { "Rest pose", "T-pose" };
         private static readonly string[] BrushLabels = { "Off", "Show", "Hide" };
         private static readonly string[] EffectorHandleLabels = { "Move", "Rotate", "Size" };
@@ -74,6 +76,8 @@ namespace UMA.Editors
         [SerializeField] private bool livePreview = true;
         [SerializeField] private bool showPreviewSetup = true;
         [SerializeField] private HandleMode handleMode = HandleMode.Move;
+        // The Move handle's arrows: along the character's axes (Global), or along the bone's or effector's own (Local).
+        [NonSerialized] private bool moveLocal;
         [SerializeField] private bool mirror = true;
         [SerializeField] private bool showMeshHideSection;
         [SerializeField] private bool showMeshHidesInPreview = true;
@@ -445,6 +449,7 @@ namespace UMA.Editors
             treeDirty = true;
             mirror = EditorPrefs.GetBool(MirrorPrefsKey, true);
             frameBoneOnSelect = EditorPrefs.GetBool(FrameBonePrefsKey, true);
+            moveLocal = EditorPrefs.GetBool(MoveLocalPrefsKey, false);
             SceneView.duringSceneGui -= OnSceneGUI;
             SceneView.duringSceneGui += OnSceneGUI;
             EditorApplication.update -= OnEditorUpdate;
@@ -1646,6 +1651,24 @@ namespace UMA.Editors
                 SceneView.RepaintAll();
             }
             EditorGUILayout.EndHorizontal();
+            DrawMoveSpaceRow("Local: along the effector's own axes, as its Rotation turns them.");
+        }
+
+        /// <summary>Global or Local for the arrows of the Move handle. It is remembered between sessions.</summary>
+        private void DrawMoveSpaceRow(string localMeaning)
+        {
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.PrefixLabel(new GUIContent("Move along", "Which way the arrows of the Move handle point. Global: along the character's axes. " + localMeaning +
+                                                                     " The Position values stay in the character's space either way."));
+            EditorGUI.BeginChangeCheck();
+            int space = GUILayout.Toolbar(moveLocal ? 1 : 0, MoveSpaceLabels);
+            if (EditorGUI.EndChangeCheck())
+            {
+                moveLocal = space == 1;
+                EditorPrefs.SetBool(MoveLocalPrefsKey, moveLocal);
+                SceneView.RepaintAll();
+            }
+            EditorGUILayout.EndHorizontal();
         }
 
         /// <summary>
@@ -1703,7 +1726,7 @@ namespace UMA.Editors
             {
                 case HandleMode.Move:
                 {
-                    Vector3 moved = Handles.PositionHandle(world, avatar.rotation);
+                    Vector3 moved = Handles.PositionHandle(world, moveLocal ? worldRotation : avatar.rotation);
                     newPosition = effector.position + (avatar.InverseTransformPoint(moved) - centre);
                     break;
                 }
@@ -2263,6 +2286,7 @@ namespace UMA.Editors
                 SceneView.RepaintAll();
             }
             EditorGUILayout.EndHorizontal();
+            DrawMoveSpaceRow("Local: along the bone's own rest axes, the ones Scale acts along.");
 
             EditorGUILayout.BeginHorizontal();
             using (new EditorGUI.DisabledScope(!hasEntry))
@@ -2688,7 +2712,9 @@ namespace UMA.Editors
             {
                 case HandleMode.Move:
                 {
-                    Vector3 moved = Handles.PositionHandle(world, avatar.rotation);
+                    // Local: the arrows follow the bone's own rest axes, as the Scale handle does. The offset is kept in the character's space.
+                    Quaternion moveFrame = moveLocal ? avatar.rotation * Quaternion.Normalize(boneToAvatar.rotation) : avatar.rotation;
+                    Vector3 moved = Handles.PositionHandle(world, moveFrame);
                     offset = avatar.InverseTransformPoint(moved) - jointAvatar;
                     break;
                 }

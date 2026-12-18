@@ -224,6 +224,30 @@ namespace UMA.Tests
             Assert.That(Reused, Is.EqualTo(before + 1));
         }
 
+        // The Avatar is built with the character at scale 1, so a scaled character's humanScale matches the unscaled
+        // one and animation keeps its feet on the floor. Built while scaled, humanScale grew with the scale and the
+        // animated character floated (Photobooth, Human Male 3.0 at scale 1.17: feet 0.17 m above the floor).
+        [Test]
+        public void ScaledCharacterBuildsTheSameAvatarAsAnUnscaledOne()
+        {
+            RigUpdate();
+            float unscaledHumanScale = data.animator.humanScale;
+            Vector3 scale = new Vector3(1.25f, 1.25f, 1.25f);
+            data.transform.localScale = scale;
+
+            ForgetAvatarRecord();
+            RigUpdate();
+            Assert.That(data.animator.humanScale, Is.EqualTo(unscaledHumanScale).Within(1e-4f));
+            Assert.That(data.transform.localScale, Is.EqualTo(scale), "The character's own scale is restored after the build.");
+
+            // Scaling an already built character does not need a new Avatar.
+            Avatar avatar = data.animator.avatar;
+            data.transform.localScale = new Vector3(0.8f, 0.8f, 0.8f);
+            RigUpdate();
+            Assert.That(data.animator.avatar, Is.SameAs(avatar));
+            Assert.That(data.animator.humanScale, Is.EqualTo(unscaledHumanScale).Within(1e-4f));
+        }
+
         [Test]
         public void KeepAvatarStillSkipsTheAvatarStepEntirely()
         {

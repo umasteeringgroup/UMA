@@ -572,6 +572,8 @@ namespace UMA
             d.Value(settings?.blendShapes?.Keys.OrderBy(name => name, StringComparer.Ordinal).ToArray());
             d.Value(settings?.ignoreBlendShapes ?? false); d.Value(settings?.loadAllFrames ?? true);
             d.Value(settings?.loadNormals ?? true); d.Value(settings?.loadTangents ?? true);
+            // A prefix edit changes the channels stored in a retained private mesh.
+            d.Value(UMARendererAsset.RecalculationPrefix(UMARendererAsset.ResolveRendererAsset(data, materials)));
             d.Value(settings?.forceBakedBlendShapeValue ?? false); d.Value(settings?.forcedBakedBlendShapeValue ?? .5f);
             d.Value(settings?.filteredBlendshapes);
             var baked = new SortedDictionary<string, float>(StringComparer.Ordinal);

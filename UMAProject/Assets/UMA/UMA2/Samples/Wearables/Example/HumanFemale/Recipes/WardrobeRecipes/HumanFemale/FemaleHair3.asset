@@ -23,6 +23,9 @@ MonoBehaviour:
   - race: HumanFemale
     filename: 
     thumb: {fileID: 21300000, guid: 03c6257f7fe1aa149852f48c96f60e17, type: 3}
+  - race: Human Female 3.0
+    filename: Assets/UMA/UMA3/Wearables/Icons/Hair/Human Female 3.0/FemaleHair3_bdae23df.png
+    thumb: {fileID: 21300000, guid: 5f3c77eb17feb8e4387849bc76f48861, type: 3}
   thumbnailFromTexture: 0
   thumbnailRect:
     serializedVersion: 2
@@ -35,6 +38,10 @@ MonoBehaviour:
   Hides: []
   HideTags: []
   suppressWardrobeSlots: []
+  declinedMeshHideSlots: []
+  declinedRaces: []
+  declinedSuppressSlots: []
+  declinedHides: []
   activeWardrobeSet: []
   MeshHideAssets: []
   MeshHideAssetCollections: []

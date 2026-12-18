@@ -342,17 +342,17 @@ namespace UMA.Editors.Tests
         public void RecipeThatSuppressesUnderwearAlsoSuppressesTheUma3UnderlayersOnce()
         {
             UMAWardrobeRecipe recipe = CopyRecipe(MaleHandsMid);
-            recipe.suppressWardrobeSlots = new List<string> { "Legs", "underwear", "BottomUnderlayer" };
+            recipe.suppressWardrobeSlots = new List<string> { "Legs", "underwear" };
             EditorUtility.SetDirty(recipe);
             AssetDatabase.SaveAssetIfDirty(recipe);
 
             UMALegacyRecipeFixResult r = UMALegacyRecipeLibraryHook.Apply(recipe, true);
 
-            Assert.That(r.SuppressionsAdded, Is.EqualTo(new[] { "TopUnderlayer" }), "Only the missing underlayer, the name matched without case.");
+            Assert.That(r.SuppressionsAdded, Is.EqualTo(new[] { "TopUnderlayer", "BottomUnderlayer" }), "Both underlayers, the name matched without case.");
             Assert.That(r.Changed, Is.True);
             Assert.That(r.Saved, Is.True);
             Assert.That(r.Describe(), Does.Contain("+suppress TopUnderlayer"));
-            Assert.That(recipe.suppressWardrobeSlots, Is.EqualTo(new[] { "Legs", "underwear", "BottomUnderlayer", "TopUnderlayer" }), "What it suppressed stays.");
+            Assert.That(recipe.suppressWardrobeSlots, Is.EqualTo(new[] { "Legs", "underwear", "TopUnderlayer", "BottomUnderlayer" }), "What it suppressed stays.");
             Assert.That(DiskText(recipe), Does.Contain("TopUnderlayer"));
 
             UMALegacyRecipeFixResult again = UMALegacyRecipeLibraryHook.Apply(recipe, true);
@@ -361,6 +361,8 @@ namespace UMA.Editors.Tests
 
             Assert.That(UMALegacyRecipeLibraryHook.UnderlayersToSuppress(new List<string> { "Legs" }), Is.Empty, "No Underwear, nothing to add.");
             Assert.That(UMALegacyRecipeLibraryHook.UnderlayersToSuppress(new List<string> { "Underwear" }), Is.EqualTo(UMALegacyRecipeLibraryHook.UnderlayerSlots));
+            Assert.That(UMALegacyRecipeLibraryHook.UnderlayersToSuppress(new List<string> { "Underwear", "TopUnderlayer" }), Is.Empty, "A top that takes off the top underlayer only keeps the bottom one.");
+            Assert.That(UMALegacyRecipeLibraryHook.UnderlayersToSuppress(new List<string> { "underwear", "bottomunderlayer" }), Is.Empty, "A bottom keeps the top underlayer, names matched without case.");
         }
 
         [Test]

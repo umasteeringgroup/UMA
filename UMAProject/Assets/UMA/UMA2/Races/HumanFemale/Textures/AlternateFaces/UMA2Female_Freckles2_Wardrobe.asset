@@ -19,7 +19,10 @@ MonoBehaviour:
   compatibleRaces:
   - HumanFemale
   - Human Female 3.0
-  wardrobeRecipeThumbs: []
+  wardrobeRecipeThumbs:
+  - race: Human Female 3.0
+    filename: Assets/UMA/UMA3/Wearables/Icons/Face/Human Female 3.0/UMA2Female_Freckles2_Wardrobe_345cb0de.png
+    thumb: {fileID: 21300000, guid: 1fe108df3ef57d7408d4db7ca6c7e5d2, type: 3}
   thumbnailFromTexture: 0
   thumbnailRect:
     serializedVersion: 2
@@ -33,6 +36,9 @@ MonoBehaviour:
   HideTags: []
   suppressWardrobeSlots: []
   declinedMeshHideSlots: []
+  declinedRaces: []
+  declinedSuppressSlots: []
+  declinedHides: []
   activeWardrobeSet: []
   MeshHideAssets: []
   MeshHideAssetCollections: []

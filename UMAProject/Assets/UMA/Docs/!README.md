@@ -26,6 +26,8 @@ Artists creating new content should continue with:
 
 You can open these guides inside Unity from `UMA > View Documentation`.
 
+Double-clicking a Markdown file in the Project window, or choosing **Open** on it, also opens it in the UMA Markdown Viewer. The viewer's **Edit** button opens the file in your text editor. To send Markdown files straight to the text editor, clear `Open Markdown in UMA Viewer` in `Project Settings > UMA` (Editor Settings).
+
 ## How UMA Fits Together
 
 - A `RaceData` asset defines a character type, its base recipe, skeleton, DNA, animation options, and compatibility.

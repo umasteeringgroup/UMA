@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 114399585086637844}
   - component: {fileID: 114169318936026688}
   - component: {fileID: 8908717652351854637}
+  - component: {fileID: 4985542389539402532}
   m_Layer: 0
   m_Name: UMADynamicCharacterAvatar-LOD
   m_TagString: Untagged
@@ -1467,6 +1468,9 @@ MonoBehaviour:
   disableUMAExpressionPlayerAtLOD: -1
   disableDynamicExpressionPlayerAtLOD: -1
   disableHairControlAtLOD: -1
+  clearPropertyBlocksAtLOD: -1
+  dropSecondPassAtLOD: -1
+  disableShadowsAtLOD: -1
   lodTunings: []
   UsePercentageBuffer: 1
   BufferPercent: 0.1
@@ -1498,6 +1502,31 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &4985542389539402532
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 153068}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbe2258402aa9a40b92b4420206280f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UMA_Core::UMA.UMAHairControl
+  headBoneName: Head
+  centerOffset: {x: 0, y: 0.09, z: 0}
+  sway: 1
+  movementSway: 0.2
+  turnSway: 0.15
+  windSway: 0.5
+  wind: {x: 0, y: 0, z: 0}
+  useWindZones: 1
+  gustiness: 0.5
+  springFrequency: 1.5
+  damping: 0.4
+  ripple: 0.3
+  rippleFrequency: 1.5
 --- !u!1 &3962808774503121115
 GameObject:
   m_ObjectHideFlags: 0

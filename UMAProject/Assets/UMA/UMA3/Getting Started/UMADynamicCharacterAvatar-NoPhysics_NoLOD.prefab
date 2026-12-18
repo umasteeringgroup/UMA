@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 656791023206926159}
   - component: {fileID: 8298183186808023158}
   - component: {fileID: 615601329001234525}
+  - component: {fileID: 3941021141031521228}
   m_Layer: 0
   m_Name: UMADynamicCharacterAvatar-NoPhysics_NoLOD
   m_TagString: Untagged
@@ -1475,6 +1476,31 @@ MonoBehaviour:
   currentHealth: 3
   pursuitDuration: 15
   pursuitStoppingDistance: 1.25
+--- !u!114 &3941021141031521228
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 615601329001387447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbe2258402aa9a40b92b4420206280f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UMA_Core::UMA.UMAHairControl
+  headBoneName: Head
+  centerOffset: {x: 0, y: 0.09, z: 0}
+  sway: 1
+  movementSway: 0.2
+  turnSway: 0.15
+  windSway: 0.5
+  wind: {x: 0, y: 0, z: 0}
+  useWindZones: 1
+  gustiness: 0.5
+  springFrequency: 1.5
+  damping: 0.4
+  ripple: 0.3
+  rippleFrequency: 1.5
 --- !u!1 &4500705369427787904
 GameObject:
   m_ObjectHideFlags: 0

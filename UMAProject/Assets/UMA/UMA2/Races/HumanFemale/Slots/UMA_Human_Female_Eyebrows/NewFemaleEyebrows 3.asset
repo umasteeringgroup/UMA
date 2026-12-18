@@ -35,6 +35,10 @@ MonoBehaviour:
   - race: HumanGirl
     filename: 
     thumb: {fileID: 0}
+  - race: Human Female 3.0
+    filename: Assets/UMA/UMA3/Wearables/Icons/Eyebrows/Human Female 3.0/NewFemaleEyebrows
+      3_67694afb.png
+    thumb: {fileID: 21300000, guid: 28eda3d851d522444a94cbfc37b14f6c, type: 3}
   thumbnailFromTexture: 0
   thumbnailRect:
     serializedVersion: 2
@@ -47,6 +51,10 @@ MonoBehaviour:
   Hides: []
   HideTags: []
   suppressWardrobeSlots: []
+  declinedMeshHideSlots: []
+  declinedRaces: []
+  declinedSuppressSlots: []
+  declinedHides: []
   activeWardrobeSet: []
   MeshHideAssets: []
   MeshHideAssetCollections: []

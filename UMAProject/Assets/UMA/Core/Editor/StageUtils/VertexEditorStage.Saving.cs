@@ -292,7 +292,7 @@ namespace UMA
         /// character build uses the slot as saved. Without this a race with prebaked blendshapes keeps
         /// wearing the old mesh until the Editor restarts.
         /// </summary>
-        private static void ReleaseSlotFromLibrary(SlotDataAsset slot)
+        internal static void ReleaseSlotFromLibrary(SlotDataAsset slot)
         {
             // A copy that only exists in memory has nothing behind it to load again.
             if (slot == null || !EditorUtility.IsPersistent(slot))
@@ -522,7 +522,7 @@ namespace UMA
         /// The slot asset in the project for a slot the character wears: the slot itself when it is an asset, otherwise the
         /// Global Library's slot of that name (a race-baked copy is named after its base slot plus "_baked_" and the race).
         /// </summary>
-        private static SlotDataAsset ProjectSlotAsset(SlotDataAsset worn)
+        internal static SlotDataAsset ProjectSlotAsset(SlotDataAsset worn)
         {
             if (worn == null) return null;
             if (EditorUtility.IsPersistent(worn)) return worn;

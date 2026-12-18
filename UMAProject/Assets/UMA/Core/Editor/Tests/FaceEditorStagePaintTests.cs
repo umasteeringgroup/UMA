@@ -205,6 +205,70 @@ namespace UMA.Editors.Tests
             Assert.That(restored.triangleFlags[0][0], Is.True);
         }
 
+        [Test]
+        public void TheToolAndItsSettingsAreKeptForTheNextSession()
+        {
+            const string prefix = "UMA.FaceEditorStage.Tool.";
+            string[] intKeys = { "Tool", "CopyLODMode" };
+            string[] boolKeys = { "MirrorX", "CullBackfaces", "HideFaces" };
+            // What the machine has now is put back afterwards.
+            var hadKeys = new Dictionary<string, object>();
+            foreach (string key in intKeys) if (EditorPrefs.HasKey(prefix + key)) hadKeys[key] = EditorPrefs.GetInt(prefix + key);
+            foreach (string key in boolKeys) if (EditorPrefs.HasKey(prefix + key)) hadKeys[key] = EditorPrefs.GetBool(prefix + key);
+            if (EditorPrefs.HasKey(prefix + "Radius")) hadKeys["Radius"] = EditorPrefs.GetFloat(prefix + "Radius");
+            if (EditorPrefs.HasKey(prefix + "BrushTexture")) hadKeys["BrushTexture"] = EditorPrefs.GetString(prefix + "BrushTexture");
+            try
+            {
+                // A stage that was never opened writes nothing.
+                EditorPrefs.DeleteKey(prefix + "Tool");
+                SetBrush("Square");
+                InvokeStage("SaveToolPrefsIfChanged");
+                Assert.That(EditorPrefs.HasKey(prefix + "Tool"), Is.False);
+
+                InvokeStage("LoadToolPrefs");
+                SetBrush("Circle");
+                SetField("paintMode", true);
+                SetField("paintBrushRadius", 0.033f);
+                SetField("paintMirrorX", true);
+                SetField("rubberBandCullBackfaces", false);
+                SetField("paintAddMode", false);
+                SetField("lodGenerationStrategy", MeshHideAsset.TriangleHideStrategy.Weighted);
+                InvokeStage("SaveToolPrefsIfChanged");
+
+                FaceEditorStage previous = stage;
+                stage = Track(ScriptableObject.CreateInstance<FaceEditorStage>());
+                InvokeStage("LoadToolPrefs");
+                Assert.That(GetField("paintBrushMode").ToString(), Is.EqualTo("Circle"));
+                Assert.That((bool)GetField("paintMode"), Is.True);
+                Assert.That((float)GetField("paintBrushRadius"), Is.EqualTo(0.033f).Within(1e-6f));
+                Assert.That((bool)GetField("paintMirrorX"), Is.True);
+                Assert.That((bool)GetField("rubberBandCullBackfaces"), Is.False);
+                Assert.That((bool)GetField("paintAddMode"), Is.False);
+                Assert.That(GetField("lodGenerationStrategy"), Is.EqualTo(MeshHideAsset.TriangleHideStrategy.Weighted));
+
+                // The Select tool is not a brush, and comes back as itself.
+                SetField("paintMode", false);
+                InvokeStage("SaveToolPrefsIfChanged");
+                stage = Track(ScriptableObject.CreateInstance<FaceEditorStage>());
+                InvokeStage("LoadToolPrefs");
+                Assert.That((bool)GetField("paintMode"), Is.False);
+                stage = previous;
+            }
+            finally
+            {
+                foreach (string key in intKeys)
+                {
+                    if (hadKeys.TryGetValue(key, out object value)) EditorPrefs.SetInt(prefix + key, (int)value); else EditorPrefs.DeleteKey(prefix + key);
+                }
+                foreach (string key in boolKeys)
+                {
+                    if (hadKeys.TryGetValue(key, out object value)) EditorPrefs.SetBool(prefix + key, (bool)value); else EditorPrefs.DeleteKey(prefix + key);
+                }
+                if (hadKeys.TryGetValue("Radius", out object radius)) EditorPrefs.SetFloat(prefix + "Radius", (float)radius); else EditorPrefs.DeleteKey(prefix + "Radius");
+                if (hadKeys.TryGetValue("BrushTexture", out object texture)) EditorPrefs.SetString(prefix + "BrushTexture", (string)texture); else EditorPrefs.DeleteKey(prefix + "BrushTexture");
+            }
+        }
+
         private object InvokeStage(string method, params object[] args) => typeof(FaceEditorStage).GetMethod(method, PrivateInstance).Invoke(stage, args);
 
         private static BitArray[] GetLODMask(MeshHideAsset mask, int lod) =>

@@ -349,22 +349,18 @@ namespace UMA.CharacterSystem.Editors
                 if (EditorGUI.EndChangeCheck())
                 {
                     wasChanged = true;
-                    bool okToProcess = true;
-                    // check to see if we changed it while playing, and if so, don't do it again.
+                    string chosenRace = thisRaceSetter.FindPropertyRelative("name").stringValue;
                     if (Application.isPlaying)
                     {
-                        if (thisDCA.activeRace.data != null)
+                        // Build only after a change to a race: None Set unloads the avatar and leaves nothing to build.
+                        if (ApplyPlayModeRace(serializedObject, chosenRace))
                         {
-                            if (thisDCA.activeRace.data.raceName == (string)thisRaceSetter.FindPropertyRelative("name").stringValue)
-                            {
-                                okToProcess = false;
-                            }
+                            GenerateSingleUMA(thisDCA.rebuildSkeleton);
                         }
                     }
-
-                    if (okToProcess && thisDCA.editorTimeGeneration)
+                    else if (thisDCA.editorTimeGeneration)
                     {
-                        thisDCA.ChangeRace((string)thisRaceSetter.FindPropertyRelative("name").stringValue, DynamicCharacterAvatar.ChangeRaceOptions.useDefaults, true);
+                        thisDCA.ChangeRace(chosenRace, DynamicCharacterAvatar.ChangeRaceOptions.useDefaults, true);
                         //Changing the race may cause umaRecipe, animationController to change so forcefully update these too
                         //umaRecipe.objectReferenceValue = thisDCA.serializedRecipe;
                         animationController.objectReferenceValue = thisDCA.animationController;
@@ -2051,6 +2047,27 @@ namespace UMA.CharacterSystem.Editors
             {
                 serializedObject.ApplyModifiedProperties();
             }
+        }
+
+        /// <summary>
+        /// Play mode: gives the running avatar the race chosen in the Active Race dropdown. The dropdown only stages the
+        /// new name, so the avatar still has the old one and can cache that race's outfit before it changes. The inspector
+        /// is then refreshed from the avatar: applying its older copy would put removed slots and renderers back.
+        /// </summary>
+        /// <returns>True when the avatar now has a race to build.</returns>
+        internal static bool ApplyPlayModeRace(SerializedObject avatar, string chosenRace)
+        {
+            var dca = (DynamicCharacterAvatar)avatar.targetObject;
+            RaceData current = dca.activeRace.racedata;
+            if (current != null && current.raceName == chosenRace)
+            {
+                // Already this race (changed from a script, for example): the staged name is applied with the
+                // inspector's other changes, and there is nothing to rebuild.
+                return false;
+            }
+            bool changed = dca.ChangeRace(chosenRace, DynamicCharacterAvatar.ChangeRaceOptions.useDefaults, true);
+            avatar.Update();
+            return changed && dca.activeRace.isValid;
         }
 
         public void GenerateSingleUMA(bool rebuild = false)

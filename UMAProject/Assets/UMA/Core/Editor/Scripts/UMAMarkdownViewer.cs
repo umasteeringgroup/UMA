@@ -85,6 +85,7 @@ namespace UMA.Editors
         private Button reloadButton;
         private Button pingButton;
         private Button copyPathButton;
+        private Button editButton;
         private Button zoomResetButton;
         private Slider zoomSlider;
         private Toggle outlineToggle;
@@ -141,6 +142,40 @@ namespace UMA.Editors
             window.Show();
             window.Focus();
             return window;
+        }
+
+        // True only while the Edit button hands the file to Unity's own open, so that the
+        // handler below lets it through to the external text editor.
+        private static bool openingInTextEditor;
+
+        /// <summary>
+        /// Double-click and Open on a Markdown file in the Project window. Shows the file in the
+        /// viewer when the UMA setting "Open Markdown in UMA Viewer" is on (the default);
+        /// otherwise Unity opens it in the external text editor as before.
+        /// </summary>
+        [UnityEditor.Callbacks.OnOpenAsset(0)]
+        private static bool OpenMarkdownAsset(EntityId entityId, int line)
+        {
+            _ = line;
+            UnityEngine.Object asset = EditorUtility.EntityIdToObject(entityId);
+            string path = asset != null ? AssetDatabase.GetAssetPath(asset) : null;
+            if (!IsMarkdownPath(path))
+            {
+                return false;
+            }
+
+            if (!ShouldOpenInViewer(path, UMASettings.OpenMarkdownInViewer, openingInTextEditor))
+            {
+                return false;
+            }
+
+            Open(path);
+            return true;
+        }
+
+        private static bool ShouldOpenInViewer(string candidatePath, bool settingEnabled, bool textEditorRequested)
+        {
+            return settingEnabled && !textEditorRequested && IsMarkdownPath(candidatePath);
         }
 
         private void OnEnable()
@@ -425,9 +460,12 @@ namespace UMA.Editors
             reloadButton = CreateToolbarButton("Reload", Reload, 56f);
             pingButton = CreateToolbarButton("Ping", PingCurrentAsset, 42f);
             copyPathButton = CreateToolbarButton("Path", CopyCurrentAssetPath, 42f);
+            editButton = CreateToolbarButton("Edit", OpenCurrentAssetInTextEditor, 42f);
+            editButton.tooltip = "Open this file in the external text editor.";
             toolbar.Add(reloadButton);
             toolbar.Add(pingButton);
             toolbar.Add(copyPathButton);
+            toolbar.Add(editButton);
 
             Label zoomLabel = new Label("Zoom");
             zoomLabel.style.unityTextAlign = TextAnchor.MiddleRight;
@@ -542,6 +580,7 @@ namespace UMA.Editors
             reloadButton?.SetEnabled(hasAsset);
             pingButton?.SetEnabled(hasAsset);
             copyPathButton?.SetEnabled(hasAsset);
+            editButton?.SetEnabled(hasAsset);
 
             if (zoomSlider != null)
             {
@@ -589,6 +628,34 @@ namespace UMA.Editors
 
             EditorGUIUtility.systemCopyBuffer = assetPath;
             SetStatus("Copied path to clipboard.");
+        }
+
+        private void OpenCurrentAssetInTextEditor()
+        {
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                return;
+            }
+
+            UnityEngine.Object markdownAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(assetPath);
+            if (markdownAsset == null)
+            {
+                SetStatus("Markdown file not found: " + assetPath);
+                return;
+            }
+
+            // Unity's own open, with the viewer's handler stepping aside for this one call.
+            openingInTextEditor = true;
+            try
+            {
+                AssetDatabase.OpenAsset(markdownAsset);
+            }
+            finally
+            {
+                openingInTextEditor = false;
+            }
+
+            SetStatus("Opened in the text editor.");
         }
 
         private void SetStatus(string message)

@@ -6772,6 +6772,7 @@ GameObject:
   - component: {fileID: 215174413}
   - component: {fileID: 215174417}
   - component: {fileID: 215174418}
+  - component: {fileID: 383961603}
   m_Layer: 0
   m_Name: UMADynamicCharacterAvatar (6)
   m_TagString: Untagged
@@ -8427,6 +8428,31 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &383961603
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 215174411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbe2258402aa9a40b92b4420206280f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UMA_Core::UMA.UMAHairControl
+  headBoneName: Head
+  centerOffset: {x: 0, y: 0.09, z: 0}
+  sway: 1
+  movementSway: 0.2
+  turnSway: 0.15
+  windSway: 0.5
+  wind: {x: 0, y: 0, z: 0}
+  useWindZones: 1
+  gustiness: 0.5
+  springFrequency: 1.5
+  damping: 0.4
+  ripple: 0.3
+  rippleFrequency: 1.5
 --- !u!4 &215174416
 Transform:
   m_ObjectHideFlags: 0
@@ -18413,6 +18439,7 @@ GameObject:
   - component: {fileID: 537818612}
   - component: {fileID: 537818616}
   - component: {fileID: 537818617}
+  - component: {fileID: 1908857729}
   m_Layer: 0
   m_Name: UMADynamicCharacterAvatar (8)
   m_TagString: Untagged
@@ -20068,6 +20095,31 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &1908857729
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 537818610}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbe2258402aa9a40b92b4420206280f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UMA_Core::UMA.UMAHairControl
+  headBoneName: Head
+  centerOffset: {x: 0, y: 0.09, z: 0}
+  sway: 1
+  movementSway: 0.2
+  turnSway: 0.15
+  windSway: 0.5
+  wind: {x: 0, y: 0, z: 0}
+  useWindZones: 1
+  gustiness: 0.5
+  springFrequency: 1.5
+  damping: 0.4
+  ripple: 0.3
+  rippleFrequency: 1.5
 --- !u!4 &537818615
 Transform:
   m_ObjectHideFlags: 0
@@ -20204,6 +20256,7 @@ GameObject:
   - component: {fileID: 539042691}
   - component: {fileID: 539042690}
   - component: {fileID: 539042694}
+  - component: {fileID: 850348639}
   m_Layer: 0
   m_Name: UMADynamicCharacterAvatar (5)
   m_TagString: Untagged
@@ -21818,6 +21871,31 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &850348639
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 539042688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbe2258402aa9a40b92b4420206280f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UMA_Core::UMA.UMAHairControl
+  headBoneName: Head
+  centerOffset: {x: 0, y: 0.09, z: 0}
+  sway: 1
+  movementSway: 0.2
+  turnSway: 0.15
+  windSway: 0.5
+  wind: {x: 0, y: 0, z: 0}
+  useWindZones: 1
+  gustiness: 0.5
+  springFrequency: 1.5
+  damping: 0.4
+  ripple: 0.3
+  rippleFrequency: 1.5
 --- !u!4 &539042693
 Transform:
   m_ObjectHideFlags: 0
@@ -42226,6 +42304,7 @@ GameObject:
   - component: {fileID: 1218584383}
   - component: {fileID: 1218584387}
   - component: {fileID: 1218584388}
+  - component: {fileID: 787504768}
   m_Layer: 0
   m_Name: UMADynamicCharacterAvatar (3)
   m_TagString: Untagged
@@ -43881,6 +43960,31 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &787504768
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1218584381}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbe2258402aa9a40b92b4420206280f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UMA_Core::UMA.UMAHairControl
+  headBoneName: Head
+  centerOffset: {x: 0, y: 0.09, z: 0}
+  sway: 1
+  movementSway: 0.2
+  turnSway: 0.15
+  windSway: 0.5
+  wind: {x: 0, y: 0, z: 0}
+  useWindZones: 1
+  gustiness: 0.5
+  springFrequency: 1.5
+  damping: 0.4
+  ripple: 0.3
+  rippleFrequency: 1.5
 --- !u!4 &1218584386
 Transform:
   m_ObjectHideFlags: 0
@@ -46189,6 +46293,7 @@ GameObject:
   - component: {fileID: 1297169376}
   - component: {fileID: 1297169375}
   - component: {fileID: 1297169379}
+  - component: {fileID: 754781793}
   m_Layer: 0
   m_Name: UMADynamicCharacterAvatar (9)
   m_TagString: Untagged
@@ -47803,6 +47908,31 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &754781793
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1297169373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbe2258402aa9a40b92b4420206280f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UMA_Core::UMA.UMAHairControl
+  headBoneName: Head
+  centerOffset: {x: 0, y: 0.09, z: 0}
+  sway: 1
+  movementSway: 0.2
+  turnSway: 0.15
+  windSway: 0.5
+  wind: {x: 0, y: 0, z: 0}
+  useWindZones: 1
+  gustiness: 0.5
+  springFrequency: 1.5
+  damping: 0.4
+  ripple: 0.3
+  rippleFrequency: 1.5
 --- !u!4 &1297169378
 Transform:
   m_ObjectHideFlags: 0
@@ -49658,6 +49788,7 @@ GameObject:
   - component: {fileID: 1352897263}
   - component: {fileID: 1352897267}
   - component: {fileID: 1352897268}
+  - component: {fileID: 1909890386}
   m_Layer: 0
   m_Name: UMADynamicCharacterAvatar (4)
   m_TagString: Untagged
@@ -52198,6 +52329,31 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &1909890386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1352897261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbe2258402aa9a40b92b4420206280f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UMA_Core::UMA.UMAHairControl
+  headBoneName: Head
+  centerOffset: {x: 0, y: 0.09, z: 0}
+  sway: 1
+  movementSway: 0.2
+  turnSway: 0.15
+  windSway: 0.5
+  wind: {x: 0, y: 0, z: 0}
+  useWindZones: 1
+  gustiness: 0.5
+  springFrequency: 1.5
+  damping: 0.4
+  ripple: 0.3
+  rippleFrequency: 1.5
 --- !u!4 &1352897266
 Transform:
   m_ObjectHideFlags: 0
@@ -63455,6 +63611,7 @@ GameObject:
   - component: {fileID: 1720729566}
   - component: {fileID: 1720729570}
   - component: {fileID: 1720729571}
+  - component: {fileID: 1220416183}
   m_Layer: 0
   m_Name: UMADynamicCharacterAvatar (7)
   m_TagString: Untagged
@@ -65069,6 +65226,31 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &1220416183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1720729564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbe2258402aa9a40b92b4420206280f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UMA_Core::UMA.UMAHairControl
+  headBoneName: Head
+  centerOffset: {x: 0, y: 0.09, z: 0}
+  sway: 1
+  movementSway: 0.2
+  turnSway: 0.15
+  windSway: 0.5
+  wind: {x: 0, y: 0, z: 0}
+  useWindZones: 1
+  gustiness: 0.5
+  springFrequency: 1.5
+  damping: 0.4
+  ripple: 0.3
+  rippleFrequency: 1.5
 --- !u!4 &1720729569
 Transform:
   m_ObjectHideFlags: 0
@@ -72031,6 +72213,7 @@ GameObject:
   - component: {fileID: 1944390153}
   - component: {fileID: 1944390154}
   - component: {fileID: 1944390155}
+  - component: {fileID: 879851091}
   m_Layer: 0
   m_Name: UMADynamicCharacterAvatar (2)
   m_TagString: Untagged
@@ -74533,6 +74716,31 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &879851091
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944390147}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbe2258402aa9a40b92b4420206280f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UMA_Core::UMA.UMAHairControl
+  headBoneName: Head
+  centerOffset: {x: 0, y: 0.09, z: 0}
+  sway: 1
+  movementSway: 0.2
+  turnSway: 0.15
+  windSway: 0.5
+  wind: {x: 0, y: 0, z: 0}
+  useWindZones: 1
+  gustiness: 0.5
+  springFrequency: 1.5
+  damping: 0.4
+  ripple: 0.3
+  rippleFrequency: 1.5
 --- !u!4 &1944390150
 Transform:
   m_ObjectHideFlags: 0

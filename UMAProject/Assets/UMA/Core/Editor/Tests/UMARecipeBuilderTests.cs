@@ -63,9 +63,20 @@ namespace UMA.Editors.Tests
         private readonly List<Object> created = new List<Object>();
         private string tempFolder;
 
+        // The filter the maintainer's own Add Overlays dialog remembers: the tests start without one and put it back.
+        private string rememberedOverlayFilter;
+
+        [SetUp]
+        public void SetUpOverlayFilter()
+        {
+            rememberedOverlayFilter = UMARecipeBuilderAddOverlaysWindow.RememberedFilter;
+            UMARecipeBuilderAddOverlaysWindow.RememberedFilter = string.Empty;
+        }
+
         [TearDown]
         public void TearDown()
         {
+            UMARecipeBuilderAddOverlaysWindow.RememberedFilter = rememberedOverlayFilter;
             foreach (Object o in created)
             {
                 if (o != null && !EditorUtility.IsPersistent(o)) Object.DestroyImmediate(o);
@@ -172,9 +183,530 @@ namespace UMA.Editors.Tests
         [TestCase("F_Poor 1 Shawl", "Shoulders")]
         [TestCase("Leather Armor Boots", "Feet")]
         [TestCase("F_Poor 2 Neck", "None")]
+        [TestCase("F_Steel Upper_Slot", "Chest")]
+        [TestCase("M_Plate Lower", "Legs")]
+        [TestCase("Barmaid 1 Upper Lower", "Chest")]
+        [TestCase("F_Wolf Armor Lower", "Legs")]
+        [TestCase("Lower Arm Wrap", "Arms")]
+        [TestCase("F_Upper Neck", "None")]
+        [TestCase("F_Upper 3 Amulet_Slot", "Accessory")]
+        [TestCase("F_Upper 3 Cuffs_Slot", "Arms")]
+        [TestCase("F_Upper 1 Headwear", "Helmet")]
+        [TestCase("M_Wolf Armor Sword", "Weapon")]
+        [TestCase("M_Dark Elf armor Shield", "Shield")]
+        [TestCase("M_Ranger_knife", "Weapon")]
+        [TestCase("M_Bard Lute string", "Weapon")]
+        [TestCase("M_Ranger_scabbard_Slot", "Accessory")]
+        [TestCase("F_Wanderer Bag2", "Accessory")]
+        [TestCase("M_Wanderer Backpack2", "Cape")]
+        [TestCase("F_Northern Leather 1_Back Fur", "Cape")]
+        [TestCase("F_Upper 2 Belt Accessory", "Waist")]
+        [TestCase("Hip Accessory", "Accessory")]
         public void TheWardrobeSlotComesFromTheName(string slotName, string expected)
         {
             Assert.AreEqual(expected, UMARecipeBuilderNames.GuessWardrobeSlot(slotName));
+        }
+
+        [Test]
+        public void RacesGetShortNames()
+        {
+            Dictionary<string, string> names = UMARecipeBuilderNames.RaceAbbreviations(new[]
+            {
+                "HumanMale", "HumanFemale", "HumanMale2", "Human Male 3.0", "ElfMale30", "HumanMaleDCS", "HumanMaleHighPoly",
+                "Orc", "SpriteFemale30", "SylvanFemale30", "Anime Elf Female 3.0", "HumanMale"
+            });
+            Assert.AreEqual("HM", names["HumanMale"]);
+            Assert.AreEqual("HF", names["HumanFemale"]);
+            Assert.AreEqual("HM2", names["HumanMale2"]);
+            Assert.AreEqual("HM3", names["Human Male 3.0"]);
+            Assert.AreEqual("EM3", names["ElfMale30"]);
+            Assert.AreEqual("HMDCS", names["HumanMaleDCS"]);
+            Assert.AreEqual("HMHP", names["HumanMaleHighPoly"]);
+            Assert.AreEqual("Orc", names["Orc"], "one word keeps its first letters");
+            Assert.AreEqual("SpF3", names["SpriteFemale30"], "two races with the same letters take more of the first word");
+            Assert.AreEqual("SyF3", names["SylvanFemale30"]);
+            Assert.AreEqual("AEF3", names["Anime Elf Female 3.0"]);
+            Assert.AreEqual(11, names.Count);
+        }
+
+        [Test]
+        public void ARecipeRowNamesItsRacesInShort()
+        {
+            UMARecipeBuilderWindow window = Window(Plan(PoorSlots, PoorOverlays));
+            var none = new string[0];
+            Assert.AreEqual("HM, −HMDCS, +HM3", window.RacesShort(new[] { "HumanMale", "HumanMaleDCS" }, new[] { "Human Male 3.0" }, new[] { "HumanMaleDCS" }));
+            Assert.AreEqual("any race", window.RacesShort(none, none, none));
+            Assert.AreEqual("HM, HF, HM2, HF2, … 3 more",
+                window.RacesShort(new[] { "HumanMale", "HumanFemale", "HumanMale2", "HumanFemale2", "HumanBoy", "HumanGirl", "Orc" }, none, none));
+            string full = window.RacesLong(new[] { "HumanMale", "HumanMaleDCS" }, new[] { "Human Male 3.0" }, new[] { "HumanMaleDCS" });
+            StringAssert.Contains("HM  =  HumanMale", full);
+            StringAssert.Contains("+HM3  =  Human Male 3.0", full);
+            StringAssert.Contains("HumanMaleDCS  (Process takes it off)", full);
+        }
+
+        [Test]
+        public void ASlotFromTheNotUsedListGetsARecipeOfItsOwnOrOneWithTheOthers()
+        {
+            UMARecipeBuilderWindow window = Window(Plan(PoorSlots, PoorOverlays));
+            UMARecipeBuilderPlan plan = window.Plan;
+            plan.RemoveRecipe(Recipe(plan, "F_Poor 1 Top_Recipe"));
+            plan.RemoveRecipe(Recipe(plan, "F_Poor 2 Cap_Recipe"));
+            List<SlotDataAsset> unused = plan.UnusedSlots();
+            Assert.AreEqual(2, unused.Count);
+            int before = plan.recipes.Count;
+
+            window.NewRecipesFor(unused, true);
+            Assert.AreEqual(0, plan.UnusedSlots().Count);
+            Assert.AreEqual(before + 1, plan.recipes.Count, "one recipe with both slots");
+
+            RecipeBuilderRecipe together = plan.recipes.Find(r => r.slots.Exists(s => s.slot == unused[0]));
+            Assert.AreEqual(2, together.slots.Count);
+            plan.RemoveRecipe(together);
+            window.NewRecipesFor(unused, false);
+            Assert.AreEqual(before + 2, plan.recipes.Count, "a recipe each");
+        }
+
+        [Test]
+        public void ARecipeDroppedOnTheMeshHidesGivesTheHidesTheRecipeDoesNotHave()
+        {
+            UMARecipeBuilderWindow window = Window(Plan(PoorSlots, PoorOverlays));
+            RecipeBuilderRecipe recipe = Recipe(window.Plan, "F_Poor 1 Top_Recipe");
+            var hides = new List<MeshHideAsset>();
+            for (int i = 0; i < 3; i++)
+            {
+                var hide = ScriptableObject.CreateInstance<MeshHideAsset>();
+                hide.name = "RBTest Hide " + i;
+                created.Add(hide);
+                hides.Add(hide);
+            }
+            var own = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            var first = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            var second = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            created.Add(own);
+            created.Add(first);
+            created.Add(second);
+            own.MeshHideAssets = new List<MeshHideAsset> { hides[0] };
+            first.MeshHideAssets = new List<MeshHideAsset> { hides[0], hides[1], null };
+            second.MeshHideAssets = new List<MeshHideAsset> { hides[1], hides[2] };
+
+            Assert.AreEqual(0, window.HidesToCopy(recipe, new UMATextRecipe[] { first }).Count, "a recipe that is not saved gets none");
+            recipe.asset = own;
+            CollectionAssert.AreEqual(new[] { hides[1] }, window.HidesToCopy(recipe, new UMATextRecipe[] { first }), "the one it has already is skipped");
+            CollectionAssert.AreEqual(new[] { hides[1], hides[2] }, window.HidesToCopy(recipe, new UMATextRecipe[] { first, second }), "each hide once");
+            Assert.AreEqual(0, window.HidesToCopy(recipe, new UMATextRecipe[] { own }).Count, "the recipe itself is not a source");
+            Assert.AreEqual(1, own.MeshHideAssets.Count, "looking changes nothing");
+        }
+
+        [Test]
+        public void ASlotCopiesTheOverlaysItDoesNotHaveFromAnotherSlot()
+        {
+            UMARecipeBuilderWindow window = Window(Plan(PoorSlots, PoorOverlays));
+            UMARecipeBuilderPlan plan = window.Plan;
+            RecipeBuilderSlot top = Recipe(plan, "F_Poor 1 Top_Recipe").slots[0];
+            RecipeBuilderSlot dress = Recipe(plan, "F_Poor 2 Dress_Recipe").slots[0];
+            Assert.Greater(dress.overlays.Count, 0);
+            var before = new List<OverlayDataAsset>(top.overlays);
+            var theirs = new List<OverlayDataAsset>(dress.overlays);
+            // One they share: it is not added a second time, and stays where it is.
+            plan.AddOverlay(top, theirs[0], 0);
+            before.Insert(0, theirs[0]);
+
+            UMARecipeBuilderWindow.CopyChoice choice = window.CopyOverlayChoices(top).Find(c => c.slot == dress);
+            Assert.IsNotNull(choice, "the dress is offered");
+            Assert.AreEqual(theirs.Count - 1, choice.count);
+            StringAssert.Contains("F_Poor 2 Dress_Recipe", choice.path);
+            Assert.IsFalse(window.CopyOverlayChoices(top).Exists(c => c.slot == top), "the slot itself is not offered");
+
+            Assert.AreEqual(theirs.Count - 1, window.CopyOverlaysFrom(top, dress));
+            var expected = new List<OverlayDataAsset>(before);
+            expected.AddRange(theirs.GetRange(1, theirs.Count - 1));
+            CollectionAssert.AreEqual(expected, top.overlays, "its own first and as they were, then the new ones in their order");
+            CollectionAssert.AreEqual(theirs, dress.overlays, "the other slot is not changed");
+            Assert.AreEqual(0, window.CopyOverlaysFrom(top, dress), "a second copy adds nothing");
+            Assert.IsFalse(window.CopyOverlayChoices(top).Exists(c => c.slot == dress), "and the dress is no longer offered");
+        }
+
+        [Test]
+        public void ARecipeCopiesMeshHidesFromTheRecipesThatHaveOnesItLacks()
+        {
+            UMARecipeBuilderWindow window = Window(Plan(PoorSlots, PoorOverlays));
+            UMARecipeBuilderPlan plan = window.Plan;
+            RecipeBuilderRecipe recipe = Recipe(plan, "F_Poor 1 Top_Recipe");
+            RecipeBuilderRecipe other = Recipe(plan, "F_Poor 2 Dress_Recipe");
+            var hide = ScriptableObject.CreateInstance<MeshHideAsset>();
+            hide.name = "RBTest Hide";
+            created.Add(hide);
+            Assert.AreEqual(0, window.CopyHideChoices(recipe).Count, "a recipe that is not saved has no menu");
+            recipe.asset = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            other.asset = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            created.Add(recipe.asset);
+            created.Add(other.asset);
+            Assert.AreEqual(0, window.CopyHideChoices(recipe).Count, "no recipe has a hide");
+
+            other.asset.MeshHideAssets = new List<MeshHideAsset> { hide };
+            List<UMARecipeBuilderWindow.CopyChoice> choices = window.CopyHideChoices(recipe);
+            Assert.AreEqual(1, choices.Count);
+            Assert.AreSame(other, choices[0].recipe);
+            Assert.AreEqual(1, choices[0].count);
+            StringAssert.Contains("F_Poor 2 Dress_Recipe", choices[0].path);
+
+            recipe.asset.MeshHideAssets = new List<MeshHideAsset> { hide };
+            Assert.AreEqual(0, window.CopyHideChoices(recipe).Count, "it has that hide now");
+        }
+
+        [Test]
+        public void AnIgnoredMeshHideIsLeftOutOfTheTestedRecipeOnly()
+        {
+            UMARecipeBuilderWindow window = Window(Plan(PoorSlots, PoorOverlays));
+            RecipeBuilderRecipe recipe = Recipe(window.Plan, "F_Poor 1 Top_Recipe");
+            RecipeBuilderRecipe other = Recipe(window.Plan, "F_Poor 2 Dress_Recipe");
+            var hides = new List<MeshHideAsset>();
+            for (int i = 0; i < 2; i++)
+            {
+                var hide = ScriptableObject.CreateInstance<MeshHideAsset>();
+                hide.name = "RBTest Hide " + i;
+                created.Add(hide);
+                hides.Add(hide);
+            }
+            var saved = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            var preview = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            created.Add(saved);
+            created.Add(preview);
+            saved.MeshHideAssets = new List<MeshHideAsset>(hides);
+            recipe.asset = saved;
+
+            Assert.IsFalse(window.IsHideIgnored(recipe, hides[0]), "nothing is ignored to start with");
+            preview.MeshHideAssets = new List<MeshHideAsset>(hides);
+            window.ApplyIgnoredHides(recipe, preview);
+            Assert.AreEqual(2, preview.MeshHideAssets.Count);
+
+            window.SetHideIgnored(recipe, hides[0], true);
+            Assert.IsTrue(window.IsHideIgnored(recipe, hides[0]));
+            Assert.IsFalse(window.IsHideIgnored(recipe, hides[1]));
+            Assert.IsFalse(window.IsHideIgnored(other, hides[0]), "on this recipe only");
+            window.ApplyIgnoredHides(recipe, preview);
+            CollectionAssert.AreEqual(new[] { hides[1] }, preview.MeshHideAssets);
+            CollectionAssert.AreEqual(hides, saved.MeshHideAssets, "the recipe itself keeps its hides");
+
+            window.SetHideIgnored(recipe, hides[0], false);
+            Assert.IsFalse(window.IsHideIgnored(recipe, hides[0]));
+            preview.MeshHideAssets = new List<MeshHideAsset>(hides);
+            window.ApplyIgnoredHides(recipe, preview);
+            Assert.AreEqual(2, preview.MeshHideAssets.Count, "included again");
+        }
+
+        [TestCase("F_Poor 1 Top Color", "", true)]
+        [TestCase("F_Poor 1 Top Color", "top", true)]
+        [TestCase("F_Poor 1 Top Color", "color POOR", true)]
+        [TestCase("F_Poor 1 Top Color", "  top   1 ", true)]
+        [TestCase("F_Poor 1 Top Color", "top belt", false)]
+        [TestCase("F_Poor 1 Top Color", "dress", false)]
+        [TestCase(null, "top", false)]
+        public void TheOverlayFilterWantsEveryWordInTheName(string name, string filter, bool expected)
+        {
+            Assert.AreEqual(expected, UMARecipeBuilderAddOverlaysWindow.Matches(name, filter));
+        }
+
+        [Test]
+        public void TheAddOverlaysDialogAddsTheTickedOverlaysInTheOrderTheyWereTicked()
+        {
+            UMARecipeBuilderWindow window = Window(Plan(PoorSlots, PoorOverlays));
+            UMARecipeBuilderPlan plan = window.Plan;
+            RecipeBuilderSlot top = Recipe(plan, "F_Poor 1 Top_Recipe").slots[0];
+            var own = new List<OverlayDataAsset>(top.overlays);
+            Assert.Greater(own.Count, 0);
+            OverlayDataAsset cap = plan.allOverlays.Find(o => o.name == "F_Poor 2 cap");
+            OverlayDataAsset belt = plan.allOverlays.Find(o => o.name == "F_Poor 1 belt");
+
+            var dialog = ScriptableObject.CreateInstance<UMARecipeBuilderAddOverlaysWindow>();
+            created.Add(dialog);
+            dialog.Set(window, top);
+            Assert.AreEqual(plan.allOverlays.Count, dialog.Shown.Count, "every overlay of the folder is listed");
+            dialog.SetFilter("poor 2 CAP");
+            Assert.AreEqual(3, dialog.Shown.Count, "the cap, its colour and the cape");
+            dialog.SetTicked(cap, true);
+            dialog.SetFilter("belt");
+            Assert.IsFalse(dialog.Shown.Contains(cap));
+            CollectionAssert.AreEqual(new[] { cap }, dialog.Ticked, "what is ticked stays ticked when the filter hides it");
+            dialog.SetTicked(belt, true);
+            dialog.SetTicked(own[0], true);
+            CollectionAssert.AreEqual(new[] { cap, belt }, dialog.Ticked, "one the slot has cannot be ticked");
+            dialog.SetTicked(belt, false);
+            dialog.SetTicked(belt, true);
+
+            Assert.AreEqual(2, window.AddOverlays(top, new List<OverlayDataAsset>(dialog.Ticked)));
+            var expected = new List<OverlayDataAsset>(own) { cap, belt };
+            CollectionAssert.AreEqual(expected, top.overlays, "on top of its own, in the order ticked");
+            Assert.AreEqual(0, window.AddOverlays(top, new List<OverlayDataAsset> { cap, own[0] }), "nothing is added twice");
+            CollectionAssert.AreEqual(expected, top.overlays);
+        }
+
+        [Test]
+        public void TheAddOverlaysDialogOpensWithTheFilterItWasLastLeftWith()
+        {
+            UMARecipeBuilderWindow window = Window(Plan(PoorSlots, PoorOverlays));
+            UMARecipeBuilderPlan plan = window.Plan;
+            RecipeBuilderSlot top = Recipe(plan, "F_Poor 1 Top_Recipe").slots[0];
+
+            var dialog = ScriptableObject.CreateInstance<UMARecipeBuilderAddOverlaysWindow>();
+            created.Add(dialog);
+            dialog.Set(window, top);
+            Assert.AreEqual(plan.allOverlays.Count, dialog.Shown.Count, "no filter to start with");
+            dialog.SetFilter("poor 2 CAP");
+            Assert.AreEqual("poor 2 CAP", UMARecipeBuilderAddOverlaysWindow.RememberedFilter);
+
+            // The next dialog, also one that replaces, lists what the last one did.
+            var next = ScriptableObject.CreateInstance<UMARecipeBuilderAddOverlaysWindow>();
+            created.Add(next);
+            next.Set(window, top);
+            Assert.AreEqual(3, next.Shown.Count, "the cap, its colour and the cape");
+            next = ScriptableObject.CreateInstance<UMARecipeBuilderAddOverlaysWindow>();
+            created.Add(next);
+            next.Set(window, top, 0);
+            Assert.AreEqual(3, next.Shown.Count);
+
+            // A cleared filter is remembered too.
+            next.SetFilter(string.Empty);
+            var last = ScriptableObject.CreateInstance<UMARecipeBuilderAddOverlaysWindow>();
+            created.Add(last);
+            last.Set(window, top);
+            Assert.AreEqual(plan.allOverlays.Count, last.Shown.Count);
+        }
+
+        [Test]
+        public void MeshHidesMadeForARecipeAreFoundByTheNoteOnThemOrByTheirFileName()
+        {
+            var recipe = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            recipe.name = "ChainPants";
+            created.Add(recipe);
+            MeshHideAsset Hide(string name, params string[] madeFor)
+            {
+                var hide = ScriptableObject.CreateInstance<MeshHideAsset>();
+                hide.name = name;
+                foreach (string r in madeFor) hide.AddMadeFor(r);
+                created.Add(hide);
+                return hide;
+            }
+            MeshHideAsset noted = Hide("Some hide", "OtherRecipe", "ChainPants");
+            MeshHideAsset named = Hide("ChainPants_Legs");
+            MeshHideAsset onIt = Hide("ChainPants_Torso", "ChainPants");
+            MeshHideAsset longer = Hide("ChainPantsM_Legs");
+            MeshHideAsset other = Hide("Shirt_Torso", "Shirt");
+            recipe.MeshHideAssets = new List<MeshHideAsset> { onIt };
+
+            Assert.IsTrue(noted.IsMadeFor("ChainPants"));
+            Assert.IsFalse(noted.AddMadeFor("ChainPants"), "a name is noted once");
+            Assert.IsFalse(named.IsMadeFor("ChainPants"));
+            List<MeshHideAsset> found = UMARecipeBuilderWindow.HidesMadeFor(recipe, new[] { other, longer, onIt, noted, named, noted });
+            CollectionAssert.AreEqual(new[] { named, noted }, found, "the noted one and the one named after the recipe; not the one it has, nor one of a recipe with a longer name");
+            Assert.AreEqual(0, UMARecipeBuilderWindow.HidesMadeFor(null, new[] { noted }).Count);
+        }
+
+        [Test]
+        public void ACompletelyHiddenMeshHideHasEveryTriangleOfEverySubmeshHidden()
+        {
+            System.Collections.BitArray[] flags = UMARecipeBuilderWindow.AllHidden(new[] { 5, 0, 3 });
+            Assert.AreEqual(3, flags.Length);
+            Assert.AreEqual(5, flags[0].Length);
+            Assert.AreEqual(0, flags[1].Length);
+            Assert.AreEqual(3, flags[2].Length);
+            foreach (System.Collections.BitArray submesh in flags) foreach (bool hidden in submesh) Assert.IsTrue(hidden);
+            Assert.AreEqual(0, UMARecipeBuilderWindow.AllHidden(null).Length);
+
+            var hide = ScriptableObject.CreateInstance<MeshHideAsset>();
+            created.Add(hide);
+            hide.SaveSelectionForLOD(flags, 0);
+            Assert.AreEqual(8, hide.HiddenCount, "all of them count as hidden");
+
+            var choice = new UMARecipeBuilderWindow.EmptyHideChoice { race = "HumanFemale", path = "Empty, for/HumanFemale/Legs  (FemaleLegs)" };
+            Assert.AreEqual("Completely hidden, for/HumanFemale/Legs  (FemaleLegs)", UMARecipeBuilderWindow.FullHidePath(choice));
+            choice.hasOne = true;
+            choice.path += "  -  has one: opens it";
+            Assert.AreEqual("Completely hidden, for/HumanFemale/Legs  (FemaleLegs)  -  has one: hides all of it", UMARecipeBuilderWindow.FullHidePath(choice));
+        }
+
+        [Test]
+        public void AScannedFolderThatWasMovedIsFoundAgainFromWhereItsAssetsAre()
+        {
+            // Moved to another parent: the folder of the same name the assets are under.
+            Assert.AreEqual("Assets/UMA/CONTENT/Pack 2", UMARecipeBuilderSets.MovedFolder("Assets/UMAContent/Pack 2", new[]
+            {
+                "Assets/UMA/CONTENT/Pack 2/Set A/Male/Slots/Boots/Boots_Slot.asset",
+                "Assets/UMA/CONTENT/Pack 2/Set B/Overlay/Shirt.asset",
+                "Assets/UMA/CONTENT/Pack 2/Wardrobes/Shirt.asset",
+                // One of another pack does not change that.
+                "Assets/UMA/CONTENT/Pack 1/Set C/Slots/Hat_Slot.asset",
+            }));
+            // Renamed: no folder of the old name is left, so it is the folder the assets share.
+            Assert.AreEqual("Assets/Packs/Second", UMARecipeBuilderSets.MovedFolder("Assets/Packs/Pack 2", new[]
+            {
+                "Assets/Packs/Second/Set A/Slots/Boots_Slot.asset",
+                "Assets/Packs/Second/Set B/Overlay/Shirt.asset",
+            }));
+            // A folder of the same name further down is not it.
+            Assert.AreEqual("Assets/New/Wardrobe", UMARecipeBuilderSets.MovedFolder("Assets/Old/Wardrobe", new[] { "Assets/New/Wardrobe/Set/Wardrobe/Shirt.asset" }));
+            Assert.IsNull(UMARecipeBuilderSets.MovedFolder("Assets/Old/Pack", new string[0]));
+            Assert.IsNull(UMARecipeBuilderSets.MovedFolder(string.Empty, new[] { "Assets/a/b.asset" }));
+        }
+
+        [Test]
+        public void SuppressRulesAddWhatTheRecipesOfAWardrobeSlotSuppress()
+        {
+            RecipeBuilderRecipe Recipe(string name, string wardrobeSlot, params string[] suppresses)
+            {
+                // Not saved: the lists stay with the recipe, nothing is written.
+                var recipe = new RecipeBuilderRecipe { name = name, wardrobeSlot = wardrobeSlot };
+                foreach (string slot in suppresses) UMARecipeBuilderPlan.SetSuppressed(recipe, slot, true);
+                return recipe;
+            }
+            RecipeBuilderRecipe shirt = Recipe("Shirt", "Chest");
+            RecipeBuilderRecipe robe = Recipe("Robe", "Chest", "Legs", "Underwear");
+            RecipeBuilderRecipe pants = Recipe("Pants", "Legs");
+            RecipeBuilderRecipe hat = Recipe("Hat", "Helmet", "Hair");
+            RecipeBuilderRecipe vest = Recipe("Vest", "Chest");
+            // Taken off by hand and kept off: a rule does not put it back.
+            vest.declinedSuppresses.Add("TopUnderlayer");
+            var recipes = new List<RecipeBuilderRecipe> { shirt, robe, pants, hat, vest };
+
+            List<RecipeBuilderSuppressRule> rules = UMARecipeBuilderSuppressRules.Defaults();
+            Assert.AreEqual("Chest=Underwear,TopUnderlayer\nLegs=Underwear,BottomUnderlayer", UMARecipeBuilderSuppressRules.Format(rules));
+            List<RecipeBuilderSuppressRule> read = UMARecipeBuilderSuppressRules.Parse(UMARecipeBuilderSuppressRules.Format(rules) + "\nnot a rule\nHelmet=");
+            Assert.AreEqual(3, read.Count);
+            Assert.AreEqual("Legs", read[1].wardrobeSlot);
+            CollectionAssert.AreEqual(new[] { "Underwear", "BottomUnderlayer" }, read[1].suppresses);
+            Assert.AreEqual(0, read[2].suppresses.Count);
+            Assert.AreEqual(3, UMARecipeBuilderSuppressRules.RecipesFor(rules[0], recipes).Count);
+
+            RecipeBuilderSuppressResult result = UMARecipeBuilderSuppressRules.Apply(rules, recipes);
+            CollectionAssert.AreEqual(new[] { "Underwear", "TopUnderlayer" }, UMARecipeBuilderPlan.Suppresses(shirt));
+            CollectionAssert.AreEqual(new[] { "Legs", "Underwear", "TopUnderlayer" }, UMARecipeBuilderPlan.Suppresses(robe), "what it had stays, the rest is added");
+            CollectionAssert.AreEqual(new[] { "Underwear", "BottomUnderlayer" }, UMARecipeBuilderPlan.Suppresses(pants));
+            CollectionAssert.AreEqual(new[] { "Hair" }, UMARecipeBuilderPlan.Suppresses(hat), "no rule for its slot");
+            CollectionAssert.AreEqual(new[] { "Underwear" }, UMARecipeBuilderPlan.Suppresses(vest));
+            Assert.AreEqual(6, result.added);
+            Assert.AreEqual(1, result.keptOff);
+            CollectionAssert.AreEquivalent(new[] { shirt, robe, pants, vest }, result.changed);
+
+            // A second time there is nothing left to add, and a recipe never suppresses its own slot.
+            Assert.AreEqual(0, UMARecipeBuilderSuppressRules.Apply(rules, recipes).added);
+            var own = new RecipeBuilderSuppressRule("Legs", "Legs", "None");
+            Assert.AreEqual(0, UMARecipeBuilderSuppressRules.ToAdd(own, pants, out _).Count);
+        }
+
+        [Test]
+        public void SuppressesAndHidesOfARecipeThatIsNotSavedYetStayWithTheList()
+        {
+            UMARecipeBuilderPlan plan = Plan(PoorSlots, PoorOverlays);
+            RecipeBuilderRecipe recipe = Recipe(plan, "F_Poor 1 Top_Recipe");
+            // An asset that is not a file: nothing to save to.
+            var memory = ScriptableObject.CreateInstance<UMAWardrobeRecipe>();
+            created.Add(memory);
+            recipe.asset = memory;
+            Assert.IsFalse(UMARecipeBuilderPlan.IsSaved(recipe));
+
+            Assert.IsTrue(UMARecipeBuilderPlan.SetSuppressed(recipe, "Legs", true));
+            Assert.IsTrue(UMARecipeBuilderPlan.SetHidden(recipe, "FemaleTorso", true));
+            Assert.IsTrue(UMARecipeBuilderPlan.SetHideTag(recipe, "Body", true));
+            Assert.IsTrue(recipe.ownSuppresses && recipe.ownHides && recipe.ownHideTags, "kept with the list for Process");
+            CollectionAssert.AreEqual(new[] { "Legs" }, UMARecipeBuilderPlan.Suppresses(recipe));
+            CollectionAssert.AreEqual(new[] { "FemaleTorso" }, UMARecipeBuilderPlan.Hides(recipe));
+            Assert.IsFalse(UMARecipeBuilderPlan.SaveOwnLists(recipe));
+            Assert.IsTrue(memory.suppressWardrobeSlots == null || memory.suppressWardrobeSlots.Count == 0, "the asset is not touched");
+        }
+
+        [Test]
+        public void ADoubleClickInTheDialogAddsThatOverlayAndInReplaceModePutsItInThePlaceOfTheOther()
+        {
+            UMARecipeBuilderWindow window = Window(Plan(PoorSlots, PoorOverlays));
+            UMARecipeBuilderPlan plan = window.Plan;
+            RecipeBuilderSlot top = Recipe(plan, "F_Poor 1 Top_Recipe").slots[0];
+            var own = new List<OverlayDataAsset>(top.overlays);
+            Assert.Greater(own.Count, 0);
+            OverlayDataAsset cap = plan.allOverlays.Find(o => o.name == "F_Poor 2 cap");
+            OverlayDataAsset belt = plan.allOverlays.Find(o => o.name == "F_Poor 1 belt");
+
+            // Adding: the double-clicked overlay goes on with what was ticked before it.
+            var dialog = ScriptableObject.CreateInstance<UMARecipeBuilderAddOverlaysWindow>();
+            created.Add(dialog);
+            dialog.Set(window, top);
+            Assert.IsFalse(dialog.Replacing);
+            Assert.AreEqual(0, dialog.Choose(own[0]), "one the slot has does nothing");
+            dialog.SetTicked(belt, true);
+            Assert.AreEqual(2, dialog.Choose(cap));
+            var expected = new List<OverlayDataAsset>(own) { belt, cap };
+            CollectionAssert.AreEqual(expected, top.overlays);
+
+            // Replacing: the double-clicked overlay takes the place of the one the dialog was opened on.
+            OverlayDataAsset dress = plan.allOverlays.Find(o => o.name == "F_Poor 2 dress");
+            dialog = ScriptableObject.CreateInstance<UMARecipeBuilderAddOverlaysWindow>();
+            created.Add(dialog);
+            int at = expected.IndexOf(belt);
+            dialog.Set(window, top, at);
+            Assert.IsTrue(dialog.Replacing);
+            Assert.AreSame(belt, dialog.Previewed, "it starts on the overlay that is replaced");
+            Assert.AreEqual(0, dialog.Choose(cap), "one the slot has cannot take the place");
+            dialog = ScriptableObject.CreateInstance<UMARecipeBuilderAddOverlaysWindow>();
+            created.Add(dialog);
+            dialog.Set(window, top, at);
+            Assert.AreEqual(1, dialog.Choose(dress));
+            expected[at] = dress;
+            CollectionAssert.AreEqual(expected, top.overlays, "in the same place, the others as they were");
+
+            Assert.IsFalse(window.ReplaceOverlay(top, 99, belt), "no such place");
+            Assert.IsFalse(window.ReplaceOverlay(top, 0, dress), "the slot has it already");
+            Assert.IsFalse(window.RetestIfTested(Recipe(plan, "F_Poor 1 Top_Recipe")), "a recipe that is not on an avatar is not built");
+        }
+
+        [Test]
+        public void TheSlotOutlineHasOnlyTheEdgesAroundAnIslandOnEveryFaceOfTheCube()
+        {
+            // A square of two triangles, and a triangle in the next tile over.
+            var uv = new List<Vector2> { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(1.25f, 0.25f), new Vector2(1.75f, 0.25f), new Vector2(1.5f, 0.75f) };
+            var triangles = new List<int[]> { new[] { 0, 1, 2, 0, 2, 3 }, new[] { 4, 5, 6 } };
+            Mesh lines = UMA.Editors.OverlayDataAssetInspector.CreateCubeUVOutline(uv.ToArray(), triangles);
+            Assert.IsNotNull(lines);
+            created.Add(lines);
+            // The 4 sides of the square (not its diagonal) and the 3 of the triangle, two ends each, on six faces.
+            Assert.AreEqual(7 * 2 * 6, lines.vertexCount);
+            Assert.AreEqual(MeshTopology.Lines, lines.GetTopology(0));
+            // Every line lies on the cube, the other tile included: nothing sticks out past a face.
+            Assert.LessOrEqual(lines.bounds.extents.x, 0.51f);
+            Assert.LessOrEqual(lines.bounds.extents.y, 0.51f);
+            Assert.LessOrEqual(lines.bounds.extents.z, 0.51f);
+            Assert.Greater(lines.bounds.extents.x, 0.5f, "just above the faces");
+
+            // The diagonal is still inside when its two triangles do not share vertices (split for a normal).
+            uv.Add(new Vector2(0f, 0f));
+            uv.Add(new Vector2(1f, 1f));
+            Mesh split = UMA.Editors.OverlayDataAssetInspector.CreateCubeUVOutline(uv.ToArray(), new List<int[]> { new[] { 0, 1, 2, 7, 8, 3 } });
+            created.Add(split);
+            Assert.AreEqual(4 * 2 * 6, split.vertexCount, "split vertices make no outline");
+
+            // A second square on top of the first, mirrored (the other boot): the outline stays, once.
+            Mesh stacked = UMA.Editors.OverlayDataAssetInspector.CreateCubeUVOutline(uv.ToArray(), new List<int[]> { new[] { 0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0 } });
+            created.Add(stacked);
+            Assert.AreEqual(4 * 2 * 6, stacked.vertexCount, "islands on top of each other keep their outline");
+
+            Assert.IsNull(UMA.Editors.OverlayDataAssetInspector.CreateCubeUVOutline(new Vector2[0], triangles), "no UVs, no lines");
+            Assert.IsNull(UMARecipeBuilderAddOverlaysWindow.MakeWireframe(Slot("RBTest No Mesh")), "a slot without a mesh has none");
+        }
+
+        [Test]
+        public void ANewRaceGetsCapeAndAccessoryByDefault()
+        {
+            RaceData race = ScriptableObject.CreateInstance<RaceData>();
+            try
+            {
+                race.wardrobeSlots = new List<string>();
+                race.AddDefaultWardrobeSlots();
+                CollectionAssert.Contains(race.wardrobeSlots, "Cape");
+                CollectionAssert.Contains(race.wardrobeSlots, "Accessory");
+                CollectionAssert.Contains(UMARecipeBuilderLibraryRaces.StandardWardrobeSlots, "Accessory");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(race);
+            }
         }
 
         [Test]
@@ -1060,7 +1592,7 @@ namespace UMA.Editors.Tests
             var plan = new UMARecipeBuilderPlan { Races = new FakeRaces(), addToGlobalLibrary = false };
             plan.BuildFromRecipes(new List<SlotDataAsset>(), new List<OverlayDataAsset>(), new List<UMAWardrobeRecipe> { robe, halfDone, plain });
             CollectionAssert.AreEqual(UMARecipeBuilderPlan.UnderlayerSlots, plan.SuppressionsToAdd(Recipe(plan, "RBTest Robe")), "the name is matched without case");
-            CollectionAssert.AreEqual(new[] { "BottomUnderlayer" }, plan.SuppressionsToAdd(Recipe(plan, "RBTest Half Done")), "only what is missing");
+            Assert.AreEqual(0, plan.SuppressionsToAdd(Recipe(plan, "RBTest Half Done")).Count, "a recipe that suppresses one underlayer was given it on purpose");
             Assert.AreEqual(0, plan.SuppressionsToAdd(Recipe(plan, "RBTest Plain")).Count, "a recipe that does not suppress Underwear is left alone");
 
             // A test copy gets them; the saved recipe does not.
@@ -1071,12 +1603,12 @@ namespace UMA.Editors.Tests
             CollectionAssert.AreEqual(new[] { "Legs", "underwear" }, robe.suppressWardrobeSlots);
 
             RecipeBuilderResult result = plan.Process(true);
-            Assert.AreEqual(2, result.Updated.Count, "the two that suppress Underwear are written");
-            Assert.AreEqual(1, result.Unchanged.Count);
-            Assert.AreEqual(2, result.SuppressionsAdded.Count);
-            StringAssert.Contains("underlayers suppressed on 2 recipes", result.Counts());
+            Assert.AreEqual(1, result.Updated.Count, "the one that suppresses Underwear and no underlayer is written");
+            Assert.AreEqual(2, result.Unchanged.Count);
+            Assert.AreEqual(1, result.SuppressionsAdded.Count);
+            StringAssert.Contains("underlayers suppressed on 1 recipe", result.Counts());
             CollectionAssert.AreEqual(new[] { "Legs", "underwear", "TopUnderlayer", "BottomUnderlayer" }, robe.suppressWardrobeSlots, "what it had stays");
-            CollectionAssert.AreEqual(new[] { "Underwear", "TopUnderlayer", "BottomUnderlayer" }, halfDone.suppressWardrobeSlots);
+            CollectionAssert.AreEqual(new[] { "Underwear", "TopUnderlayer" }, halfDone.suppressWardrobeSlots);
             CollectionAssert.AreEqual(new[] { "Legs" }, plain.suppressWardrobeSlots);
             Assert.AreEqual(0, plan.SuppressionsToAdd(Recipe(plan, "RBTest Robe")).Count);
 

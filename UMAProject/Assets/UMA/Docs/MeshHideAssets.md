@@ -68,6 +68,8 @@ The stage has three collapsible panels on the left of the Scene view and a float
 - **Mesh Hide Assets**: Recalculate From UV and Raycast Occlusion.
 - **Floating toolbar**: the tools (Select, Point Brush, Circle Brush, Square Brush, Texture Brush), **Hide Faces / Unhide Faces**, **Mirror X**, **Cull Backfaces**, **Frame Slots**, **Hide All** and **Clear**. Hover a button for its name and what it does. Drag the toolbar's grip to move it, or double-click the grip to dock it beside the panels again. Its position is remembered.
 
+The editor opens the way you left it, also after Unity is restarted: the tool, **Radius (mm)**, the **Brush Texture**, **Hide Faces / Unhide Faces**, **Mirror X**, **Cull Backfaces**, the rest pose, **Copy LOD Mode**, the Raycast Occlusion settings and which panels are collapsed. These are kept on your machine, not in the project.
+
 Use the `LOD Level` slider at the top of the **Face Tools** panel to edit a specific mesh LOD. The preview, paint tools, and raycast selection use that level's triangles. The slider is disabled when the character has only one LOD. Slots with fewer levels use their last available geometry.
 
 Switch freely between LOD levels: the stage remembers each level's unsaved face selection, including cleared selections, without prompting or saving to disk. `Save Mesh Hide Assets (All Edited LODs)` saves those edits together. Unedited saved LOD masks are preserved. The close prompt checks every level for unsaved changes, and closing the stage restores the character's original LOD. `Create MeshHideAssets (Split by Slot)` saves the collected LOD drafts to new assets, splitting by slot when needed.

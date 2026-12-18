@@ -42,19 +42,32 @@ namespace UMA.Editors.RecipeBuilder
         // Two words written as one ("lowerbody") also match the same words written apart.
         private static readonly KeyValuePair<string, string[]>[] WardrobeWords =
         {
-            Words("Helmet", "cap", "hat", "helmet", "helm", "hood", "crown", "mask", "headband", "tiara", "circlet", "bandana", "headdress"),
+            Words("Helmet", "cap", "hat", "helmet", "helm", "hood", "crown", "mask", "headband", "tiara", "circlet", "bandana", "headdress", "headwear", "headgear"),
             Words("Hair", "hair", "ponytail", "braid", "wig"),
             Words("Beard", "beard", "mustache", "moustache"),
-            Words("Cape", "cape", "cloak"),
+            Words("Cape", "cape", "cloak", "backpack", "quiver", "backfur"),
             Words("Shoulders", "shawl", "shoulder", "pauldron", "scarf", "mantle", "epaulet"),
             Words("Chest", "top", "shirt", "chest", "torso", "vest", "jacket", "coat", "robe", "tunic", "armor", "armour", "blouse",
-                "upperbody", "dress", "gown", "bra", "corset", "bodice", "sweater", "hoodie", "tshirt", "tank", "breastplate", "cuirass", "jerkin", "doublet"),
-            Words("Arms", "sleeve", "bracer", "arm", "vambrace", "bracelet", "armband"),
-            Words("Hands", "glove", "gauntlet", "hand", "mitten"),
+                "upperbody", "dress", "gown", "bra", "corset", "bodice", "sweater", "hoodie", "tshirt", "tank", "breastplate", "cuirass", "jerkin", "doublet",
+                "upper", "upperlower"),
+            Words("Arms", "sleeve", "bracer", "arm", "vambrace", "bracelet", "armband", "forearm", "cuff"),
+            Words("Hands", "glove", "gauntlet", "hand", "mitten", "claw"),
             Words("Waist", "belt", "waist", "sash", "girdle"),
-            Words("Legs", "lowerbody", "pant", "trouser", "leg", "legging", "skirt", "short", "greave", "kilt", "jean", "tight", "stocking", "breeche"),
+            Words("Legs", "lowerbody", "pant", "trouser", "leg", "legging", "skirt", "short", "greave", "kilt", "jean", "tight", "stocking", "breeche", "lower"),
             Words("Feet", "shoe", "boot", "feet", "foot", "sandal", "sock", "slipper"),
+            Words("Accessory", "scabbard", "sheath", "holster", "bag", "pouch", "satchel", "amulet", "necklace", "pendant", "collar", "book"),
+            // Things held in the hand go with the weapons: a lute or a flagon is swapped for a sword.
+            Words("Weapon", "weapon", "sword", "dagger", "knife", "staff", "mace", "axe", "spear", "bow", "crossbow", "wand", "bat", "lute", "flagon", "tray"),
+            Words("Shield", "shield", "buckler"),
         };
+
+        // "Upper" and "Lower" name a piece only as the last word ("F_Steel Upper"). Earlier in a name they are
+        // part of something else ("F_Upper 3 Amulet" is of the Upper set, "Lower Arm Wrap" is an arm piece).
+        private static readonly HashSet<string> LastWordOnly = new HashSet<string>(StringComparer.Ordinal) { "upper", "lower" };
+
+        // The wardrobe slot for a name that says "accessory" and names no piece ("Belt Accessory" stays Waist).
+        private const string AccessoryWord = "accessory";
+        private const string AccessorySlot = "Accessory";
 
         private static KeyValuePair<string, string[]> Words(string wardrobeSlot, params string[] words)
         {
@@ -201,18 +214,25 @@ namespace UMA.Editors.RecipeBuilder
 
         /// <summary>
         /// The wardrobe slot a name suggests ("F_Poor 1 Gloves" gives Hands), or "None". The last word that
-        /// names a piece of clothing decides, as in "Armor Boots". Only a wardrobe slot in
-        /// <paramref name="available"/> is returned; with no list, any is.
+        /// names a piece of clothing decides, as in "Armor Boots"; two words that name one piece together
+        /// ("Upper Lower", "Lower Body") count as that piece. "Upper" and "Lower" by themselves count only as
+        /// the last word. A name that says "Accessory" and names no piece gives Accessory. Only a wardrobe
+        /// slot in <paramref name="available"/> is returned; with no list, any is.
         /// </summary>
         public static string GuessWardrobeSlot(string name, IList<string> available = null)
         {
             List<string> tokens = Tokens(name);
             for (int i = tokens.Count - 1; i >= 0; i--)
             {
-                string found = WardrobeSlotForWord(tokens[i]);
-                if (found == null && i > 0) found = WardrobeSlotForWord(tokens[i - 1] + tokens[i]);
+                string found = i > 0 ? WardrobeSlotForWord(tokens[i - 1] + tokens[i]) : null;
+                if (found == null && (i == tokens.Count - 1 || !LastWordOnly.Contains(tokens[i]))) found = WardrobeSlotForWord(tokens[i]);
                 if (found == null) continue;
                 string match = FindIgnoreCase(available, found);
+                if (match != null) return match;
+            }
+            if (tokens.Contains(AccessoryWord))
+            {
+                string match = FindIgnoreCase(available, AccessorySlot);
                 if (match != null) return match;
             }
             return "None";
@@ -235,6 +255,110 @@ namespace UMA.Editors.RecipeBuilder
                 if (string.Equals(item, value, StringComparison.OrdinalIgnoreCase)) return item;
             }
             return null;
+        }
+
+        /// <summary>
+        /// A short name for each race, for a list with little room: the first letter of each word and the
+        /// race's number ("HumanMale" gives HM, "HumanMale2" HM2, "Human Male 3.0" and "ElfMale30" HM3 and
+        /// EM3, "HumanMaleDCS" HMDCS). A name of one word keeps its first three letters ("Orc"). Races that
+        /// would get the same short name take more letters of their first word ("SpriteFemale30" and
+        /// "SylvanFemale30" give SpF3 and SyF3); one that still clashes keeps its whole name.
+        /// </summary>
+        public static Dictionary<string, string> RaceAbbreviations(IEnumerable<string> raceNames)
+        {
+            var result = new Dictionary<string, string>(StringComparer.Ordinal);
+            var pending = new List<string>();
+            if (raceNames != null)
+            {
+                foreach (string name in raceNames)
+                {
+                    if (!string.IsNullOrEmpty(name) && !pending.Contains(name)) pending.Add(name);
+                }
+            }
+            for (int letters = 1; letters <= 3 && pending.Count > 0; letters++)
+            {
+                var shortNames = new List<string>();
+                foreach (string name in pending) shortNames.Add(AbbreviateRace(name, letters));
+                var clashing = new List<string>();
+                for (int i = 0; i < pending.Count; i++)
+                {
+                    string candidate = shortNames[i];
+                    bool unique = shortNames.IndexOf(candidate) == i && shortNames.LastIndexOf(candidate) == i && !result.ContainsValue(candidate);
+                    if (unique) result[pending[i]] = candidate;
+                    else clashing.Add(pending[i]);
+                }
+                pending = clashing;
+            }
+            foreach (string name in pending) result[name] = name;
+            return result;
+        }
+
+        // The words of a race name with their capitals kept: split like Tokens, digits (and a point between
+        // digits) as one word.
+        private static List<string> RaceWords(string name)
+        {
+            var words = new List<string>();
+            var word = new StringBuilder();
+            for (int i = 0; i < name.Length; i++)
+            {
+                char c = name[i];
+                bool pointInNumber = c == '.' && word.Length > 0 && char.IsDigit(name[i - 1]) && i + 1 < name.Length && char.IsDigit(name[i + 1]);
+                if (!char.IsLetterOrDigit(c) && !pointInNumber)
+                {
+                    if (word.Length > 0) { words.Add(word.ToString()); word.Length = 0; }
+                    continue;
+                }
+                if (word.Length > 0 && !pointInNumber)
+                {
+                    char previous = name[i - 1];
+                    bool previousNumber = char.IsDigit(previous) || previous == '.';
+                    bool letterDigit = char.IsDigit(c) != previousNumber;
+                    bool lowerUpper = char.IsUpper(c) && char.IsLower(previous);
+                    bool upperRunEnds = char.IsUpper(c) && char.IsUpper(previous) && i + 1 < name.Length && char.IsLower(name[i + 1]);
+                    if (letterDigit || lowerUpper || upperRunEnds) { words.Add(word.ToString()); word.Length = 0; }
+                }
+                word.Append(c);
+            }
+            if (word.Length > 0) words.Add(word.ToString());
+            return words;
+        }
+
+        private static string AbbreviateRace(string name, int firstWordLetters)
+        {
+            List<string> words = RaceWords(name);
+            int letterWords = 0;
+            foreach (string word in words) if (char.IsLetter(word[0])) letterWords++;
+            // One word: its first letters say more than one letter would.
+            if (letterWords == 1) firstWordLetters = Math.Max(firstWordLetters, 3);
+
+            var sb = new StringBuilder();
+            bool first = true;
+            foreach (string word in words)
+            {
+                if (char.IsDigit(word[0]))
+                {
+                    // "3.0" and "30" are both 3: the races are named for a version.
+                    int point = word.IndexOf('.');
+                    string number = point >= 0 && word.Substring(point + 1).Trim('0').Length == 0 ? word.Substring(0, point) : word.Replace(".", string.Empty);
+                    if (point < 0 && number.Length == 2 && number[1] == '0') number = number.Substring(0, 1);
+                    sb.Append(number);
+                    continue;
+                }
+                bool allCapitals = word.Length > 1;
+                foreach (char c in word) if (!char.IsUpper(c)) { allCapitals = false; break; }
+                if (allCapitals)
+                {
+                    sb.Append(word);
+                }
+                else
+                {
+                    int take = first ? Math.Min(firstWordLetters, word.Length) : 1;
+                    sb.Append(char.ToUpperInvariant(word[0]));
+                    if (take > 1) sb.Append(word.Substring(1, take - 1).ToLowerInvariant());
+                }
+                first = false;
+            }
+            return sb.Length > 0 ? sb.ToString() : name;
         }
 
         /// <summary>

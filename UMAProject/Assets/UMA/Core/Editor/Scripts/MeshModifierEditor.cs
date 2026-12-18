@@ -1094,12 +1094,7 @@ namespace UMA
             var saved = new List<MeshModifier>();
             foreach (MeshModifierRecipeSavePlanner.Plan plan in plans)
             {
-                // Overwriting keeps the existing asset (and its GUID), so recipes that use it stay linked.
-                MeshModifier meshModifier = CustomAssetUtility.ReplaceAsset<MeshModifier>(plan.path, false);
-                meshModifier.EditorModifiers = new List<MeshModifier.Modifier>(plan.modifiers);
-                meshModifier.RuntimeModifiers = SplitModifierStacksBySlot(meshModifier.EditorModifiers);
-                EditorUtility.SetDirty(meshModifier);
-                AssetDatabase.SaveAssetIfDirty(meshModifier);
+                MeshModifier meshModifier = WriteModifierAsset(plan.path, plan.modifiers);
                 saved.Add(meshModifier);
                 if (addToRecipes && plan.recipe != null)
                 {
@@ -1113,6 +1108,228 @@ namespace UMA
             vertexEditorStage?.NoteMeshModifiersSaved(saved, addToRecipes);
             Selection.objects = saved.ToArray();
             return true;
+        }
+
+        /// <summary>
+        /// Writes one Mesh Modifier asset and saves only it. Overwriting keeps the existing asset (and its GUID),
+        /// so recipes that use it stay linked.
+        /// </summary>
+        private MeshModifier WriteModifierAsset(string path, List<MeshModifier.Modifier> modifiers)
+        {
+            MeshModifier meshModifier = CustomAssetUtility.ReplaceAsset<MeshModifier>(path, false);
+            meshModifier.EditorModifiers = new List<MeshModifier.Modifier>(modifiers);
+            meshModifier.RuntimeModifiers = SplitModifierStacksBySlot(meshModifier.EditorModifiers);
+            EditorUtility.SetDirty(meshModifier);
+            AssetDatabase.SaveAssetIfDirty(meshModifier);
+            return meshModifier;
+        }
+
+        /// <summary>The blendshape names of every renderer of the character, each once, in renderer order.</summary>
+        private List<string> CollectRendererBlendshapeNames()
+        {
+            var names = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            if (thisDCA == null || thisDCA.umaData == null)
+            {
+                return names;
+            }
+            for (int r = 0; r < thisDCA.umaData.RendererCount; r++)
+            {
+                SkinnedMeshRenderer renderer = thisDCA.umaData.GetRenderer(r);
+                Mesh mesh = renderer != null ? renderer.sharedMesh : null;
+                if (mesh == null)
+                {
+                    continue;
+                }
+                for (int i = 0; i < mesh.blendShapeCount; i++)
+                {
+                    string name = mesh.GetBlendShapeName(i);
+                    if (!string.IsNullOrEmpty(name) && seen.Add(name))
+                    {
+                        names.Add(name);
+                    }
+                }
+            }
+            return names;
+        }
+
+        /// <summary>The modifier key of every slot the character wears, each once, in recipe order.</summary>
+        private List<string> CollectRecipeSlotKeys()
+        {
+            var keys = new List<string>();
+            if (thisDCA == null || thisDCA.umaData == null || thisDCA.umaData.umaRecipe == null || thisDCA.umaData.umaRecipe.slotDataList == null)
+            {
+                return keys;
+            }
+            foreach (SlotData slot in thisDCA.umaData.umaRecipe.slotDataList)
+            {
+                string key = slot != null ? GetModifierSlotKey(slot) : null;
+                if (!string.IsNullOrEmpty(key) && !keys.Contains(key))
+                {
+                    keys.Add(key);
+                }
+            }
+            return keys;
+        }
+
+        private const string ExportAllBlendshapesTitle = "Export All Blendshapes";
+
+        /// <summary>
+        /// Exports every blendshape on the character's renderers as its own Mesh Modifier asset, one file per
+        /// blendshape named after it, covering every slot that has the blendshape. Asks for the folder and confirms
+        /// once, then writes all files with a progress bar. The editor's own modifiers, sculpt and save state are not
+        /// touched, and no recipe is changed: the modifiers are driven by "Manual", so a recipe that carried them
+        /// would apply each blendshape at full strength.
+        /// </summary>
+        internal void ExportAllBlendshapes()
+        {
+            List<string> shapeNames = CollectRendererBlendshapeNames();
+            if (shapeNames.Count == 0)
+            {
+                EditorUtility.DisplayDialog(ExportAllBlendshapesTitle,
+                    "The character's renderers have no blendshapes. Turn on blendshapes and rebuild the character.", "OK");
+                return;
+            }
+
+            string startFolder = EditorPrefs.GetString(MeshModifierSaveFolderKey, "Assets");
+            if (vertexEditorStage != null && !string.IsNullOrEmpty(vertexEditorStage.ModifierFolder) && AssetDatabase.IsValidFolder(vertexEditorStage.ModifierFolder))
+            {
+                startFolder = vertexEditorStage.ModifierFolder;
+            }
+            if (!AssetDatabase.IsValidFolder(startFolder))
+            {
+                startFolder = "Assets";
+            }
+            string projectRoot = System.IO.Path.GetDirectoryName(Application.dataPath).Replace('\\', '/');
+            string picked = EditorUtility.OpenFolderPanel(ExportAllBlendshapesTitle + ": choose a folder", projectRoot + "/" + startFolder, "");
+            if (string.IsNullOrEmpty(picked))
+            {
+                return;
+            }
+            string folder = ProjectRelativeFolder(picked, projectRoot);
+            if (folder == null || !AssetDatabase.IsValidFolder(folder))
+            {
+                EditorUtility.DisplayDialog(ExportAllBlendshapesTitle, "Choose a folder inside this project's Assets folder.", "OK");
+                return;
+            }
+            EditorPrefs.SetString(MeshModifierSaveFolderKey, folder);
+
+            List<string> slots = CollectRecipeSlotKeys();
+            var shapes = new List<KeyValuePair<string, List<MeshModifier.Modifier>>>();
+            var unmoved = new List<string>();
+            try
+            {
+                for (int i = 0; i < shapeNames.Count; i++)
+                {
+                    if (EditorUtility.DisplayCancelableProgressBar(ExportAllBlendshapesTitle,
+                        "Reading " + shapeNames[i] + " (" + (i + 1) + " of " + shapeNames.Count + ")", (float)i / shapeNames.Count))
+                    {
+                        return;
+                    }
+                    List<MeshModifier.Modifier> mods = BuildBlendshapeModifiers(shapeNames[i], "Manual", slots);
+                    if (mods.Count == 0)
+                    {
+                        unmoved.Add(shapeNames[i]);
+                    }
+                    shapes.Add(new KeyValuePair<string, List<MeshModifier.Modifier>>(shapeNames[i], mods));
+                }
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
+
+            List<MeshModifierRecipeSavePlanner.Plan> plans = MeshModifierRecipeSavePlanner.PlanBlendshapeExport(shapes, folder,
+                // A file that is not a Mesh Modifier is never overwritten: that shape gets the next free name.
+                path => System.IO.File.Exists(projectRoot + "/" + path) && !(AssetDatabase.LoadMainAssetAtPath(path) is MeshModifier));
+            if (plans.Count == 0)
+            {
+                EditorUtility.DisplayDialog(ExportAllBlendshapesTitle,
+                    "None of the " + shapeNames.Count + " blendshapes moves a vertex of a slot the character wears, so there is nothing to export.", "OK");
+                return;
+            }
+
+            int replacing = plans.FindAll(p => AssetDatabase.LoadAssetAtPath<MeshModifier>(p.path) != null).Count;
+            var question = new System.Text.StringBuilder();
+            question.Append("Write ").Append(plans.Count).Append(plans.Count == 1 ? " Mesh Modifier" : " Mesh Modifiers")
+                .Append(", one per blendshape, to ").Append(folder).Append("?\n");
+            if (replacing > 0)
+            {
+                question.Append("\n").Append(replacing).Append(replacing == 1 ? " file already exists and is replaced." : " files already exist and are replaced.")
+                    .Append(" Recipes that use them keep them.");
+            }
+            if (unmoved.Count > 0)
+            {
+                question.Append("\n").Append(unmoved.Count).Append(unmoved.Count == 1 ? " blendshape moves" : " blendshapes move")
+                    .Append(" no vertex and ").Append(unmoved.Count == 1 ? "is" : "are").Append(" left out.");
+            }
+            question.Append("\n\nEach modifier is driven by \"Manual\" and no recipe is changed. Add a modifier to a wardrobe recipe only after giving it a DNA: a Manual modifier applies the blendshape at full strength.");
+            if (!EditorUtility.DisplayDialog(ExportAllBlendshapesTitle, question.ToString(), "Export", "Cancel"))
+            {
+                return;
+            }
+
+            int written = 0;
+            bool cancelled = false;
+            try
+            {
+                for (int i = 0; i < plans.Count; i++)
+                {
+                    if (EditorUtility.DisplayCancelableProgressBar(ExportAllBlendshapesTitle,
+                        "Writing " + System.IO.Path.GetFileName(plans[i].path) + " (" + (i + 1) + " of " + plans.Count + ")", (float)i / plans.Count))
+                    {
+                        cancelled = true;
+                        break;
+                    }
+                    WriteModifierAsset(plans[i].path, plans[i].modifiers);
+                    written++;
+                }
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+                if (written > 0)
+                {
+                    // Characters already wearing replaced modifiers rebuild with the new data.
+                    UMAResourceReuse.InvalidateMeshInputs();
+                }
+            }
+
+            var summary = new System.Text.StringBuilder();
+            summary.Append("Wrote ").Append(written).Append(written == 1 ? " Mesh Modifier" : " Mesh Modifiers").Append(" to ").Append(folder).Append(".");
+            if (cancelled)
+            {
+                summary.Append("\n\nCancelled: ").Append(plans.Count - written).Append(" were not written.");
+            }
+            if (unmoved.Count > 0)
+            {
+                summary.Append("\n\nLeft out (they move no vertex):\n").Append(string.Join("\n", unmoved.GetRange(0, Math.Min(unmoved.Count, 20))));
+                if (unmoved.Count > 20)
+                {
+                    summary.Append("\n... and ").Append(unmoved.Count - 20).Append(" more");
+                }
+            }
+            EditorUtility.DisplayDialog(ExportAllBlendshapesTitle, summary.ToString(), "OK");
+            EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(folder));
+        }
+
+        /// <summary>"Assets/..." for a folder inside this project's Assets folder; null for any other folder.</summary>
+        internal static string ProjectRelativeFolder(string absoluteFolder, string projectRoot)
+        {
+            if (string.IsNullOrEmpty(absoluteFolder) || string.IsNullOrEmpty(projectRoot))
+            {
+                return null;
+            }
+            string folder = absoluteFolder.Replace('\\', '/').TrimEnd('/');
+            string root = projectRoot.Replace('\\', '/').TrimEnd('/') + "/";
+            if (!folder.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+            string relative = folder.Substring(root.Length);
+            return relative.Equals("Assets", StringComparison.OrdinalIgnoreCase) || relative.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase)
+                ? "Assets" + relative.Substring("Assets".Length)
+                : null;
         }
 
         /// <summary>The question asked before a save that touches wardrobe recipes' slots.</summary>
@@ -1485,6 +1702,14 @@ namespace UMA
                 }
             }
             GUIHelper.EndVerticalPadded();
+            if (GUILayout.Button(new GUIContent("Export All Blendshapes...",
+                    "Write every blendshape of the character to its own Mesh Modifier file, one per blendshape, covering every slot that has it. " +
+                    "Asks for a folder once. The modifiers listed below, and the selections above, are not used or changed.")))
+            {
+                ExportAllBlendshapes();
+                // The dialogs and progress bars break this frame's layout: end it here.
+                GUIUtility.ExitGUI();
+            }
             if (GUILayout.Button("Extract Blendshapes"))
             {
                 RegisterUndoSnapshot("Extract Blendshapes");
@@ -1528,21 +1753,61 @@ namespace UMA
         /// </summary>
         public void ExtractBlendshapes(string blendShapeName, string dnaName, List<bool> selected, List<string> slots, List<string> slotsNotMoved = null)
         {
+            var chosen = new List<string>();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (i < selected.Count && selected[i] && !chosen.Contains(slots[i]))
+                {
+                    chosen.Add(slots[i]);
+                }
+            }
+
+            var notMoved = new List<string>();
+            List<MeshModifier.Modifier> built = BuildBlendshapeModifiers(blendShapeName, dnaName, chosen, notMoved);
+
+            // A slot that has the blendshape replaces the modifier it had for it, even when the blendshape
+            // now moves none of its vertices.
+            var replaced = new List<string>(notMoved);
+            foreach (MeshModifier.Modifier mod in built)
+            {
+                replaced.Add(mod.SlotName);
+            }
+            foreach (string slot in replaced)
+            {
+                string key = NormalizeModifierSlotKey(slot);
+                Modifiers.RemoveAll(m => m != null && m.ModifierName == blendShapeName &&
+                    (m.SlotName == slot || m.SlotName == key));
+            }
+
+            foreach (MeshModifier.Modifier mod in built)
+            {
+                Modifiers.Add(mod);
+                currentModifierIndex = Modifiers.Count - 1;
+            }
+            slotsNotMoved?.AddRange(notMoved);
+        }
+
+        /// <summary>
+        /// The blendshape modifiers for one blendshape: one for each of <paramref name="slots"/> that has the
+        /// blendshape and whose vertices its last frame moves. Slots that have it but are not moved are added to
+        /// <paramref name="slotsNotMoved"/> when a list is given. The editor's own modifiers are not touched.
+        /// </summary>
+        internal List<MeshModifier.Modifier> BuildBlendshapeModifiers(string blendShapeName, string dnaName, IList<string> slots, List<string> slotsNotMoved = null)
+        {
+            var result = new List<MeshModifier.Modifier>();
+            if (slots == null || thisDCA == null || thisDCA.umaData == null || thisDCA.umaData.umaRecipe == null)
+            {
+                return result;
+            }
             foreach (var strSlot in slots)
             {
-                if (!selected[slots.IndexOf(strSlot)])
-                {
-                    continue;
-                }
-
                 SlotData sd = thisDCA.umaData.umaRecipe.GetSlot(strSlot);
                 if (sd == null)
                 {
                     sd = FindSlotByModifierSlotKey(strSlot);
                 }
-                if (sd == null)
+                if (sd == null || sd.asset == null || sd.asset.meshData == null)
                 {
-                    // ??
                     continue;
                 }
                 if (sd.asset.meshData.blendShapes == null)
@@ -1557,28 +1822,16 @@ namespace UMA
 
                 foreach (var bs in sd.asset.meshData.blendShapes)
                 {
-                    if (bs.shapeName == blendShapeName)
+                    if (bs != null && bs.shapeName == blendShapeName)
                     {
                         foundShape = bs;
                         break;
                     }
                 }
-                if (foundShape == null)
+                if (foundShape == null || foundShape.frames == null || foundShape.frames.Length == 0)
                 {
                     continue;
                 }
-
-                // found the blendshape for this slot.
-                // if a blendShapeModifier for this already exists, delete it.
-                for (int i = 0; i < Modifiers.Count; i++)
-                {
-                    if (Modifiers[i].ModifierName == blendShapeName && Modifiers[i].SlotName == strSlot)
-                    {
-                        Modifiers.RemoveAt(i);
-                        break;
-                    }
-                }
-
 
                 int maxFrame = foundShape.frames.Length - 1;
                 UMABlendFrame frame = foundShape.frames[maxFrame];
@@ -1630,10 +1883,10 @@ namespace UMA
                         continue;
                     }
 
-                    Modifiers.Add(newMod);
-                    currentModifierIndex = Modifiers.Count - 1;
+                    result.Add(newMod);
                 }
             }
+            return result;
         }
 
 

@@ -86,6 +86,10 @@ Material:
     - _Displace: 0.005
     - _DstBlend: 10
     - _DstBlendAlpha: 10
+    - _GrayMix: 0
+    - _HairControlSource: 0
+    - _NormalFalloff: 0.1
+    - _NormalRadius: 0.1
     - _OcclusionInensity: 1
     - _QueueControl: 0
     - _QueueOffset: 0
@@ -102,6 +106,8 @@ Material:
     - _SpecularShift: 0
     - _SrcBlend: 5
     - _SrcBlendAlpha: 1
+    - _StrandDensity: 400
+    - _StrandVariation: 0
     - _Surface: 1
     - _Tip_Shift: 0.8
     - _WorkflowMode: 1
@@ -111,6 +117,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.42745095, g: 0.25958586, b: 0.18823525, a: 1}
     - _CenterOffset: {r: 0, g: 0, b: 0, a: 0}
+    - _GrayColor: {r: 0.85, g: 0.85, b: 0.87, a: 1}
     - _HairCenterWS: {r: 0, g: 0, b: 0, a: 0}
     - _HairSpinWS: {r: 0, g: 0, b: 0, a: 0}
     - _HairSwayParams: {r: 0, g: 0, b: 0, a: 0}

@@ -334,6 +334,7 @@ namespace UMA
                         loadAllBlendShapeFrames,
                         loadNormals,
                         loadTangents,
+                        markNotReadable ? null : batch.RecalculationPrefix(umaData),
                         ref flags,
                         out blendShapeNames,
                         umaData.umaRecipe);

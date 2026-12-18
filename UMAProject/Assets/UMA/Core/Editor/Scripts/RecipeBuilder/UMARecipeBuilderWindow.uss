@@ -15,21 +15,49 @@
 .rb-drop-hint { -unity-text-align: middle-center; white-space: normal; padding: 24px; margin-top: 8px; margin-bottom: 8px; border-width: 1px; border-color: rgba(128, 128, 128, 0.6); border-radius: 6px; opacity: 0.85; flex-shrink: 0; }
 .rb-drop-hint.hover { border-color: rgb(58, 121, 187); background-color: rgba(58, 121, 187, 0.2); opacity: 1; }
 .rb-hidden { display: none; }
+/* Strips at the top and bottom of the list that scroll it while a row is dragged over them. */
+.rb-drag-scroll { position: absolute; left: 0; right: 0; height: 12px; }
+.rb-drag-scroll--up { top: 0; }
+.rb-drag-scroll--down { bottom: 0; }
+.rb-drag-scroll.active { background-color: rgba(58, 121, 187, 0.15); }
+.rb-drag-scroll.hover { background-color: rgba(58, 121, 187, 0.6); }
 
 .rb-split { flex-grow: 1; min-height: 120px; }
 .rb-left { flex-grow: 1; min-width: 200px; }
-.rb-right { flex-grow: 1; min-width: 220px; padding-left: 8px; }
+.rb-right { flex-grow: 1; min-width: 220px; }
+.rb-tabs { flex-direction: row; flex-shrink: 0; margin-bottom: 4px; border-bottom-width: 1px; border-bottom-color: rgba(128, 128, 128, 0.5); }
+.rb-tab { margin: 0 2px 0 0; padding: 3px 14px; border-width: 0; border-radius: 0; border-top-left-radius: 4px; border-top-right-radius: 4px; background-color: rgba(0, 0, 0, 0); opacity: 0.7; }
+.rb-tab:hover { background-color: rgba(128, 128, 128, 0.15); opacity: 1; }
+.rb-tab--on { background-color: rgba(128, 128, 128, 0.3); -unity-font-style: bold; opacity: 1; }
+.rb-tab--on:hover { background-color: rgba(128, 128, 128, 0.3); }
 .rb-toolbar { flex-direction: row; align-items: center; margin-bottom: 3px; flex-shrink: 0; }
 .rb-count { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; opacity: 0.75; -unity-text-align: middle-right; }
 .rb-tree { flex-grow: 1; border-width: 1px; border-color: rgba(128, 128, 128, 0.45); }
+/* The Recipes tab: the recipes on the left, what is in none of them on the right. */
+.rb-list-split { flex-grow: 1; min-height: 80px; }
+.rb-recipes-pane { flex-grow: 1; min-width: 260px; }
+.rb-unused-pane { flex-grow: 1; min-width: 150px; padding-left: 4px; }
+.rb-unused-pane.hover > .rb-tree { border-color: rgb(58, 121, 187); }
+.rb-unused-pane.hover > .rb-unused-empty { border-color: rgb(58, 121, 187); background-color: rgba(58, 121, 187, 0.25); opacity: 1; }
+.rb-unused-header { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 3px; min-height: 20px; }
+.rb-unused-title { -unity-font-style: bold; flex-grow: 1; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+.rb-unused-header Button { flex-shrink: 0; margin-top: 0; margin-bottom: 0; }
+.rb-unused-empty { flex-grow: 1; white-space: normal; -unity-text-align: middle-center; padding: 12px; border-width: 1px; border-color: rgba(128, 128, 128, 0.45); border-radius: 4px; opacity: 0.75; }
 .rb-new-recipe { -unity-text-align: middle-center; padding: 5px; margin-top: 3px; border-width: 1px; border-color: rgba(128, 128, 128, 0.45); border-radius: 4px; opacity: 0.75; flex-shrink: 0; }
+/* "Drop recipe here to copy mesh hides", at the foot of the Mesh hides box of a recipe. */
+.rb-copy-hides { margin-top: 6px; }
 .rb-new-recipe.hover { border-color: rgb(58, 121, 187); background-color: rgba(58, 121, 187, 0.25); opacity: 1; }
 
-.rb-row { flex-direction: row; align-items: center; flex-grow: 1; overflow: hidden; }
+/* A row never grows wider than its list: a long name is cut off instead of pushing the buttons out of view. */
+.rb-tree .unity-tree-view__item-content { flex-shrink: 1; min-width: 0; overflow: hidden; }
+.rb-row { flex-direction: row; align-items: center; flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; }
 .rb-row-icon { width: 16px; height: 16px; margin-right: 4px; flex-shrink: 0; }
 .rb-row-name { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
 .rb-row-info { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin-left: 8px; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; }
 .rb-row-warn { color: rgb(240, 180, 40); -unity-font-style: bold; margin-left: 6px; margin-right: 2px; flex-shrink: 0; }
+/* The races of a recipe in short (HM, HF, +HM3), one column down the list. A click opens the list of races. */
+.rb-row-races { width: 150px; flex-shrink: 0; margin: 0 4px 0 4px; padding: 0 4px; border-width: 0; border-radius: 3px; background-color: rgba(0, 0, 0, 0); -unity-text-align: middle-left; overflow: hidden; text-overflow: ellipsis; opacity: 0.8; }
+.rb-row-races:hover { background-color: rgba(128, 128, 128, 0.3); opacity: 1; }
 .rb-row-add { width: 128px; flex-shrink: 0; margin-top: 0; margin-bottom: 0; }
 .rb-row-button { flex-shrink: 0; margin-top: 0; margin-bottom: 0; padding-left: 5px; padding-right: 5px; min-width: 20px; }
 .rb-swatch { width: 16px; height: 16px; min-width: 16px; flex-shrink: 0; padding: 0; margin-top: 0; margin-bottom: 0; margin-left: 3px; margin-right: 3px; border-width: 1px; border-color: rgba(0, 0, 0, 0.7); border-radius: 3px; }
@@ -44,7 +72,8 @@
 .rb-set .rb-row-name { -unity-font-style: bold; }
 .rb-set .rb-row-info { opacity: 0.75; }
 .rb-missing .rb-row-name { color: rgb(240, 180, 40); }
-.rb-unused .rb-row-name { opacity: 0.7; -unity-font-style: italic; }
+.rb-unused .rb-row-name { opacity: 0.7; -unity-font-style: italic; min-width: 0; flex-grow: 1; }
+.rb-unused .rb-row-info { display: none; }
 .rb-noeffect .rb-row-info { color: rgb(240, 180, 40); opacity: 1; }
 .rb-detail-warning { white-space: normal; color: rgb(240, 180, 40); margin-top: 3px; margin-bottom: 3px; }
 
@@ -62,9 +91,29 @@
 .rb-actions { flex-direction: row; flex-wrap: wrap; margin-top: 8px; }
 .rb-hide-label { -unity-font-style: bold; min-width: 48px; margin-right: 6px; }
 .rb-hide-info { opacity: 0.7; margin-left: 6px; margin-right: 6px; flex-shrink: 0; }
+/* The race column of a mesh hide row: the short names of the races the hide acts on. */
+.rb-hide-race { min-width: 44px; margin-right: 6px; flex-shrink: 0; }
+.rb-hide-race-other { opacity: 0.5; }
+/* "Ignore" on a mesh hide row: the test avatars wear the recipe without that hide. */
+.rb-hide-ignore { flex-shrink: 0; margin: 0 6px 0 0; }
+.rb-hide-ignore > .unity-label { min-width: 0; margin-right: 3px; padding-top: 0; }
+.rb-hide-ignored > .rb-grow { opacity: 0.5; }
+.rb-hide-ignored > .rb-hide-info { opacity: 0.4; }
+.rb-hide-ignored > .rb-hide-race { opacity: 0.4; }
+.rb-hide-row:hover { background-color: rgba(128, 128, 128, 0.15); }
 .rb-detail HelpBox { margin-top: 5px; margin-bottom: 3px; }
 
-.rb-status { white-space: normal; margin-top: 5px; min-height: 16px; flex-shrink: 0; }
+.rb-status-row { flex-direction: row; align-items: flex-start; flex-shrink: 0; margin-top: 5px; }
+.rb-status { white-space: normal; min-height: 16px; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; }
+.rb-notes-header { flex-direction: row; padding-left: 4px; padding-right: 4px; margin-top: 4px; -unity-font-style: bold; opacity: 0.75; flex-shrink: 0; }
+.rb-notes-name { width: 34%; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; }
+.rb-notes-result { width: 84px; flex-shrink: 0; overflow: hidden; }
+.rb-notes-slot { width: 110px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; opacity: 0.75; }
+.rb-notes-detail { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; opacity: 0.75; }
+.rb-notes-row { border-bottom-width: 1px; border-color: rgba(128, 128, 128, 0.18); min-height: 20px; }
+.rb-notes-warning .rb-notes-result { color: rgb(240, 180, 40); }
+.rb-notes-error .rb-notes-result { color: rgb(235, 90, 80); }
+.rb-notes-worn .rb-notes-result { color: rgb(110, 190, 110); }
 .rb-footer { flex-direction: row; margin-top: 5px; flex-shrink: 0; }
 .rb-footer Button { min-height: 26px; min-width: 90px; }
 .rb-spacer { flex-grow: 1; }
@@ -77,6 +126,15 @@
 .rb-pair-info { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin-left: 8px; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; }
 
 /* Cleanup dialog */
+/* The Add Overlays dialog: the list of overlays with its filter, and the preview beside it. */
+.rb-picker-columns { flex-grow: 1; min-height: 120px; margin-bottom: 4px; }
+.rb-picker-list-column { flex-grow: 1; min-width: 180px; padding-right: 4px; }
+.rb-picker-filter { width: auto; margin: 0 0 4px 0; flex-shrink: 0; }
+.rb-picker-name { flex-grow: 1; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+.rb-picker-preview-column { flex-grow: 1; min-width: 200px; padding-left: 6px; }
+.rb-picker-preview { flex-grow: 1; margin-top: 4px; }
+.rb-add-overlay { -unity-text-align: middle-left; margin-left: 0; }
+.rb-row-add { -unity-text-align: middle-left; }
 .rb-cleanup { padding: 6px; }
 .rb-cleanup-list { flex-grow: 1; border-width: 1px; border-color: rgba(128, 128, 128, 0.45); margin-bottom: 4px; }
 .rb-cleanup-group { -unity-font-style: bold; margin-top: 6px; margin-left: 4px; margin-bottom: 2px; }

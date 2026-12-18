@@ -232,7 +232,7 @@ namespace UMA.Editors.RecipeBuilder
         /// <summary>Used when none of a recipe's races is in the library.</summary>
         public static readonly string[] StandardWardrobeSlots =
         {
-            "None", "Face", "Hair", "Complexion", "Eyebrows", "Beard", "Ears", "Helmet", "Shoulders", "Chest", "Arms", "Hands", "Waist", "Cape", "Legs", "Feet", "Weapon", "Shield"
+            "None", "Face", "Hair", "Complexion", "Eyebrows", "Beard", "Ears", "Helmet", "Shoulders", "Chest", "Arms", "Hands", "Waist", "Cape", "Legs", "Feet", "Accessory", "Weapon", "Shield"
         };
 
         private Dictionary<string, RaceData> races;
@@ -1380,7 +1380,82 @@ namespace UMA.Editors.RecipeBuilder
             return recipe.asset != null && recipe.asset.HideTags != null ? new List<string>(recipe.asset.HideTags) : new List<string>();
         }
 
-        /// <summary>Makes a recipe hide a slot, or not. Kept with the list; Process writes it to the recipe. Returns true when the list changed.</summary>
+        /// <summary>
+        /// True when a recipe has a saved asset: what it suppresses and hides is then written to that asset as
+        /// soon as it is changed (<see cref="SaveOwnLists"/>), and not kept for Process.
+        /// </summary>
+        public static bool IsSaved(RecipeBuilderRecipe recipe)
+        {
+            return recipe != null && recipe.asset != null && !string.IsNullOrEmpty(AssetDatabase.GetAssetPath(recipe.asset));
+        }
+
+        /// <summary>
+        /// Writes what was set here for a saved recipe (the slots and tags it hides, the wardrobe slots it
+        /// suppresses, and the ones kept off it) to its asset and saves the asset, so the choice does not depend on
+        /// the list: a rescan reads the folder afresh and would drop it. The lists then count as the recipe's own
+        /// again. A recipe that is not saved yet keeps them with the list, for Process. Returns true when the
+        /// asset was written.
+        /// </summary>
+        public static bool SaveOwnLists(RecipeBuilderRecipe recipe)
+        {
+            if (!IsSaved(recipe)) return false;
+            UMAWardrobeRecipe asset = recipe.asset;
+            bool changed = false;
+            if (recipe.ownHides)
+            {
+                var hides = recipe.hides ?? new List<string>();
+                if (!SameNames(asset.Hides ?? new List<string>(), hides))
+                {
+                    asset.Hides = new List<string>(hides);
+                    changed = true;
+                }
+                recipe.ownHides = false;
+                recipe.hides = new List<string>();
+            }
+            if (recipe.ownHideTags)
+            {
+                var tags = recipe.hideTags ?? new List<string>();
+                if (!SameNames(asset.HideTags ?? new List<string>(), tags))
+                {
+                    asset.HideTags = new List<string>(tags);
+                    changed = true;
+                }
+                recipe.ownHideTags = false;
+                recipe.hideTags = new List<string>();
+            }
+            if (recipe.ownSuppresses)
+            {
+                var suppresses = recipe.suppresses ?? new List<string>();
+                if (!SameNames(asset.suppressWardrobeSlots ?? new List<string>(), suppresses))
+                {
+                    asset.suppressWardrobeSlots = new List<string>(suppresses);
+                    changed = true;
+                }
+                recipe.ownSuppresses = false;
+                recipe.suppresses = new List<string>();
+            }
+            var declinedHides = recipe.declinedHides ?? new List<string>();
+            if (!SameNames(asset.declinedHides ?? new List<string>(), declinedHides))
+            {
+                asset.declinedHides = new List<string>(declinedHides);
+                changed = true;
+            }
+            var declinedSlots = recipe.declinedSuppresses ?? new List<string>();
+            if (!SameNames(asset.declinedSuppressSlots ?? new List<string>(), declinedSlots))
+            {
+                asset.declinedSuppressSlots = new List<string>(declinedSlots);
+                changed = true;
+            }
+            if (!changed) return false;
+            EditorUtility.SetDirty(asset);
+            AssetDatabase.SaveAssetIfDirty(asset);
+            return true;
+        }
+
+        /// <summary>
+        /// Makes a recipe hide a slot, or not. A saved recipe is written at once (<see cref="SaveOwnLists"/>); for
+        /// a new one it is kept with the list and Process writes it. Returns true when the list changed.
+        /// </summary>
         public static bool SetHidden(RecipeBuilderRecipe recipe, string slotName, bool hidden)
         {
             if (recipe == null || string.IsNullOrEmpty(slotName)) return false;
@@ -1393,10 +1468,11 @@ namespace UMA.Editors.RecipeBuilder
             recipe.ownHides = true;
             // Chosen by hand: it is wanted after all.
             if (hidden && recipe.declinedHides != null) recipe.declinedHides.Remove(slotName);
+            SaveOwnLists(recipe);
             return true;
         }
 
-        /// <summary>Makes a recipe hide every slot with a tag, or not. Kept with the list; Process writes it to the recipe. Returns true when the list changed.</summary>
+        /// <summary>Makes a recipe hide every slot with a tag, or not. Saved like <see cref="SetHidden"/>. Returns true when the list changed.</summary>
         public static bool SetHideTag(RecipeBuilderRecipe recipe, string tag, bool hidden)
         {
             if (recipe == null || string.IsNullOrEmpty(tag)) return false;
@@ -1407,6 +1483,7 @@ namespace UMA.Editors.RecipeBuilder
             else list.RemoveAll(s => s == tag);
             recipe.hideTags = list;
             recipe.ownHideTags = true;
+            SaveOwnLists(recipe);
             return true;
         }
 
@@ -1453,7 +1530,8 @@ namespace UMA.Editors.RecipeBuilder
         }
 
         /// <summary>
-        /// Makes a recipe suppress a wardrobe slot, or not. Kept with the list; Process writes it to the recipe.
+        /// Makes a recipe suppress a wardrobe slot, or not. A saved recipe is written at once
+        /// (<see cref="SaveOwnLists"/>); for a new one it is kept with the list and Process writes it.
         /// Returns true when the list changed.
         /// </summary>
         public static bool SetSuppressed(RecipeBuilderRecipe recipe, string wardrobeSlot, bool suppressed)
@@ -1468,6 +1546,7 @@ namespace UMA.Editors.RecipeBuilder
             recipe.ownSuppresses = true;
             // Chosen by hand: it is wanted after all.
             if (suppressed && recipe.declinedSuppresses != null) recipe.declinedSuppresses.Remove(wardrobeSlot);
+            SaveOwnLists(recipe);
             return true;
         }
 
@@ -1496,12 +1575,13 @@ namespace UMA.Editors.RecipeBuilder
             return true;
         }
 
-        /// <summary>Makes a recipe suppress nothing. Returns true when the list changed.</summary>
+        /// <summary>Makes a recipe suppress nothing. Saved like <see cref="SetSuppressed"/>. Returns true when the list changed.</summary>
         public static bool ClearSuppressed(RecipeBuilderRecipe recipe)
         {
             if (recipe == null || Suppresses(recipe).Count == 0) return false;
             recipe.suppresses = new List<string>();
             recipe.ownSuppresses = true;
+            SaveOwnLists(recipe);
             return true;
         }
 

@@ -33,6 +33,12 @@ Shader "UMA/URP/Eye Iris"
         _IrisLimbalSoftness("Outer Ring Softness", Range(0,1)) = 0.8
         [Header(Iris Texture Layout)]
         _IrisRadii("X Pupil Radius  Y Iris Radius  Z W Centre - In Iris Texture UV", Vector) = (0.0469,0.1672,0.5,0.5)
+        [Header(Eye Socket Shading   Distances In Iris Radii)]
+        _EyeSocketShade("Socket Shade - Toward The Corners", Range(0,1)) = 0.8
+        _EyeSocketShadeStart("Socket Shade Start", Range(0,3)) = 0.8
+        _EyeSocketShadeEnd("Socket Shade Full", Range(0,4)) = 1.7
+        _EyeLidShade("Upper Lid Shade", Range(0,1)) = 0.5
+        _EyeLowerLidShade("Lower Lid Shade", Range(0,1)) = 0.35
         [Header(Surface)]
         _SpecColor("Specular Colour", Color) = (0.2,0.2,0.2,1)
         _Smoothness("Smoothness", Range(0,1)) = 0

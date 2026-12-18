@@ -55,6 +55,46 @@ namespace UMA.Editors.PackageSupport
         [MenuItem("UMA/Build/Open plugin folder", true)]
         private static bool CanOpenPluginFolder() => Directory.Exists(UMAPluginPackageFiles.DefaultDirectory);
 
+        [MenuItem("UMA/Build/Update UMA 3 Content Manifest", priority = 102)]
+        private static void UpdateContentManifestMenu()
+        {
+            try
+            {
+                string message = UpdateUma3ContentManifest();
+                Debug.Log("[UMA Content] " + message);
+                EditorUtility.DisplayDialog("UMA 3 Content manifest", message, "OK");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorUtility.DisplayDialog("UMA 3 Content manifest was not updated", exception.Message, "OK");
+            }
+        }
+
+        [MenuItem("UMA/Build/Update UMA 3 Content Manifest", true)]
+        private static bool CanUpdateContentManifest() => CanBuild() && File.Exists(UMAContentCatalog.ManifestPath(UMAContentKind.Uma3));
+
+        /// <summary>
+        /// Rewrites the installed UMA 3 Content manifest from the files on disk (see
+        /// <see cref="UpdateInstalledContentManifest"/>) and says what happened. Nothing else is written.
+        /// </summary>
+        internal static string UpdateUma3ContentManifest()
+        {
+            const UMAContentKind kind = UMAContentKind.Uma3;
+            string path = UMAContentCatalog.ManifestPath(kind);
+            try
+            {
+                EditorUtility.DisplayProgressBar("UMA 3 Content manifest", "Reading the files under " + UMAContentCatalog.Root(kind), 0.5f);
+                bool changed = UpdateInstalledContentManifest(kind);
+                if (changed) InstalledManifestsChanged?.Invoke();
+                if (!UMAContentPackageArchiveValidator.TryReadInstalledManifest(kind, out var manifest, out string error))
+                    throw new InvalidDataException(error);
+                return (changed ? "The manifest was rewritten from the files on disk." : "The manifest already matched the files on disk.") +
+                    "\n\n" + path + "\nVersion " + manifest.contentVersion + ", " + manifest.assets.Length + " files and folders.";
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+        }
+
         /// <summary>Batch entry for comparing the menu builder with the PowerShell archives.</summary>
         public static void BuildForValidation()
         {

@@ -71,6 +71,7 @@ UMAProject/Assets/AddressableAssetsData
 UMAProject/Assets/FPL_ISBIT
 /.vs
 *.slnx
+ContentBackup*.*
 UMAProject/Build/Content/
 UMAProject/Build/CorePackage/
 UMAProject/Build/CorePackage.backup-*/
@@ -81,3 +82,12 @@ UMAProject/tmp/UMAContentInstallValidation*/
 UMAProject/tmp/UMAContentMatrix-*/
 UMAProject/Assets/UMAProjectData/OverlayPainter/Recovery*/
 UMAProject/Assets/UMA/Plans/ActionRPG/
+/ContentBackup_2026-12-16
+/ContentBackup_2026-12-17
+/ContentBackup_2026-12-17_RPGStarter1_QuirkFixes
+/ContentBackup_2026-12-17_RPGStarter2_Twins
+/ContentBackup_2026-12-18_RPGStarter1_Underlayers
+# Any folder whose name contains ContentBackup, at any depth
+*ContentBackup*/
+# Any file whose name contains "pubic" (also its .meta)
+*[Pp]ubic*

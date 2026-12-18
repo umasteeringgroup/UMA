@@ -41,6 +41,13 @@ namespace UMA
             /// </summary>
             public UMARendererAsset RendererAsset;
             public bool HasRendererAssetOverride;
+
+            internal string RecalculationPrefix(UMAData data)
+            {
+                var asset = HasRendererAssetOverride ? RendererAsset : data.GetRendererAsset(CurrentRendererIndex);
+                return UMARendererAsset.RecalculationPrefix(asset ?? data.defaultRendererAsset);
+            }
+
             /// <summary>
             /// Requests one union skeleton update for the complete renderer batch. This is used
             /// by UMAJobifiedMeshCombiner; compatibility overloads leave it false and retain
@@ -1823,7 +1830,8 @@ namespace UMA
                 preparationStage = "blendshape analysis";
                 if (!ignoreBlendShapes)
                 {
-                    AnalyzeBlendShapeSources(sources, bakedBlendshapes, loadAllBlendShapeFrames, loadBlendShapeNormals, loadBlendShapeTangents, ref flags, out blendShapeNames, umaData.umaRecipe);
+                    AnalyzeBlendShapeSources(sources, bakedBlendshapes, loadAllBlendShapeFrames, loadBlendShapeNormals, loadBlendShapeTangents,
+                        markNotReadable ? null : batch.RecalculationPrefix(umaData), ref flags, out blendShapeNames, umaData.umaRecipe);
                 }
                 else
                 {
@@ -4218,10 +4226,13 @@ namespace UMA
             bool loadAllFrames,
             bool loadNormals,
             bool loadTangents,
+            string recalculationPrefix,
             ref MeshComponents meshComponents,
             out Dictionary<string, BlendShapeVertexData> blendShapeNames,
             UMAData.UMARecipe recipe)
         {
+            // Mirror BuildVertexLayout. The solver only rebuilds tangents with TexCoord0.
+            bool hasUV0 = (meshComponents & (MeshComponents.has_uv | MeshComponents.has_uv2 | MeshComponents.has_colors32)) != 0;
             blendShapeNames = new Dictionary<string, BlendShapeVertexData>(); int bakedCount = 0;
             for (int k = 0; k < sources.Length; k++)
             {
@@ -4279,11 +4290,12 @@ namespace UMA
                         }
                     }
 
+                    bool rebuild = recalculationPrefix != null && shapeName.StartsWith(recalculationPrefix, StringComparison.Ordinal);
                     int firstFrame = loadAllFrames ? 0 : shape.frames.Length - 1;
                     for (int frame = firstFrame; frame < shape.frames.Length; frame++)
                     {
-                        meta.hasNormals |= loadNormals && shape.frames[frame].HasNormals();
-                        meta.hasTangents |= loadTangents && shape.frames[frame].HasTangents();
+                        meta.hasNormals |= loadNormals && !rebuild && shape.frames[frame].HasNormals();
+                        meta.hasTangents |= loadTangents && !(rebuild && hasUV0) && shape.frames[frame].HasTangents();
                     }
                 }
             }

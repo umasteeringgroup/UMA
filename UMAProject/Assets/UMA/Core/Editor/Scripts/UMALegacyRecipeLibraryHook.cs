@@ -83,7 +83,8 @@ namespace UMA.Editors
     /// painted on the head) are left without it, because on a UMA 3 character they would add a second, UMA 2 head.
     /// Their mesh hides are then left out too, as they only act on the UMA 3 race.</item>
     /// <item>When the recipe suppresses the UMA 2 <see cref="UnderwearSlot"/> wardrobe slot, also suppresses
-    /// <see cref="UnderlayerSlots"/>, the slots UMA 3 races wear underwear in (they have no Underwear slot).</item>
+    /// <see cref="UnderlayerSlots"/>, the slots UMA 3 races wear underwear in (they have no Underwear slot), unless
+    /// it suppresses one of them already.</item>
     /// <item>Takes off the retired name of a replaced UMA 2 race (HumanMaleDCS) when the recipe lists the UMA 2
     /// race too and the Global Library has no race of the retired name (see <see cref="RetiredRacesToRemove"/>).</item>
     /// </list>
@@ -112,8 +113,10 @@ namespace UMA.Editors
         public static readonly string[] UnderlayerSlots = { "TopUnderlayer", "BottomUnderlayer" };
 
         /// <summary>
-        /// The <see cref="UnderlayerSlots"/> a recipe with these suppressed wardrobe slots is missing: both, or the
-        /// one it lacks, when it suppresses <see cref="UnderwearSlot"/> (names compared without case); otherwise none.
+        /// The <see cref="UnderlayerSlots"/> to add to a recipe with these suppressed wardrobe slots: both, when it
+        /// suppresses <see cref="UnderwearSlot"/> and neither of them (names compared without case); otherwise none.
+        /// A recipe that suppresses one underlayer already was given it on purpose (a top takes off the top
+        /// underlayer only), so the other one is not added.
         /// </summary>
         public static List<string> UnderlayersToSuppress(IList<string> suppressedSlots)
         {
@@ -121,8 +124,9 @@ namespace UMA.Editors
             if (suppressedSlots == null || !Contains(suppressedSlots, UnderwearSlot)) return add;
             foreach (string slot in UnderlayerSlots)
             {
-                if (!Contains(suppressedSlots, slot)) add.Add(slot);
+                if (Contains(suppressedSlots, slot)) return add;
             }
+            add.AddRange(UnderlayerSlots);
             return add;
         }
 

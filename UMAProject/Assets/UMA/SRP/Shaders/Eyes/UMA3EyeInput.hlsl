@@ -15,6 +15,7 @@ half _OverlayCount, _BumpScale, _Smoothness, _IrisPattern;
 half _IrisBlendPosition, _IrisBlendSoftness, _IrisRingPosition, _IrisRingWidth;
 half _IrisRingIrregularity, _IrisLimbalWidth, _IrisLimbalSoftness, _IrisStreaks;
 half _IrisFibreInfluence, _IrisSeed, _EyeDebug;
+half _EyeSocketShade, _EyeSocketShadeStart, _EyeSocketShadeEnd, _EyeLidShade, _EyeLowerLidShade;
 CBUFFER_END
 TEXTURE2D(_BaseMap1); SAMPLER(sampler_BaseMap1);
 
@@ -88,7 +89,24 @@ struct EyeSurface
     half3 normalTS;
     half irisMask;   // 1 on the iris, 0 on the sclera and in the pupil
     half3 weights;   // inner, ring and outer-ring amounts, for the diagnostic view
+    half shade;      // 1 unshaded; below 1 where the socket and the upper lid keep light off the eye
 };
+
+// The eyeball sits in a socket, under a lid and lashes, and the mesh has nothing that casts that shadow on it.
+// Lit evenly, the eye white comes out brighter than the skin around it and the character stares. This darkens
+// the eye away from the iris (toward the corners of the eye), toward the top (under the upper lid) and, less,
+// toward the bottom (against the lower lid). Shading the top alone leaves a bright crescent along the lower lid.
+// Distances are in iris radii from the centre of the iris, so the shade follows the iris texture's layout;
+// V is up on both eyes. The shade is fixed to the eyeball: it turns with the eye.
+half EyeShade(float2 uv)
+{
+    float2 centre = _UV_Offset1.xy + _IrisRadii.zw * _UV_Offset1.zw;
+    float2 p = (uv - centre) / max(_IrisRadii.y * _UV_Offset1.zw, 0.0001);
+    half socket = smoothstep(_EyeSocketShadeStart, max(_EyeSocketShadeEnd, _EyeSocketShadeStart + 0.01), length(p));
+    half lid = smoothstep(-0.2, 0.7, p.y);
+    half lowerLid = smoothstep(-0.25, -0.85, p.y);
+    return (1 - _EyeSocketShade * socket) * (1 - _EyeLidShade * lid) * (1 - _EyeLowerLidShade * lowerLid);
+}
 
 // Colours the iris and lays it over the eye base, the way UMA's atlas lays overlay 1 over overlay 0:
 // base * (1 - iris alpha) + (iris * colour + additive) * iris alpha. With no colour set (every set colour's
@@ -100,6 +118,7 @@ EyeSurface SampleEye(float2 uv)
     half3 baseColor = baseTex.rgb * _Tint0_0.rgb + _Add0_0.rgb;
     s.normalTS = SampleNormal(uv, TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), _BumpScale);
     s.albedo = saturate(baseColor);
+    s.shade = EyeShade(uv);
     if (_OverlayCount < 1.5) return s;
 
     // The iris overlay's own UV: its rectangle on the slot comes from the recipe.
@@ -156,8 +175,8 @@ EyeSurface SampleEye(float2 uv)
 SurfaceData EyeSurfaceData(EyeSurface eye)
 {
     SurfaceData surface = (SurfaceData)0;
-    surface.albedo = eye.albedo;
-    surface.specular = _SpecColor.rgb;
+    surface.albedo = eye.albedo * eye.shade;
+    surface.specular = _SpecColor.rgb * eye.shade;
     surface.smoothness = _Smoothness;
     surface.normalTS = eye.normalTS;
     surface.occlusion = 1;

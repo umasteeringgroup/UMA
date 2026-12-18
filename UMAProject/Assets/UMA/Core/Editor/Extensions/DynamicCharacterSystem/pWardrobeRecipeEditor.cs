@@ -84,7 +84,7 @@ namespace UMA.Editors
                 result.Add(match ?? new WardrobeRecipeThumb(race));
             }
 
-            // A race with no sprite of its own shows the first sprite in the list (GetWardrobeRecipeThumbFor),
+            // A race with no sprite of its own or of a compatible race shows the first sprite in the list (GetWardrobeRecipeThumbFor),
             // which can be on an entry for a race that is no longer compatible. Dropping that entry took the
             // thumbnail away from those races, so it is kept first in the list while a race still uses it.
             Sprite fallback = null;
@@ -114,7 +114,7 @@ namespace UMA.Editors
 
         /// <summary>
         /// The thumbnail list's label for an entry: its race, or for the entry kept only as the default for
-        /// races without a sprite of their own (see BuildRaceThumbs), the race marked as the default.
+        /// races with no sprite of their own or of a compatible race (see BuildRaceThumbs), the race marked as the default.
         /// </summary>
         public static string RaceThumbLabel(IList<WardrobeRecipeThumb> thumbs, IList<string> compatibleRaces, int index)
         {
@@ -130,7 +130,7 @@ namespace UMA.Editors
             }
             if (repeated || compatibleRaces == null || !compatibleRaces.Contains(entry.race))
             {
-                return (string.IsNullOrEmpty(entry.race) ? "(no race)" : entry.race) + " (default for races without their own)";
+                return (string.IsNullOrEmpty(entry.race) ? "(no race)" : entry.race) + " (default when a race has no thumbnail of its own or of a compatible race)";
             }
             return entry.race;
         }

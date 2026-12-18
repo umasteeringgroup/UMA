@@ -201,6 +201,30 @@ A selected slot gets a modifier only when the blendshape moves at least one of i
 
 You can also extract blendshapes from a `SlotDataAsset` inspector with `Extract to MeshModifier` or `Extract all`.
 
+### Export All Blendshapes
+
+`Export All Blendshapes...`, in the same workflow, turns every blendshape of the character into a Mesh Modifier of its own in one go. Use it to replace many blendshapes with Mesh Modifiers, which cost less at runtime when they rarely change.
+
+1. Build a DCA that wears the slots with the blendshapes, and open the `Blendshapes` workflow.
+2. Click `Export All Blendshapes...`.
+3. Choose a folder inside `Assets`. You are asked only once.
+4. Confirm. A progress bar shows the files being written and can be cancelled. Files already written stay.
+
+What it writes:
+
+- One file per blendshape, named after it (`Smile.asset`). It holds a modifier for every worn slot the blendshape moves, base body and clothing alike.
+- The blendshapes of every renderer of the character, each once.
+- A name that is not valid as a file name has the invalid characters replaced by `_`. When two blendshapes would get the same file name (the names are compared without case), the later one gets ` 2`, ` 3` and so on.
+- An existing Mesh Modifier with that name is replaced. It keeps its GUID, so recipes that use it keep it. A file of any other kind is never overwritten: the blendshape gets the next free name instead.
+- A blendshape that moves no vertex of a worn slot gets no file. The final message lists them.
+- Like `Extract Blendshapes`, it uses each blendshape's last frame and the slots' stored topology.
+
+What it leaves alone:
+
+- The blendshape and slot selections, and the modifiers listed in the workflow. They are not used, and an extraction in progress is kept.
+- The sculpt, the vertex colors and the editor's save state. Leaving the Vertex Editor asks about unsaved work as before.
+- Every recipe. Each exported modifier is driven by `Manual`, and a `Manual` modifier applies the blendshape at full strength. Set a DNA on a modifier before you add it to a wardrobe recipe, or every exported blendshape is fully applied.
+
 ## Save the Asset
 
 Click **Save as Mesh Modifier...** in the **Save** panel of the Vertex Editor window after authoring. Leaving the Vertex Editor with unsaved work asks how to save it. Saving does not automatically decide where the modifier will be used.
